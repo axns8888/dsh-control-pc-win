@@ -1,6 +1,16 @@
 # Changelog
 
-> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.1` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.2` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+
+## 0.1.2 — 2026-12-30
+
+### 中文说明
+
+按用户指定图片替换为红色「∞ + V」图标（主色 `#FE003E`，透明底、去水印、无字标），统一生成插件市场与浏览器扩展全尺寸图标；更新 [PRODUCT-LINE.md](assets/market/PRODUCT-LINE.md)。
+
+### English
+
+Replaces the icon with the user-specified red infinity + V mark (`#FE003E`, transparent, no wordmark) across market and extension icon sizes.
 
 ## 0.1.1 — 2026-12-30
 
