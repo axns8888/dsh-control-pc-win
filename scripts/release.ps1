@@ -2,7 +2,8 @@
 param(
     [string]$ExpectedPackage = 'dsh-control-windows',
     [string]$Branch = 'tc-1.0',
-    [string]$Registry = 'https://registry.npmjs.org/'
+    [string]$Registry = 'https://registry.npmjs.org/',
+    [switch]$AllowGithubBehind
 )
 
 # Single release entry adapted from D:\Coding\Axns8888\my-dsh-plugin\dsh-multica-cli\scripts\release.ps1
@@ -67,6 +68,10 @@ try {
     foreach ($remote in @('github', 'gitee')) {
         $counts = ((& git rev-list --left-right --count "HEAD...$remote/$Branch") -join '').Trim() -split '\s+'
         if ($LASTEXITCODE -ne 0 -or $counts.Count -ne 2 -or $counts[0] -ne '0' -or $counts[1] -ne '0') {
+            if ($AllowGithubBehind -and $remote -eq 'github' -and $counts[0] -gt '0' -and $counts[1] -eq '0') {
+                Write-Output "WARNING: github/$Branch is behind HEAD by $($counts[0]) commit(s); allowed by -AllowGithubBehind. Push to GitHub when network allows."
+                continue
+            }
             throw "Local and $remote/$Branch diverged (ahead=$($counts[0]), behind=$($counts[1])); push or sync first."
         }
     }
