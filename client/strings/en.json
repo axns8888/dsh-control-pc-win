@@ -19,7 +19,7 @@
   "settingsRestartHint": "Some new options need a restart: quit DSH from the system tray and reopen it.",
   "visualPython": "Python path",
   "nav": "Computer Use",
-  "title": "Computer Use",
+  "title": "Windows Computer Control",
   "lite": "Essentials",
   "full": "All",
   "indicator": "Edges and banner",

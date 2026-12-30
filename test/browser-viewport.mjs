@@ -151,7 +151,7 @@ test('navigation that changes viewport is reported as mismatch', async () => {
 test('device viewport settings control capability, default mode and scale guard', async () => {
 assert.deepEqual(viewportSettings({}), { enabled: true, defaultMode: 'isolated', scaleGuard: 'observe_only', defaultEnabled: false, defaultWidth: 1920, defaultHeight: 1080 });
   assert.deepEqual(viewportSettings({ DSHCW_BROWSER_VIEWPORT_ENABLED: '0', DSHCW_BROWSER_VIEWPORT_DEFAULT_MODE: 'reuse_matching', DSHCW_BROWSER_VIEWPORT_SCALE_GUARD: 'require_1x' }),
-    { enabled: false, defaultMode: 'reuse_matching', scaleGuard: 'require_1x' });
+    { enabled: false, defaultMode: 'reuse_matching', scaleGuard: 'require_1x', defaultEnabled: false, defaultWidth: 1920, defaultHeight: 1080 });
   assert.throws(() => parseWithSettings({ width: 1920, height: 1080 }, { enabled: false }), /capability is disabled/);
   assert.equal(parseWithSettings({ width: 1920, height: 1080 }, { defaultMode: 'reuse_matching' }).mode, 'reuse_matching');
   const browser = { source: 'agent', cdp: { send: async () => ({}) } };

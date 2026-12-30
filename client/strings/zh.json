@@ -19,7 +19,7 @@
   "settingsRestartHint": "部分设置需重启 DSH 才能生效。请从系统托盘退出 DSH，再重新打开。",
   "visualPython": "Python 路径",
   "nav": "电脑操控",
-  "title": "电脑操控",
+  "title": "Windows 电脑操控",
   "lite": "常用",
   "full": "全部",
   "indicator": "边缘与提示条",

@@ -1,7 +1,7 @@
 {
   "name": "dsh-control-windows",
-  "version": "0.1.0",
-  "description": "Windows desktop & browser Computer Use MCP server for DeepSeek Harness (DSH) and other Windows AI clients (Antigravity, Cursor, OpenClaw, WorkBuddy, TRAE, etc.): UIA tree, screenshots, OCR, browser extension 0.2.1, local Web settings, and opt-in dshcw-install CLI.",
+  "version": "0.1.1",
+  "description": "接管 Windows 桌面与浏览器，提供界面树、截图、文字识别、网页操控与人工交接。",
   "type": "module",
   "bin": {
     "dshcw-mcp": "mcp/server.mjs",
@@ -11,6 +11,7 @@
   "main": "mcp/dsh-plugin.mjs",
   "files": [
     "bin/dshcw-install.mjs",
+    "locale",
     "harness/install-harness.mjs",
     "harness/templates/antigravity-plugin-rules-default.md",
     "harness/templates/antigravity-plugin-rules-prefer-external.md",
@@ -261,6 +262,7 @@
     "./harness-runtime": "./mcp/harness-runtime.mjs",
     "./mcp/server.mjs": "./mcp/server.mjs",
     "./mcp/dsh-plugin.mjs": "./mcp/dsh-plugin.mjs",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "scripts": {

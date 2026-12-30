@@ -1,6 +1,20 @@
 # Changelog
 
-> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.0` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.1` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+
+## 0.1.1 — 2026-12-30
+
+### 中文说明
+
+沿用同作者 `dsh-multica-cli` 的产品线约定：新增 `locale/zh.json` 与 `locale/en.json`，展示名统一为「Windows 电脑操控 / Windows computer control」，描述聚焦桌面与浏览器接管能力；新增 `assets/market/icon.svg` 母版与 `PRODUCT-LINE.md` 视觉规范，统一渲染插件市场与浏览器扩展图标（DSH 蓝圆角方块 + 显示器指针 + DSH 产品线标记）。
+
+功能增强：配置界面新增「默认打开尺寸」（`browserViewportDefaultEnabled/Width/Height`，默认关闭，开启后新建标签页按默认宽高打开并回读校验）；浏览器扩展站点授权由仅 HTTPS 放宽为精确 HTTP(S) 源，支持 `http://localhost`、`127.0.0.1`、`192.168.*` 与内网域名，仍禁止通配符、凭据与路径。
+
+权限修复：按原插件内置的 `scripts/init-extension-storage.ps1 -Mode ResetExisting -ConfirmExplicit` 收紧插件数据目录 `~/.dsh/dsh-control-windows` 的私有 NTFS 权限，移除继承自父目录的 `CodexSandboxUsers` 只读授权，仅保留当前用户、SYSTEM、Administrators 完全控制，解除 `[DSHCW-ACL]` 对 `com.dsh.control_windows` 注册的阻断，父目录未改动。
+
+### English
+
+Aligns with the same author's `dsh-multica-cli` product line: adds `locale/*.json` display metadata ("Windows computer control"), a unified DSH-blue product-line icon (`assets/market/icon.svg` + `PRODUCT-LINE.md`), default open size settings, exact HTTP(S) trusted origins (including localhost and LAN), and the upstream-style private ACL reset for the plugin data directory.
 
 
 ## 0.7.3 — 2026-12-26
