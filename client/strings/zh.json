@@ -1358,5 +1358,15 @@
   "browserViewportDefaultEnabledHint": "开启后，未传视口尺寸的新标签页按下方默认宽高打开并校验。",
   "browserViewportDefaultWidth": "默认打开宽度",
   "browserViewportDefaultHeight": "默认打开高度",
-  "px": "像素"
+  "px": "像素",
+  "viewportPresetsTitle": "常用尺寸图例",
+  "viewportPresetsHint": "点击图例设为默认打开尺寸，也可在下方输入自定义宽高。",
+  "viewportPreset_desktop": "标准桌面",
+  "viewportPreset_wide": "高清桌面",
+  "viewportPreset_laptop": "笔记本",
+  "viewportPreset_office": "办公屏",
+  "viewportPreset_tablet": "平板横屏",
+  "viewportPreset_portrait": "平板竖屏",
+  "viewportPreset_phone": "手机竖屏",
+  "viewportPreset_android": "安卓手机"
 }

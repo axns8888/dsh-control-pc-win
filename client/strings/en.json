@@ -1358,5 +1358,15 @@
   "browserViewportDefaultEnabledHint": "Open new tabs without an explicit viewport at the default width and height below.",
   "browserViewportDefaultWidth": "Default open width",
   "browserViewportDefaultHeight": "Default open height",
-  "px": "px"
+  "px": "px",
+  "viewportPresetsTitle": "Common size presets",
+  "viewportPresetsHint": "Click a diagram to set the default open size, or enter custom values below.",
+  "viewportPreset_desktop": "Standard desktop",
+  "viewportPreset_wide": "High-definition desktop",
+  "viewportPreset_laptop": "Laptop",
+  "viewportPreset_office": "Office display",
+  "viewportPreset_tablet": "Tablet landscape",
+  "viewportPreset_portrait": "Tablet portrait",
+  "viewportPreset_phone": "Phone portrait",
+  "viewportPreset_android": "Android phone"
 }

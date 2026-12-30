@@ -972,6 +972,19 @@ window.__ModuleLoader__.load({
       [data-dshcw-settings] .dshcw-tag[data-tone=accent]{color:var(--dshcw-accent);border-color:color-mix(in srgb,var(--dshcw-accent) 55%,transparent);background:transparent}
       [data-dshcw-settings] .dshcw-guide-head>strong .dshcw-info{vertical-align:middle;margin-left:2px}
       [data-dshcw-settings] .dshcw-browser-fallback{margin-top:10px}
+      [data-dshcw-settings] .dshcw-viewport-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin-top:12px}
+      [data-dshcw-settings] .dshcw-viewport-body{display:block}
+      [data-dshcw-settings] .dshcw-viewport-body>.dshcw-field+.dshcw-field{margin-top:8px}
+      [data-dshcw-settings] .dshcw-viewport-preset{display:flex;align-items:center;gap:10px;padding:8px 10px;border:.5px solid var(--dshcw-line);border-radius:10px;background:var(--dshcw-sunken);color:var(--dshcw-fg);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+      [data-dshcw-settings] .dshcw-viewport-preset:hover{border-color:var(--dshcw-line-strong);background:var(--dshcw-hover)}
+      [data-dshcw-settings] .dshcw-viewport-preset.is-active{border-color:var(--dshcw-accent);background:color-mix(in srgb,var(--dshcw-accent) 10%,var(--dshcw-card))}
+      [data-dshcw-settings] .dshcw-viewport-diagram{flex:0 0 56px;height:44px;display:grid;place-items:center;border-radius:8px;background:var(--dshcw-card);border:.5px solid var(--dshcw-soft-line)}
+      [data-dshcw-settings] .dshcw-viewport-diagram i{display:block;border:2px solid var(--dshcw-muted);border-radius:3px}
+      [data-dshcw-settings] .dshcw-viewport-preset.is-active .dshcw-viewport-diagram i{border-color:var(--dshcw-accent);background:color-mix(in srgb,var(--dshcw-accent) 16%,transparent)}
+      [data-dshcw-settings] .dshcw-viewport-preset strong{display:block;font-size:13px;line-height:18px;font-weight:600;color:var(--dshcw-fg)}
+      [data-dshcw-settings] .dshcw-viewport-preset small{display:block;font-size:11.5px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--dshcw-muted)}
+      [data-dshcw-settings] .dshcw-viewport-preset.is-active strong,[data-dshcw-settings] .dshcw-viewport-preset.is-active small{color:var(--dshcw-accent)}
+      [data-dshcw-settings] .dshcw-viewport-hint{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--dshcw-subtle)}
       [data-dshcw-settings] .dshcw-browser-fallback:not([open])>:not(summary),
       [data-dshcw-settings] [data-dshcw-signin-panel]:not([open])>:not(summary),
       [data-dshcw-settings] [data-dshcw-signin-notice]:not([open])>:not(summary),
@@ -6038,6 +6051,10 @@ window.__ModuleLoader__.load({
     // (toolSelectionKey in mcp/settings.mjs); the browser ones also close the
     // DSH browser. The page says so when it saves one of them.
     const BROWSER_KEYS=['browserEnabled','browserVisible','browserApp','browserPath','browserSignIn','browserSignInMode','browserSignInMatch','browserSignInSites','browserAttachUser','browserAttachApp','browserExtension'];
+    const VIEWPORT_PRESETS=[
+      ['desktop',1920,1080],['wide',2560,1440],['laptop',1366,768],['office',1440,900],
+      ['tablet',1024,768],['portrait',768,1024],['phone',390,844],['android',360,800]
+    ];
     const RESET_SKIP=['resumeToken','previewToken','progressPreviewToken'];
     const RESTART_KEYS=['computerUseEnabled','toolPreset','enabledTools','mode','desktopTarget','vmBackend','hypervVm','virtualboxVm','remoteHost','visualControlsEnabled','visualFallbackMode','visualPython'];
     // A virtual machine needs its name (Hyper-V) or address (Remote Windows)
@@ -7457,9 +7474,22 @@ window.__ModuleLoader__.load({
         // 3b. Device-level target CSS viewport capability and default open size.
         h('section',{className:'dshcw-section','data-dshcw-viewport':true,'aria-labelledby':idPrefix+'-viewport-title'},
           head(idPrefix+'-viewport-title','viewportTitle'),
-          groupCard(h('div',{className:'dshcw-field'},
+          groupCard(h('div',{className:'dshcw-viewport-body'},
             field(title(t('browserViewportEnabled'),'browserViewportEnabledHint',{htmlFor:idPrefix+'-browserViewportEnabled'}),
               toggle('browserViewportEnabled','browserViewportEnabled',browserDisabled)),
+            supportsSetting('browserViewportDefaultEnabled')&&h('div',{className:'dshcw-viewport-presets','data-dshcw-viewport-presets':true,role:'group','aria-label':t('viewportPresetsTitle')},
+              ...VIEWPORT_PRESETS.map(([id,width,height])=>{
+                const active=view.browserViewportDefaultWidth===width&&view.browserViewportDefaultHeight===height;
+                const diagramWidth=Math.min(56,42*width/height);
+                const diagramHeight=Math.min(42,56*height/width);
+                return h('button',{type:'button',key:id,className:'dshcw-viewport-preset'+(active?' is-active':''),'data-dshcw-viewport-preset':id,'aria-pressed':active?'true':'false',
+                  title:t('viewportPreset_'+id)+' · '+width+' × '+height,
+                  disabled:disabled||browserDisabled||view.browserViewportEnabled===false||!supportsSetting('browserViewportDefaultWidth')||!supportsSetting('browserViewportDefaultHeight'),
+                  onClick:()=>{for(const k of ['browserViewportDefaultEnabled','browserViewportDefaultWidth','browserViewportDefaultHeight'])untype(k);commit({browserViewportDefaultEnabled:true,browserViewportDefaultWidth:width,browserViewportDefaultHeight:height});}},
+                  h('span',{className:'dshcw-viewport-diagram','aria-hidden':true},h('i',{style:{width:diagramWidth+'px',height:diagramHeight+'px'}})),
+                  h('span',null,h('strong',null,t('viewportPreset_'+id)),h('small',null,width+' × '+height)));
+              })),
+            supportsSetting('browserViewportDefaultEnabled')&&h('p',{className:'dshcw-viewport-hint'},t('viewportPresetsHint')),
             supportsSetting('browserViewportDefaultEnabled')&&field(title(t('browserViewportDefaultEnabled'),'browserViewportDefaultEnabledHint',{htmlFor:idPrefix+'-browserViewportDefaultEnabled'}),
               toggle('browserViewportDefaultEnabled','browserViewportDefaultEnabled',browserDisabled||view.browserViewportEnabled===false)),
             supportsSetting('browserViewportDefaultWidth')&&field(title(t('browserViewportDefaultWidth'),null,{htmlFor:idPrefix+'-browserViewportDefaultWidth'}),
