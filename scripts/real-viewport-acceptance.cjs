@@ -50,9 +50,17 @@ async function main() {
   let stderr = '';
   child.stderr.on('data', d => { stderr += d.toString(); });
   let id = 1;
+  let tool = name => name;
   try {
     await callMcp(child, id++, 'initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'viewport-acceptance', version: '1' } });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+    const listed = await callMcp(child, id++, 'tools/list', {});
+    const names = (listed?.tools || []).map(t => t.name);
+    const suffix = ['set_value','screenshot'].find(s => names.some(n => n.endsWith('_' + s)));
+    const prefix = suffix ? names.find(n => n.endsWith('_' + suffix)).slice(0, -('_' + suffix).length) : '';
+    tool = name => prefix ? prefix + '_' + name : name;
+    const setSchema = (listed?.tools || []).find(t => t.name === tool('set_value'))?.inputSchema?.properties?.viewport;
+    if (!setSchema) throw Error('installed plugin lacks viewport capability in set_value schema');
     const site = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Viewport Fixture</title><body><h1>Viewport Fixture</h1><pre id="out"></pre><script>function measure(){return {width:innerWidth,height:innerHeight,outerWidth,outerHeight,dpr:devicePixelRatio,scale:visualViewport?.scale??null}};document.querySelector("#out").textContent=JSON.stringify(measure());document.title="Viewport "+innerWidth+"x"+innerHeight;</script></body></html>');
@@ -66,7 +74,7 @@ async function main() {
     const runCase = async (label, width, height) => {
       const startedAt = new Date().toISOString();
       const call = await callMcp(child, id++, 'tools/call', {
-        name: 'windows_computer_use_set_value',
+        name: tool('set_value'),
         arguments: { elementId: 'dsh:new-tab', value: url, viewport: { width, height, mode: 'isolated' }, observeAfter: 'none' },
       });
       const result = toolResult(call);
@@ -75,7 +83,7 @@ async function main() {
       let shot = null, shotFile = null;
       if (tabId && vp?.status === 'applied_verified') {
         const sc = toolResult(await callMcp(child, id++, 'tools/call', {
-          name: 'windows_computer_use_screenshot',
+          name: tool('screenshot'),
           arguments: { browserTab: tabId, maxWidth: 0, fullPage: false },
         }));
         const img = sc.data?.screenshot ?? null;
@@ -94,7 +102,7 @@ async function main() {
     cases.push(await runCase('1440x900-change', 1440, 900));
     cases.push(await runCase('7680x4320-mismatch', 7680, 4320));
     const health = spawnSync('pwsh', ['-NoProfile', '-Command', "$dpi=(Get-ItemProperty 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name AppliedDPI -ErrorAction SilentlyContinue).AppliedDPI; [PSCustomObject]@{os=(Get-CimInstance Win32_OperatingSystem).Caption; build=(Get-CimInstance Win32_OperatingSystem).BuildNumber; scale=if($dpi){[Math]::Round($dpi/96,2)}else{'unknown'}}"], { encoding: 'utf8' });
-    const summary = { at: new Date().toISOString(), plugin: path.join(PLUGIN, 'package.json'), plan: { enabled: plan.enabled, source: plan.source, target }, os: health.stdout.trim(), cases: cases.map(c => ({ label: c.label, ok: c.ok, status: c.viewport?.status, actual: c.viewport?.final || c.viewport?.actual, screenshot: c.screenshot, tabId: c.tabId, at: c.at })), stderrTail: stderr.slice(-500) };
+    const summary = { at: new Date().toISOString(), toolPrefix: prefix, plugin: path.join(PLUGIN, 'package.json'), plan: { enabled: plan.enabled, source: plan.source, target }, os: health.stdout.trim(), cases: cases.map(c => ({ label: c.label, ok: c.ok, status: c.viewport?.status, actual: c.viewport?.final || c.viewport?.actual, screenshot: c.screenshot, tabId: c.tabId, at: c.at })), stderrTail: stderr.slice(-500) };
     fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(summary, null, 2));
     console.log(JSON.stringify(summary, null, 2));
     site.close();

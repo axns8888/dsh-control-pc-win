@@ -94,7 +94,7 @@ function build(outDir) {
 
 function check(profile) {
   const install = path.join(profile, 'node_modules');
-  const found = ['dsh-computer-use-win', 'dsh-control-pc-win', 'dsh-control-windows'].map(name => ({
+  const found = ['dsh-control-windows', 'dsh-computer-use-win', 'dsh-control-pc-win'].map(name => ({
     name,
     version: fs.existsSync(path.join(install, name, 'package.json')) ? json(path.join(install, name, 'package.json')).version : null,
     viewportModule: fs.existsSync(path.join(install, name, 'mcp/browser-viewport.mjs')),
@@ -127,7 +127,7 @@ function install(tarball, profile, disableAutoUpdate) {
   }
   write(path.join(backup, 'install.json'), JSON.stringify({ tarball: path.resolve(tarball), profile: path.resolve(profile), stamp }, null, 2));
   const targetName = /dsh-control-windows-/.test(path.basename(tarball)) ? 'dsh-control-windows'
-    : (/dsh-control-pc-win-/.test(path.basename(tarball)) ? 'dsh-control-pc-win' : 'dsh-computer-use-win');
+    : (/dsh-control-windows-/.test(path.basename(tarball)) ? 'dsh-control-windows' : /dsh-control-pc-win-/.test(path.basename(tarball)) ? 'dsh-control-pc-win' : 'dsh-computer-use-win');
   try {
     const pnpm = process.env.DSH_PNPM_BIN || '';
     if (pnpm && fs.existsSync(pnpm)) run(pnpm, ['add', '--dir', profile, path.resolve(tarball)]);
@@ -153,8 +153,9 @@ function swap(profile, tarball, disableAutoUpdate) {
   fs.mkdirSync(backup, { recursive: true });
   const keep = ['package.json', 'pnpm-lock.yaml', 'cordis.patch.yml'];
   for (const f of keep) { const s = path.join(profile, f); if (fs.existsSync(s)) fs.copyFileSync(s, path.join(backup, f)); }
-  const dest = path.join(profile, 'node_modules', 'dsh-computer-use-win');
-  if (fs.existsSync(dest)) fs.cpSync(dest, path.join(backup, 'node_modules', 'dsh-computer-use-win'), { recursive: true });
+  const pkgName = /dsh-control-windows-/.test(path.basename(tarball)) ? 'dsh-control-windows' : 'dsh-computer-use-win';
+  const dest = path.join(profile, 'node_modules', pkgName);
+  if (fs.existsSync(dest)) fs.cpSync(dest, path.join(backup, 'node_modules', pkgName), { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'viewport-swap-'));
   try {
     const tar = spawnSync('tar', ['-xzf', path.resolve(tarball), '-C', tmp], { encoding: 'utf8' });
@@ -166,7 +167,7 @@ function swap(profile, tarball, disableAutoUpdate) {
     write(path.join(dest, '.viewport-install.json'), JSON.stringify({ version: pkg.version, tarball: path.resolve(tarball), at: new Date().toISOString(), backup }, null, 2));
     if (disableAutoUpdate) {
       const patchPath = path.join(profile, 'cordis.patch.yml');
-      write(patchPath, read(patchPath).replace(/(name:\s*['"]?dsh-computer-use-win['"]?[\s\S]{0,400}?autoUpdate:\s*)true/, '$1false'));
+      write(patchPath, read(patchPath).replace(/(name:\s*['"]?(?:dsh-computer-use-win|dsh-control-windows)['"]?[\s\S]{0,400}?autoUpdate:\s*)true/, '$1false'));
     }
     return { backup, installedVersion: pkg.version, check: check(profile) };
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
@@ -178,7 +179,7 @@ function rollback(profile, backupName) {
   if (!latest) throw Error('no deployment backup found');
   const backup = path.join(root, latest);
   for (const f of ['package.json', 'pnpm-lock.yaml', 'cordis.patch.yml']) { const src = path.join(backup, f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(profile, f)); }
-  for (const name of ['dsh-computer-use-win', 'dsh-control-pc-win']) {
+  for (const name of ['dsh-computer-use-win', 'dsh-control-pc-win', 'dsh-control-windows']) {
     const src = path.join(backup, 'node_modules', name);
     const dest = path.join(profile, 'node_modules', name);
     if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });

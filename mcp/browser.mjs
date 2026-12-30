@@ -20,7 +20,7 @@ import {pluginDataRoot} from './data-paths.mjs';
 import {classifyStorageSecurityError} from './acl-hint.mjs';
 import { linuxPath } from './takeover.mjs';
 import { assertBrowserUrl, assertUpload, canonicalizeBrowserUrl, canonicalFileUrl, isBlockedRuntimeRequestUrl, isPrivacyCurtainEnabled, sanitizePublicDownloadUrl, browserChildEnv as browserEnv } from './policy.mjs';
-import { parseViewportRequest, viewportUnspecifiedResult, selectMatchingReuseTab, applyViewportToTab, finalizeViewportAfterNavigation, ViewportApplyError } from './browser-viewport.mjs';
+import { parseViewportRequest, viewportSettings, viewportUnspecifiedResult, selectMatchingReuseTab, applyViewportToTab, finalizeViewportAfterNavigation, ViewportApplyError } from './browser-viewport.mjs';
 // Browser lane: Chromium pages over the Chrome DevTools Protocol (CDP).
 // A page is read as an accessibility outline whose element ids act inside the
 // page itself, so a tab can be read and operated in the background: no desktop
@@ -18327,7 +18327,7 @@ export class BrowserLane {
 
   async openTab(browserKey, value, request, call, options = {}) {
     const url = this.normalizeUrl(value, request);
-    const viewportTarget = parseViewportRequest(options.viewport);
+    const viewportTarget = parseViewportRequest(options.viewport, viewportSettings(this.env));
     let tab = null;
     let routeKey = browserKey;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -18349,7 +18349,7 @@ export class BrowserLane {
         createdTab.opened = true;
         await this.session(createdTab);
         if (viewportTarget) {
-          const vpResult = await applyViewportToTab(this, createdTab, viewportTarget, { reused: Boolean(reusable), reuseWindowId: reusable?.windowId });
+          const vpResult = await applyViewportToTab(this, createdTab, viewportTarget, { reused: Boolean(reusable), reuseWindowId: reusable?.windowId, scaleGuard: viewportSettings(this.env).scaleGuard });
           createdTab._viewportResult = vpResult;
           if (vpResult.status !== 'applied_verified') throw new ViewportApplyError(vpResult);
         }
@@ -19156,7 +19156,7 @@ export class BrowserLane {
     const opener = typeof args.elementId === 'string' ? NEW_TAB.exec(args.elementId) : null;
     if (opener) {
       if (action !== 'set_value') fail('INVALID_ARGUMENTS', `${args.elementId} opens a tab only through set_value with a web address`);
-      const viewportTarget = parseViewportRequest(args.viewport);
+      const viewportTarget = parseViewportRequest(args.viewport, viewportSettings(this.env));
       const frozenTrace = extractSessionAndTurn(request);
       const frozenEffectSid = extractEffectSessionId(request);
       const requestedBrowser = opener[1] === 'agent' ? DSH_BROWSER : opener[1];

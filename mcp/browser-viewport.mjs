@@ -11,11 +11,23 @@ const MAX_ADJUST_ATTEMPTS = 2;
 const SETTLE_DELAY_MS = 250;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export function parseViewportRequest(raw) {
+export const VIEWPORT_SCALE_GUARDS = Object.freeze(['observe_only', 'require_1x']);
+
+export function viewportSettings(env = process.env) {
+  const enabled = (env.DSHCW_BROWSER_VIEWPORT_ENABLED ?? env.WCU_BROWSER_VIEWPORT_ENABLED ?? '1') !== '0';
+  const defaultMode = env.DSHCW_BROWSER_VIEWPORT_DEFAULT_MODE ?? env.WCU_BROWSER_VIEWPORT_DEFAULT_MODE ?? 'isolated';
+  const scaleGuard = env.DSHCW_BROWSER_VIEWPORT_SCALE_GUARD ?? env.WCU_BROWSER_VIEWPORT_SCALE_GUARD ?? 'observe_only';
+  return { enabled, defaultMode: VIEWPORT_MODES.includes(defaultMode) ? defaultMode : 'isolated',
+    scaleGuard: VIEWPORT_SCALE_GUARDS.includes(scaleGuard) ? scaleGuard : 'observe_only' };
+}
+
+export function parseViewportRequest(raw, settings = {}) {
   if (raw === undefined || raw === null) return null;
+  if (settings.enabled === false)
+    throw new Error('INVALID_VIEWPORT: target CSS viewport capability is disabled on this device');
   if (typeof raw !== 'object' || Array.isArray(raw))
     throw new Error('INVALID_VIEWPORT: viewport must be an object with integer width and height');
-  const { width, height, mode = 'isolated' } = raw;
+  const { width, height, mode = settings.defaultMode ?? 'isolated' } = raw;
   if (!Number.isInteger(width) || !Number.isInteger(height) ||
       width < VIEWPORT_LIMITS.minWidth || width > VIEWPORT_LIMITS.maxWidth ||
       height < VIEWPORT_LIMITS.minHeight || height > VIEWPORT_LIMITS.maxHeight)
@@ -138,6 +150,11 @@ export async function applyViewportToTab(lane, tab, target, options = {}) {
       return result;
     }
     if (matchesTarget(current, target)) {
+      if (options.scaleGuard === 'require_1x' && (current.devicePixelRatio !== 1 || current.visualViewportScale !== 1)) {
+        result.status = 'failed';
+        result.reason = `VIEWPORT_SCALE_GUARD: devicePixelRatio=${current.devicePixelRatio ?? 'unknown'}, visualViewportScale=${current.visualViewportScale ?? 'unknown'}; require_1x is enabled.`;
+        return result;
+      }
       result.status = 'applied_verified';
       return result;
     }
@@ -164,6 +181,11 @@ export async function applyViewportToTab(lane, tab, target, options = {}) {
       result.actual = current;
       result.attempts = attempt;
       if (matchesTarget(current, target)) {
+        if (options.scaleGuard === 'require_1x' && (current.devicePixelRatio !== 1 || current.visualViewportScale !== 1)) {
+          result.status = 'failed';
+          result.reason = `VIEWPORT_SCALE_GUARD: devicePixelRatio=${current.devicePixelRatio ?? 'unknown'}, visualViewportScale=${current.visualViewportScale ?? 'unknown'}; require_1x is enabled.`;
+          return result;
+        }
         result.status = 'applied_verified';
         result.reason = null;
         return result;

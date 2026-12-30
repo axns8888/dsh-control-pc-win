@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseViewportRequest, viewportUnspecifiedResult, measureViewport, applyViewportToTab,
   finalizeViewportAfterNavigation, selectMatchingReuseTab, windowHasOtherTabs,
-  ViewportApplyError, VIEWPORT_STATUSES,
+  ViewportApplyError, VIEWPORT_STATUSES, viewportSettings, parseViewportRequest as parseWithSettings, applyViewportToTab as applyWithGuard,
 } from '../mcp/browser-viewport.mjs';
 
 function fakeTab(key = 't1', { width = 1636, height = 989, outerWidth = 1652, outerHeight = 1064, dpr = 1, scale = 1, bounds = null, windowId = 77, browser = null } = {}) {
@@ -146,4 +146,23 @@ test('navigation that changes viewport is reported as mismatch', async () => {
   assert.equal(final.status, 'mismatch');
   assert.equal(final.final.width, 1636);
   assert.match(final.reason, /VIEWPORT_MISMATCH_AFTER_NAVIGATION/);
+});
+
+test('device viewport settings control capability, default mode and scale guard', async () => {
+  assert.deepEqual(viewportSettings({}), { enabled: true, defaultMode: 'isolated', scaleGuard: 'observe_only' });
+  assert.deepEqual(viewportSettings({ DSHCW_BROWSER_VIEWPORT_ENABLED: '0', DSHCW_BROWSER_VIEWPORT_DEFAULT_MODE: 'reuse_matching', DSHCW_BROWSER_VIEWPORT_SCALE_GUARD: 'require_1x' }),
+    { enabled: false, defaultMode: 'reuse_matching', scaleGuard: 'require_1x' });
+  assert.throws(() => parseWithSettings({ width: 1920, height: 1080 }, { enabled: false }), /capability is disabled/);
+  assert.equal(parseWithSettings({ width: 1920, height: 1080 }, { defaultMode: 'reuse_matching' }).mode, 'reuse_matching');
+  const browser = { source: 'agent', cdp: { send: async () => ({}) } };
+  const tab = fakeTab('g1', { width: 1920, height: 1080, outerWidth: 1936, outerHeight: 1175, browser });
+  const lane = fakeLane(tab);
+  const ok = await applyWithGuard(lane, tab, { width: 1920, height: 1080, mode: 'isolated' }, { scaleGuard: 'require_1x' });
+  assert.equal(ok.status, 'applied_verified');
+  tab._state.dpr = 1.25;
+  const blocked = await applyWithGuard(lane, tab, { width: 1920, height: 1080, mode: 'isolated' }, { scaleGuard: 'require_1x' });
+  assert.equal(blocked.status, 'failed');
+  assert.match(blocked.reason, /VIEWPORT_SCALE_GUARD/);
+  const observed = await applyWithGuard(lane, tab, { width: 1920, height: 1080, mode: 'isolated' }, { scaleGuard: 'observe_only' });
+  assert.equal(observed.status, 'applied_verified');
 });

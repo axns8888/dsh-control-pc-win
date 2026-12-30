@@ -1,9 +1,9 @@
 # scripts/publish-npm.ps1
 # One-click preflight and publish entry for dsh-control-windows.
 # Usage:
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/publish-npm.ps1 -Mode Check
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/publish-npm.ps1 -Mode Tag      # recommended: tag triggers GitHub Actions trusted publishing
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/publish-npm.ps1 -Mode Direct  # terminal npm auth + browser 2FA
+#   & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\publish-npm.ps1' -Mode Check
+#   & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\publish-npm.ps1' -Mode Tag      # recommended: tag triggers GitHub Actions trusted publishing
+#   & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\publish-npm.ps1' -Mode Direct  # terminal npm auth + browser 2FA
 param(
   [ValidateSet('Check', 'Tag', 'Direct')][string]$Mode = 'Check',
   [string]$Tag = 'v0.1.0'

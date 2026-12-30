@@ -22,7 +22,7 @@ import * as crossLaneGuardMod from './cross-lane-guard.mjs';
 const { buildDesktopV7, computeDesktopBusinessFingerprint, createCrossLaneLoopGuard, createTrajectoryInvariantLedger, validateBatchScopeEnvelope, SCOPE_ENVELOPE_VIOLATION_CODE, BLAST_RADIUS_SAFETY_CODES, CROSS_LANE_LOOP_BREAKER_CODE, DESKTOP_LOOP_BREAKER_CODE } = crossLaneGuardMod;
 import { BROWSER_OS_DIALOG_OPEN_CODE, buildSaveAsCandidatePaths, classifyOsDialogWindow, createActiveModalRelay, detectOfficeBackstageSaveAs, NATIVE_DIALOG_PATH_DENIED_CODE, OFFICE_BACKSTAGE_F12_GUIDANCE, resolveSaveAsCandidateSnapshot, validateNativeDialogPath, WPS_CLOUD_TO_LOCAL_GUIDANCE } from './os-dialog-relay.mjs';
 import { sanitizeDesktopErrorText, sanitizeDesktopObservation, stripBenignBidiMarks } from './invisible-text-guard.mjs';
-import { parseViewportRequest } from './browser-viewport.mjs';
+import { parseViewportRequest, viewportSettings } from './browser-viewport.mjs';
 
 function isGeckoExecutableFast(executable) {
   if (!executable) return false;
@@ -12122,7 +12122,7 @@ function validateActionArguments(actionName, args) {
   if (args.viewport !== undefined) {
     if (actionName !== 'set_value' || !NEW_TAB.test(String(args.elementId ?? '')))
       throw new Error('INVALID_ARGUMENTS: viewport applies only to set_value with elementId new-tab, dsh:new-tab or <browser>:new-tab.');
-    try { parseViewportRequest(args.viewport); }
+    try { parseViewportRequest(args.viewport, viewportSettings()); }
     catch (error) { throw new Error(`INVALID_ARGUMENTS: ${error.message}`); }
   }
   if (args.observeAfter !== undefined) {
