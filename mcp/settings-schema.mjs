@@ -46,6 +46,10 @@ export const SETTINGS_SCHEMA = Object.freeze(Object.fromEntries(Object.entries({
   browserAttachApp: choice(['default','chrome','edge'], 'default', '远程调试的浏览器 / Remote debugging browser'),
   // #112: the DSH browser extension connects the user's Chrome or Edge with no prompt.
   browserExtension: toggle(true, '浏览器扩展 / Browser extension'),
+  // Device-level capability controls for target CSS viewport; project sizes stay in Devflow config.
+  browserViewportEnabled: toggle(true, '目标 CSS 视口能力 / Target CSS viewport capability'),
+  browserViewportDefaultMode: choice(['isolated','reuse_matching'],'isolated','目标视口默认窗口模式 / Default viewport window mode'),
+  browserViewportScaleGuard: choice(['observe_only','require_1x'],'observe_only','目标视口缩放校验 / Viewport scale guard'),
   // 0.6.8: DSH's own window, made small in a corner, shows the progress; the
   // separate overlay is off unless chosen.
   compactWindowEnabled: toggle(true, '缩小 DSH 窗口（前台操作） / Shrink the DSH window (Foreground mode)'),

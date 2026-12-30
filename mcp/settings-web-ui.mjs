@@ -95,6 +95,8 @@ export const SHELL_HTML = `<!doctype html>
           <span id="sec-caps-tag" class="dshcw-tag">修改后需重启 MCP</span>
         </div>
         <div id="sec-caps-grid" class="dshcw-grid"></div>
+        <h3 id="sec-viewport-title" class="dshcw-subhead">目标视口能力（设备级） / Target CSS viewport (device)</h3>
+        <div id="sec-viewport-grid" class="dshcw-grid"></div>
         <div id="sec-browser-lane" class="dshcw-lane">
           <div class="dshcw-lane-head">
             <h3 id="browser-lane-title">本地浏览器</h3>
@@ -681,6 +683,9 @@ export const SHELL_JS = `(() => {
         browserEnabled: { label: '浏览器操控', desc: '优先通过浏览器操作网页。关闭后，若已开启桌面操控，仍可操作浏览器窗口。' },
         browserVisible: { label: '显示专用浏览器窗口', desc: '关闭后，专用浏览器在后台运行，不弹出可见窗口。' },
         browserAttachUser: { label: '远程调试连接', desc: '备用方案：通过远程调试端口连接本地浏览器。' },
+        browserViewportEnabled: { label: '目标 CSS 视口能力', desc: '设备级开关：允许新建独立窗口时按调用方传入的网页内容区域 CSS 宽高应用并回读校验；项目尺寸仍由 Devflow 配置管理。' },
+        browserViewportDefaultMode: { label: '目标视口默认窗口模式', desc: '调用方未指定模式时使用：独立新窗口或仅复用同会话实测完全一致的窗口；调用方显式指定优先。' },
+        browserViewportScaleGuard: { label: '目标视口缩放校验', desc: 'observe_only 仅记录设备像素比与网页缩放；require_1x 在两者不为 1 时明确失败，不自动改动缩放。' },
         desktopTarget: { label: '桌面模式', desc: '决定操控桌面应用时是否优先在后台减少打扰。' },
         toolPreset: { label: '工具加载', desc: '加载的工具越少，越节省模型上下文占用。' },
         learningMode: { label: '操作经验', desc: '按需（说“学一下”）或自动记录常用应用与网页的稳定操作经验。' },
@@ -704,6 +709,8 @@ export const SHELL_JS = `(() => {
         toolPreset: { full: '全部', lite: '常用', lazy: '按需加载', custom: '自定义' },
         learningMode: { explicit: '说了才学（推荐）', auto: '自动记录', off: '关闭' },
         indicatorPosition: { top: '顶部', bottom: '底部' },
+        browserViewportDefaultMode: { isolated: '独立新窗口', reuse_matching: '仅复用同尺寸窗口' },
+        browserViewportScaleGuard: { observe_only: '仅记录', require_1x: '要求 1 倍' },
         progressOverlayPosition: {
           'top-right': '右上角',
           'top-left': '左上角',
@@ -876,6 +883,9 @@ export const SHELL_JS = `(() => {
         browserEnabled: { label: 'Browser control', desc: 'Use browser controls first on web pages. When off, desktop control can still operate browser windows if enabled.' },
         browserVisible: { label: 'Show dedicated browser window', desc: 'Turn off to run the dedicated browser in the background without showing a window.' },
         browserAttachUser: { label: 'Remote debugging', desc: 'Fallback option: connect to a local browser via its remote debugging port.' },
+        browserViewportEnabled: { label: 'Target CSS viewport capability', desc: 'Device-level switch: allow new independent windows to apply and verify the caller-supplied page CSS viewport size. Project sizes remain in Devflow config.' },
+        browserViewportDefaultMode: { label: 'Default viewport window mode', desc: 'Used when the caller omits mode: isolated new window, or reuse only a same-session window whose measured viewport matches exactly. Explicit caller mode wins.' },
+        browserViewportScaleGuard: { label: 'Viewport scale guard', desc: 'observe_only records device pixel ratio and page scale; require_1x fails explicitly when either is not 1, without changing zoom.' },
         desktopTarget: { label: 'Desktop mode', desc: 'Choose whether desktop control runs with low disruption in the background or in the foreground.' },
         toolPreset: { label: 'Tool loading', desc: 'Fewer loaded tools use less model context.' },
         learningMode: { label: 'Task notes', desc: 'Record helpful patterns for apps and websites on request (say “learn this”) or automatically.' },
@@ -899,6 +909,8 @@ export const SHELL_JS = `(() => {
         toolPreset: { full: 'All', lite: 'Essentials', lazy: 'On demand', custom: 'Custom' },
         learningMode: { explicit: 'On request (recommended)', auto: 'Automatic', off: 'Off' },
         indicatorPosition: { top: 'Top', bottom: 'Bottom' },
+        browserViewportDefaultMode: { isolated: 'Independent window', reuse_matching: 'Reuse exact-size window only' },
+        browserViewportScaleGuard: { observe_only: 'Observe only', require_1x: 'Require 1x' },
         progressOverlayPosition: {
           'top-right': 'Top right',
           'top-left': 'Top left',
@@ -1464,19 +1476,21 @@ export const SHELL_JS = `(() => {
       return;
     }
     const capsGrid = $('sec-caps-grid');
+    const viewportGrid = $('sec-viewport-grid');
     const fallbackBox = $('sec-browser-fallback');
     const workGrid = $('sec-work-grid');
     const takeoverMain = $('sec-takeover-main');
     const takeoverMore = $('sec-takeover-more');
-    for (const box of [capsGrid, fallbackBox, workGrid, takeoverMain, takeoverMore]) {
+    for (const box of [capsGrid, viewportGrid, fallbackBox, workGrid, takeoverMain, takeoverMore]) {
       if (box) box.textContent = '';
     }
 
     const capsKeys = ['computerUseEnabled', 'browserEnabled', 'browserVisible'];
+    const viewportKeys = ['browserViewportEnabled', 'browserViewportDefaultMode', 'browserViewportScaleGuard'];
     const workKeys = ['desktopTarget', 'toolPreset', 'learningMode', 'preventSleepDuringTasks'];
     const takeoverMainKeys = ['indicatorEnabled', 'cursorIndicatorEnabled', 'progressOverlayEnabled', 'stopShortcut'];
     const takeoverMoreKeys = ['indicatorText', 'physicalEscOnly', 'privacyCurtainEnabled', 'indicatorStopHint', 'indicatorPosition', 'progressOverlayOpacity', 'progressOverlayPosition', 'progressOverlayLocked', 'progressLockShortcut'];
-    const placed = new Set([...capsKeys, 'browserAttachUser', ...workKeys, ...takeoverMainKeys, ...takeoverMoreKeys]);
+    const placed = new Set([...capsKeys, ...viewportKeys, 'browserAttachUser', ...workKeys, ...takeoverMainKeys, ...takeoverMoreKeys]);
 
     for (const k of capsKeys) {
       const tile = buildTile(k, values, false);
@@ -1484,6 +1498,10 @@ export const SHELL_JS = `(() => {
         if (k === 'browserVisible') tile.className = 'dshcw-tile dshcw-tile-wide';
         capsGrid.appendChild(tile);
       }
+    }
+    for (const k of viewportKeys) {
+      const row = buildDetailField(k, values);
+      if (row && viewportGrid) viewportGrid.appendChild(row);
     }
     if (fieldMeta.browserAttachUser) {
       const tile = buildTile('browserAttachUser', values, true);

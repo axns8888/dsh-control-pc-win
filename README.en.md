@@ -1,5 +1,8 @@
 ### <a name="en-top"></a>[简体中文](#zh-top) · English
 
+> **Second-edition note (current state)**: This repository is the independent fork `dsh-control-windows@0.1.0`, adapter `mcp-dsh-control-windows`, command `/dshcw`, env prefix `DSHCW_*`, native host `com.dsh.control_windows*`. Browser extension IDs are `lmggmipojkcogaflkojmpciaacecdkfh` (Chrome / Edge) and `dsh-control-windows@local` (Firefox); **developer-mode local load only, no store listings**. npm trusted publishing: owner `axns8888`, repository `dsh-control-windows`, workflow `release.yml`; one-click helper `scripts/publish-npm.ps1`. References below to `dsh-computer-use-win`, `0.7.3`, store URLs or `computeruse.win` describe upstream baseline history only; current authority is [AGENTS.md](<D:\Coding\Axns6666\dsh-control-pc-win\AGENTS.md>).
+
+
 <div align="center">
   <img src="assets/market/icon-180.png" alt="dsh-control-windows logo" width="84" height="84">
 
@@ -31,7 +34,7 @@
   </p>
 
   <p>
-    Load xtension/ unpacked in Chrome / Edge developer mode (extension ID lmggmipojkcogaflkojmpciaacecdkfh); Firefox loads xtension-firefox/manifest.json locally. No store listing required.
+    Load `extension/ unpacked in Chrome / Edge developer mode (extension ID lmggmipojkcogaflkojmpciaacecdkfh); Firefox loads `extension-firefox/manifest.json locally. No store listing required.
   </p>
 
   <table>
@@ -423,7 +426,7 @@ MIT License. Derived from [cgissing/dsh-control-windows](https://github.com/cgis
    ```
 
 2. 右键托盘选 **退出** 并重开 DSH Desktop（仅关闭窗口不会加载新插件）。
-3. **安装浏览器连接扩展 `0.2.1`（推荐）**：从 [Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=zh-CN)、[Chrome 应用商店](https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=zh-CN)或 [Firefox 附加组件商店](https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/)（Firefox 142+，`0.2.1` 已上线）安装 **dsh-control-windows 浏览器连接扩展**。未连接本地浏览器时自动使用 **DSH 专用浏览器**。
+3. **安装浏览器连接扩展 `0.2.1`（推荐）**：（历史商店入口，二开版改为本地加载）从 [Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=zh-CN)、[Chrome 应用商店](https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=zh-CN)或 [Firefox 附加组件商店](https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/)（Firefox 142+，`0.2.1` 已上线）安装 **dsh-control-windows 浏览器连接扩展**。未连接本地浏览器时自动使用 **DSH 专用浏览器**。
 4. **确认服务状态**：打开 **设置 → 电脑操控**，查看顶部 **服务状态**（可点 **展开详情** 查看 4 项连接诊断，或在对话输入 `/dshcw doctor` 运行连接诊断）。
 
 > **DSH `0.3.0-rc.3+`（已适配 `0.3.0-rc.5`）引擎二选一说明**：DSH `0.3.0-rc.3` 起默认启用官方内置电脑操控。单次对话中 **DshControlPcWin 插件** 与 **DSH 官方** **二选一互斥**，不同时运行。输入框旁按钮支持一键切换 **DshControlPcWin 插件**（含桌面/浏览器独立开关）与 **DSH 官方**，并支持隐藏按钮（**隐藏输入框按钮…**，可在 **设置 → 电脑操控 → 总开关 → 在对话中显示操控按钮** 恢复）；**新对话默认** 为 **记住上次**（自动延续上次的操控状态和引擎），切至任一引擎时自动隐藏另一引擎的工具与提示词，不修改官方配置。
@@ -626,7 +629,7 @@ dshcw-settings check-update
 
 传入 `browserTab` 即可用同一套工具操作网页。**路由顺序**：已连接的本地浏览器（扩展优先于远程调试）→ 未连接时自动切换至 **DSH 专用浏览器**。
 
-- **浏览器连接扩展 `0.2.1`（推荐）**：从 [Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=zh-CN)、[Chrome 应用商店](https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=zh-CN)或 [Firefox 附加组件商店](https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/)（Firefox 142+，`0.2.1` 已上线）安装。商店不可用时，在「本地浏览器 → 装不了扩展？查看备用办法 → 安装到」选择浏览器。Edge 和 Chrome 加载扩展文件夹，Firefox 临时载入 `manifest.json`，重启后需重新载入。另可使用 [GitHub Releases](https://github.com/axns8888/dsh-control-windows/releases) 离线包。远程调试连接单独设置。支持三档权限（严格单标签 / 平衡任务借用 / 受信常用站点）与 `#178` 同源会话授权、跨会话标签页占用提示（`0.2.1`）、富文本与现代前端组件操作、侧栏管控（Chrome / Edge 含示范录制，Firefox 含实时任务 / 资料库 / 权限与诊断）、借用最多 20 个标签页且不关闭用户自有标签页，以及多会话/多客户端自动连接。
+- **浏览器连接扩展 `0.2.1`（推荐）**：（历史商店入口，二开版改为本地加载）从 [Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=zh-CN)、[Chrome 应用商店](https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=zh-CN)或 [Firefox 附加组件商店](https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/)（Firefox 142+，`0.2.1` 已上线）安装。商店不可用时，在「本地浏览器 → 装不了扩展？查看备用办法 → 安装到」选择浏览器。Edge 和 Chrome 加载扩展文件夹，Firefox 临时载入 `manifest.json`，重启后需重新载入。另可使用 [GitHub Releases](https://github.com/axns8888/dsh-control-windows/releases) 离线包。远程调试连接单独设置。支持三档权限（严格单标签 / 平衡任务借用 / 受信常用站点）与 `#178` 同源会话授权、跨会话标签页占用提示（`0.2.1`）、富文本与现代前端组件操作、侧栏管控（Chrome / Edge 含示范录制，Firefox 含实时任务 / 资料库 / 权限与诊断）、借用最多 20 个标签页且不关闭用户自有标签页，以及多会话/多客户端自动连接。
 - **DSH 专用浏览器**：默认使用临时空白配置（蓝框窗口，退出清空），可按需开启「保留网站登录」（全站 / 单站白名单隔离 / 白名单共用 OAuth），也支持实验性 [Firefox WebDriver BiDi](docs/browser-bidi.md) 与 Chrome++ 等自定义路径（见[浏览器排错](docs/browser-setup.md)）。
 
 ### 8. 常见问题与隐私

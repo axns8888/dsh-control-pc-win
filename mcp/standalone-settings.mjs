@@ -66,6 +66,9 @@ export const STANDALONE_RESTART_FIELDS = Object.freeze([
   'browserEnabled',
   'browserVisible',
   'browserAttachUser',
+  'browserViewportEnabled',
+  'browserViewportDefaultMode',
+  'browserViewportScaleGuard',
   'learningMode',
 ]);
 
@@ -103,6 +106,9 @@ export const STANDALONE_FIELD_META = Object.freeze({
   browserEnabled: Object.freeze({ type: 'boolean', apply: 'restart', default: DEFAULT_SETTINGS.browserEnabled }),
   browserVisible: Object.freeze({ type: 'boolean', apply: 'restart', default: DEFAULT_SETTINGS.browserVisible }),
   browserAttachUser: Object.freeze({ type: 'boolean', apply: 'restart', default: DEFAULT_SETTINGS.browserAttachUser }),
+  browserViewportEnabled: Object.freeze({ type: 'boolean', apply: 'restart', default: DEFAULT_SETTINGS.browserViewportEnabled }),
+  browserViewportDefaultMode: Object.freeze({ type: 'enum', values: ['isolated', 'reuse_matching'], apply: 'restart', default: DEFAULT_SETTINGS.browserViewportDefaultMode }),
+  browserViewportScaleGuard: Object.freeze({ type: 'enum', values: ['observe_only', 'require_1x'], apply: 'restart', default: DEFAULT_SETTINGS.browserViewportScaleGuard }),
   learningMode: Object.freeze({ type: 'enum', values: ['explicit', 'auto', 'off'], apply: 'restart', default: DEFAULT_SETTINGS.learningMode }),
 });
 
