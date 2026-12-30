@@ -29,8 +29,8 @@ node test/measure-tool-context.mjs --write
 
 Exact serialized character and UTF-8 byte counts for `tools/list` and `initialize.instructions` are recorded in [tool-context-sizes.json](tool-context-sizes.json) via `node test/measure-tool-context.mjs --write`. Release gating (`node scripts/check-build.mjs --pack`) verifies that `docs/tool-context-sizes.json` matches `package.json` `version`.
 
-- **DSH `0.3.0-rc.3+` / `0.3.0-rc.5` 引擎二选一节省提示词**：在单次对话选择 **DshControlPcWin 插件** 时，适配器自动隐藏官方 `cua_run_code`/`cua` 工具并剥离约 `16.5 KB` 的官方 `computer-use:dsh-cua` 系统提示词；切至 **DSH 官方** 时则暂停并隐藏全部 DshControlPcWin 工具、提示词与经验召回，避免两套上下文叠加。
-- **DSH `0.3.0-rc.3+` / `0.3.0-rc.5` mutual-exclusion context savings:** Selecting **DshControlPcWin Plugin** in a chat hides official `cua_run_code`/`cua` tools and strips the ~16.5 KB `computer-use:dsh-cua` system prompt section; switching to **DSH Official** hides all DshControlPcWin tools, prompts, and recall so the two context footprints never stack.
+- **DSH `0.3.0-rc.3+` / `0.3.0-rc.5` 引擎二选一节省提示词**：在单次对话选择 **DshControlWindows 插件** 时，适配器自动隐藏官方 `cua_run_code`/`cua` 工具并剥离约 `16.5 KB` 的官方 `computer-use:dsh-cua` 系统提示词；切至 **DSH 官方** 时则暂停并隐藏全部 DshControlWindows 工具、提示词与经验召回，避免两套上下文叠加。
+- **DSH `0.3.0-rc.3+` / `0.3.0-rc.5` mutual-exclusion context savings:** Selecting **DshControlWindows Plugin** in a chat hides official `cua_run_code`/`cua` tools and strips the ~16.5 KB `computer-use:dsh-cua` system prompt section; switching to **DSH Official** hides all DshControlWindows tools, prompts, and recall so the two context footprints never stack.
 
 ## 运行时上下文压缩（`0.7.0`） / Runtime observation compaction (`0.7.0`)
 

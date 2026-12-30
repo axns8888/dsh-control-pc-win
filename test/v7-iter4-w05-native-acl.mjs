@@ -1472,7 +1472,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         assert.equal(psHlStderr.toLowerCase().includes(curUsername.toLowerCase()), false, `Hard-link rejection stderr must not leak username: ${psHlStderr}`);
       }
       const hlRootAclAfter = inspectDirAcl(hlRoot);
-      assert.equal(hlRootAclAfter.protected, false, 'DshControlPcWin root AreAccessRulesProtected must NOT change when hard-link preflight rejects');
+      assert.equal(hlRootAclAfter.protected, false, 'DshControlWindows root AreAccessRulesProtected must NOT change when hard-link preflight rejects');
       const outsideSddlAfter = readFileSddl(hlOutsideFile);
       assert.equal(outsideSddlAfter, outsideSddlBefore, 'External hard-link target file SDDL must remain 100% identical');
 

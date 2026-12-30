@@ -18,11 +18,11 @@ async function pickDirectory(recursive, english) {
       return
     }
     Add-Type -AssemblyName System.Windows.Forms
-    $guard=[Threading.Mutex]::new($false, ('Local\\DshControlPcWinBuildPicker-' + $PID))
+    $guard=[Threading.Mutex]::new($false, ('Local\\DshControlWindowsBuildPicker-' + $PID))
     $owner=[Windows.Forms.Form]::new()
     $dialog=[Windows.Forms.FolderBrowserDialog]::new()
     $dialog.ShowNewFolderButton=$false
-    $dialog.Description='DshControlPcWin · ${english?'Select a dedicated build output folder':'选择专用的构建输出目录'}'
+    $dialog.Description='dsh-control-windows · ${english?'Select a dedicated build output folder':'选择专用的构建输出目录'}'
     try {
       $owner.FormBorderStyle='None'
       $owner.Size=[Drawing.Size]::new(1,1)
@@ -39,7 +39,7 @@ async function pickDirectory(recursive, english) {
       $disk=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($p))
       if ($disk.DriveType -ne 'Fixed' -or $disk.DriveFormat -ne 'NTFS') {throw 'Local NTFS required'}
       $message=$p+[Environment]::NewLine+'${english ? (recursive?'Include subfolders.':'This folder only.')+' All full-access chats in this DSH instance can run EXEs here without prompting. Anyone with write access can replace them. Allow until DSH exits?' : (recursive?'包含子目录。':'仅此目录。')+'本次 DSH 运行期间，所有完全权限对话均可免确认启动其中的 EXE。任何有写入权限的程序都能替换它们。是否允许？'}'
-      if ([Windows.Forms.MessageBox]::Show($owner,$message,'DshControlPcWin','YesNo','Warning','Button2') -eq 'Yes') {[Console]::Write($p)}
+      if ([Windows.Forms.MessageBox]::Show($owner,$message,'dsh-control-windows','YesNo','Warning','Button2') -eq 'Yes') {[Console]::Write($p)}
     } finally { $dialog.Dispose(); $owner.Dispose(); $guard.Dispose() }
 `;
   const {stdout} = await promisify(execFile)(path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),

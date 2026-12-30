@@ -154,7 +154,7 @@ try {
   await mkdir(logs);
   await writeFile(path.join(logs, 'dsh-2026-11-18.error.log'), 'dsh-control-windows MCP server 0.6.1 ready\n');
   await new Promise(resolve => setTimeout(resolve, 20));
-  await writeFile(path.join(logs, 'dsh-2026-11-18.log'), 'other line\ndsh-control-windows MCP server 0.6.1 ready\ndshcw: second\nanother\n');
+  await writeFile(path.join(logs, 'dsh-2026-11-18.log'), 'other line\nDshControlWindows MCP server 0.6.1 ready\ndshcw: second\nanother\n');
   assert.deepEqual(pluginLogLines([logs]), ['logs/dsh-2026-11-18.error.log: dsh-control-windows MCP server 0.6.1 ready', 'logs/dsh-2026-11-18.log: dshcw: second']);
 
   // DSH 0.2 keeps crash reports in its own logs folder (#123): the newest

@@ -203,7 +203,7 @@ export function resolveStartupIdentity(env = process.env) {
   const customName = rawCustomName && !RESERVED_DSH_NAME_RE.test(rawCustomName) ? rawCustomName : '';
   const customShort = rawCustomShort && !RESERVED_DSH_NAME_RE.test(rawCustomShort) ? rawCustomShort : '';
   // Reserve DeepSeek Harness display brand strictly for real DSHCW_DSH_HOST=1 launches;
-  // standalone DSHCW_HARNESS_ID=dsh keeps storage path semantics but displays neutrally as DshControlPcWin.
+  // standalone DSHCW_HARNESS_ID=dsh keeps storage path semantics but displays neutrally as DshControlWindows.
   const brandId = explicitId === 'dsh' ? '' : explicitId;
   const baseBrand = brandId
     ? (CURATED_HARNESS_BRANDS[brandId] ?? Object.freeze({

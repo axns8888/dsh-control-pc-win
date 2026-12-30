@@ -5357,8 +5357,8 @@ export function createRepairNativeHostHandler({
           error: 'STORAGE_ACL_DENIED',
           nativeHostIssue: 'acl-failed',
           ...(classified.aclRuleHint ? { aclRuleHint: classified.aclRuleHint } : {}),
-          message: hintZh || '扩展存储目录未通过私有 NTFS ACL 校验，已拒绝安装；可点击「重设数据目录权限」按提示确认仅收紧 DshControlPcWin 自身数据目录权限，或按 README [DSHCW-ACL] 核对权限/迁至用户私有 NTFS 目录（插件未经确认不会自动修改已有目录权限）。',
-          messageEn: hintEn || 'Extension storage failed private NTFS ACL verification; click "Reset folder permissions" and confirm to tighten only the DshControlPcWin data folder, or inspect permissions / move DSH data per README [DSHCW-ACL] (existing folder ACLs are never auto-modified without confirmation).',
+          message: hintZh || '扩展存储目录未通过私有 NTFS ACL 校验，已拒绝安装；可点击「重设数据目录权限」按提示确认仅收紧 DshControlWindows 自身数据目录权限，或按 README [DSHCW-ACL] 核对权限/迁至用户私有 NTFS 目录（插件未经确认不会自动修改已有目录权限）。',
+          messageEn: hintEn || 'Extension storage failed private NTFS ACL verification; click "Reset folder permissions" and confirm to tighten only the DshControlWindows data folder, or inspect permissions / move DSH data per README [DSHCW-ACL] (existing folder ACLs are never auto-modified without confirmation).',
           result: null,
         };
       }
@@ -5424,8 +5424,8 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       fixed: false,
       action: 'reset_storage_acl',
       error: 'CONFIRMATION_REQUIRED',
-      message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
-      messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
+      message: '请先明确确认后，再重设 DshControlWindows 数据目录权限。',
+      messageEn: 'Explicit confirmation is required before resetting DshControlWindows data folder permissions.',
     };
   }
   if (code === 'DSHCW_ACL_RESET_OWNER_DENIED') {
@@ -5458,10 +5458,10 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       action: 'reset_storage_acl',
       error: 'STORAGE_ACL_CHECK_FAILED',
       message: resetCompleted
-        ? 'DshControlPcWin 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。'
+        ? 'DshControlWindows 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。'
         : '数据目录安全校验未完成，暂未完成权限重设；请稍后重试或检查数据目录状态。',
       messageEn: resetCompleted
-        ? 'DshControlPcWin data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.'
+        ? 'DshControlWindows data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.'
         : 'Data folder security verification did not complete, so permissions were not reset; retry later or inspect the folder.',
     };
   }
@@ -5471,8 +5471,8 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       fixed: false,
       action: 'reset_storage_acl',
       error: 'DSHCW_ACL_RESET_TIMEOUT',
-      message: '重设 DshControlPcWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
-      messageEn: 'Resetting DshControlPcWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
+      message: '重设 DshControlWindows 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
+      messageEn: 'Resetting DshControlWindows data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
     };
   }
   if (code === 'DSHCW_ACL_RESET_UNSAFE_PATH') {
@@ -5481,8 +5481,8 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       fixed: false,
       action: 'reset_storage_acl',
       error: 'DSHCW_ACL_RESET_UNSAFE_PATH',
-      message: '目标目录不符合 DshControlPcWin 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [DSHCW-ACL]。',
-      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed DshControlPcWin private data directory boundary (parent and system folders are never modified); see README [DSHCW-ACL].',
+      message: '目标目录不符合 DshControlWindows 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed DshControlWindows private data directory boundary (parent and system folders are never modified); see README [DSHCW-ACL].',
     };
   }
   if (code === 'STORAGE_ACL_DENIED' || classified?.nativeHostIssue === 'acl-failed') {
@@ -5507,10 +5507,10 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
     error: resetCompleted ? 'NATIVE_HOST_REPAIR_FAILED' : 'ACL_RESET_FAILED',
     message: resetCompleted
       ? '数据目录权限已重设，但重新注册浏览器桥接宿主失败；请重试「修复本地连接配置」或查看诊断详情。'
-      : '重设 DshControlPcWin 数据目录权限失败，未完成桥接注册；请确认当前账户具备权限后按 README [DSHCW-ACL] 手动核对目录权限。',
+      : '重设 DshControlWindows 数据目录权限失败，未完成桥接注册；请确认当前账户具备权限后按 README [DSHCW-ACL] 手动核对目录权限。',
     messageEn: resetCompleted
       ? 'Data folder permissions were reset, but re-registering the browser bridge host failed; retry "Repair local connection config" or inspect diagnostics.'
-      : 'Failed to reset DshControlPcWin data folder permissions and register the bridge host; verify account permissions and inspect folder ACLs per README [DSHCW-ACL].',
+      : 'Failed to reset DshControlWindows data folder permissions and register the bridge host; verify account permissions and inspect folder ACLs per README [DSHCW-ACL].',
   };
 }
 
@@ -5529,8 +5529,8 @@ export function createResetStorageAclHandler({
         fixed: false,
         action: 'reset_storage_acl',
         error: 'CONFIRMATION_REQUIRED',
-        message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
-        messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
+        message: '请先明确确认后，再重设 DshControlWindows 数据目录权限。',
+        messageEn: 'Explicit confirmation is required before resetting DshControlWindows data folder permissions.',
       };
     }
     if (typeof isExtensionSetupEnabled === 'function' && !isExtensionSetupEnabled()) {
@@ -5597,8 +5597,8 @@ export function createResetStorageAclHandler({
           fixed: false,
           action: 'reset_storage_acl',
           error: 'STORAGE_ACL_CHECK_FAILED',
-          message: 'DshControlPcWin 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。',
-          messageEn: 'DshControlPcWin data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.',
+          message: 'DshControlWindows 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。',
+          messageEn: 'DshControlWindows data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.',
         };
       }
       return {
@@ -6768,7 +6768,7 @@ export async function apply(ctx, config) {
     loadSessionToolsModule(),
     loadUsageHistoryModule(),
   ]);
-  const { detectPriorDshControlPcWinUsage, recordDshControlPcWinToolUse } = usageHistoryMod;
+  const { detectPriorDshControlWindowsUsage, recordDshControlWindowsToolUse } = usageHistoryMod;
   const taintBridge = createHostTaintBridge({
     taintLedger: camelTaintMod.createTaintLedger(),
     taintScopeFile: runtime.taintScopeFile,
@@ -7486,9 +7486,9 @@ export async function apply(ctx, config) {
     sessionStore.trackAgent(agent);
     if (agent?.session) ensureSessionBaseline(agent.session);
   };
-  // Detect verifiable prior DshControlPcWin usage once at startup; record first real tool use for future sessions.
-  const priorDshControlPcWinUsageAtBoot = detectPriorDshControlPcWinUsage({ env: process.env }).hasEvidence;
-  const getPriorDshControlPcWinUsage = () => priorDshControlPcWinUsageAtBoot;
+  // Detect verifiable prior DshControlWindows usage once at startup; record first real tool use for future sessions.
+  const priorDshControlWindowsUsageAtBoot = detectPriorDshControlWindowsUsage({ env: process.env }).hasEvidence;
+  const getPriorDshControlWindowsUsage = () => priorDshControlWindowsUsageAtBoot;
   let recordedToolUseThisBoot = false;
   try {
     ctx.on?.('tools/result', (exec, result) => {
@@ -7496,7 +7496,7 @@ export async function apply(ctx, config) {
       const short = isDshcwTool(exec?.name) ? shortDshcwName(exec.name) : '';
       if (!short || short === 'health' || short === 'tools') return;
       recordedToolUseThisBoot = true;
-      recordDshControlPcWinToolUse({ env: process.env });
+      recordDshControlWindowsToolUse({ env: process.env });
     }, { global: true });
   } catch {}
   // Detect DSH 0.3+ built-in Computer Use (cuaEnabled service or registered cua tools).
@@ -7522,7 +7522,7 @@ export async function apply(ctx, config) {
   // chat switch is on in settings (effectiveSessionView).
   const viewForOverride = (override, fallback) => effectiveSessionView(override, desired, fallback, {
     officialCuaAvailable: isOfficialCuaAvailable(),
-    priorDshControlPcWinUsage: getPriorDshControlPcWinUsage(),
+    priorDshControlWindowsUsage: getPriorDshControlWindowsUsage(),
   });
   // Command rows read in DSH's language. getLocale is declared further down;
   // a call that comes before it exists reads the system language.
@@ -7797,13 +7797,13 @@ export async function apply(ctx, config) {
       const state = resolveSessionState({ agent, session: agent?.session, sessionId: id });
       if (official && !state.officialDesktop) {
         return state.dshcwDesktop || state.browser
-          ? 'DSHCW_ENGINE_DSHCW_ACTIVE: This conversation uses the DshControlPcWin plugin.'
+          ? 'DSHCW_ENGINE_DSHCW_ACTIVE: This conversation uses the DshControlWindows plugin.'
           : 'DSHCW_DESKTOP_DISABLED_IN_SESSION: DSH Official is off in this conversation.';
       }
       if (!official && !state.dshcwDesktop && !state.browser) {
         return state.officialDesktop
-          ? 'DSHCW_ENGINE_OFFICIAL_ACTIVE: This conversation uses DSH Official. DshControlPcWin is paused.'
-          : 'DSHCW_CONTROL_DISABLED_IN_SESSION: DshControlPcWin is off in this conversation.';
+          ? 'DSHCW_ENGINE_OFFICIAL_ACTIVE: This conversation uses DSH Official. DshControlWindows is paused.'
+          : 'DSHCW_CONTROL_DISABLED_IN_SESSION: DshControlWindows is off in this conversation.';
       }
       const active = running.get(id);
       if (active && active.official !== official) {
@@ -7862,7 +7862,7 @@ export async function apply(ctx, config) {
         const override = ownOverride({ resolvedSession: session, resolvedId: sessionId, fallback });
         const view = effectiveSessionView(override, desired, fallback, {
           officialCuaAvailable: true,
-          priorDshControlPcWinUsage: getPriorDshControlPcWinUsage(),
+          priorDshControlWindowsUsage: getPriorDshControlWindowsUsage(),
         });
         return !view.officialDesktop;
       } catch {
@@ -8271,7 +8271,7 @@ export async function apply(ctx, config) {
             getDefaultFallback: () => computeTopLevelFallback(undefined),
             getGlobalDefaults: () => desired,
             isOfficialCuaAvailable,
-            getPriorDshControlPcWinUsage,
+            getPriorDshControlWindowsUsage,
           }),
         });
       } catch (error) {
@@ -8389,7 +8389,7 @@ export async function apply(ctx, config) {
   });
   ctx.inject(['sessionProjections'], owner => {
     if (typeof owner.sessionProjections?.register === 'function') owner.effect(() => {
-      try { return owner.sessionProjections.register(createSessionToolsProjectionUnit(() => desired, { isOfficialCuaAvailable, getPriorDshControlPcWinUsage })); }
+      try { return owner.sessionProjections.register(createSessionToolsProjectionUnit(() => desired, { isOfficialCuaAvailable, getPriorDshControlWindowsUsage })); }
       catch (error) { owner.logger.warn('dsh-control-windows: session projection registration unavailable: %s', error?.message ?? error); return () => {}; }
     });
   });

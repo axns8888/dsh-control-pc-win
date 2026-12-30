@@ -9536,9 +9536,9 @@ function Assert-InputProcess {
     throw 'HOST_INPUT_DENIED: desktop input cannot target the DSH host (blocked by default even under Full Access; perform DSH actions manually, or enable "Allow controlling the DSH host UI" in Settings -> Computer Use -> Advanced).'
   }
   $checkImage = (-not $allowDshHost) -and [bool]$env:DSHCW_HOST_EXECUTABLE
-  # Other DshControlPcWin instances must also leave the native permission dialog to the user.
+  # Other DshControlWindows instances must also leave the native permission dialog to the user.
   $pickerGuard = $null
-  if ([Threading.Mutex]::TryOpenExisting(('Local\DshControlPcWinBuildPicker-' + $ProcessId), [ref]$pickerGuard)) {
+  if ([Threading.Mutex]::TryOpenExisting(('Local\DshControlWindowsBuildPicker-' + $ProcessId), [ref]$pickerGuard)) {
     $pickerGuard.Dispose()
     throw 'HOST_INPUT_DENIED: only the user can approve a trusted build folder.'
   }

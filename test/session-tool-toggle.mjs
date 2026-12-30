@@ -402,7 +402,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       enabled: expected.enabled ?? (cu || br || savedCU || savedBR),
       savedDshcwDesktop: expected.savedDshcwDesktop ?? savedCU,
       savedDshcwBrowser: expected.savedDshcwBrowser ?? savedBR,
-      priorDshControlPcWinUsage: expected.priorDshControlPcWinUsage ?? true,
+      priorDshControlWindowsUsage: expected.priorDshControlWindowsUsage ?? true,
       desktopEngine: 'dshcw',
       effectiveDesktopEngine: cu ? 'dshcw' : 'none',
       overrideDesktopEngine: null,
@@ -420,7 +420,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const { agent: agentA, session: sessionA } = await host.makeAgent('sess-a');
     const { agent: agentB, session: sessionB } = await host.makeAgent('sess-b');
 
-    // 1. Default projection state inherits global (true, true); fresh data dir has priorDshControlPcWinUsage=false
+    // 1. Default projection state inherits global (true, true); fresh data dir has priorDshControlWindowsUsage=false
     expectProjView(host.sessionProjections.snapshot(sessionA).values.dshcw, {
       computerUse: true,
       browser: true,
@@ -428,7 +428,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       globalBrowser: true,
       overrideComputerUse: null,
       overrideBrowser: null,
-      priorDshControlPcWinUsage: false,
+      priorDshControlWindowsUsage: false,
     });
 
     // Baseline prompt sizes
@@ -447,7 +447,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       globalBrowser: true,
       overrideComputerUse: false,
       overrideBrowser: false,
-      priorDshControlPcWinUsage: false,
+      priorDshControlWindowsUsage: false,
     });
     assert.deepEqual(host.sessionProjections.snapshot(sessionB).values.dshcw.computerUse, true);
     if (typeof host.sessionProjections.viewCheckpoint === 'function') {
@@ -731,7 +731,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const unreg = hostReload.registerAgent(restoredAgent);
     await unreg;
     try {
-      // After prior real tool execution in the first host, reloading sees priorDshControlPcWinUsage=true.
+      // After prior real tool execution in the first host, reloading sees priorDshControlWindowsUsage=true.
       expectProjView(hostReload.sessionProjections.snapshot(restoredSession).values.dshcw, {
         computerUse: false,
         browser: true,
@@ -739,7 +739,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         globalBrowser: true,
         overrideComputerUse: false,
         overrideBrowser: true,
-        priorDshControlPcWinUsage: true,
+        priorDshControlWindowsUsage: true,
       });
       const reloadedAssembly = await hostReload.systemPrompt.assemble({ agent: restoredAgent, scope: restoredAgent });
       assert.equal(reloadedAssembly.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 23);
@@ -1576,7 +1576,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       const { agent: chat7 } = await remHost.makeAgent('rem-chat-7');
       const v7 = await view('rem-chat-7');
       assert.deepEqual([v7.enabled, v7.desktopEngine, v7.defaultDesktopEngine, v7.officialDesktop, v7.dshcwDesktop, v7.browser], [true, 'official', 'official', true, false, false]);
-      assert.equal(dshcwCount(chat7), 0, 'New chat inheriting DSH Official exposes 0 DshControlPcWin tools');
+      assert.equal(dshcwCount(chat7), 0, 'New chat inheriting DSH Official exposes 0 DshControlWindows tools');
       // R9 P0-3 & R10-1: engine-only command on remembered Official + savedDshcwDesktop=false stays ON,
       // while explicit /dshcw off on another Official+desktop=false chat MUST disable Official cleanly!
       const { agent: chat7Off } = await remHost.makeAgent('rem-chat-7-off');
@@ -1735,13 +1735,13 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           agent, toolStep, signal: new AbortController().signal,
         })).results[0].result;
 
-        // Session A (dshcw): same-layer cua & inherited cua_get_api_reference hidden from SDK/registered/visible/run_code; lazy DshControlPcWin entry present.
+        // Session A (dshcw): same-layer cua & inherited cua_get_api_reference hidden from SDK/registered/visible/run_code; lazy DshControlWindows entry present.
         const stepA1 = ToolStep.capture(ptcHost.tools, agentA);
         const asmA1 = await ptcHost.systemPrompt.assemble({ agent: agentA, scope: agentA, toolStep: stepA1 });
         const sdkA1 = asmA1.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
-        assert.match(sdkA1, /mcp__dshcw__dsh_control_windows_tools:/, 'DshControlPcWin lazy entry must appear in PTC tools:sdk');
-        assert.doesNotMatch(sdkA1, officialCuaSignature, 'Same-layer official cua must be hidden from PTC tools:sdk when DshControlPcWin is active');
-        assert.doesNotMatch(sdkA1, /cua_get_api_reference:/, 'Inherited official CUA must be hidden from PTC tools:sdk when DshControlPcWin is active');
+        assert.match(sdkA1, /mcp__dshcw__dsh_control_windows_tools:/, 'DshControlWindows lazy entry must appear in PTC tools:sdk');
+        assert.doesNotMatch(sdkA1, officialCuaSignature, 'Same-layer official cua must be hidden from PTC tools:sdk when DshControlWindows is active');
+        assert.doesNotMatch(sdkA1, /cua_get_api_reference:/, 'Inherited official CUA must be hidden from PTC tools:sdk when DshControlWindows is active');
         assert.equal(ptcHost.tools[regMethod]('cua', agentA), undefined);
         assert.equal(ptcHost.tools.visible(agentA).has('cua'), false);
         assert.equal(ptcHost.tools.names(agentA).known.has('cua'), true, 'names().known must remain intact for toolOrder');
@@ -1751,14 +1751,14 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         const runAKeys = await runPtcCode(agentA, stepA1, 'rc-a-keys', { inspectKeys: true });
         assert.notEqual(runAKeys.isError, true, JSON.stringify(runAKeys));
         const keysA = JSON.parse(runAKeys.content.map(b => b.text ?? '').join(''));
-        assert.equal(keysA.includes('cua'), false, 'run_code bindings for DshControlPcWin session must not bind cua');
+        assert.equal(keysA.includes('cua'), false, 'run_code bindings for DshControlWindows session must not bind cua');
         assert.equal(keysA.includes('cua_get_api_reference'), false);
         assert.equal(keysA.includes('mcp__dshcw__dsh_control_windows_tools'), true);
 
         const runADshcw = await runPtcCode(agentA, stepA1, 'rc-a-dshcw', { call: 'mcp__dshcw__dsh_control_windows_tools', args: { operation: 'list' } });
         assert.notEqual(runADshcw.isError, true, JSON.stringify(runADshcw));
 
-        // Session B (official): same-layer cua & inherited cua_get_api_reference visible, DshControlPcWin hidden, exact definition identity preserved.
+        // Session B (official): same-layer cua & inherited cua_get_api_reference visible, DshControlWindows hidden, exact definition identity preserved.
         const stepB1 = ToolStep.capture(ptcHost.tools, agentB);
         const asmB1 = await ptcHost.systemPrompt.assemble({ agent: agentB, scope: agentB, toolStep: stepB1 });
         const sdkB1 = asmB1.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
@@ -1773,7 +1773,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         assert.notEqual(runBCua.isError, true, JSON.stringify(runBCua));
         assert.equal(cuaCalls.length, 1);
 
-        // Stale stepB1 after switching Session B to DshControlPcWin: old step SDK stays pinned, registered('cua') is undefined, and executing cua on stale step is blocked!
+        // Stale stepB1 after switching Session B to DshControlWindows: old step SDK stays pinned, registered('cua') is undefined, and executing cua on stale step is blocked!
         await executeCommand(ptcHost.commandRuntime, agentB, '/dshcw engine dshcw');
         const staleAsmB = await ptcHost.systemPrompt.assemble({ agent: agentB, scope: agentB, toolStep: stepB1 });
         const staleSdkB = staleAsmB.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
@@ -1781,10 +1781,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         assert.equal(ptcHost.tools[regMethod]('cua', agentB), undefined);
         assert.equal(ptcHost.tools.names(agentB).known.has('cua'), true);
         const staleExecB = await runPtcCode(agentB, stepB1, 'rc-b-stale', { call: 'cua', args: { method: 'getCapabilities' } });
-        assert.equal(staleExecB.isError, true, 'Stale step cua call after switch to DshControlPcWin must fail');
-        assert.equal(cuaCalls.length, 1, 'Synthetic cua must not have executed after switch to DshControlPcWin');
+        assert.equal(staleExecB.isError, true, 'Stale step cua call after switch to DshControlWindows must fail');
+        assert.equal(cuaCalls.length, 1, 'Synthetic cua must not have executed after switch to DshControlWindows');
 
-        // Fresh step on Session B immediately reflects DshControlPcWin!
+        // Fresh step on Session B immediately reflects DshControlWindows!
         const stepB2 = ToolStep.capture(ptcHost.tools, agentB);
         const asmB2 = await ptcHost.systemPrompt.assemble({ agent: agentB, scope: agentB, toolStep: stepB2 });
         const sdkB2 = asmB2.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
@@ -1840,7 +1840,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         await executeCommand(native254Host.commandRuntime, natB, '/dshcw engine official');
         const stepNatA = ToolStep.capture(native254Host.tools, natA);
         const asmNatA = await native254Host.systemPrompt.assemble({ agent: natA, scope: natA, toolStep: stepNatA });
-        assert.equal(asmNatA.tools.some(t => t.name === 'cua_run_code'), false, 'Native mode DshControlPcWin session must hide same-layer cua_run_code');
+        assert.equal(asmNatA.tools.some(t => t.name === 'cua_run_code'), false, 'Native mode DshControlWindows session must hide same-layer cua_run_code');
         assert.equal(asmNatA.tools.some(t => t.name === 'mcp__dshcw__dsh_control_windows_tools'), true);
         assert.equal(stepNatA.declares(native254Host.tools.get('mcp__dshcw__dsh_control_windows_tools', natA)), true);
         assert.equal(asmNatA.sections.some(s => s.name === 'computer-use:dsh-cua'), false);

@@ -13,7 +13,7 @@ for(const locale of ['zh','en']){
       const title=composerOn+' · '+composerMenuLabel;
       const suffix=status?' · '+status:'';
       const ref={},onKeyDown=()=>{};
-      const children=[{type:'icon'},'DshControlPcWin',{type:'chevron'}];
+      const children=[{type:'icon'},'DshControlWindows',{type:'chevron'}];
       for(const state of [{},{'aria-expanded':true},{disabled:true}]){
         const hint=state.disabled?dict[locale].composerGlobalOffTitle:title;
         const tree=composerTrigger({title:hint,'aria-label':composerOn,ref,onKeyDown,...state},status,...children);

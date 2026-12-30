@@ -619,11 +619,11 @@ export const SHELL_JS = `(() => {
       extMissingHint: '未找到扩展连接文件（可选）。如需操控本地浏览器，请安装 dsh-control-windows 浏览器连接扩展。',
       aclResetBtn: '重设数据目录权限',
       aclResetRunning: '正在重设…',
-      aclResetConfirm: '仅将 DshControlPcWin 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），完成后自动重新检查。',
-      aclResetConfirmUnresolved: '检测到未解析的账户 SID，请先确认它不是离线域账户。确认后仅将 DshControlPcWin 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），并重新检查。',
+      aclResetConfirm: '仅将 dsh-control-windows 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），完成后自动重新检查。',
+      aclResetConfirmUnresolved: '检测到未解析的账户 SID，请先确认它不是离线域账户。确认后仅将 dsh-control-windows 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），并重新检查。',
       aclResetConfirmBtn: '确认重设权限',
       aclResetCancelBtn: '取消',
-      aclResetDone: '已收紧 DshControlPcWin 数据目录权限并重新检查。',
+      aclResetDone: '已收紧 dsh-control-windows 数据目录权限并重新检查。',
       httpError: '请求失败（HTTP {status}）。',
       errors: {
         PAIR_CODE_EXPIRED_OR_USED: '配对码已失效或已使用，请在终端重新启动设置服务获取新配对码。',
@@ -671,10 +671,10 @@ export const SHELL_JS = `(() => {
         CONFIRMATION_REQUIRED: '需要明确确认后才能重设数据目录权限。',
         STORAGE_REPARSE_POINT_DENIED: '检测到符号链接或目录联接（Reparse Point），已拒绝修改权限。',
         STORAGE_ACL_DENIED: '数据目录未通过私有 NTFS 权限校验，请检查目录所有者与权限。',
-        DSHCW_ACL_RESET_FAILED: '重设 DshControlPcWin 数据目录权限失败，请检查权限后重试。',
-        DSHCW_ACL_RESET_TIMEOUT: '重设 DshControlPcWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
+        DSHCW_ACL_RESET_FAILED: '重设 dsh-control-windows 数据目录权限失败，请检查权限后重试。',
+        DSHCW_ACL_RESET_TIMEOUT: '重设 dsh-control-windows 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
         DSHCW_ACL_RESET_OWNER_DENIED: '数据目录所有者不是当前账户或本机管理员，已拒绝重设权限，请先核对目录归属。',
-        DSHCW_ACL_RESET_UNSAFE_PATH: '目标目录不符合 DshControlPcWin 自身私有数据目录安全边界，已拒绝重设权限。',
+        DSHCW_ACL_RESET_UNSAFE_PATH: '目标目录不符合 dsh-control-windows 自身私有数据目录安全边界，已拒绝重设权限。',
         ELOOP: '检测到符号链接、目录联接或硬链接，已拒绝修改权限。',
         UNSUPPORTED_FIELD: '请求包含不支持的字段，已拒绝处理。',
       },
@@ -822,11 +822,11 @@ export const SHELL_JS = `(() => {
       extMissingHint: 'Extension connection files not found (optional). Install dsh-control-windows Browser Connector to control your local browser.',
       aclResetBtn: 'Reset folder permissions',
       aclResetRunning: 'Resetting…',
-      aclResetConfirm: 'Tighten the DshControlPcWin data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
-      aclResetConfirmUnresolved: 'An unresolved SID was detected—verify it is not an offline domain account first. Confirming will tighten the DshControlPcWin data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
+      aclResetConfirm: 'Tighten the dsh-control-windows data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
+      aclResetConfirmUnresolved: 'An unresolved SID was detected—verify it is not an offline domain account first. Confirming will tighten the dsh-control-windows data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
       aclResetConfirmBtn: 'Confirm reset',
       aclResetCancelBtn: 'Cancel',
-      aclResetDone: 'DshControlPcWin data folder permissions tightened and rechecked.',
+      aclResetDone: 'dsh-control-windows data folder permissions tightened and rechecked.',
       httpError: 'Request failed (HTTP {status}).',
       errors: {
         PAIR_CODE_EXPIRED_OR_USED: 'Pairing code expired or already used. Restart the settings service in your terminal to get a new code.',
@@ -874,10 +874,10 @@ export const SHELL_JS = `(() => {
         CONFIRMATION_REQUIRED: 'Explicit confirmation is required before resetting folder permissions.',
         STORAGE_REPARSE_POINT_DENIED: 'Refused to modify permissions because a symlink or junction (reparse point) was detected.',
         STORAGE_ACL_DENIED: 'Data folder failed the private NTFS permission check. Inspect ownership and permissions.',
-        DSHCW_ACL_RESET_FAILED: 'Failed to reset DshControlPcWin data folder permissions. Check permissions and try again.',
-        DSHCW_ACL_RESET_TIMEOUT: 'Resetting DshControlPcWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
+        DSHCW_ACL_RESET_FAILED: 'Failed to reset dsh-control-windows data folder permissions. Check permissions and try again.',
+        DSHCW_ACL_RESET_TIMEOUT: 'Resetting dsh-control-windows data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
         DSHCW_ACL_RESET_OWNER_DENIED: 'Refused to reset permissions because the data folder is not owned by your account or local Administrators.',
-        DSHCW_ACL_RESET_UNSAFE_PATH: 'Refused to reset permissions because the target path is outside the allowed DshControlPcWin private data folder boundary.',
+        DSHCW_ACL_RESET_UNSAFE_PATH: 'Refused to reset permissions because the target path is outside the allowed dsh-control-windows private data folder boundary.',
         ELOOP: 'Refused to modify permissions because a symlink, junction, or hard link was detected.',
         UNSUPPORTED_FIELD: 'Request contains an unsupported field and was rejected.',
       },
@@ -888,6 +888,9 @@ export const SHELL_JS = `(() => {
         browserAttachUser: { label: 'Remote debugging', desc: 'Fallback option: connect to a local browser via its remote debugging port.' },
         browserViewportEnabled: { label: 'Target CSS viewport capability', desc: 'Device-level switch: allow new independent windows to apply and verify the caller-supplied page CSS viewport size. Project sizes remain in Devflow config.' },
         browserViewportDefaultMode: { label: 'Default viewport window mode', desc: 'Used when the caller omits mode: isolated new window, or reuse only a same-session window whose measured viewport matches exactly. Explicit caller mode wins.' },
+        browserViewportDefaultEnabled: { label: 'Default open size', desc: 'When enabled, new tabs without an explicit viewport open at the default width and height below and are verified; when off, only explicit caller viewports are applied.' },
+        browserViewportDefaultWidth: { label: 'Default open width', desc: 'Default width in CSS pixels (320–7680); requires Default open size to be enabled.' },
+        browserViewportDefaultHeight: { label: 'Default open height', desc: 'Default height in CSS pixels (240–4320); requires Default open size to be enabled.' },
         browserViewportScaleGuard: { label: 'Viewport scale guard', desc: 'observe_only records device pixel ratio and page scale; require_1x fails explicitly when either is not 1, without changing zoom.' },
         desktopTarget: { label: 'Desktop mode', desc: 'Choose whether desktop control runs with low disruption in the background or in the foreground.' },
         toolPreset: { label: 'Tool loading', desc: 'Fewer loaded tools use less model context.' },
@@ -1489,7 +1492,7 @@ export const SHELL_JS = `(() => {
     }
 
     const capsKeys = ['computerUseEnabled', 'browserEnabled', 'browserVisible'];
-    const viewportKeys = ['browserViewportEnabled', 'browserViewportDefaultMode', 'browserViewportScaleGuard'];
+    const viewportKeys = ['browserViewportEnabled', 'browserViewportDefaultEnabled', 'browserViewportDefaultWidth', 'browserViewportDefaultHeight', 'browserViewportDefaultMode', 'browserViewportScaleGuard'];
     const workKeys = ['desktopTarget', 'toolPreset', 'learningMode', 'preventSleepDuringTasks'];
     const takeoverMainKeys = ['indicatorEnabled', 'cursorIndicatorEnabled', 'progressOverlayEnabled', 'stopShortcut'];
     const takeoverMoreKeys = ['indicatorText', 'physicalEscOnly', 'privacyCurtainEnabled', 'indicatorStopHint', 'indicatorPosition', 'progressOverlayOpacity', 'progressOverlayPosition', 'progressOverlayLocked', 'progressLockShortcut'];
@@ -1762,12 +1765,12 @@ export const SHELL_JS = `(() => {
             return 'Browser bridge registration (com.dsh.control_windows) blocked by private NTFS permission check: '
               + (hint.ruleSource || 'inherited') + ' Allow rule on ' + target + ' for ' + principalText + rightsPart
               + (isLocalGroup
-                ? '. Confirm "Reset folder permissions" below, or manually remove this grant on the DshControlPcWin data folder only (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).'
+                ? '. Confirm "Reset folder permissions" below, or manually remove this grant on the dsh-control-windows data folder only (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).'
                 : '. Inspect with icacls in PowerShell/cmd, or confirm "Reset folder permissions" below (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).');
           }
           return '浏览器桥接注册（com.dsh.control_windows）因私有 NTFS 目录权限检查被阻止：检测到 ' + target + ' 存在' + srcZh + ' Allow 规则（' + principalText + rightsPart + '）。'
             + (isLocalGroup
-              ? '可在确认后点击「重设数据目录权限」，或仅对 DshControlPcWin 数据目录手工移除该授权（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。'
+              ? '可在确认后点击「重设数据目录权限」，或仅对 dsh-control-windows 数据目录手工移除该授权（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。'
               : '可在 PowerShell/cmd 中运行 icacls 核对，或在确认后点击「重设数据目录权限」（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。');
         }
         if (hint && hint.kind === 'owner') {
@@ -1777,11 +1780,11 @@ export const SHELL_JS = `(() => {
             return 'Browser bridge registration (com.dsh.control_windows) blocked: untrusted owner'
               + (ownerText ? (' (' + ownerText + ')') : '')
               + ' on ' + target
-              + '. The DshControlPcWin data folder must be owned by your account or local Administrators; inspect ownership with icacls or move to a private NTFS folder (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).';
+              + '. The dsh-control-windows data folder must be owned by your account or local Administrators; inspect ownership with icacls or move to a private NTFS folder (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).';
           }
           return '浏览器桥接注册（com.dsh.control_windows）被阻止：' + target + ' 的所有者不受信任'
             + (ownerText ? ('（' + ownerText + '）') : '')
-            + '，DshControlPcWin 数据目录须归属当前账户或本机管理员；请在 PowerShell/cmd 中使用 icacls 核对归属或改用私有 NTFS 目录（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。';
+            + '，dsh-control-windows 数据目录须归属当前账户或本机管理员；请在 PowerShell/cmd 中使用 icacls 核对归属或改用私有 NTFS 目录（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。';
         }
         return lang === 'en'
           ? ('Browser bridge registration (com.dsh.control_windows) blocked by private NTFS ACL check: ' + (c.error || 'see README [DSHCW-ACL]') + ' (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified).')

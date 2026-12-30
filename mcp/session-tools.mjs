@@ -276,7 +276,7 @@ export function effectiveSessionView(override, globalSettings = {}, fallback, { 
   const defaultBrowser = typeof fallback?.browser === 'boolean' ? fallback.browser : startsOn;
   const defaultDesktopEngine = normalizeDesktopEngine(fallback?.desktopEngine) ?? globalDesktopEngine;
   const desktopEngine = active ? (overrideDesktopEngine ?? defaultDesktopEngine) : globalDesktopEngine;
-  // Keep the last DshControlPcWin combination independent of both the master and the selected engine.
+  // Keep the last DshControlWindows combination independent of both the master and the selected engine.
   const savedDshcwDesktop = overrideComputerUse ?? defaultComputerUse;
   const savedDshcwBrowser = overrideBrowser ?? defaultBrowser;
   const inherited = overrideComputerUse === null && overrideBrowser === null && !overrideDesktopEngine
@@ -293,7 +293,7 @@ export function effectiveSessionView(override, globalSettings = {}, fallback, { 
     } else if (globalComputerUse) {
       effectiveDesktopEngine = 'dshcw';
     } else if (!active && officialAvailable) {
-      // When the chat switch is hidden and the user disabled DshControlPcWin desktop globally,
+      // When the chat switch is hidden and the user disabled DshControlWindows desktop globally,
       // never interfere with DSH's own built-in CUA.
       effectiveDesktopEngine = 'official';
     }
@@ -497,7 +497,7 @@ export function foldDshcwSessionEvents(events, globalSettings = {}, { excludeCom
   return state;
 }
 
-export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}), { isOfficialCuaAvailable = () => false, getPriorDshControlPcWinUsage = () => false } = {}) {
+export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}), { isOfficialCuaAvailable = () => false, getPriorDshControlWindowsUsage = () => false } = {}) {
   const MAX_TRACKED_COMMANDS = 64;
   const chainByState = new WeakMap();
   const createChain = () => ({
@@ -553,7 +553,7 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
           throw new TypeError(`dshcw session projection "${field}" must be a boolean or null`);
         }
       }
-      for (const key of ['enabled', 'savedDshcwDesktop', 'savedDshcwBrowser', 'priorDshControlPcWinUsage']) {
+      for (const key of ['enabled', 'savedDshcwDesktop', 'savedDshcwBrowser', 'priorDshControlWindowsUsage']) {
         if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new TypeError('Expected boolean for ' + key);
       }
       const desktopEngine = normalizeDesktopEngine(value.desktopEngine) ?? 'dshcw';
@@ -577,7 +577,7 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
         enabled: value.enabled ?? (value.computerUse || value.browser),
         savedDshcwDesktop: value.savedDshcwDesktop ?? value.overrideComputerUse ?? dshcwDesktop,
         savedDshcwBrowser: value.savedDshcwBrowser ?? value.overrideBrowser ?? value.browser,
-        priorDshControlPcWinUsage: value.priorDshControlPcWinUsage === true,
+        priorDshControlWindowsUsage: value.priorDshControlWindowsUsage === true,
         desktopEngine,
         effectiveDesktopEngine,
         overrideDesktopEngine,
@@ -589,7 +589,7 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
   };
   const view = (state) => {
     const stateView = effectiveSessionView(state, getGlobalSettings() ?? {}, undefined, { officialCuaAvailable: Boolean(isOfficialCuaAvailable?.()) });
-    return viewSchema.parse({ ...stateView, priorDshControlPcWinUsage: getPriorDshControlPcWinUsage() === true });
+    return viewSchema.parse({ ...stateView, priorDshControlWindowsUsage: getPriorDshControlWindowsUsage() === true });
   };
   return {
     key: 'dshcw',
@@ -860,7 +860,7 @@ const STATUS_TEXT = {
   en: {
     line: parts => `Session capabilities — ${parts.join(', ')}.`,
     desktop: 'Desktop control', browser: 'Browser control', on: 'ON', off: 'OFF', offGlobal: 'OFF (disabled globally)',
-    engineDshcw: 'DshControlPcWin Plugin', engineOfficial: 'DSH Official',
+    engineDshcw: 'DshControlWindows Plugin', engineOfficial: 'DSH Official',
     paused: ' This chat uses the global settings.',
     disabledToggle: 'This chat uses the global settings. Choose an initial state under "New chat" in Computer Use settings to change capabilities per conversation. Operational commands (/dshcw doctor|pause|resume|workflows) remain available.',
     usage: 'Usage: /dshcw [on|off|toggle|desktop on|off|dshcw|official|browser on|off|engine dshcw|official]',
@@ -868,7 +868,7 @@ const STATUS_TEXT = {
   zh: {
     line: parts => `本对话：${parts.join(' · ')}`,
     desktop: '桌面操控', browser: '浏览器操控', on: '开', off: '关', offGlobal: '关（设置中已关闭）',
-    engineDshcw: 'DshControlPcWin 插件', engineOfficial: 'DSH 官方',
+    engineDshcw: 'DshControlWindows 插件', engineOfficial: 'DSH 官方',
     paused: '。本对话沿用全局设置',
     disabledToggle: '本对话沿用全局设置，暂不支持在对话内单独开关能力。请在电脑操控设置的“新对话默认”中选择初始状态；仍可使用 /dshcw doctor|pause|resume|workflows。',
     usage: '用法：/dshcw doctor|pause|resume|workflows，或 /dshcw on|off|toggle、/dshcw desktop on|off|dshcw|official、/dshcw browser on|off',
@@ -952,7 +952,7 @@ export function createSessionToolsHandler({
   getDefaultFallback,
   getGlobalDefaults = () => ({ computerUseEnabled: true, browserEnabled: true, desktopEngine: 'dshcw' }),
   isOfficialCuaAvailable = () => false,
-  getPriorDshControlPcWinUsage = () => false,
+  getPriorDshControlWindowsUsage = () => false,
 } = {}) {
   return async (request, response) => {
     const send = (status, body, extraHeaders = {}) => {
@@ -1003,7 +1003,7 @@ export function createSessionToolsHandler({
         globalBrowser,
         globalDesktopEngine,
         officialCuaAvailable: typeof state?.officialCuaAvailable === 'boolean' ? state.officialCuaAvailable : officialCuaAvailable,
-        priorDshControlPcWinUsage: getPriorDshControlPcWinUsage() === true,
+        priorDshControlWindowsUsage: getPriorDshControlWindowsUsage() === true,
         ...overrideFields(state),
       });
     }
@@ -1046,7 +1046,7 @@ export function createSessionToolsHandler({
       globalBrowser: typeof updated?.globalBrowser === 'boolean' ? updated.globalBrowser : globalBrowser,
       globalDesktopEngine: normalizeDesktopEngine(updated?.globalDesktopEngine) ?? globalDesktopEngine,
       officialCuaAvailable: typeof updated?.officialCuaAvailable === 'boolean' ? updated.officialCuaAvailable : officialCuaAvailable,
-      priorDshControlPcWinUsage: getPriorDshControlPcWinUsage() === true,
+      priorDshControlWindowsUsage: getPriorDshControlWindowsUsage() === true,
       ...overrideFields(updated),
     });
   };

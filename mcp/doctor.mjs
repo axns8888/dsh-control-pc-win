@@ -161,17 +161,17 @@ export const DOCTOR_FIX_ACTION_META = Object.freeze({
     idempotent: true,
     requiresBrowserId: false,
     requiresConfirm: true,
-    summary: '经确认后仅将 DshControlPcWin 数据目录 NTFS 权限收紧为当前用户、SYSTEM 与 Administrators（绝不改动父目录）',
-    summaryEn: 'After confirmation, reset NTFS permissions only on the DshControlPcWin data folder to current user, SYSTEM, and Administrators (never modifies parent folders)',
-    fallbackHint: '当前宿主未注册数据目录权限重设处理器；请按 README [DSHCW-ACL] 使用 icacls 仅收紧 DshControlPcWin 自身数据目录权限（勿修改父目录 AppData/用户目录）',
-    fallbackHintEn: 'Storage ACL reset handler is unavailable in this host. Follow README [DSHCW-ACL] to tighten only the DshControlPcWin data folder with icacls (never modify parent AppData/profile folders).',
+    summary: '经确认后仅将 dsh-control-windows 数据目录 NTFS 权限收紧为当前用户、SYSTEM 与 Administrators（绝不改动父目录）',
+    summaryEn: 'After confirmation, reset NTFS permissions only on the dsh-control-windows data folder to current user, SYSTEM, and Administrators (never modifies parent folders)',
+    fallbackHint: '当前宿主未注册数据目录权限重设处理器；请按 README [DSHCW-ACL] 使用 icacls 仅收紧 dsh-control-windows 自身数据目录权限（勿修改父目录 AppData/用户目录）',
+    fallbackHintEn: 'Storage ACL reset handler is unavailable in this host. Follow README [DSHCW-ACL] to tighten only the dsh-control-windows data folder with icacls (never modify parent AppData/profile folders).',
     manualSteps: Object.freeze([
-      '确认 DshControlPcWin 数据目录归属当前用户或本机管理员，且不包含符号链接/目录联接',
-      '按 README [DSHCW-ACL] 仅对 DshControlPcWin 数据目录收紧 NTFS 权限（勿改 AppData/用户目录），再点击「重新检查」',
+      '确认 dsh-control-windows 数据目录归属当前用户或本机管理员，且不包含符号链接/目录联接',
+      '按 README [DSHCW-ACL] 仅对 dsh-control-windows 数据目录收紧 NTFS 权限（勿改 AppData/用户目录），再点击「重新检查」',
     ]),
     manualStepsEn: Object.freeze([
-      'Verify the DshControlPcWin data folder is owned by your account or local Administrators and contains no symlink/junction',
-      'Tighten NTFS permissions only on the DshControlPcWin data folder per README [DSHCW-ACL] (never parent AppData/profile folders), then click "Recheck"',
+      'Verify the dsh-control-windows data folder is owned by your account or local Administrators and contains no symlink/junction',
+      'Tighten NTFS permissions only on the dsh-control-windows data folder per README [DSHCW-ACL] (never parent AppData/profile folders), then click "Recheck"',
     ]),
   }),
   register_custom_browser: Object.freeze({
@@ -1677,11 +1677,11 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
     const isOwnerMismatch = ruleHint?.kind === 'owner' || textClassified?.category === 'acl_owner';
     const aclDetail = formatAclRuleHintText(ruleHint, { isEn }) || (isOwnerMismatch
       ? (isEn
-        ? 'The DshControlPcWin data folder is not owned by your account or local Administrators. Change folder ownership manually or move DSH data to a private NTFS folder per README [DSHCW-ACL].'
-        : 'DshControlPcWin 数据目录的所有者不是当前账户或本机管理员。出于安全限制无法一键重设，请手动核对目录归属或迁至私有 NTFS 目录，详见 README [DSHCW-ACL]。')
+        ? 'The dsh-control-windows data folder is not owned by your account or local Administrators. Change folder ownership manually or move DSH data to a private NTFS folder per README [DSHCW-ACL].'
+        : 'dsh-control-windows 数据目录的所有者不是当前账户或本机管理员。出于安全限制无法一键重设，请手动核对目录归属或迁至私有 NTFS 目录，详见 README [DSHCW-ACL]。')
       : (isEn
-        ? 'The DshControlPcWin data folder grants access to an untrusted Windows account/group or is not owned by your account/Administrators. Click "Reset folder permissions" to tighten it, or see README [DSHCW-ACL] (existing ACLs are never auto-modified without confirmation).'
-        : 'DshControlPcWin 数据目录对非受信任账户或用户组开放了访问权限，或所有者不是当前用户/管理员。可点击「重设数据目录权限」确认收紧，或详见 README [DSHCW-ACL]（未经确认不会自动修改已有目录权限）。'));
+        ? 'The dsh-control-windows data folder grants access to an untrusted Windows account/group or is not owned by your account/Administrators. Click "Reset folder permissions" to tighten it, or see README [DSHCW-ACL] (existing ACLs are never auto-modified without confirmation).'
+        : 'dsh-control-windows 数据目录对非受信任账户或用户组开放了访问权限，或所有者不是当前用户/管理员。可点击「重设数据目录权限」确认收紧，或详见 README [DSHCW-ACL]（未经确认不会自动修改已有目录权限）。'));
     return {
       id: 'extension_pipe',
       label,

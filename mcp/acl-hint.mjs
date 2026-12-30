@@ -277,14 +277,14 @@ export function formatAclRuleHintText(ruleHint, { isEn = false } = {}) {
         : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。无法解析的 SID 可能是已删除或离线域账户，请先用 icacls 核验主体身份后再按 README [DSHCW-ACL] 处理（未经确认不会自动修改已有目录权限）。`;
     }
     return isEn
-      ? `Detected ${ruleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. Click "Reset folder permissions" and confirm to tighten the DshControlPcWin folder, or handle manually per README [DSHCW-ACL] (existing ACLs are never auto-modified without confirmation, and parent AppData folders are never modified).`
-      : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。可点击「重设数据目录权限」按提示确认收紧 DshControlPcWin 目录权限，或按 README [DSHCW-ACL] 手动处理（未经确认不会自动修改已有目录权限，绝不修改 AppData 等父目录）。`;
+      ? `Detected ${ruleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. Click "Reset folder permissions" and confirm to tighten the dsh-control-windows folder, or handle manually per README [DSHCW-ACL] (existing ACLs are never auto-modified without confirmation, and parent AppData folders are never modified).`
+      : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。可点击「重设数据目录权限」按提示确认收紧 dsh-control-windows 目录权限，或按 README [DSHCW-ACL] 手动处理（未经确认不会自动修改已有目录权限，绝不修改 AppData 等父目录）。`;
   }
   if (ruleHint.kind === 'owner') {
     const principalDesc = formatAclPrincipalLabel(ruleHint, { isEn }) || (isEn ? 'untrusted owner' : '非受信任所有者');
     return isEn
-      ? `Untrusted owner on ${target} (${principalDesc}). The DshControlPcWin data folder must be owned by your account or local Administrators; see README [DSHCW-ACL].`
-      : `${target} 的所有者不受信任（${principalDesc}）。DshControlPcWin 数据目录须归属当前账户或本机管理员，详见 README [DSHCW-ACL]。`;
+      ? `Untrusted owner on ${target} (${principalDesc}). The dsh-control-windows data folder must be owned by your account or local Administrators; see README [DSHCW-ACL].`
+      : `${target} 的所有者不受信任（${principalDesc}）。dsh-control-windows 数据目录须归属当前账户或本机管理员，详见 README [DSHCW-ACL]。`;
   }
   return '';
 }

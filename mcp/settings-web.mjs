@@ -606,8 +606,8 @@ function classifyStandaloneAclResetError(err) {
     return {
       status: 400,
       code: 'CONFIRMATION_REQUIRED',
-      message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
-      messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
+      message: '请先明确确认后，再重设 dsh-control-windows 数据目录权限。',
+      messageEn: 'Explicit confirmation is required before resetting dsh-control-windows data folder permissions.',
     };
   }
   if (code === 'DSHCW_ACL_RESET_OWNER_DENIED') {
@@ -633,16 +633,16 @@ function classifyStandaloneAclResetError(err) {
     return {
       status: 504,
       code: 'DSHCW_ACL_RESET_TIMEOUT',
-      message: '重设 DshControlPcWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
-      messageEn: 'Resetting DshControlPcWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
+      message: '重设 dsh-control-windows 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
+      messageEn: 'Resetting dsh-control-windows data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
     };
   }
   if (code === 'DSHCW_ACL_RESET_UNSAFE_PATH') {
     return {
       status: 400,
       code: 'DSHCW_ACL_RESET_UNSAFE_PATH',
-      message: '目标目录不符合 DshControlPcWin 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [DSHCW-ACL]。',
-      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed DshControlPcWin private data directory boundary (parent and system folders are never modified); see README [DSHCW-ACL].',
+      message: '目标目录不符合 dsh-control-windows 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed dsh-control-windows private data directory boundary (parent and system folders are never modified); see README [DSHCW-ACL].',
     };
   }
   if (
@@ -662,8 +662,8 @@ function classifyStandaloneAclResetError(err) {
   return {
     status: 500,
     code: 'DSHCW_ACL_RESET_FAILED',
-    message: '重设 DshControlPcWin 数据目录权限失败；请确认当前账户具备权限后按 README [DSHCW-ACL] 手动核对目录权限。',
-    messageEn: 'Failed to reset DshControlPcWin data folder permissions; verify account permissions and inspect folder ACLs per README [DSHCW-ACL].',
+    message: '重设 dsh-control-windows 数据目录权限失败；请确认当前账户具备权限后按 README [DSHCW-ACL] 手动核对目录权限。',
+    messageEn: 'Failed to reset dsh-control-windows data folder permissions; verify account permissions and inspect folder ACLs per README [DSHCW-ACL].',
   };
 }
 
@@ -924,8 +924,8 @@ export async function startSettingsWebServer({
             reset: false,
             error: 'UNSUPPORTED_FIELD',
             code: 'UNSUPPORTED_FIELD',
-            message: '不允许传入自定义路径或其他未授权字段；权限重设仅针对 DshControlPcWin 默认数据目录。',
-            messageEn: 'Custom paths and unsupported fields are not allowed; permission reset only targets the default DshControlPcWin data folder.',
+            message: '不允许传入自定义路径或其他未授权字段；权限重设仅针对 dsh-control-windows 默认数据目录。',
+            messageEn: 'Custom paths and unsupported fields are not allowed; permission reset only targets the default dsh-control-windows data folder.',
           });
           return;
         }
@@ -935,8 +935,8 @@ export async function startSettingsWebServer({
             reset: false,
             error: 'CONFIRMATION_REQUIRED',
             code: 'CONFIRMATION_REQUIRED',
-            message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
-            messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
+            message: '请先明确确认后，再重设 dsh-control-windows 数据目录权限。',
+            messageEn: 'Explicit confirmation is required before resetting dsh-control-windows data folder permissions.',
           });
           return;
         }

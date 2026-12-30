@@ -6185,7 +6185,7 @@ const BROWSER_WORKFLOW_OPS = new Set([
 ]);
 const LIBRARY_WORKFLOW_OPS = new Set(['list', 'show', ...BROWSER_WORKFLOW_OPS]);
 
-// computerUse includes the host's desktop engine. Only DshControlPcWin's own desktop
+// computerUse includes the host's desktop engine. Only DshControlWindows's own desktop
 // capability may reach the MCP server. Older hosts supply just the two flags.
 function dshcwSessionScope(state) {
   if (!state) return undefined;

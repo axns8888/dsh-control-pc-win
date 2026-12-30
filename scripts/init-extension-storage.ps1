@@ -194,11 +194,11 @@ function Resolve-SafeRootPath {
     }
   }
 
-  # Strict DshControlPcWin leaf directory allowlist (matches Node assertSafeResetTargetPath):
+  # Strict DshControlWindows leaf directory allowlist (matches Node assertSafeResetTargetPath):
   #   *\dsh-control-windows (case-insensitive)
   $leafName = Split-Path -Leaf $normalized
   if (-not [string]::Equals($leafName, 'dsh-control-windows', [System.StringComparison]::OrdinalIgnoreCase)) {
-    Fail-InitStorage 'Refusing extension storage root outside allowed DshControlPcWin leaf directory allowlist [DSHCW-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing extension storage root outside allowed DshControlWindows leaf directory allowlist [DSHCW-ACL-UNSAFE-PATH].'
   }
 
   return $normalized

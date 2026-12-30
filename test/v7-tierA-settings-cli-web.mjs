@@ -1720,7 +1720,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(uiResetCalls.length, 1, 'Server must invoke injected resetStorageAcl once');
     assert.equal(findEl(doctorList, el => el.dataset.dshcwAclReset === 'true'), null, 'Refreshed healthy doctor list must remove reset button');
     assert.equal(findEl(doctorList, el => el.dataset.dshcwAclConfirmBox === 'true'), null, 'Refreshed healthy doctor list must close confirm box');
-    assert.equal(els.get('status-bar').textContent, '已收紧 DshControlPcWin 数据目录权限并重新检查。');
+    assert.equal(els.get('status-bar').textContent, '已收紧 DshControlWindows 数据目录权限并重新检查。');
   } finally {
     srvAclUi.server.closeAllConnections?.();
     await srvAclUi.close();

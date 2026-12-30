@@ -1,4 +1,4 @@
-// Verifiable local usage-history evidence for DshControlPcWin (dsh-control-windows).
+// Verifiable local usage-history evidence for dsh-control-windows (dsh-control-windows).
 // Only concrete artifacts produced by prior real usage count as evidence; a
 // fresh install (even with built-in public recipes) strictly reports false.
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -55,7 +55,7 @@ function hasNonBuiltinLearnedEntries(root) {
   return false;
 }
 
-export function detectPriorDshControlPcWinUsage({ dataRoot, env = process.env } = {}) {
+export function detectPriorDshControlWindowsUsage({ dataRoot, env = process.env } = {}) {
   let root = dataRoot;
   if (!root) {
     try { root = pluginDataRoot(env); } catch { return { hasEvidence: false, reasons: [], firstToolUseAt: null }; }
@@ -102,7 +102,7 @@ export function detectPriorDshControlPcWinUsage({ dataRoot, env = process.env } 
   };
 }
 
-export function recordDshControlPcWinToolUse({ dataRoot, env = process.env, at = Date.now() } = {}) {
+export function recordDshControlWindowsToolUse({ dataRoot, env = process.env, at = Date.now() } = {}) {
   let root = dataRoot;
   if (!root) {
     try { root = pluginDataRoot(env); } catch { return false; }

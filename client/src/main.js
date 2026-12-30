@@ -8350,7 +8350,7 @@ window.__ModuleLoader__.load({
       const value=String(text??'');
       const state=word=>{
         if(/(?:DSH|DeepSeek)\s*(?:Official|官方)/i.test(word))return 'commandOnOfficial';
-        if(/(?:DshControlPcWin|WinCU)/i.test(word))return 'commandOnDshcw';
+        if(/(?:DshControlWindows|WinCU)/i.test(word))return 'commandOnDshcw';
         return /^(?:ON|开)$/.test(word)?'commandOn':/disabled globally|设置中已关闭/.test(word)?'commandOffGlobal':'commandOff';
       };
       const match=/(?:Desktop Computer Use|Desktop control): (ON(?: \([^)]+\))?|OFF(?: \(disabled globally\))?), (?:Browser Use|Browser control): (ON|OFF(?: \(disabled globally\))?)/.exec(value)
@@ -8674,8 +8674,8 @@ window.__ModuleLoader__.load({
         // A default-state read already includes metadata. Opening the menu or receiving
         // the POST result must not start another read that can undo a successful edit.
         const needMetaProbe=menuOpen&&!needSessionDefault
-          &&(typeof proj?.officialCuaAvailable!=='boolean'||typeof proj?.priorDshControlPcWinUsage!=='boolean')
-          &&(typeof fetched?.officialCuaAvailable!=='boolean'||typeof fetched?.priorDshControlPcWinUsage!=='boolean');
+          &&(typeof proj?.officialCuaAvailable!=='boolean'||typeof proj?.priorDshControlWindowsUsage!=='boolean')
+          &&(typeof fetched?.officialCuaAvailable!=='boolean'||typeof fetched?.priorDshControlWindowsUsage!=='boolean');
         React.useEffect(()=>{
           if((proj!==undefined&&!needSessionDefault&&!needMetaProbe)||!sessionId||typeof fetch!=='function'){
             if(proj!==undefined&&!needSessionDefault&&!needMetaProbe)return;
@@ -8689,7 +8689,7 @@ window.__ModuleLoader__.load({
               if(cancelled||activeSessionRef.current!==sessionId||typeof data?.computerUse!=='boolean')return;
               const fetchedInbox=extractContextInboxRaw(data);
               setFetched(current=>current?.sessionId===sessionId&&requestIdRef.current!==readRevision
-                ?current:{sessionId,computerUse:data.computerUse,browser:data.browser,globalComputerUse:data.globalComputerUse,globalBrowser:data.globalBrowser,overrideComputerUse:data.overrideComputerUse,overrideBrowser:data.overrideBrowser,overrideControlEnabled:data.overrideControlEnabled,defaultComputerUse:data.defaultComputerUse,defaultBrowser:data.defaultBrowser,defaultControlEnabled:data.defaultControlEnabled,enabled:data.enabled,savedDshcwDesktop:data.savedDshcwDesktop,savedDshcwBrowser:data.savedDshcwBrowser,priorDshControlPcWinUsage:data.priorDshControlPcWinUsage,desktopEngine:data.desktopEngine,effectiveDesktopEngine:data.effectiveDesktopEngine,overrideDesktopEngine:data.overrideDesktopEngine,defaultDesktopEngine:data.defaultDesktopEngine,officialCuaAvailable:data.officialCuaAvailable,dshcwDesktop:data.dshcwDesktop,officialDesktop:data.officialDesktop,...(fetchedInbox!==undefined?{contextInbox:fetchedInbox}:{})});
+                ?current:{sessionId,computerUse:data.computerUse,browser:data.browser,globalComputerUse:data.globalComputerUse,globalBrowser:data.globalBrowser,overrideComputerUse:data.overrideComputerUse,overrideBrowser:data.overrideBrowser,overrideControlEnabled:data.overrideControlEnabled,defaultComputerUse:data.defaultComputerUse,defaultBrowser:data.defaultBrowser,defaultControlEnabled:data.defaultControlEnabled,enabled:data.enabled,savedDshcwDesktop:data.savedDshcwDesktop,savedDshcwBrowser:data.savedDshcwBrowser,priorDshControlWindowsUsage:data.priorDshControlWindowsUsage,desktopEngine:data.desktopEngine,effectiveDesktopEngine:data.effectiveDesktopEngine,overrideDesktopEngine:data.overrideDesktopEngine,defaultDesktopEngine:data.defaultDesktopEngine,officialCuaAvailable:data.officialCuaAvailable,dshcwDesktop:data.dshcwDesktop,officialDesktop:data.officialDesktop,...(fetchedInbox!==undefined?{contextInbox:fetchedInbox}:{})});
             })
             .catch(()=>{});
           return ()=>{cancelled=true;};
@@ -8741,7 +8741,7 @@ window.__ModuleLoader__.load({
         const globalCU=globalSnap.initialized?globalSnap.computerUseEnabled:(typeof proj?.globalComputerUse==='boolean'?proj.globalComputerUse:(typeof sameFetched?.globalComputerUse==='boolean'?sameFetched.globalComputerUse:globalSnap.computerUseEnabled));
         const globalBR=globalSnap.initialized?globalSnap.browserEnabled:(typeof proj?.globalBrowser==='boolean'?proj.globalBrowser:(typeof sameFetched?.globalBrowser==='boolean'?sameFetched.globalBrowser:globalSnap.browserEnabled));
         const officialCuaAvailable=typeof proj?.officialCuaAvailable==='boolean'?proj.officialCuaAvailable:(typeof sameFetched?.officialCuaAvailable==='boolean'?sameFetched.officialCuaAvailable:false);
-        const priorDshControlPcWinUsage=proj?.priorDshControlPcWinUsage===true||sameFetched?.priorDshControlPcWinUsage===true;
+        const priorDshControlWindowsUsage=proj?.priorDshControlWindowsUsage===true||sameFetched?.priorDshControlWindowsUsage===true;
         const dshcwAvailable=globalCU||globalBR;
         const desktopAvailable=globalCU||officialCuaAvailable;
         const globallyDisabled=!desktopAvailable&&!globalBR;
@@ -8773,13 +8773,13 @@ window.__ModuleLoader__.load({
             :(projHasOwnChoice&&projHasUnresolvedLane&&sameFetched!==null
               ?null
               :(typeof proj?.enabled==='boolean'?proj.enabled:(proj===undefined&&typeof sameFetched?.enabled==='boolean'?sameFetched.enabled:null))));
-        // When both global DshControlPcWin toggles are off and official is unavailable, global disable wins immediately.
+        // When both global DshControlWindows toggles are off and official is unavailable, global disable wins immediately.
         const enabled=!globallyDisabled&&(rawEnabled!==null
           ?rawEnabled
           :(selectedEngine==='official'?Boolean(rawCU??fallbackCU):Boolean((globalCU&&savedDshcwDesktop)||(globalBR&&savedDshcwBrowser))));
         // Strict upper-level mutual exclusion (Plan 2):
-        // - Official mode exposes only DSH Official (never falls back silently to DshControlPcWin when unavailable).
-        // - DshControlPcWin mode exposes DshControlPcWin desktop/browser sub-switches independently.
+        // - Official mode exposes only DSH Official (never falls back silently to DshControlWindows when unavailable).
+        // - DshControlWindows mode exposes DshControlWindows desktop/browser sub-switches independently.
         // - `masterOn` (`enabled`) controls panel expansion so blocked saved preferences remain inspectable
         //   and recoverable without silently escalating to another lane or engine; `anyOn` reflects real effect.
         const officialDesktop=enabled&&selectedEngine==='official'&&officialCuaAvailable;
@@ -8789,10 +8789,10 @@ window.__ModuleLoader__.load({
         const dshcwActive=dshcwDesktop||browser;
         const masterOn=enabled;
         const anyOn=officialDesktop||dshcwActive;
-        const hasSavedDshControlPcWinPref=savedDshcwDesktop||savedDshcwBrowser;
-        const hasEffectiveDshControlPcWinPref=(savedDshcwDesktop&&globalCU)||(savedDshcwBrowser&&globalBR);
+        const hasSavedDshControlWindowsPref=savedDshcwDesktop||savedDshcwBrowser;
+        const hasEffectiveDshControlWindowsPref=(savedDshcwDesktop&&globalCU)||(savedDshcwBrowser&&globalBR);
         const dshcwOffOnlyOfficial=!dshcwAvailable&&officialCuaAvailable&&selectedEngine==='dshcw';
-        const manualBothOff=masterOn&&selectedEngine==='dshcw'&&!hasSavedDshControlPcWinPref;
+        const manualBothOff=masterOn&&selectedEngine==='dshcw'&&!hasSavedDshControlWindowsPref;
         const masterInactive=masterOn&&!anyOn&&!manualBothOff;
         const locked=!sessionId||Boolean(props.locked)||Boolean(sessionSnap?.locked)||Boolean(inputSnap?.locked)||Boolean(sessionSnap?.removed)||(sessionSnap?.openState!==undefined&&sessionSnap.openState!=='open')||(sessionSnap?.subagent?.address?.mode==='continuable'&&!sessionSnap?.subagent?.parentAvailable);
         const disabled=locked||globallyDisabled||busy;
@@ -8825,7 +8825,7 @@ window.__ModuleLoader__.load({
                 return;
               }
               if(isCurrent()){
-                setFetched({sessionId:targetSessionId,computerUse:data.computerUse,browser:data.browser,globalComputerUse:data.globalComputerUse,globalBrowser:data.globalBrowser,overrideComputerUse:data.overrideComputerUse,overrideBrowser:data.overrideBrowser,overrideControlEnabled:data.overrideControlEnabled,defaultComputerUse:data.defaultComputerUse,defaultBrowser:data.defaultBrowser,defaultControlEnabled:data.defaultControlEnabled,enabled:data.enabled,savedDshcwDesktop:data.savedDshcwDesktop,savedDshcwBrowser:data.savedDshcwBrowser,priorDshControlPcWinUsage:typeof data.priorDshControlPcWinUsage==='boolean'?data.priorDshControlPcWinUsage:priorDshControlPcWinUsage,desktopEngine:data.desktopEngine,effectiveDesktopEngine:data.effectiveDesktopEngine,overrideDesktopEngine:data.overrideDesktopEngine,defaultDesktopEngine:data.defaultDesktopEngine,officialCuaAvailable:typeof data.officialCuaAvailable==='boolean'?data.officialCuaAvailable:officialCuaAvailable,dshcwDesktop:data.dshcwDesktop,officialDesktop:data.officialDesktop});
+                setFetched({sessionId:targetSessionId,computerUse:data.computerUse,browser:data.browser,globalComputerUse:data.globalComputerUse,globalBrowser:data.globalBrowser,overrideComputerUse:data.overrideComputerUse,overrideBrowser:data.overrideBrowser,overrideControlEnabled:data.overrideControlEnabled,defaultComputerUse:data.defaultComputerUse,defaultBrowser:data.defaultBrowser,defaultControlEnabled:data.defaultControlEnabled,enabled:data.enabled,savedDshcwDesktop:data.savedDshcwDesktop,savedDshcwBrowser:data.savedDshcwBrowser,priorDshControlWindowsUsage:typeof data.priorDshControlWindowsUsage==='boolean'?data.priorDshControlWindowsUsage:priorDshControlWindowsUsage,desktopEngine:data.desktopEngine,effectiveDesktopEngine:data.effectiveDesktopEngine,overrideDesktopEngine:data.overrideDesktopEngine,defaultDesktopEngine:data.defaultDesktopEngine,officialCuaAvailable:typeof data.officialCuaAvailable==='boolean'?data.officialCuaAvailable:officialCuaAvailable,dshcwDesktop:data.dshcwDesktop,officialDesktop:data.officialDesktop});
               }
             }else if((proj===undefined||needSessionDefault||needDefault)&&isCurrent()){
               const nextEngineVal=nextState.desktopEngine??rawEngine??fallbackEngine;
@@ -8838,7 +8838,7 @@ window.__ModuleLoader__.load({
               const nextDshcwDesk=nextEnabled&&nextEngineVal==='dshcw'&&globalCU&&nextSavedCU;
               const nextBrowser=nextEnabled&&nextEngineVal==='dshcw'&&globalBR&&nextSavedBR;
               const nextEff=nextOfficialDesk?'official':(nextDshcwDesk?'dshcw':'none');
-              setFetched({sessionId:targetSessionId,computerUse:nextOfficialDesk||nextDshcwDesk,browser:nextBrowser,globalComputerUse:globalCU,globalBrowser:globalBR,overrideComputerUse:nextState.computerUse??rawCU,overrideBrowser:nextState.browser??rawBR,overrideControlEnabled:typeof nextState.controlEnabled==='boolean'?nextState.controlEnabled:(sameFetched?.overrideControlEnabled??null),defaultComputerUse:fallbackCU,defaultBrowser:fallbackBR,defaultControlEnabled:fallbackControlEnabled,enabled:nextEnabled,savedDshcwDesktop:nextSavedCU,savedDshcwBrowser:nextSavedBR,priorDshControlPcWinUsage,desktopEngine:nextEngineVal,effectiveDesktopEngine:nextEff,overrideDesktopEngine:nextState.desktopEngine??rawEngine,defaultDesktopEngine:fallbackEngine,officialCuaAvailable,dshcwDesktop:nextDshcwDesk,officialDesktop:nextOfficialDesk});
+              setFetched({sessionId:targetSessionId,computerUse:nextOfficialDesk||nextDshcwDesk,browser:nextBrowser,globalComputerUse:globalCU,globalBrowser:globalBR,overrideComputerUse:nextState.computerUse??rawCU,overrideBrowser:nextState.browser??rawBR,overrideControlEnabled:typeof nextState.controlEnabled==='boolean'?nextState.controlEnabled:(sameFetched?.overrideControlEnabled??null),defaultComputerUse:fallbackCU,defaultBrowser:fallbackBR,defaultControlEnabled:fallbackControlEnabled,enabled:nextEnabled,savedDshcwDesktop:nextSavedCU,savedDshcwBrowser:nextSavedBR,priorDshControlWindowsUsage,desktopEngine:nextEngineVal,effectiveDesktopEngine:nextEff,overrideDesktopEngine:nextState.desktopEngine??rawEngine,defaultDesktopEngine:fallbackEngine,officialCuaAvailable,dshcwDesktop:nextDshcwDesk,officialDesktop:nextOfficialDesk});
             }
           }catch{
             if(isCurrent())setErrorText(tr('composerSyncFailed'));
@@ -8849,9 +8849,9 @@ window.__ModuleLoader__.load({
         const dshcwLabelKey=(desk,web)=>desk&&web?'composerOn':desk?'composerDesktopOnly':web?'composerBrowserOnly':'composerInactive';
         const restoreLabelKey=selectedEngine==='official'
           ?(officialCuaAvailable?'composerOfficialDesktopOnly':'composerOfficialUnavailable')
-          :(hasEffectiveDshControlPcWinPref
+          :(hasEffectiveDshControlWindowsPref
             ?dshcwLabelKey(savedDshcwDesktop&&globalCU,savedDshcwBrowser&&globalBR)
-            :(!hasSavedDshControlPcWinPref&&dshcwAvailable?dshcwLabelKey(globalCU,globalBR):null));
+            :(!hasSavedDshControlWindowsPref&&dshcwAvailable?dshcwLabelKey(globalCU,globalBR):null));
         const labelKey=(!masterOn||manualBothOff)?'composerOff'
           :(selectedEngine==='official'
             ?(officialCuaAvailable?'composerOfficialDesktopOnly':'composerOfficialUnavailable')
@@ -8864,10 +8864,10 @@ window.__ModuleLoader__.load({
             executeToggle(payload);
             return;
           }
-          // Preserve any recorded non-empty DshControlPcWin preference even if globally blocked right now;
+          // Preserve any recorded non-empty DshControlWindows preference even if globally blocked right now;
           // never silently grant another lane (e.g. escalating Browser-only to Desktop).
-          // Only when no DshControlPcWin lane was saved at all (e.g. legacy /dshcw off or both lanes off) seed available global lanes.
-          const payload=(!hasSavedDshControlPcWinPref&&dshcwAvailable)
+          // Only when no DshControlWindows lane was saved at all (e.g. legacy /dshcw off or both lanes off) seed available global lanes.
+          const payload=(!hasSavedDshControlWindowsPref&&dshcwAvailable)
             ?{controlEnabled:true,desktopEngine:'dshcw',...(globalCU?{computerUse:true}:{}),...(globalBR?{browser:true}:{})}
             :{controlEnabled:true};
           executeToggle(payload);
@@ -8932,7 +8932,7 @@ window.__ModuleLoader__.load({
               onClick:()=>{setErrorText('');setMenuOpen(open=>!open);},
               onKeyDown:e=>{if(!menuOpen&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();setErrorText('');setMenuOpen(true);}}
             },isRecording?tr('composerStatusRecording'):hasActiveHandoff?tr('composerStatusHandoff'):null,
-              (hasActiveHandoff||isRecording)&&h('span',{className:'dshcw-composer-dot','data-state':isRecording?'recording':'handoff','data-dshcw-composer-dot':isRecording?'recording':'handoff','aria-hidden':true}),mouseIcon(),h('span',{className:'dshcw-composer-label'},labelKey==='composerOn'?'DshControlPcWin':tr(labelKey)),
+              (hasActiveHandoff||isRecording)&&h('span',{className:'dshcw-composer-dot','data-state':isRecording?'recording':'handoff','data-dshcw-composer-dot':isRecording?'recording':'handoff','aria-hidden':true}),mouseIcon(),h('span',{className:'dshcw-composer-label'},labelKey==='composerOn'?'DshControlWindows':tr(labelKey)),
               h('svg',{className:'dshcw-composer-chevron',viewBox:'0 0 16 16','aria-hidden':true,focusable:false},h('path',{d:'M4 6l4 4 4-4'})))),
           menuOpen&&h('div',{ref:menuRef,className:'dshcw-composer-menu',role:'group','aria-label':tr('composerMenuLabel')},
             h('header',{className:'dshcw-composer-head'},
@@ -8974,11 +8974,11 @@ window.__ModuleLoader__.load({
                 },selectedEngine==='official'&&checkMarkIcon(),h('span',null,tr('composerEngineOfficial')))),
               selectedEngine==='dshcw'
                 ?h('div',{className:'dshcw-composer-options','data-dshcw-composer-panel':'dshcw'},
-                  h('div',{className:'dshcw-composer-context','data-dshcw-composer-context':priorDshControlPcWinUsage?'prior':'fresh','aria-live':'polite'},
-                    priorDshControlPcWinUsage?historyClockIcon():layersInfoIcon(),
-                    priorDshControlPcWinUsage
-                      ?h('div',null,h('strong',null,tr('composerPriorUsageTitle')),h('span',null,tr('composerDshControlPcWinSummary')))
-                      :h('div',null,tr('composerDshControlPcWinSummary'))),
+                  h('div',{className:'dshcw-composer-context','data-dshcw-composer-context':priorDshControlWindowsUsage?'prior':'fresh','aria-live':'polite'},
+                    priorDshControlWindowsUsage?historyClockIcon():layersInfoIcon(),
+                    priorDshControlWindowsUsage
+                      ?h('div',null,h('strong',null,tr('composerPriorUsageTitle')),h('span',null,tr('composerDshControlWindowsSummary')))
+                      :h('div',null,tr('composerDshControlWindowsSummary'))),
                   h('div',{className:'dshcw-composer-row','data-dshcw-composer-section':'desktop'},
                     h('span',{className:'dshcw-composer-row-label'},windowAppIcon(),h('span',null,tr('composerDesktopItem'))),
                     h('span',{className:'dshcw-composer-row-controls'},
@@ -9015,7 +9015,7 @@ window.__ModuleLoader__.load({
               :h('div',{className:'dshcw-composer-off-note','data-dshcw-composer-off-note':dshcwOffOnlyOfficial?'official-entry':(restoreLabelKey?'restore':'blocked'),'aria-live':'polite'},
                 dshcwOffOnlyOfficial
                   ?h(React.Fragment,null,
-                    h('div',null,tr('composerDshControlPcWinGlobalOffNote')),
+                    h('div',null,tr('composerDshControlWindowsGlobalOffNote')),
                     h('button',{type:'button',className:'dshcw-composer-off-action','data-dshcw-composer-enable-official':true,disabled:locked||busy,onClick:()=>selectEngine('official')},tr('composerEnableOfficialBtn')))
                   :(restoreLabelKey
                     ?fill(tr('composerOffRestoreNote'),{label:tr(restoreLabelKey)})

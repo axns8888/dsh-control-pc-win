@@ -227,7 +227,7 @@ try{
  const other=(name,args)=>handlers['tools/execute']({name,arguments:args,agent:{session:{id:'plan'},phase:{kind:'running',turn:3}},signal:new AbortController().signal},async()=>({content:[]}));
  await other('todo_write',{todos:[{content:'Host list'}]});
  await call(3,{milliseconds:1,plan:['Check status','Open item'],task:2});
- assert.equal(await brief(),'Open item','The first DshControlPcWin plan supersedes a host todo seed');
+ assert.equal(await brief(),'Open item','The first DshControlWindows plan supersedes a host todo seed');
  await other('mcp__dshcw__dsh_control_windows_health',{plan:['Health'],task:1});
  assert.equal(activity.getPlanState('plan',3).redundantPlanSeen,false);
  await call(3,{milliseconds:1});

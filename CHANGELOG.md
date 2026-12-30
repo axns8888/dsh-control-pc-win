@@ -8,6 +8,8 @@
 
 按用户指定图片替换为红色「∞ + V」图标（主色 `#FE003E`，透明底、去水印、无字标），统一生成插件市场与浏览器扩展全尺寸图标；更新 [PRODUCT-LINE.md](assets/market/PRODUCT-LINE.md)。
 
+修复设置页「默认打开尺寸」未显示的问题（`mcp/settings-web-ui.mjs` 的 `viewportKeys` 与英文文案补全三项设置），并清理界面与宿主中的旧名称 `DshControlPcWin`，统一显示为 `dsh-control-windows` / 「Windows 电脑操控」。
+
 ### English
 
 Replaces the icon with the user-specified red infinity + V mark (`#FE003E`, transparent, no wordmark) across market and extension icon sizes.

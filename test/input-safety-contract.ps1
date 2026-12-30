@@ -107,7 +107,7 @@ $env:DSHCW_HOST_PID=''
 $env:DSHCW_HOST_EXECUTABLE='C:\fixture\dsh.exe'
 $identity=[WindowsComputerUseNative]::Target
 Assert-InputProcess 2
-$picker=[Threading.Mutex]::new($false,'Local\DshControlPcWinBuildPicker-2')
+$picker=[Threading.Mutex]::new($false,'Local\DshControlWindowsBuildPicker-2')
 try { Expect-Error {Assert-InputProcess 2} 'HOST_INPUT_DENIED:.+trusted build folder' }
 finally { $picker.Dispose() }
 Assert-InputProcess 2

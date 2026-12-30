@@ -441,7 +441,7 @@ function resolveSessionIdentity(rawSessionId) {
   const hostName = matchedHost?.name || (isDsh ? 'DeepSeek Harness' : 'dsh-control-windows');
   const brandTag = matchedHost
     ? (matchedHost.id !== 'dsh' && matchedHost.shortName ? matchedHost.shortName : DEFAULT_SESSION_TAG)
-    : (isDsh ? DEFAULT_SESSION_TAG : 'DshControlPcWin');
+    : (isDsh ? DEFAULT_SESSION_TAG : 'dsh-control-windows');
   if (sid === 'default') {
     return { hostSessionId: 'default', accentColor: DEFAULT_SESSION_COLOR, sessionTag: brandTag, brandTag, hostId, hostName, isDsh, unknownHost: false };
   }
@@ -456,7 +456,7 @@ function resolveTabGroupStyle(rawSessionId) {
   if (ident.isDsh !== false) {
     return { groupKey: 'dsh', title: DEFAULT_SESSION_TAG, color: 'blue' };
   }
-  const cleanTitle = String(ident.brandTag || 'DshControlPcWin').replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24) || 'DshControlPcWin';
+  const cleanTitle = String(ident.brandTag || 'dsh-control-windows').replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24) || 'dsh-control-windows';
   if (ident.unknownHost) {
     const color = TAB_GROUP_NON_DSH_COLORS[hashSessionId(ident.hostSessionId) % TAB_GROUP_NON_DSH_COLORS.length];
     return { groupKey: `sid:${ident.hostSessionId}`, title: cleanTitle, color };

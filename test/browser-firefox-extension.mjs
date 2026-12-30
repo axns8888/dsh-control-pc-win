@@ -62,7 +62,7 @@ async function runOfflineTests() {
       const messages = JSON.parse(readFileSync(path.join(auditDir, '_locales', locale, 'messages.json'), 'utf8'));
       assert.equal(messages.name.message, expected);
       assert.match(messages.description.message, /DeepSeek Harness/);
-assert.doesNotMatch(JSON.stringify(messages), /\bDSH\b(?!-control-)|\bDshControlPcWin\b|\bWinCU\b/i);
+assert.doesNotMatch(JSON.stringify(messages), /\bDSH\b(?!-control-)|\bDshControlWindows\b|\bWinCU\b/i);
       if (locale === 'zh_CN') {
         assert.equal(messages.popup_cancel_lock_title.message, '连接已锁定');
         assert.equal(messages.popup_cancel_lock_body.message, '浏览器操控已停止。解除锁定后可继续。');
@@ -1283,7 +1283,7 @@ async function runLiveFirefoxTest(firefoxExe) {
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(`<!doctype html>
-<html><head><meta charset="utf-8"><title>DshControlPcWin Firefox 0.2.0 Live Test</title></head>
+<html><head><meta charset="utf-8"><title>DshControlWindows Firefox 0.2.0 Live Test</title></head>
 <body>
   <h1>订单工作台</h1>
   <label>关键词 <input id="kw" type="text" aria-label="关键词" placeholder="输入关键词"></label>
@@ -1623,7 +1623,7 @@ async function runLiveFirefoxTest(firefoxExe) {
         { action: 'click', arguments: { elementId: goEl } },
         { action: 'expect', arguments: { text: '火狐中文测试 | true | desc | #1' } },
         { action: 'expect', arguments: { urlContains: '127.0.0.1' } },
-        { action: 'expect', arguments: { titleContains: 'DshControlPcWin Firefox 0.2.0' } },
+        { action: 'expect', arguments: { titleContains: 'DshControlWindows Firefox 0.2.0' } },
       ],
     });
     assert.equal(batchRes.meta.stepsCompleted, 7);
@@ -1640,14 +1640,14 @@ async function runLiveFirefoxTest(firefoxExe) {
     await assert.rejects(
       lane.run('batch', {
         browserTab: tabKey,
-        steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'DshControlPcWin Firefox', value: 'mismatched_test_42' } }],
+        steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'DshControlWindows Firefox', value: 'mismatched_test_42' } }],
       }),
       /EXPECT_FAILED/,
       'Combined expect with matching text/title MUST still enforce ref value mismatch',
     );
     const combinedMatch = await lane.run('batch', {
       browserTab: tabKey,
-      steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'DshControlPcWin Firefox', value: '火狐中文测试' } }],
+      steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'DshControlWindows Firefox', value: '火狐中文测试' } }],
     });
     assert.equal(combinedMatch.meta.stepsCompleted, 1);
 

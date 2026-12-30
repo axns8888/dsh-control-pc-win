@@ -23625,7 +23625,7 @@ async function launchApp(args, request) {
         }
       }
       result.desktop = 'background';
-      const hiddenDesktopBrand = startupIdentity?.displayBrand?.shortName || startupIdentity?.displayBrand?.name || 'DshControlPcWin';
+      const hiddenDesktopBrand = startupIdentity?.displayBrand?.shortName || startupIdentity?.displayBrand?.name || 'DshControlWindows';
       result.note = `Opened on ${hiddenDesktopBrand}'s hidden desktop, apart from the user's screen, pointer and keyboard. Target its windows by nativeWindowHandle (list_windows marks them desktop:"background"); they take UI Automation and window-message actions only. An app that reused an instance already open on the user's desktop shows its window there instead.`;
       const san = sanitizeDesktopObservation(result);
       result = san.sanitized;

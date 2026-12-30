@@ -1476,7 +1476,7 @@ export async function installExtensionHost({ pluginRoot, executable = process.ex
     allowed_origins: ids.map(id => `chrome-extension://${id}/`) }, null, 1) + '\n');
   const validFirefoxIds = [...new Set((Array.isArray(firefoxIds) ? firefoxIds : [FIREFOX_EXTENSION_ID]).filter(id => typeof id === 'string' && id.trim()))];
   if (fxEntries || browsers.includes('firefox')) {
-    await write(firefoxManifest, JSON.stringify({ name: hostName, description: 'DshControlPcWin Computer Use browser host (Firefox)', path: program, type: 'stdio',
+    await write(firefoxManifest, JSON.stringify({ name: hostName, description: 'DshControlWindows Computer Use browser host (Firefox)', path: program, type: 'stdio',
       allowed_extensions: validFirefoxIds.length ? validFirefoxIds : [FIREFOX_EXTENSION_ID] }, null, 1) + '\n');
   }
   const registrations = await mapRegistryKeys(

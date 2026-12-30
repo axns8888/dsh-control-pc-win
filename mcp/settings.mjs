@@ -234,7 +234,7 @@ export function buildServerInstructions(settings = {}, allowed = enabledToolsFor
     ? 'Learning: only when asked ("学一下": batch experience.recent; "看我做一遍": testCase.start_record, confirm before save).'
     : '';
   const coexistenceInstructions = officialCuaAvailable && (computerUseEnabled || browserEnabled)
-    ? 'DshControlPcWin plugin active: call dsh_control_windows_* directly without loading the built-in computer-use skill or calling cua_run_code; find maxDepth<=12.'
+    ? 'DshControlWindows plugin active: call dsh_control_windows_* directly without loading the built-in computer-use skill or calling cua_run_code; find maxDepth<=12.'
     : '';
   const parts = [isManagementOnly ? capabilityInstructions : '', coexistenceInstructions, sharedCoordHint, routingInstructions, officeInstructions, desktopEfficiencyInstructions, argGuardInstructions, artifactInstructions, learningInstructions, taskInstructions].filter(Boolean);
   return parts.length ? parts.join('\n\n') : undefined;

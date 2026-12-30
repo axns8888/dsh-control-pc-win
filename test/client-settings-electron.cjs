@@ -2897,11 +2897,11 @@ app.whenReady().then(async()=>{
   await evaluate("document.querySelector('[data-dshcw-composer-item=desktop]').click()");
   await until("window.cmdCalls.length===2");
   assert.deepEqual(await evaluate("window.cmdCalls[1]"),{sid:'sess-ui-1',cmd:'/dshcw {"computerUse":false,"controlEnabled":true}',attachments:[]});
-  // Plan 2: priorDshControlPcWinUsage=true shows continuation heading; switching DshControlPcWin (Browser-only) <-> DSH Official preserves lanes & hides DshControlPcWin actions
-  await evaluate(`window.composerState={computerUse:false,browser:true,enabled:true,savedDshcwDesktop:false,savedDshcwBrowser:true,priorDshControlPcWinUsage:true,globalComputerUse:true,globalBrowser:true,overrideComputerUse:false,overrideBrowser:true,desktopEngine:'dshcw',effectiveDesktopEngine:'none',overrideDesktopEngine:null,officialCuaAvailable:true,dshcwDesktop:false,officialDesktop:false};window.renderComposer();void 0`);
+  // Plan 2: priorDshControlWindowsUsage=true shows continuation heading; switching DshControlWindows (Browser-only) <-> DSH Official preserves lanes & hides DshControlWindows actions
+  await evaluate(`window.composerState={computerUse:false,browser:true,enabled:true,savedDshcwDesktop:false,savedDshcwBrowser:true,priorDshControlWindowsUsage:true,globalComputerUse:true,globalBrowser:true,overrideComputerUse:false,overrideBrowser:true,desktopEngine:'dshcw',effectiveDesktopEngine:'none',overrideDesktopEngine:null,officialCuaAvailable:true,dshcwDesktop:false,officialDesktop:false};window.renderComposer();void 0`);
   await until("document.querySelector('[data-dshcw-composer-context]')?.dataset.dshcwComposerContext==='prior'&&!document.querySelector('[data-dshcw-composer-engine=official]').disabled");
   assert.equal(await evaluate("document.querySelector('[data-dshcw-composer-context]')?.textContent.includes('延续您此前使用的操控方式')"),true);
-  assert.equal(await evaluate("document.querySelector('#composer .dshcw-composer-label')?.textContent"),'DshControlPcWin · 仅浏览器');
+  assert.equal(await evaluate("document.querySelector('#composer .dshcw-composer-label')?.textContent"),'DshControlWindows · 仅浏览器');
   await evaluate("document.querySelector('[data-dshcw-composer-engine=official]').click()");
   await until("window.cmdCalls.length===3");
   assert.deepEqual(await evaluate("window.cmdCalls[2]"),{sid:'sess-ui-1',cmd:'/dshcw {"desktopEngine":"official","controlEnabled":true}',attachments:[]});
@@ -2911,39 +2911,39 @@ app.whenReady().then(async()=>{
   assert.equal(await evaluate("!!document.querySelector('[data-dshcw-composer-action=handoff]')"),false,'Removed handoff shortcut from composer menu');
   assert.equal(await evaluate("!!document.querySelector('[data-dshcw-composer-action=doctor]')"),false,'Removed doctor shortcut from composer menu');
   assert.equal(await evaluate("!!document.querySelector('[data-dshcw-composer-action=diagnostics]')"),false,'Removed diagnostics shortcut from composer menu');
-  // Turning off both DshControlPcWin sub-switches keeps the menu expanded (never auto-collapses to off-note)
-  await evaluate(`window.composerState={computerUse:false,browser:false,enabled:true,savedDshcwDesktop:false,savedDshcwBrowser:false,priorDshControlPcWinUsage:true,globalComputerUse:true,globalBrowser:true,overrideComputerUse:false,overrideBrowser:false,desktopEngine:'dshcw',overrideDesktopEngine:'dshcw',effectiveDesktopEngine:'none',officialCuaAvailable:true,dshcwDesktop:false,officialDesktop:false};window.renderComposer();void 0`);
+  // Turning off both DshControlWindows sub-switches keeps the menu expanded (never auto-collapses to off-note)
+  await evaluate(`window.composerState={computerUse:false,browser:false,enabled:true,savedDshcwDesktop:false,savedDshcwBrowser:false,priorDshControlWindowsUsage:true,globalComputerUse:true,globalBrowser:true,overrideComputerUse:false,overrideBrowser:false,desktopEngine:'dshcw',overrideDesktopEngine:'dshcw',effectiveDesktopEngine:'none',officialCuaAvailable:true,dshcwDesktop:false,officialDesktop:false};window.renderComposer();void 0`);
   await until("!!document.querySelector('[data-dshcw-composer-panel=dshcw]')&&document.querySelector('[data-dshcw-composer-item=desktop]')?.getAttribute('aria-checked')==='false'&&document.querySelector('[data-dshcw-composer-item=browser]')?.getAttribute('aria-checked')==='false'");
   assert.equal(await evaluate("!!document.querySelector('[data-dshcw-composer-off-note]')"),false,'Both sub-switches off must not collapse panel');
   assert.equal(await evaluate("document.querySelector('[data-dshcw-composer-master]')?.dataset.manualOff"),'true','Manual both-off stays neutral rather than red error');
   assert.equal(await evaluate("document.querySelector('[data-dshcw-composer-master] .dshcw-composer-switch-text').textContent"),'未选择操控项','Manual both-off displays neutral none-selected label');
   assert.equal(await evaluate("document.querySelector('#composer .dshcw-composer-label')?.textContent"),'操控已关闭');
-  // Switching from explicit both-off DshControlPcWin -> DSH Official -> back to DshControlPcWin must NOT auto-enable both lanes
+  // Switching from explicit both-off DshControlWindows -> DSH Official -> back to DshControlWindows must NOT auto-enable both lanes
   await evaluate(`window.composerState={...window.composerState,computerUse:true,browser:false,enabled:true,savedDshcwDesktop:false,savedDshcwBrowser:false,overrideComputerUse:false,overrideBrowser:false,desktopEngine:'official',overrideDesktopEngine:'official',effectiveDesktopEngine:'official',officialCuaAvailable:true,dshcwDesktop:false,officialDesktop:true};window.renderComposer();void 0`);
   await until("document.querySelector('[data-dshcw-composer-official-note]')?.dataset.dshcwComposerOfficialNote==='active'");
   await evaluate("document.querySelector('[data-dshcw-composer-engine=dshcw]').click()");
   await until("window.cmdCalls.length===4");
-  assert.deepEqual(await evaluate("window.cmdCalls[3]"),{sid:'sess-ui-1',cmd:'/dshcw {"desktopEngine":"dshcw","controlEnabled":true}',attachments:[]},'Switching Official -> DshControlPcWin after explicit both-off must preserve F/F and never auto-enable lanes');
-  // Official unavailable: master shows Inactive (never contradicts red warning) and never silently falls back to DshControlPcWin
+  assert.deepEqual(await evaluate("window.cmdCalls[3]"),{sid:'sess-ui-1',cmd:'/dshcw {"desktopEngine":"dshcw","controlEnabled":true}',attachments:[]},'Switching Official -> DshControlWindows after explicit both-off must preserve F/F and never auto-enable lanes');
+  // Official unavailable: master shows Inactive (never contradicts red warning) and never silently falls back to DshControlWindows
   await evaluate(`window.composerState={...window.composerState,computerUse:false,browser:false,enabled:true,savedDshcwDesktop:false,savedDshcwBrowser:true,overrideComputerUse:false,overrideBrowser:true,desktopEngine:'official',overrideDesktopEngine:'official',officialCuaAvailable:false,effectiveDesktopEngine:'none',officialDesktop:false};window.renderComposer();void 0`);
   await until("document.querySelector('[data-dshcw-composer-official-note]')?.dataset.dshcwComposerOfficialNote==='unavailable'");
   assert.equal(await evaluate("document.querySelector('[data-dshcw-composer-master]').dataset.dshcwComposerMaster"),'inactive');
   assert.equal(await evaluate("document.querySelector('[data-dshcw-composer-master] .dshcw-composer-switch-text').textContent"),'未生效');
   assert.equal(await evaluate("document.querySelector('#composer .dshcw-composer-label')?.textContent"),'DSH 官方（未开启）');
-  // Saved Browser-only blocked by globalBrowser=false: switching back to DshControlPcWin or re-enabling master MUST NOT silently escalate to computerUse:true
+  // Saved Browser-only blocked by globalBrowser=false: switching back to DshControlWindows or re-enabling master MUST NOT silently escalate to computerUse:true
   await evaluate(`window.snapshot={...window.snapshot,value:{...window.snapshot.value,computerUseEnabled:true,browserEnabled:false}};for(const fn of window.listeners)fn();
     window.composerState={...window.composerState,officialCuaAvailable:true,globalComputerUse:true,globalBrowser:false,savedDshcwDesktop:false,savedDshcwBrowser:true,enabled:true,desktopEngine:'official',effectiveDesktopEngine:'official',officialDesktop:true,computerUse:true,browser:false};window.renderComposer();void 0`);
   await until("document.querySelector('[data-dshcw-composer-official-note]')?.dataset.dshcwComposerOfficialNote==='active'");
   await evaluate("document.querySelector('[data-dshcw-composer-engine=dshcw]').click()");
   await until("window.cmdCalls.length===5");
-  assert.deepEqual(await evaluate("window.cmdCalls[4]"),{sid:'sess-ui-1',cmd:'/dshcw {"desktopEngine":"dshcw","controlEnabled":true}',attachments:[]},'Returning to DshControlPcWin with globally blocked Browser-only must never silently grant desktop');
+  assert.deepEqual(await evaluate("window.cmdCalls[4]"),{sid:'sess-ui-1',cmd:'/dshcw {"desktopEngine":"dshcw","controlEnabled":true}',attachments:[]},'Returning to DshControlWindows with globally blocked Browser-only must never silently grant desktop');
   await evaluate(`window.composerState={...window.composerState,desktopEngine:'dshcw',overrideDesktopEngine:'dshcw',effectiveDesktopEngine:'none',officialDesktop:false,dshcwDesktop:false,computerUse:false,browser:false,enabled:false};window.renderComposer();void 0`);
   await until("document.querySelector('[data-dshcw-composer-off-note]')?.dataset.dshcwComposerOffNote==='blocked'");
   assert.equal(await evaluate("document.querySelector('[data-dshcw-composer-off-note]').textContent.includes('操控已关闭')"),false,'Off note never claims re-enabling restores Control off');
   await evaluate("document.querySelector('[data-dshcw-composer-master]').click()");
   await until("window.cmdCalls.length===6");
   assert.deepEqual(await evaluate("window.cmdCalls[5]"),{sid:'sess-ui-1',cmd:'/dshcw {"controlEnabled":true}',attachments:[]},'Re-enabling master with blocked Browser-only must not escalate to desktop');
-  // Global DshControlPcWin both off + Official available + chat on dshcw & off -> explicit Use DSH Official entry (never auto-upgrades)
+  // Global DshControlWindows both off + Official available + chat on dshcw & off -> explicit Use DSH Official entry (never auto-upgrades)
   await evaluate(`window.snapshot={...window.snapshot,value:{...window.snapshot.value,computerUseEnabled:false,browserEnabled:false}};for(const fn of window.listeners)fn();
     window.composerState={computerUse:false,browser:false,enabled:false,savedDshcwDesktop:true,savedDshcwBrowser:true,globalComputerUse:false,globalBrowser:false,desktopEngine:'dshcw',overrideDesktopEngine:'dshcw',effectiveDesktopEngine:'none',officialCuaAvailable:true,dshcwDesktop:false,officialDesktop:false};window.renderComposer();void 0`);
   await until("!!document.querySelector('[data-dshcw-composer-enable-official]')");
@@ -3510,7 +3510,7 @@ app.whenReady().then(async()=>{
         {index:1,id:'desktop_backend',status:'ok',healthy:true,code:'OK',summary:'桌面后端就绪（UIA 与截图正常）',detail:'bridge connected · 26 tools'},
         {index:2,id:'extension_pipe',status:'error',healthy:false,code:'STORAGE_ACL_DENIED',
           summary:'浏览器桥接注册（com.dsh.control_windows）被拒：扩展存储目录 NTFS ACL 权限校验未通过',
-          detail:'检测到 root 存在继承 Allow 规则：本地组 CodexSandboxUsers（权限：ReadAndExecute, Synchronize）。可点击「重设数据目录权限」按提示确认收紧 DshControlPcWin 目录权限，或按 README [DSHCW-ACL] 手动处理（未经确认不会自动修改已有目录权限，绝不修改 AppData 等父目录）。',
+          detail:'检测到 root 存在继承 Allow 规则：本地组 CodexSandboxUsers（权限：ReadAndExecute, Synchronize）。可点击「重设数据目录权限」按提示确认收紧 DshControlWindows 目录权限，或按 README [DSHCW-ACL] 手动处理（未经确认不会自动修改已有目录权限，绝不修改 AppData 等父目录）。',
           facts:{storageAcl:{code:'STORAGE_ACL_DENIED',ruleHint:{kind:'allow_rule',ruleSource:'inherited',target:'root',sid:'S-1-5-21-999-888-777-1009',principal:'local group: CodexSandboxUsers',rights:'ReadAndExecute, Synchronize',unresolvedSid:false}}},
           fix:{action:'repair_native_host',labelKey:'doctorFixNativeHost'},
           secondaryFix:{action:'reset_storage_acl',labelKey:'doctorResetStorageAcl',requiresConfirm:true,confirmKey:'doctorResetStorageAclConfirm',confirmBtnKey:'doctorResetStorageAclConfirmBtn'},

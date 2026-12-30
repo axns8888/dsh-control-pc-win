@@ -80,7 +80,7 @@ const s1 = unit.apply(s0, { type: 'command/run', data: { name: 'dshcw', args: ' 
 assert.deepEqual(s1, { computerUse: false, browser: false });
 assert.equal(Object.is(unit.apply(s1, { type: 'command/run', data: { name: 'dshcw', args: ' off' } }), s1), true, 'Idempotent transition preserves Object.is');
 assert.deepEqual(unit.schema.parse(unit.view(s1)), {
-  enabled: false, savedDshcwDesktop: false, savedDshcwBrowser: false, priorDshControlPcWinUsage: false,
+  enabled: false, savedDshcwDesktop: false, savedDshcwBrowser: false, priorDshControlWindowsUsage: false,
   computerUse: false, browser: false, globalComputerUse: true, globalBrowser: true, overrideComputerUse: false, overrideBrowser: false, overrideControlEnabled: null,
   desktopEngine: 'dshcw', effectiveDesktopEngine: 'none', overrideDesktopEngine: null, officialCuaAvailable: false, dshcwDesktop: false, officialDesktop: false,
 });
@@ -114,7 +114,7 @@ assert.deepEqual(unitCUOff.view({ computerUse: true, browser: true }), {
   browser: true,
   globalComputerUse: false,
   globalBrowser: true,
-  enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true, priorDshControlPcWinUsage: false,
+  enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true, priorDshControlWindowsUsage: false,
   overrideComputerUse: true,
   overrideBrowser: true,
   overrideControlEnabled: null,
@@ -148,7 +148,7 @@ assert.deepEqual(unitPartialInherit.view(partialState), {
   browser: false,
   globalComputerUse: false,
   globalBrowser: true,
-  enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: false, priorDshControlPcWinUsage: false,
+  enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: false, priorDshControlWindowsUsage: false,
   overrideComputerUse: null,
   overrideBrowser: false,
   overrideControlEnabled: null,
@@ -165,7 +165,7 @@ assert.deepEqual(unitPartialInherit.view(partialState), {
   browser: false,
   globalComputerUse: true,
   globalBrowser: true,
-  enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: false, priorDshControlPcWinUsage: false,
+  enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: false, priorDshControlWindowsUsage: false,
   overrideComputerUse: null,
   overrideBrowser: false,
   overrideControlEnabled: null,
@@ -266,7 +266,7 @@ assert.match(dshcwUsageText('zh-Hans'), /^用法：\/dshcw/);
   const legacyCases = [
     ['Session capabilities — Desktop Computer Use: OFF, Browser Use: ON.', { desktop: 'commandOff', browser: 'commandOn', paused: false }],
     ['Session capabilities — Desktop Computer Use: OFF (disabled globally), Browser Use: ON.', { desktop: 'commandOffGlobal', browser: 'commandOn', paused: false }],
-    ['Session capabilities — Desktop Computer Use: ON (DshControlPcWin Plugin), Browser Use: ON.', { desktop: 'commandOnDshcw', browser: 'commandOn', paused: false }],
+    ['Session capabilities — Desktop Computer Use: ON (DshControlWindows Plugin), Browser Use: ON.', { desktop: 'commandOnDshcw', browser: 'commandOn', paused: false }],
     ['Session capabilities — Desktop Computer Use: ON (DSH Official), Browser Use: OFF.', { desktop: 'commandOnOfficial', browser: 'commandOff', paused: false }],
     ['Session capabilities — Desktop Computer Use: ON, Browser Use: ON. Per-chat switches are off in settings, so this chat follows the settings.', { desktop: 'commandOn', browser: 'commandOn', paused: true }],
     ['本对话：桌面操控 关 · 浏览器操控 开。设置里没打开“对话开关”，本对话按设置执行', { desktop: 'commandOff', browser: 'commandOn', paused: true }],
@@ -312,7 +312,7 @@ assert.deepEqual(parseDshcwCommandArgs('engine dshcw', { computerUse: false, bro
 assert.deepEqual(parseDshcwCommandArgs('official', { computerUse: null, browser: false }), { computerUse: true, browser: false, desktopEngine: 'official' });
 // Projected and persisted choices must agree after reopening the chat.
 for (const [desk, web] of [[false, true], [true, false], [true, true]]) {
-  const unit = createSessionToolsProjectionUnit(() => chatOn, { isOfficialCuaAvailable: () => true, getPriorDshControlPcWinUsage: () => true });
+  const unit = createSessionToolsProjectionUnit(() => chatOn, { isOfficialCuaAvailable: () => true, getPriorDshControlWindowsUsage: () => true });
   const events = [];
   let state = unit.init();
   const step = (patch, expected) => {
@@ -325,7 +325,7 @@ for (const [desk, web] of [[false, true], [true, false], [true, true]]) {
     assert.deepEqual(state, foldDshcwSessionEvents(events, chatOn));
     const v = unit.wire.viewSchema.parse(unit.view(state));
     assert.deepEqual([v.enabled, v.dshcwDesktop, v.browser, v.officialDesktop], expected);
-    assert.deepEqual([v.savedDshcwDesktop, v.savedDshcwBrowser, v.priorDshControlPcWinUsage], [desk, web, true]);
+    assert.deepEqual([v.savedDshcwDesktop, v.savedDshcwBrowser, v.priorDshControlWindowsUsage], [desk, web, true]);
   };
   const off = [false, false, false, false];
   const plugin = [true, desk, web, false];
@@ -355,8 +355,8 @@ assert.equal(officialViewOn.overrideBrowser, true, 'Official keeps the saved pre
 assert.equal(formatSessionToolsStatus(officialViewOn, chatOn, 'zh-CN'), '本对话：桌面操控 开（DSH 官方） · 浏览器操控 关');
 assert.equal(formatSessionToolsStatus(officialViewOn, chatOn, 'en-US'), 'Session capabilities — Desktop control: ON (DSH Official), Browser control: OFF.');
 const dshcwDualViewOn = effectiveSessionView({ computerUse: true, browser: true, desktopEngine: 'dshcw' }, chatOn, undefined, { officialCuaAvailable: true });
-assert.equal(formatSessionToolsStatus(dshcwDualViewOn, chatOn, 'zh-CN'), '本对话：桌面操控 开（DshControlPcWin 插件） · 浏览器操控 开');
-assert.equal(formatSessionToolsStatus(dshcwDualViewOn, chatOn, 'en-US'), 'Session capabilities — Desktop control: ON (DshControlPcWin Plugin), Browser control: ON.');
+assert.equal(formatSessionToolsStatus(dshcwDualViewOn, chatOn, 'zh-CN'), '本对话：桌面操控 开（DshControlWindows 插件） · 浏览器操控 开');
+assert.equal(formatSessionToolsStatus(dshcwDualViewOn, chatOn, 'en-US'), 'Session capabilities — Desktop control: ON (DshControlWindows Plugin), Browser control: ON.');
 const officialViewFallback = effectiveSessionView({ computerUse: true, browser: true, desktopEngine: 'official' }, chatOn, undefined, { officialCuaAvailable: false });
 assert.equal(officialViewFallback.effectiveDesktopEngine, 'none', 'Losing CUA must never activate WinCU');
 assert.equal(officialViewFallback.browser, false);
@@ -600,9 +600,9 @@ try {
 
   for (const [controlEnabled, status] of [[false, 200], [true, 200], [null, 400], ['false', 400]]) {
     const res = await fetch(baseUrl, { method: 'POST', headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
-      body: JSON.stringify({ sessionId: 'master', controlEnabled, priorDshControlPcWinUsage: true }) });
+      body: JSON.stringify({ sessionId: 'master', controlEnabled, priorDshControlWindowsUsage: true }) });
     assert.equal(res.status, status);
-    if (status === 200) assert.equal((await res.json()).priorDshControlPcWinUsage, false);
+    if (status === 200) assert.equal((await res.json()).priorDshControlWindowsUsage, false);
   }
 
   // 413 >64 KiB payload
@@ -631,7 +631,7 @@ try {
   server.close();
 }
 
-// 6. Explicit both-off DshControlPcWin -> Official -> DshControlPcWin round-trip parity (UI JSON payloads vs slash commands + reload/replay)
+// 6. Explicit both-off DshControlWindows -> Official -> DshControlWindows round-trip parity (UI JSON payloads vs slash commands + reload/replay)
 {
   const chatOnGlobal = { ...DEFAULT_SETTINGS, showChatControls: true, computerUseEnabled: true, browserEnabled: true };
   const chatOffGlobal = { ...chatOnGlobal, chatDefault: 'off', chatDefaultSince: 100 };
@@ -646,7 +646,7 @@ try {
     return { raw, view: effectiveSessionView(raw, settings, undefined, { officialCuaAvailable: true }) };
   };
 
-  // UI sequence: browser-only -> turn off browser -> switch Official -> switch DshControlPcWin
+  // UI sequence: browser-only -> turn off browser -> switch Official -> switch DshControlWindows
   const uiRoundTrip = replay([
     '{"computerUse":false,"controlEnabled":true}',
     '{"browser":false,"controlEnabled":true}',
@@ -669,7 +669,7 @@ try {
     assert.equal(res.view.officialDesktop, false, `${label}: officialDesktop stays false`);
   }
 
-  // Global desktop disabled: explicit both-off -> Official -> DshControlPcWin still stays F/F (never auto-enables browser)
+  // Global desktop disabled: explicit both-off -> Official -> DshControlWindows still stays F/F (never auto-enables browser)
   const noDeskRoundTrip = replay([
     '{"computerUse":false,"controlEnabled":true}',
     '{"browser":false,"controlEnabled":true}',
@@ -680,7 +680,7 @@ try {
   assert.equal(noDeskRoundTrip.view.savedDshcwBrowser, false);
   assert.equal(noDeskRoundTrip.view.browser, false);
 
-  // chatDefault:"off": switching Official -> DshControlPcWin without explicit lane enable keeps F/F
+  // chatDefault:"off": switching Official -> DshControlWindows without explicit lane enable keeps F/F
   const defaultOffSwitch = replay([
     '{"desktopEngine":"official","controlEnabled":true}',
     '{"desktopEngine":"dshcw","controlEnabled":true}',
