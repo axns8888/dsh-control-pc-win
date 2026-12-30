@@ -694,3 +694,11 @@ MIT License. Derived from [cgissing/dsh-control-windows](https://github.com/cgis
     <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date" />
   </picture>
 </a>
+
+## 发布流程（维护者）
+
+与同作者 DSH 插件一致，采用单一发行入口 `scripts/release.ps1`（`package.json` 的 `version` 是唯一版本号来源；`scripts/publish-npm.ps1` 为兼容转交入口）。脚本依次校验分支 `tc-1.0`、双远端同步与工作区干净、官方 npm 登录、目标版本未占用、`check:pack` 与 `selftest`，确认后向 `https://registry.npmjs.org/` 发布 `latest` 并每 30 秒轮询 registry 最多 10 分钟；失败或分歧时停止，不覆盖版本、不强制推送。
+
+```powershell
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\release.ps1'
+```

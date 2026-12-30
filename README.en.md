@@ -694,3 +694,11 @@ MIT 许可，基于 [cgissing/dsh-control-windows](https://github.com/cgissing/w
     <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date" />
   </picture>
 </a>
+
+## Release process (maintainer)
+
+Uses the single-entry `scripts/release.ps1` adapted from the same author's DSH plugin workflow (`package.json` version is the single source of truth; `scripts/publish-npm.ps1` is a compatibility wrapper). It checks branch `tc-1.0`, both remotes, clean tree, official npm auth, version availability, `check:pack` and `selftest`; after confirmation it publishes `latest` to `https://registry.npmjs.org/` and polls the registry every 30s for up to 10 minutes. It never overwrites a version or force-pushes.
+
+```powershell
+pwsh.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\release.ps1'
+```
