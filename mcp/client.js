@@ -973,19 +973,24 @@ window.__ModuleLoader__.load({
       [data-dshcw-settings] .dshcw-tag[data-tone=accent]{color:var(--dshcw-accent);border-color:color-mix(in srgb,var(--dshcw-accent) 55%,transparent);background:transparent}
       [data-dshcw-settings] .dshcw-guide-head>strong .dshcw-info{vertical-align:middle;margin-left:2px}
       [data-dshcw-settings] .dshcw-browser-fallback{margin-top:10px}
-      [data-dshcw-settings] .dshcw-viewport-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin-top:12px}
       [data-dshcw-settings] .dshcw-viewport-body{display:block}
-      [data-dshcw-settings] .dshcw-viewport-body>.dshcw-field+.dshcw-field{margin-top:8px}
-      [data-dshcw-settings] .dshcw-viewport-preset{display:flex;align-items:center;gap:10px;padding:8px 10px;border:.5px solid var(--dshcw-line);border-radius:10px;background:var(--dshcw-sunken);color:var(--dshcw-fg);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+      [data-dshcw-settings] .dshcw-viewport-head{margin:16px 0 12px;padding-top:14px;border-top:.5px solid var(--dshcw-soft-line)}
+      [data-dshcw-settings] .dshcw-viewport-head h3{margin:0;font-size:14.5px;font-weight:650;line-height:22px;color:var(--dshcw-fg)}
+      [data-dshcw-settings] .dshcw-viewport-head p{margin:2px 0 0;font-size:12px;line-height:18px;color:var(--dshcw-muted)}
+      [data-dshcw-settings] .dshcw-viewport-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+      [data-dshcw-settings] .dshcw-viewport-preset{display:flex;align-items:center;gap:14px;min-height:92px;padding:14px 16px;border:1px solid var(--dshcw-line);border-radius:12px;background:var(--dshcw-card);color:var(--dshcw-fg);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
       [data-dshcw-settings] .dshcw-viewport-preset:hover{border-color:var(--dshcw-line-strong);background:var(--dshcw-hover)}
-      [data-dshcw-settings] .dshcw-viewport-preset.is-active{border-color:var(--dshcw-accent);background:color-mix(in srgb,var(--dshcw-accent) 10%,var(--dshcw-card))}
-      [data-dshcw-settings] .dshcw-viewport-diagram{flex:0 0 56px;height:44px;display:grid;place-items:center;border-radius:8px;background:var(--dshcw-card);border:.5px solid var(--dshcw-soft-line)}
-      [data-dshcw-settings] .dshcw-viewport-diagram i{display:block;border:2px solid var(--dshcw-muted);border-radius:3px}
-      [data-dshcw-settings] .dshcw-viewport-preset.is-active .dshcw-viewport-diagram i{border-color:var(--dshcw-accent);background:color-mix(in srgb,var(--dshcw-accent) 16%,transparent)}
-      [data-dshcw-settings] .dshcw-viewport-preset strong{display:block;font-size:13px;line-height:18px;font-weight:600;color:var(--dshcw-fg)}
-      [data-dshcw-settings] .dshcw-viewport-preset small{display:block;font-size:11.5px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--dshcw-muted)}
+      [data-dshcw-settings] .dshcw-viewport-preset.is-active{border-color:var(--dshcw-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dshcw-accent) 35%,transparent);background:color-mix(in srgb,var(--dshcw-accent) 8%,var(--dshcw-card))}
+      [data-dshcw-settings] .dshcw-viewport-diagram{flex:0 0 70px;height:56px;display:grid;place-items:center;border-radius:9px;background:var(--dshcw-sunken)}
+      [data-dshcw-settings] .dshcw-viewport-preset.is-active .dshcw-viewport-diagram{background:color-mix(in srgb,var(--dshcw-accent) 14%,var(--dshcw-sunken))}
+      [data-dshcw-settings] .dshcw-viewport-diagram i{display:block;border:2px solid var(--dshcw-muted);border-radius:4px}
+      [data-dshcw-settings] .dshcw-viewport-preset.is-active .dshcw-viewport-diagram i{border-color:var(--dshcw-accent);background:color-mix(in srgb,var(--dshcw-accent) 12%,transparent)}
+      [data-dshcw-settings] .dshcw-viewport-preset strong{display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--dshcw-fg)}
+      [data-dshcw-settings] .dshcw-viewport-preset small{display:block;margin-top:2px;font-size:18px;line-height:24px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--dshcw-fg)}
       [data-dshcw-settings] .dshcw-viewport-preset.is-active strong,[data-dshcw-settings] .dshcw-viewport-preset.is-active small{color:var(--dshcw-accent)}
-      [data-dshcw-settings] .dshcw-viewport-hint{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--dshcw-subtle)}
+      [data-dshcw-settings] .dshcw-viewport-controls{margin-top:16px;padding-top:14px;border-top:.5px solid var(--dshcw-soft-line)}
+      [data-dshcw-settings] .dshcw-viewport-controls>.dshcw-field+.dshcw-field{margin-top:8px}
+      [data-dshcw-settings][data-slim] .dshcw-viewport-presets{grid-template-columns:1fr}
       [data-dshcw-settings] .dshcw-browser-fallback:not([open])>:not(summary),
       [data-dshcw-settings] [data-dshcw-signin-panel]:not([open])>:not(summary),
       [data-dshcw-settings] [data-dshcw-signin-notice]:not([open])>:not(summary),
@@ -7478,6 +7483,9 @@ window.__ModuleLoader__.load({
           groupCard(h('div',{className:'dshcw-viewport-body'},
             field(title(t('browserViewportEnabled'),'browserViewportEnabledHint',{htmlFor:idPrefix+'-browserViewportEnabled'}),
               toggle('browserViewportEnabled','browserViewportEnabled',browserDisabled)),
+            supportsSetting('browserViewportDefaultEnabled')&&h('div',{className:'dshcw-viewport-head'},
+              h('h3',null,t('viewportPresetsTitle')),
+              h('p',null,t('viewportPresetsHint'))),
             supportsSetting('browserViewportDefaultEnabled')&&h('div',{className:'dshcw-viewport-presets','data-dshcw-viewport-presets':true,role:'group','aria-label':t('viewportPresetsTitle')},
               ...VIEWPORT_PRESETS.map(([id,width,height])=>{
                 const active=view.browserViewportDefaultWidth===width&&view.browserViewportDefaultHeight===height;
@@ -7490,13 +7498,13 @@ window.__ModuleLoader__.load({
                   h('span',{className:'dshcw-viewport-diagram','aria-hidden':true},h('i',{style:{width:diagramWidth+'px',height:diagramHeight+'px'}})),
                   h('span',null,h('strong',null,t('viewportPreset_'+id)),h('small',null,width+' × '+height)));
               })),
-            supportsSetting('browserViewportDefaultEnabled')&&h('p',{className:'dshcw-viewport-hint'},t('viewportPresetsHint')),
-            supportsSetting('browserViewportDefaultEnabled')&&field(title(t('browserViewportDefaultEnabled'),'browserViewportDefaultEnabledHint',{htmlFor:idPrefix+'-browserViewportDefaultEnabled'}),
-              toggle('browserViewportDefaultEnabled','browserViewportDefaultEnabled',browserDisabled||view.browserViewportEnabled===false)),
-            supportsSetting('browserViewportDefaultWidth')&&field(title(t('browserViewportDefaultWidth'),null,{htmlFor:idPrefix+'-browserViewportDefaultWidth'}),
-              h('div',{className:'dshcw-number'},h('input',{className:'dshcw-control',id:idPrefix+'-browserViewportDefaultWidth',type:'number',min:settingRules.browserViewportDefaultWidth.min,max:settingRules.browserViewportDefaultWidth.max,step:1,disabled:disabled||browserDisabled||view.browserViewportEnabled===false||view.browserViewportDefaultEnabled===false,...typedProps('browserViewportDefaultWidth',()=>applyInteger('browserViewportDefaultWidth'))}),h('span',{'aria-hidden':true},t('px')))),
-            supportsSetting('browserViewportDefaultHeight')&&field(title(t('browserViewportDefaultHeight'),null,{htmlFor:idPrefix+'-browserViewportDefaultHeight'}),
-              h('div',{className:'dshcw-number'},h('input',{className:'dshcw-control',id:idPrefix+'-browserViewportDefaultHeight',type:'number',min:settingRules.browserViewportDefaultHeight.min,max:settingRules.browserViewportDefaultHeight.max,step:1,disabled:disabled||browserDisabled||view.browserViewportEnabled===false||view.browserViewportDefaultEnabled===false,...typedProps('browserViewportDefaultHeight',()=>applyInteger('browserViewportDefaultHeight'))}),h('span',{'aria-hidden':true},t('px'))))))),
+            h('div',{className:'dshcw-viewport-controls'},
+              supportsSetting('browserViewportDefaultEnabled')&&field(title(t('browserViewportDefaultEnabled'),'browserViewportDefaultEnabledHint',{htmlFor:idPrefix+'-browserViewportDefaultEnabled'}),
+                toggle('browserViewportDefaultEnabled','browserViewportDefaultEnabled',browserDisabled||view.browserViewportEnabled===false)),
+              supportsSetting('browserViewportDefaultWidth')&&field(title(t('browserViewportDefaultWidth'),null,{htmlFor:idPrefix+'-browserViewportDefaultWidth'}),
+                h('div',{className:'dshcw-number'},h('input',{className:'dshcw-control',id:idPrefix+'-browserViewportDefaultWidth',type:'number',min:settingRules.browserViewportDefaultWidth.min,max:settingRules.browserViewportDefaultWidth.max,step:1,disabled:disabled||browserDisabled||view.browserViewportEnabled===false||view.browserViewportDefaultEnabled===false,...typedProps('browserViewportDefaultWidth',()=>applyInteger('browserViewportDefaultWidth'))}),h('span',{'aria-hidden':true},t('px')))),
+              supportsSetting('browserViewportDefaultHeight')&&field(title(t('browserViewportDefaultHeight'),null,{htmlFor:idPrefix+'-browserViewportDefaultHeight'}),
+                h('div',{className:'dshcw-number'},h('input',{className:'dshcw-control',id:idPrefix+'-browserViewportDefaultHeight',type:'number',min:settingRules.browserViewportDefaultHeight.min,max:settingRules.browserViewportDefaultHeight.max,step:1,disabled:disabled||browserDisabled||view.browserViewportEnabled===false||view.browserViewportDefaultEnabled===false,...typedProps('browserViewportDefaultHeight',()=>applyInteger('browserViewportDefaultHeight'))}),h('span',{'aria-hidden':true},t('px')))))))),
         // 4. What shows while DSH uses the mouse and keyboard, and how to stop it.
         h('section',{className:'dshcw-section','data-dshcw-takeover':true,'aria-labelledby':idPrefix+'-takeover-title'},
           head(idPrefix+'-takeover-title','takeoverTitle',null,
