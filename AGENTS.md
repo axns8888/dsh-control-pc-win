@@ -106,9 +106,9 @@
 - **已做（P0～P3）**：全仓改名最终定案为 `dsh-control-windows` / `dshcw`，完成四轮替换（446 + 48 + 54 + 460 个文件）、6 个物理文件重命名；包身份与版本为 `dsh-control-windows@0.1.0`、适配器 `mcp-dsh-control-windows`、工具前缀 `dsh_control_windows_*`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；客户端与原生组件已重建，工具上下文统计已刷新。
 - **验证结果**：`check:pack`、`selftest`、`mcp-test`、`profile-resolution` 与 12 项品牌相关契约测试全部通过（`ui-copy`、`diagnostics`、`browser-policy`、`browser-firefox-extension`、`catalog-contract`、`settings-schema`、`settings-matrix`、`data-dirs-contract`、`data-paths`、`source-encoding`、`protocol-validation`、`schema-compatibility`）；完整套件剩余失败均为环境问题（Electron 二进制下载中断、Node 26 权限模型变化、私有测试站不可用），非改名引起。
 - **已提交（本次追加）**：扩展身份改为自有密钥与本地安装方案，标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），商店上架全部关闭，白名单、文档与测试已同步，打包与 10 项扩展/契约测试通过。
-- **已推送**：`tc-1.0` 已同步推送 GitHub 与 Gitee。已提供 `scripts/publish-npm.ps1`（`Check` / `Tag` / `Direct` 三种模式；`Direct` 仅要求 Gitee 同步且不校验标签位置，`Tag` 要求 GitHub 同步且本地标签指向 HEAD）；27 篇项目文档已统一加上二开版最新口径横幅并修正当前安装说明，上游内容明确标为历史。
+- **已推送**：`tc-1.0` 已同步推送 GitHub 与 Gitee。已复用参考项目 `D:\Coding\Axns8888\my-dsh-plugin\dsh-multica-cli\scripts\release.ps1` 的安全流程，适配为本项目单一发行入口 `scripts/release.ps1`（`scripts/publish-npm.ps1` 为兼容转交入口）；27 篇项目文档已统一加上二开版最新口径横幅并修正当前安装说明，上游内容明确标为历史。
 - **未做（P4）**：隔离 DSH 配置实装验收；npm 可信发布配置、打标与发布尚未执行；不上架浏览器商店，官网沿用上游历史链接仅作参考。
-- **要做**：用户运行 `pwsh.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\publish-npm.ps1' -Mode Direct` 完成首版发布 → 浏览器二次验证并配置 npm 可信发布 → 实装验收与浏览器扩展本地加载联调 → 回填本文件状态。
+- **要做**：用户运行 `pwsh.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\release.ps1'` 完成首版发布 → 浏览器二次验证并配置 npm 可信发布 → 实装验收与浏览器扩展本地加载联调 → 回填本文件状态。
 - **禁区**：
   1. 裁决未确认前，不得执行全仓批量替换，不得推送或打标。
   2. 不得在 `base-1.0` 上做业务改写，不得向 `github` 强推，不得改写 `gitee` 历史。
