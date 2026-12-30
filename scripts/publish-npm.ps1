@@ -28,8 +28,12 @@ Assert-Condition (-not (git status --porcelain)) 'Working tree is dirty; commit 
 $head = (git rev-parse HEAD).Trim()
 $gh = (git rev-parse github/tc-1.0).Trim()
 $gitee = (git rev-parse gitee/tc-1.0).Trim()
-Assert-Condition ($head -eq $gh) 'Local HEAD differs from github/tc-1.0'
 Assert-Condition ($head -eq $gitee) 'Local HEAD differs from gitee/tc-1.0'
+if ($Mode -eq 'Tag') {
+  Assert-Condition ($head -eq $gh) 'Local HEAD differs from github/tc-1.0; push tc-1.0 to github first'
+} elseif ($head -ne $gh) {
+  Write-Output 'WARNING: github/tc-1.0 is behind HEAD; push tc-1.0 to github when network allows.'
+}
 Assert-Condition (-not (git tag -l $Tag)) "Tag $Tag already exists"
 
 Write-Output "PREFLIGHT OK: $name@$version ($head) on $branch"
