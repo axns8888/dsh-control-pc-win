@@ -6,7 +6,7 @@
 # windows there).
 [CmdletBinding(DefaultParameterSetName='Worker')]
 param(
-  [Parameter(Mandatory)][ValidatePattern('^Wincu-[0-9a-f]{32}$')][string]$DesktopName,
+  [Parameter(Mandatory)][ValidatePattern('^Dshcw-[0-9a-f]{32}$')][string]$DesktopName,
   [Parameter(Mandatory,ParameterSetName='Owner')][switch]$Own,
   [Parameter(Mandatory,ParameterSetName='Inspect')][switch]$Inspect,
   [Parameter(ParameterSetName='Inspect')][switch]$GentleClose,
@@ -29,7 +29,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-public sealed class WincuBgWindowInfo {
+public sealed class DshcwBgWindowInfo {
     public long Hwnd;
     public uint ProcessId;
     public string ProcessName;
@@ -42,7 +42,7 @@ public sealed class WincuBgWindowInfo {
     public string UnsavedReason;
 }
 
-public sealed class WincuBgInspectionReport {
+public sealed class DshcwBgInspectionReport {
     public string Desktop;
     public int WindowCount;
     public bool HasVisibleWindows;
@@ -57,10 +57,10 @@ public sealed class WincuBgInspectionReport {
     public int TerminatedByJobCount;
     public string Summary;
     public string Timestamp;
-    public List<WincuBgWindowInfo> Windows = new List<WincuBgWindowInfo>();
+    public List<DshcwBgWindowInfo> Windows = new List<DshcwBgWindowInfo>();
 }
 
-public static class WincuBackgroundDesktop {
+public static class DshcwBackgroundDesktop {
     private const uint STARTF_USESHOWWINDOW = 0x00000001;
     private const uint STARTF_USESTDHANDLES = 0x00000100;
     private const ushort SW_HIDE = 0;
@@ -171,7 +171,7 @@ public static class WincuBackgroundDesktop {
     }
     static void TryRemoveStaleStateFile(string deadDesktopName) {
         if (string.IsNullOrWhiteSpace(deadDesktopName)) return;
-        string stateFile = Environment.GetEnvironmentVariable("WCU_BACKGROUND_FILE");
+        string stateFile = Environment.GetEnvironmentVariable("DSHCW_BACKGROUND_FILE");
         if (string.IsNullOrWhiteSpace(stateFile)) return;
         try {
             if (!File.Exists(stateFile)) return;
@@ -208,9 +208,9 @@ public static class WincuBackgroundDesktop {
         }
         return false;
     }
-    public static WincuBgInspectionReport InspectDesktopHandle(IntPtr desktop, string name) {
-        var report = new WincuBgInspectionReport { Desktop = name ?? string.Empty };
-        var raw = new List<WincuBgWindowInfo>();
+    public static DshcwBgInspectionReport InspectDesktopHandle(IntPtr desktop, string name) {
+        var report = new DshcwBgInspectionReport { Desktop = name ?? string.Empty };
+        var raw = new List<DshcwBgWindowInfo>();
         uint selfPid = (uint)Process.GetCurrentProcess().Id;
         EnumDesktopWindows(desktop, (hwnd, lParam) => {
             if (!IsWindowVisible(hwnd)) return true;
@@ -222,7 +222,7 @@ public static class WincuBackgroundDesktop {
             IntPtr owner = GetWindow(hwnd, GW_OWNER);
             bool isDialog = string.Equals(className, "#32770", StringComparison.OrdinalIgnoreCase) || owner != IntPtr.Zero;
             if (string.IsNullOrWhiteSpace(title) && !isDialog) return true;
-            raw.Add(new WincuBgWindowInfo {
+            raw.Add(new DshcwBgWindowInfo {
                 Hwnd = hwnd.ToInt64(),
                 ProcessId = pid,
                 ProcessName = SafeProcessName(pid),
@@ -267,7 +267,7 @@ public static class WincuBackgroundDesktop {
         report.Summary = BuildReportSummary(report, report.WindowCount);
         return report;
     }
-    static string BuildReportSummary(WincuBgInspectionReport r, int initialWindowCount) {
+    static string BuildReportSummary(DshcwBgInspectionReport r, int initialWindowCount) {
         if (!r.HasVisibleWindows) {
             if (r.GentleCloseAttempted && initialWindowCount > 0) {
                 return "All " + initialWindowCount + " visible window(s) closed gracefully within " + r.ElapsedWaitMs + "ms.";
@@ -296,7 +296,7 @@ public static class WincuBackgroundDesktop {
         return r.WindowCount + " visible window(s) detected (" + r.UnsavedWindowCount +
             " with unsaved/modal hints): " + string.Join("; ", items.ToArray());
     }
-    public static WincuBgInspectionReport GentleCloseAndInspect(IntPtr desktop, string name, int waitMs) {
+    public static DshcwBgInspectionReport GentleCloseAndInspect(IntPtr desktop, string name, int waitMs) {
         int clampedWait = Math.Max(0, Math.Min(waitMs, 2000));
         var startedAt = DateTime.UtcNow;
         var hardDeadline = startedAt.AddMilliseconds(Math.Max(clampedWait, 250) + 400);
@@ -321,7 +321,7 @@ public static class WincuBackgroundDesktop {
         }
         var deadline = DateTime.UtcNow.AddMilliseconds(clampedWait);
         if (deadline > hardDeadline) deadline = hardDeadline;
-        WincuBgInspectionReport after = InspectDesktopHandle(desktop, name);
+        DshcwBgInspectionReport after = InspectDesktopHandle(desktop, name);
         while (after.HasVisibleWindows && DateTime.UtcNow < deadline) {
             Thread.Sleep(25);
             after = InspectDesktopHandle(desktop, name);
@@ -347,7 +347,7 @@ public static class WincuBackgroundDesktop {
         after.Summary = BuildReportSummary(after, before.WindowCount);
         return after;
     }
-    public static WincuBgInspectionReport InspectDesktopByName(string name, bool gentleClose, int waitMs) {
+    public static DshcwBgInspectionReport InspectDesktopByName(string name, bool gentleClose, int waitMs) {
         IntPtr desktop = OpenDesktop(name, 0, false, DESKTOP_READOBJECTS | DESKTOP_ENUMERATE);
         if (desktop == IntPtr.Zero) throw Error("Could not open the background desktop for inspection");
         try {
@@ -378,7 +378,7 @@ public static class WincuBackgroundDesktop {
         sb.Append('"');
         return sb.ToString();
     }
-    public static string ReportToJson(WincuBgInspectionReport r) {
+    public static string ReportToJson(DshcwBgInspectionReport r) {
         var sb = new StringBuilder(256);
         sb.Append("{\"desktop\":").Append(EscapeJson(r.Desktop));
         sb.Append(",\"windowCount\":").Append(r.WindowCount);
@@ -427,8 +427,8 @@ public static class WincuBackgroundDesktop {
         sb.Append("]}");
         return sb.ToString();
     }
-    static void WriteShutdownReport(WincuBgInspectionReport report) {
-        string reportPath = Environment.GetEnvironmentVariable("WCU_BG_SHUTDOWN_REPORT_FILE");
+    static void WriteShutdownReport(DshcwBgInspectionReport report) {
+        string reportPath = Environment.GetEnvironmentVariable("DSHCW_BG_SHUTDOWN_REPORT_FILE");
         if (string.IsNullOrWhiteSpace(reportPath)) return;
         string json = ReportToJson(report);
         var enc = new UTF8Encoding(false);
@@ -471,12 +471,12 @@ public static class WincuBackgroundDesktop {
             if (jobOwned) {
                 try {
                     int waitMs = 1500;
-                    string waitEnv = Environment.GetEnvironmentVariable("WCU_BG_GENTLE_CLOSE_MS");
+                    string waitEnv = Environment.GetEnvironmentVariable("DSHCW_BG_GENTLE_CLOSE_MS");
                     int parsedWait;
                     if (!string.IsNullOrEmpty(waitEnv) && int.TryParse(waitEnv, out parsedWait)) {
                         waitMs = Math.Max(0, Math.Min(parsedWait, 2000));
                     }
-                    WincuBgInspectionReport report = waitMs > 0
+                    DshcwBgInspectionReport report = waitMs > 0
                         ? GentleCloseAndInspect(desktop, name, waitMs)
                         : InspectDesktopHandle(desktop, name);
                     if (waitMs == 0) {
@@ -501,7 +501,7 @@ public static class WincuBackgroundDesktop {
         IntPtr job = OpenJobObject(1, false, name);
         if (job == IntPtr.Zero) {
             TryRemoveStaleStateFile(name);
-            throw Error("WCU_BACKGROUND_DESKTOP_STALE_OWNER: The background desktop owner is unavailable");
+            throw Error("DSHCW_BACKGROUND_DESKTOP_STALE_OWNER: The background desktop owner is unavailable");
         }
         bool started = false;
         try {
@@ -511,7 +511,7 @@ public static class WincuBackgroundDesktop {
             var args = new StringBuilder(commandLine);
             if (!CreateProcess(executable, args, IntPtr.Zero, IntPtr.Zero, true, CREATE_NO_WINDOW | CREATE_SUSPENDED,
                     IntPtr.Zero, directory, ref startup, out process))
-                throw Error("Could not start Wincu in the background desktop");
+                throw Error("Could not start Dshcw in the background desktop");
             if (!AssignProcessToJobObject(job, process.Process) || ResumeThread(process.Thread)==uint.MaxValue)
                 throw Error("Could not start the background process safely");
             started = true;
@@ -530,12 +530,12 @@ public static class WincuBackgroundDesktop {
 }
 '@
   if ($Own) {
-    [WincuBackgroundDesktop]::Own($DesktopName)
+    [DshcwBackgroundDesktop]::Own($DesktopName)
     exit 0
   }
   if ($Inspect) {
-    $report = [WincuBackgroundDesktop]::InspectDesktopByName($DesktopName, [bool]$GentleClose, $GentleWaitMs)
-    [Console]::WriteLine([WincuBackgroundDesktop]::ReportToJson($report))
+    $report = [DshcwBackgroundDesktop]::InspectDesktopByName($DesktopName, [bool]$GentleClose, $GentleWaitMs)
+    [Console]::WriteLine([DshcwBackgroundDesktop]::ReportToJson($report))
     exit 0
   }
   # A bare program name (WINDOWS_CU_POWERSHELL=powershell.exe) is looked up on PATH.
@@ -544,9 +544,9 @@ public static class WincuBackgroundDesktop {
   $commandLine = if ($PSCmdlet.ParameterSetName -eq 'Backend') {
     '"' + $Executable + '" -NoLogo -NoProfile -NonInteractive -Sta -ExecutionPolicy Bypass -File "' + (Get-Item -LiteralPath $BackendScript).FullName + '" -Persistent'
   } else { '"' + $Executable + '" "' + (Get-Item -LiteralPath $EntryPath).FullName + '"' }
-  $env:WCU_BACKGROUND_DESKTOP = '1'
-  exit ([WincuBackgroundDesktop]::Run($DesktopName,$Executable,$commandLine,[IO.Directory]::GetCurrentDirectory()))
+  $env:DSHCW_BACKGROUND_DESKTOP = '1'
+  exit ([DshcwBackgroundDesktop]::Run($DesktopName,$Executable,$commandLine,[IO.Directory]::GetCurrentDirectory()))
 } catch {
-  [Console]::Error.WriteLine('WCU_BACKGROUND_DESKTOP_START_FAILED: ' + $_.Exception.Message)
+  [Console]::Error.WriteLine('DSHCW_BACKGROUND_DESKTOP_START_FAILED: ' + $_.Exception.Message)
   exit 1
 }

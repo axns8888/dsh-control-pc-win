@@ -22,7 +22,7 @@ public static class LaunchFixture {
       {"pid", Process.GetCurrentProcess().Id}, {"parentPid", parent}, {"parentName", Process.GetProcessById(parent).ProcessName}, {"inJob", inJob},
       {"args", args}, {"cwd", Environment.CurrentDirectory},
       {"electronRunAsNode", Environment.GetEnvironmentVariable("ELECTRON_RUN_AS_NODE")},
-      {"poison", Environment.GetEnvironmentVariable("WCU_LAUNCH_TEST_POISON")}
+      {"poison", Environment.GetEnvironmentVariable("DSHCW_LAUNCH_TEST_POISON")}
     };
     File.WriteAllText(output, new JavaScriptSerializer().Serialize(data), new System.Text.UTF8Encoding(false));
     for (int i=0; i<450 && !File.Exists(output+".stop"); i++) {

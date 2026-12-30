@@ -10,7 +10,7 @@ export async function installElectron({
   pause = ms => new Promise(resolve => setTimeout(resolve, ms)),
   log = message => {
     process.stdout.write(message);
-    if (process.env.WCU_ELECTRON_INSTALL_LOG) appendFileSync(process.env.WCU_ELECTRON_INSTALL_LOG, message);
+    if (process.env.DSHCW_ELECTRON_INSTALL_LOG) appendFileSync(process.env.DSHCW_ELECTRON_INSTALL_LOG, message);
   }
 } = {}) {
   for (let attempt = 1; attempt <= 3; attempt++) {

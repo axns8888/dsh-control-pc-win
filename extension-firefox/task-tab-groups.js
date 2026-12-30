@@ -17,7 +17,7 @@ globalThis.dshTaskTabGroups = (() => {
         color: resolved.color,
       };
     }
-    return { groupKey: 'dsh', title: 'Computer Use Win', color: 'blue' };
+    return { groupKey: 'dsh', title: 'dsh-control-windows', color: 'blue' };
   }
 
   function windowGroupSlot(windowId, groupKey) {
@@ -31,7 +31,7 @@ globalThis.dshTaskTabGroups = (() => {
     return pending;
   }
 
-  async function stillOurGroup(groupId, windowId, expectedTitle = 'Computer Use Win', expectedColor = 'blue') {
+  async function stillOurGroup(groupId, windowId, expectedTitle = 'dsh-control-windows', expectedColor = 'blue') {
     if (groupId === undefined) return false;
     const group = await chrome.tabGroups.get(groupId).catch(() => null);
     return group?.windowId === windowId && group.title === expectedTitle && group.color === expectedColor && !group.shared;
@@ -99,7 +99,7 @@ globalThis.dshTaskTabGroups = (() => {
   async function leave(record) {
     const groupId = record.groupId;
     if (groupId === -1) return;
-    if (!await stillOurGroup(groupId, record.windowId, record.groupTitle || 'Computer Use Win', record.groupColor || 'blue')) {
+    if (!await stillOurGroup(groupId, record.windowId, record.groupTitle || 'dsh-control-windows', record.groupColor || 'blue')) {
       if (owned.get(record.id) === record) owned.delete(record.id);
       return;
     }
@@ -127,7 +127,7 @@ globalThis.dshTaskTabGroups = (() => {
     }
     const stillInOurGroup = record.groupId !== -1
       && tab.groupId === record.groupId
-      && await stillOurGroup(record.groupId, tab.windowId, record.groupTitle || 'Computer Use Win', record.groupColor || 'blue');
+      && await stillOurGroup(record.groupId, tab.windowId, record.groupTitle || 'dsh-control-windows', record.groupColor || 'blue');
     if (!stillInOurGroup) {
       return { returned: true, tabId: record.id, closed: false };
     }
@@ -297,7 +297,7 @@ globalThis.dshTaskTabGroups = (() => {
           windowId: tab.windowId,
           groupId: -1,
           groupKey: 'dsh',
-          groupTitle: 'Computer Use Win',
+          groupTitle: 'dsh-control-windows',
           groupColor: 'blue',
           changing: false,
         });

@@ -1,0 +1,308 @@
+diff --git a/mcp/browser.mjs b/mcp/browser.mjs
+index 18fadad..05ed1de 100644
+--- a/mcp/browser.mjs
++++ b/mcp/browser.mjs
+@@ -20,6 +20,7 @@ import {pluginDataRoot} from './data-paths.mjs';
+ import {classifyStorageSecurityError} from './acl-hint.mjs';
+ import { linuxPath } from './takeover.mjs';
+ import { assertBrowserUrl, assertUpload, canonicalizeBrowserUrl, canonicalFileUrl, isBlockedRuntimeRequestUrl, isPrivacyCurtainEnabled, sanitizePublicDownloadUrl, browserChildEnv as browserEnv } from './policy.mjs';
++import { parseViewportRequest, viewportUnspecifiedResult, selectMatchingReuseTab, applyViewportToTab, finalizeViewportAfterNavigation, ViewportApplyError } from './browser-viewport.mjs';
+ // Browser lane: Chromium pages over the Chrome DevTools Protocol (CDP).
+ // A page is read as an accessibility outline whose element ids act inside the
+ // page itself, so a tab can be read and operated in the background: no desktop
+@@ -735,13 +736,13 @@ function fastResolveWslAgentDir(env = process.env, opts = {}) {
+   if (env.WCU_BROWSER_PROFILE) candidates.push(env.WCU_BROWSER_PROFILE);
+   if (opts.pluginDataRoot) candidates.push(path.posix.join(opts.pluginDataRoot, 'agent-browser'));
+   const xdg = String(env.XDG_RUNTIME_DIR ?? '').trim();
+-  if (xdg) candidates.push(path.posix.join(xdg, 'wincu-browser'));
+-  candidates.push(path.posix.join(String(opts.tmpdir ?? os.tmpdir()), `wincu-browser-${uid}`));
+-  candidates.push(`/tmp/wincu-browser-${uid}`);
++  if (xdg) candidates.push(path.posix.join(xdg, 'wcu-browser'));
++  candidates.push(path.posix.join(String(opts.tmpdir ?? os.tmpdir()), `wcu-browser-${uid}`));
++  candidates.push(`/tmp/wcu-browser-${uid}`);
+   for (const cand of candidates) {
+     if (cand && !fastIsDrvFsPath(cand)) return cand;
+   }
+-  return `/tmp/wincu-browser-${uid}`;
++  return `/tmp/wcu-browser-${uid}`;
+ }
+ function fastFindLinuxBrowserExecutable(env = process.env, opts = {}) {
+   const loaded = lazyBrowserWsl.getLoaded();
+@@ -18326,6 +18327,7 @@ export class BrowserLane {
+ 
+   async openTab(browserKey, value, request, call, options = {}) {
+     const url = this.normalizeUrl(value, request);
++    const viewportTarget = parseViewportRequest(options.viewport);
+     let tab = null;
+     let routeKey = browserKey;
+     for (let attempt = 0; attempt < 2; attempt++) {
+@@ -18333,19 +18335,31 @@ export class BrowserLane {
+       const browser = await this.newTabBrowser(routeKey, request, url);
+       browser.usedAt = Date.now();
+       const canAutoRecover = attempt === 0 && browser.source === 'agent' && (!routeKey || routeKey === DSH_BROWSER);
++      const reusable = viewportTarget?.mode === 'reuse_matching'
++        ? await selectMatchingReuseTab(this, browser, viewportTarget, extractSessionAndTurn(request).sessionId, null)
++        : null;
++      const dedicatedViewportWindow = Boolean(viewportTarget && !reusable);
+       let createdTab = null;
+       try {
+         const firstVisibleWindow = browser.source === 'agent' && !browser.headless && ![...this.tabs.values()].some(item => item.browser === browser && !item.closed);
+-        const { targetId } = await browser.cdp.send('Target.createTarget', { url: 'about:blank', background: true, ...(firstVisibleWindow ? { newWindow: true } : {}), ...(browser.contextId ? { browserContextId: browser.contextId } : {}) });
++        const { targetId } = await browser.cdp.send('Target.createTarget', { url: 'about:blank', background: true, ...((firstVisibleWindow || dedicatedViewportWindow) ? { newWindow: true } : {}), ...(browser.contextId ? { browserContextId: browser.contextId } : {}) });
+         browser.activeTargetId = null;
+         createdTab = this.tabFor(browser, { targetId, title: '', url: 'about:blank' });
+         createdTab.approvedFileUrl = /^file:/i.test(url) ? canonicalFileUrl(url) : undefined;
+         createdTab.opened = true;
+         await this.session(createdTab);
++        if (viewportTarget) {
++          const vpResult = await applyViewportToTab(this, createdTab, viewportTarget, { reused: Boolean(reusable), reuseWindowId: reusable?.windowId });
++          createdTab._viewportResult = vpResult;
++          if (vpResult.status !== 'applied_verified') throw new ViewportApplyError(vpResult);
++        }
+         tab = createdTab;
+         break;
+       } catch (error) {
+         if (createdTab) {
++          if (error instanceof ViewportApplyError) {
++            await createdTab.browser.cdp.send('Target.closeTarget', { targetId: createdTab.targetId }, undefined, 2000).catch(() => {});
++          }
+           this.tabs.delete(createdTab.key);
+           this.deleteBrowserTarget(createdTab.browser, createdTab.targetId, createdTab);
+           if (createdTab.sessionId) this.deleteBrowserSession(createdTab.browser, createdTab.sessionId, createdTab);
+@@ -19142,10 +19156,21 @@ export class BrowserLane {
+     const opener = typeof args.elementId === 'string' ? NEW_TAB.exec(args.elementId) : null;
+     if (opener) {
+       if (action !== 'set_value') fail('INVALID_ARGUMENTS', `${args.elementId} opens a tab only through set_value with a web address`);
++      const viewportTarget = parseViewportRequest(args.viewport);
+       const frozenTrace = extractSessionAndTurn(request);
+       const frozenEffectSid = extractEffectSessionId(request);
+       const requestedBrowser = opener[1] === 'agent' ? DSH_BROWSER : opener[1];
+-      const tab = await this.openTab(requestedBrowser, args.value, request, call, { navActionId: args.navActionId });
++      let tab;
++      try {
++        tab = await this.openTab(requestedBrowser, args.value, request, call, { navActionId: args.navActionId, viewport: viewportTarget });
++      } catch (error) {
++        if (error instanceof ViewportApplyError) {
++          return { meta: { ok: false, action, channel: 'browser', viewport: error.viewportResult, verification: 'failed', verificationNote: error.viewportResult.reason } };
++        }
++        throw error;
++      }
++      let viewportResult = viewportTarget ? tab._viewportResult : viewportUnspecifiedResult();
++      const viewportMeta = () => ({ viewport: viewportResult });
+       if (frozenTrace.sessionId) {
+         tab.ownerSessionId ??= frozenTrace.sessionId;
+         tab.lastSessionId = frozenTrace.sessionId;
+@@ -19155,12 +19180,12 @@ export class BrowserLane {
+       if (tab.dialog) {
+         this.emitBrowserEffect({ sessionId: frozenEffectSid, tab, action: 'navigate', targetKey: 'new-tab', url: tab.url || args.value, docVersion: tab.documentVersion ?? tab.document ?? '', outlineHash: tab.last?.outlineHash ?? '', hadEffect: true });
+         const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'unconfirmed', reason: 'dialog_opened' });
+-        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, dialog: tab.dialog, verification: 'sent', verificationNote: DIALOG_NOTE, v7 } };
++        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...viewportMeta(), dialog: tab.dialog, verification: 'sent', verificationNote: DIALOG_NOTE, v7 } };
+       }
+       if (tab.navigatingTo) {
+         this.emitBrowserEffect({ sessionId: frozenEffectSid, tab, action: 'navigate', targetKey: 'new-tab', url: tab.url || args.value, docVersion: tab.documentVersion ?? tab.document ?? '', outlineHash: tab.last?.outlineHash ?? '', hadEffect: true });
+         const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'pending', reason: 'still_navigating' });
+-        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...this.slowNavigation(tab), v7 } };
++        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...viewportMeta(), ...this.slowNavigation(tab), v7 } };
+       }
+       if (this._downloadVerifyTasks.size > 0) await Promise.race([this.flushDownloadVerifications(), sleep(500)]);
+       const navDownloadInfo = tab._lastNavDownload;
+@@ -19183,7 +19208,7 @@ export class BrowserLane {
+       if (isNavDownload && tab.closed) {
+         this.emitBrowserEffect({ sessionId: frozenEffectSid, tab, action: 'navigate', targetKey: 'new-tab', url: args.value, docVersion: tab.documentVersion ?? tab.document ?? '', outlineHash: '', hadEffect: true });
+         const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'confirmed', reason: 'download_started' });
+-        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...downloadMeta, tabClosed: true, v7 } };
++        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...viewportMeta(), ...downloadMeta, tabClosed: true, v7 } };
+       }
+       const rawNewTabObserveAfter = typeof args.observeAfter === 'string' ? args.observeAfter.trim().toLowerCase() : '';
+       const newTabObserveAfter = ['none', 'delta', 'outline'].includes(rawNewTabObserveAfter) ? rawNewTabObserveAfter : '';
+@@ -19223,6 +19248,7 @@ export class BrowserLane {
+             observeAfter: 'none',
+             postOutlineSkipped: true,
+             ...fallback,
++            ...viewportMeta(),
+             ...downloadMeta,
+             v7,
+           },
+@@ -19269,7 +19295,13 @@ export class BrowserLane {
+       });
+       const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'confirmed', ...(isNavDownload ? { reason: 'download_started' } : {}), coverage: outline.coverage, ...(tab.webMcp?.detected ? { webMcp: tab.webMcp } : {}) });
+       attachSecurityV7(v7, outline.sanitizedInvisibleCount, outline.sanitizedInvisibleCategories);
+-      return this.page({ ok: true, action, opened: { id: tab.key, browser: tab.browser.key }, background: true, ...(newTabObserveAfter ? { observeAfter: newTabObserveAfter } : {}), ...fallback, ...downloadMeta, v7 }, outline.budgetedText ?? `${this.header(tab)}\n${render(outline.lines)}`, outline, tab);
++      if (viewportTarget) {
++        viewportResult = await finalizeViewportAfterNavigation(this, tab, viewportTarget, viewportResult);
++        if (viewportResult.status !== 'applied_verified') {
++          return { meta: { ok: false, action, channel: 'browser', opened: { id: tab.key, browser: tab.browser.key }, viewport: viewportResult, verification: 'failed', verificationNote: viewportResult.reason, v7 } };
++        }
++      }
++      return this.page({ ok: true, action, opened: { id: tab.key, browser: tab.browser.key }, background: true, ...(newTabObserveAfter ? { observeAfter: newTabObserveAfter } : {}), ...fallback, ...viewportMeta(), ...downloadMeta, v7 }, outline.budgetedText ?? `${this.header(tab)}\n${render(outline.lines)}`, outline, tab);
+     }
+     const tabKey = match?.[1] ?? fromDragMatch?.[1] ?? toDragMatch?.[1] ?? args.browserTab;
+     if (match && args.browserTab && args.browserTab !== match[1]) {
+diff --git a/mcp/catalog.mjs b/mcp/catalog.mjs
+index 832ade9..2072efb 100644
+--- a/mcp/catalog.mjs
++++ b/mcp/catalog.mjs
+@@ -1001,6 +1001,17 @@ export function isToolAvailableForComponents(name,{computerUseEnabled=true,brows
+   return Boolean(computerUseEnabled||browserEnabled);
+ }
+ 
++export const TARGET_CSS_VIEWPORT_PROP = Object.freeze({
++  type: 'object',
++  additionalProperties: false,
++  required: ['width', 'height'],
++  properties: {
++    width: { type: 'integer', minimum: 320, maximum: 7680, description: 'Target CSS viewport width in px (page content area, not window frame).' },
++    height: { type: 'integer', minimum: 240, maximum: 4320, description: 'Target CSS viewport height in px (page content area, not window frame).' },
++    mode: { type: 'string', enum: ['isolated', 'reuse_matching'], default: 'isolated', description: 'isolated creates an independent native window; reuse_matching reuses only a same-session window whose measured viewport already equals the target.' },
++  },
++  description: 'Only for set_value new-tab / dsh:new-tab. Applies and verifies the target CSS viewport on a dedicated window; returns viewport.status (unspecified|applied_verified|mismatch|failed) with target and measured values. No effect on existing tabs.',
++});
+ export const ELEMENT_ID = /^(?:web:)?(t[0-9a-z]+):(\d+|address)$/;
+ // new-tab opens in the user's connected browser first; dsh:new-tab (or neutral
+ // alias agent:new-tab) always opens the dedicated browser; <browser id>:new-tab
+diff --git a/mcp/server.mjs b/mcp/server.mjs
+index dabfb8e..ef0da4b 100644
+--- a/mcp/server.mjs
++++ b/mcp/server.mjs
+@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
+ import { TakeoverControl, STOPPED, buildStandaloneStoppedMessage, IN_WSL, linuxPath, windowsPath, windowsEnv, windowsScript, DEFAULT_POWERSHELL, WORK_DIR } from './takeover.mjs';
+ import { loadStandaloneStartupSettings } from './standalone-settings.mjs';
+ import { TOOL_NAMES,LITE_TOOL_NAMES,normalizeEnabledTools,buildServerInstructions } from './settings.mjs';
+-import { DESKTOP_ONLY_TOOLS,UIA_TREE_SCOPES,BATCH_ACTIONS,BATCH_PARALLEL_PROP,BATCH_SCOPE_ENVELOPE_PROP,ACTION_OBSERVE_AFTER_PROP,SCREENSHOT_ELEMENT_ID_PROP,SCREENSHOT_PADDING_PROP,WAIT_FOR_CONDITION_PROP,TREE_DELTA_BASE_PROP,BROWSER_ONLY_WAIT_FOR_CONDITIONS,TAB_ALIAS_NAME_PATTERN,TAB_ALIAS_NAME_RE,TAB_ALIAS_REF_RE,TAB_ALIAS_ELEMENT_RE,MOVE_WINDOW_SIZE_PROPS,MOVE_WINDOW_LAYOUT_PROPS,SCREENSHOT_CROP_ZOOM_PROPS,SCREENSHOT_FULL_PAGE_PROP,SCREENSHOT_MONITOR_PROP,OBSERVATION_FOCUS_QUERY_PROP,OBSERVATION_INCLUDE_DIAGNOSTICS_PROP,OBSERVATION_ANNOTATE_PROP,OBSERVATION_GRID_PROP,OBSERVATION_GRID_CELL_PROP,OBSERVATION_GRID_STEP_PROP,OBSERVATION_GRID_MAJOR_STEP_PROP,OBSERVATION_GRID_LABELS_PROP,SCREENSHOT_SKIP_IF_UNCHANGED_PROP,INCLUDE_STRUCTURED_EXCERPT_PROP,EXPECT_EFFECT_KINDS,EXPECT_EFFECT_PROP,EXPECT_DIALOG_PROP,DRAG_SEMANTIC_PROPS,TOOLS_SCHEMA_PROPS,BATCH_ON_MISMATCH_PROP,BATCH_BACKTRACK_PROP,GRID_CELL_RE,SET_VALUE_COMMIT_VALUES,SET_VALUE_FORMAT_PROP,PRECONDITION_PROP,WINDOW_REGION_SCHEMA,TEST_CASE_SCHEMA,EXPERIENCE_SCHEMA,ACTION_DIFF_CROP_PROP,TREE_DETAIL_LEVEL_CONCISE_DESC,pruneToolSchemaForComponents,isBrowserElementId,isBrowserCall,isQuietCall,isToolAvailableForComponents,NEW_TAB,USER_CONNECT,LIBRARY_TARGET,ELEMENT_ID,BACKGROUND_FIRST,INTERRUPTIBLE_ACTIONS,INPUT_ACTIONS,toolAnnotations } from './catalog.mjs';
++import { DESKTOP_ONLY_TOOLS,UIA_TREE_SCOPES,BATCH_ACTIONS,BATCH_PARALLEL_PROP,BATCH_SCOPE_ENVELOPE_PROP,ACTION_OBSERVE_AFTER_PROP,SCREENSHOT_ELEMENT_ID_PROP,SCREENSHOT_PADDING_PROP,WAIT_FOR_CONDITION_PROP,TREE_DELTA_BASE_PROP,BROWSER_ONLY_WAIT_FOR_CONDITIONS,TAB_ALIAS_NAME_PATTERN,TAB_ALIAS_NAME_RE,TAB_ALIAS_REF_RE,TAB_ALIAS_ELEMENT_RE,MOVE_WINDOW_SIZE_PROPS,MOVE_WINDOW_LAYOUT_PROPS,SCREENSHOT_CROP_ZOOM_PROPS,SCREENSHOT_FULL_PAGE_PROP,SCREENSHOT_MONITOR_PROP,OBSERVATION_FOCUS_QUERY_PROP,OBSERVATION_INCLUDE_DIAGNOSTICS_PROP,OBSERVATION_ANNOTATE_PROP,OBSERVATION_GRID_PROP,OBSERVATION_GRID_CELL_PROP,OBSERVATION_GRID_STEP_PROP,OBSERVATION_GRID_MAJOR_STEP_PROP,OBSERVATION_GRID_LABELS_PROP,SCREENSHOT_SKIP_IF_UNCHANGED_PROP,INCLUDE_STRUCTURED_EXCERPT_PROP,EXPECT_EFFECT_KINDS,EXPECT_EFFECT_PROP,EXPECT_DIALOG_PROP,DRAG_SEMANTIC_PROPS,TOOLS_SCHEMA_PROPS,BATCH_ON_MISMATCH_PROP,BATCH_BACKTRACK_PROP,GRID_CELL_RE,SET_VALUE_COMMIT_VALUES,SET_VALUE_FORMAT_PROP,TARGET_CSS_VIEWPORT_PROP,PRECONDITION_PROP,WINDOW_REGION_SCHEMA,TEST_CASE_SCHEMA,EXPERIENCE_SCHEMA,ACTION_DIFF_CROP_PROP,TREE_DETAIL_LEVEL_CONCISE_DESC,pruneToolSchemaForComponents,isBrowserElementId,isBrowserCall,isQuietCall,isToolAvailableForComponents,NEW_TAB,USER_CONNECT,LIBRARY_TARGET,ELEMENT_ID,BACKGROUND_FIRST,INTERRUPTIBLE_ACTIONS,INPUT_ACTIONS,toolAnnotations } from './catalog.mjs';
+ import { assertBrowserUrl, assertOperation, classifyDesktopDangerousAction, collectApprovalRequirements, consumeGrant, consumeGrantSnapshot, desktopActionKey, isBlockedRuntimeRequestUrl, isExplorerTrayNotificationInvokeExempt, normalizeUploadPath, PURE_OBSERVATION_TOLERATED_KEY_SET, sanitizePublicDownloadUrl, stampAuthoritativeTrayIconEvidence, verifyTraceScope, WAIT_IGNORED_TARGET_KEY_SET, applyArtifactLifecycleTaint, recordAxLabelDivergence } from './policy.mjs';
+ import { createTaintLedger, TAINT_ESCALATION_CODE, SECRET_EGRESS_CODE, LOCAL_CONFIDENTIAL_EGRESS_CODE, CLIPBOARD_PASTEJACKING_CODE, STEPJACK_MULTI_HOP_CODE, CONFIDENTIAL_PUBLIC_SINK_CODE, AX_LABEL_DIVERGENCE_KIND, DESTINATION_SPOOF_KIND, LOCAL_CONFIDENTIAL_SOURCE_KIND, checkUnconditionalSecretEgress, markLocalConfidentialSource, recordDestinationSpoof, isLocalConfidentialSource, recordTaintedHop, classifyPageConfidentiality, recordConfidentialObservation, classifyExternalDesktopProcess, recordDesktopObservation, recordClipboardTaint, checkClipboardPastejacking } from './camel-taint.mjs';
+ import { createStateGraph, STATE_CYCLE_DETECTED, DEAD_END_ACTION_BLOCKED, isDestructiveBurstLabel, auditCompletionHazards } from './state-graph.mjs';
+@@ -22,6 +22,7 @@ import * as crossLaneGuardMod from './cross-lane-guard.mjs';
+ const { buildDesktopV7, computeDesktopBusinessFingerprint, createCrossLaneLoopGuard, createTrajectoryInvariantLedger, validateBatchScopeEnvelope, SCOPE_ENVELOPE_VIOLATION_CODE, BLAST_RADIUS_SAFETY_CODES, CROSS_LANE_LOOP_BREAKER_CODE, DESKTOP_LOOP_BREAKER_CODE } = crossLaneGuardMod;
+ import { BROWSER_OS_DIALOG_OPEN_CODE, buildSaveAsCandidatePaths, classifyOsDialogWindow, createActiveModalRelay, detectOfficeBackstageSaveAs, NATIVE_DIALOG_PATH_DENIED_CODE, OFFICE_BACKSTAGE_F12_GUIDANCE, resolveSaveAsCandidateSnapshot, validateNativeDialogPath, WPS_CLOUD_TO_LOCAL_GUIDANCE } from './os-dialog-relay.mjs';
+ import { sanitizeDesktopErrorText, sanitizeDesktopObservation, stripBenignBidiMarks } from './invisible-text-guard.mjs';
++import { parseViewportRequest } from './browser-viewport.mjs';
+ 
+ function isGeckoExecutableFast(executable) {
+   if (!executable) return false;
+@@ -399,7 +400,7 @@ if (
+   && !process.env.WCU_CONFIG_FILE
+   && !process.env.WCU_ACTIVITY_FILE
+ ) {
+-  process.env.WCU_HARNESS_ID = 'wincu';
++  process.env.WCU_HARNESS_ID = 'wcu';
+ }
+ const startupConfigLoad = loadStandaloneStartupSettings(process.env);
+ const startupSettings = startupConfigLoad.settings;
+@@ -456,12 +457,12 @@ let wikiResourcesCache = null;
+ function getWikiResources() {
+   if (wikiResourcesCache) return wikiResourcesCache;
+   wikiResourcesCache = [
+-    { uri: "windows-computer-use://wiki/home", name: "Windows Computer Use Wiki Home", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "Home.md") },
+-    { uri: "windows-computer-use://wiki/architecture", name: "Architecture", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "architecture.md") },
+-    { uri: "windows-computer-use://wiki/mac-codex-computer-use", name: "Mac Codex Computer Use Notes", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mac-codex-computer-use.md") },
+-    { uri: "windows-computer-use://wiki/app-technology-matrix", name: "App Technology Matrix", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "app-technology-matrix.md") },
+-    { uri: "windows-computer-use://wiki/mcp-tools", name: "MCP Tools", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mcp-tools.md") },
+-    { uri: "windows-computer-use://wiki/safety", name: "Safety", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "safety.md") },
++    { uri: "dsh-computer-use-win://wiki/home", name: "Windows Computer Use Wiki Home", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "Home.md") },
++    { uri: "dsh-computer-use-win://wiki/architecture", name: "Architecture", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "architecture.md") },
++    { uri: "dsh-computer-use-win://wiki/mac-codex-computer-use", name: "Mac Codex Computer Use Notes", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mac-codex-computer-use.md") },
++    { uri: "dsh-computer-use-win://wiki/app-technology-matrix", name: "App Technology Matrix", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "app-technology-matrix.md") },
++    { uri: "dsh-computer-use-win://wiki/mcp-tools", name: "MCP Tools", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mcp-tools.md") },
++    { uri: "dsh-computer-use-win://wiki/safety", name: "Safety", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "safety.md") },
+   ].filter(resource => existsSync(resource.file));
+   return wikiResourcesCache;
+ }
+@@ -954,7 +955,7 @@ const tools = [
+   },
+   {
+     name: "windows_computer_use_set_value",
+-    description: "Set a value in the background (EM_REPLACESEL on a Win32 edit, else the UI Automation ValuePattern), or focus and type as fallback. Whether the keyboard focus moves to the element depends on the app (Chromium moves it, a Win32 edit keeps it where it was): when a key must follow in that field, such as Enter in a search box, call focus on the element first. Browser lane: a page element id fills that field (for <input type=\"date|time|datetime-local|month|week|range|color\">, pass the ISO/native value directly such as \"2026-12-25\" to fire native input/change events without picker popups), selects that option or sets that checkbox inside the page; <tab>:address (for example t1a2b:address) navigates the tab to a web address; new-tab opens the address in a background tab, in a separate DSH browser without sign-ins or, when the user turned on sign-ins, in their own browser; <browser>:new-tab opens it in that connected browser.",
++    description: "Set a value in the background (EM_REPLACESEL on a Win32 edit, else the UI Automation ValuePattern), or focus and type as fallback. Whether the keyboard focus moves to the element depends on the app (Chromium moves it, a Win32 edit keeps it where it was): when a key must follow in that field, such as Enter in a search box, call focus on the element first. Browser lane: a page element id fills that field (for <input type=\"date|time|datetime-local|month|week|range|color\">, pass the ISO/native value directly such as \"2026-12-25\" to fire native input/change events without picker popups), selects that option or sets that checkbox inside the page; <tab>:address (for example t1a2b:address) navigates the tab to a web address; new-tab opens the address in a background tab, in a separate DSH browser without sign-ins or, when the user turned on sign-ins, in their own browser; <browser>:new-tab opens it in that connected browser. Optional viewport {width,height,mode?} requests a target CSS content viewport on a dedicated new window (isolated by default; reuse_matching only reuses an exact same-session window), applies it through native window bounds, and returns viewport.status (unspecified/applied_verified/mismatch/failed) plus measured target and actual values; an unmet target fails the call instead of falling back silently.",
+     inputSchema: {
+       type: "object",
+       additionalProperties: false,
+@@ -965,6 +966,7 @@ const tools = [
+         ...browserTabProperty,
+         ...browserRowGuardProp,
+         value: { type: "string" },
++        viewport: TARGET_CSS_VIEWPORT_PROP,
+         format: SET_VALUE_FORMAT_PROP,
+         matchBy: { type: "string", enum: ["auto", "label", "value"], description: "Browser select only. Omit for automatic matching." },
+         fallbackType: { type: "boolean", default: true },
+@@ -1456,7 +1458,7 @@ function resolveStandaloneExtensionEnv() {
+       if (cfgSt.size > 0 && cfgSt.size <= 16384) {
+         try {
+           const cfg = JSON.parse(readFileSync(configFile, 'utf8'));
+-          const validProdPipe = typeof cfg?.pipe === 'string' && /^\\\\\.\\pipe\\dsh-wincu-browser-[0-9a-f]{12}$/i.test(cfg.pipe);
++          const validProdPipe = typeof cfg?.pipe === 'string' && /^\\\\\.\\pipe\\dsh-wcu-browser-[0-9a-f]{12}$/i.test(cfg.pipe);
+           const validTestPipe = allowInTest && typeof cfg?.pipe === 'string'
+             && (/^\\\\\.\\pipe\\wcu-[a-z0-9_-]{4,80}$/i.test(cfg.pipe) || /^\/tmp\/wcu-[a-z0-9_.-]{4,80}\.sock$/i.test(cfg.pipe));
+           if (validProdPipe || validTestPipe) {
+@@ -12117,6 +12119,12 @@ async function dispatchBackend(action, args = {}, timeoutMs = 30000, request, de
+ 
+ function validateActionArguments(actionName, args) {
+   const browser = isBrowserCall(args);
++  if (args.viewport !== undefined) {
++    if (actionName !== 'set_value' || !NEW_TAB.test(String(args.elementId ?? '')))
++      throw new Error('INVALID_ARGUMENTS: viewport applies only to set_value with elementId new-tab, dsh:new-tab or <browser>:new-tab.');
++    try { parseViewportRequest(args.viewport); }
++    catch (error) { throw new Error(`INVALID_ARGUMENTS: ${error.message}`); }
++  }
+   if (args.observeAfter !== undefined) {
+     if (args.observeAfter !== 'none' && !OBSERVE_AFTER_ACTIONS.has(actionName)) {
+       throw new Error(`INVALID_ARGUMENTS: ${actionName} does not support observeAfter.`);
+@@ -15745,7 +15753,7 @@ async function getLearningChannel() {
+       if (now - lastLearningWriteWarnAt < 60000) return;
+       lastLearningWriteWarnAt = now;
+       const code = typeof error?.code === 'string' && error.code ? error.code : error?.name || 'WRITE_ERROR';
+-      try { process.stderr.write(`windows-computer-use: learning channel write failed (${code})\n`); } catch {}
++      try { process.stderr.write(`dsh-computer-use-win: learning channel write failed (${code})\n`); } catch {}
+     }
+   });
+   return learningChannelInstance;
+@@ -23617,7 +23625,7 @@ async function launchApp(args, request) {
+         }
+       }
+       result.desktop = 'background';
+-      const hiddenDesktopBrand = startupIdentity?.displayBrand?.shortName || startupIdentity?.displayBrand?.name || 'CUWin';
++      const hiddenDesktopBrand = startupIdentity?.displayBrand?.shortName || startupIdentity?.displayBrand?.name || 'Wincu';
+       result.note = `Opened on ${hiddenDesktopBrand}'s hidden desktop, apart from the user's screen, pointer and keyboard. Target its windows by nativeWindowHandle (list_windows marks them desktop:"background"); they take UI Automation and window-message actions only. An app that reused an instance already open on the user's desktop shows its window there instead.`;
+       const san = sanitizeDesktopObservation(result);
+       result = san.sanitized;
+@@ -25864,7 +25872,7 @@ export async function handleRequest(message, notify = send) {
+           resources: {}
+         },
+         serverInfo: {
+-          name: "windows-computer-use",
++          name: "dsh-computer-use-win",
+           version: SERVER_VERSION
+         },
+         ...(serverInstructions === undefined ? {} : { instructions: serverInstructions })
+@@ -26162,7 +26170,7 @@ async function selfTest() {
+   const screenshotOk = screenshotBytes > 1000 && snapshot?.screenshot?.mimeType === "image/png";
+   return {
+     ok: Boolean(health.ok && typeof health.inputDesktopAvailable === "boolean" && toolsOk && screenshotOk && snapshot?.tree),
+-    server: { name: "windows-computer-use", version: SERVER_VERSION },
++    server: { name: "dsh-computer-use-win", version: SERVER_VERSION },
+     pluginRoot,
+     backendPath,
+     tools: tools.length,
+@@ -26222,7 +26230,7 @@ if (process.argv.includes("--self-test")) {
+     stdinEnded = true;
+     maybeExitAfterStdinEnd();
+   });
+-  process.stderr.write(`windows-computer-use MCP server ${SERVER_VERSION} ready\n`);
++  process.stderr.write(`dsh-computer-use-win MCP server ${SERVER_VERSION} ready\n`);
+ }
+ 
+ let pendingRequests = 0;
+diff --git a/test/run-tests.mjs b/test/run-tests.mjs
+index c025ac5..e9eb6fe 100644
+--- a/test/run-tests.mjs
++++ b/test/run-tests.mjs
+@@ -145,6 +145,7 @@ const suites = [
+   ['browser-option-intent', process.execPath, ['test/browser-option-intent.mjs']],
+   ['browser-bidi-offline', process.execPath, ['test/browser-bidi.mjs']],
+   ['browser-lane', process.execPath, ['test/browser-lane.mjs']],
++['browser-viewport', process.execPath, ['test/browser-viewport.mjs']],
+   ['browser-crash-recovery', process.execPath, ['test/browser-crash-recovery.mjs']],
+   ['browser-keypress-hold', process.execPath, ['test/browser-keypress-hold.mjs']],
+   ['browser-visible', process.execPath, ['test/browser-visible.mjs']],

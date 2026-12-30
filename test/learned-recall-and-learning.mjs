@@ -41,24 +41,24 @@ import {
 import { createDraftObject } from '../mcp/workflow-recorder.mjs';
 import { McpTestClient } from './mcp-test-client.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-learned-recall-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-learned-recall-'));
 const expDir = path.join(root, 'experience');
 const casesDir = path.join(root, 'test-cases');
 const indexFile = path.join(root, 'learned-index.json');
 const env = {
   ...process.env,
-  WCU_EXPERIENCE_DIR: expDir,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_LEARNED_INDEX_FILE: indexFile
+  DSHCW_EXPERIENCE_DIR: expDir,
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_LEARNED_INDEX_FILE: indexFile
 };
 const prevEnv = {
-  WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-  WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-  WCU_LEARNED_INDEX_FILE: process.env.WCU_LEARNED_INDEX_FILE
+  DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+  DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+  DSHCW_LEARNED_INDEX_FILE: process.env.DSHCW_LEARNED_INDEX_FILE
 };
-process.env.WCU_EXPERIENCE_DIR = expDir;
-process.env.WCU_TEST_CASE_DIR = casesDir;
-process.env.WCU_LEARNED_INDEX_FILE = indexFile;
+process.env.DSHCW_EXPERIENCE_DIR = expDir;
+process.env.DSHCW_TEST_CASE_DIR = casesDir;
+process.env.DSHCW_LEARNED_INDEX_FILE = indexFile;
 
 const report = {};
 
@@ -255,7 +255,7 @@ try {
   // Legacy V3 plugin shape kept intentionally to ensure historical messages are still filtered.
   assert.equal(extractClaimedHumanPrompt([{ role: 'user', source: { kind: 'plugin', plugin: 'other' }, content: [{ type: 'text', text: '报销' }] }]), null);
   assert.equal(extractClaimedHumanPrompt([{ role: 'user', source: { kind: 'plugin:other' }, content: [{ type: 'text', text: '报销' }] }]), null);
-  assert.equal(extractClaimedHumanPrompt([{ role: 'user', source: { kind: 'plugin:windows-computer-use', form: 'recall' }, content: [{ type: 'text', text: '报销' }] }]), null);
+  assert.equal(extractClaimedHumanPrompt([{ role: 'user', source: { kind: 'plugin:dsh-control-windows', form: 'recall' }, content: [{ type: 'text', text: '报销' }] }]), null);
   assert.equal(extractClaimedHumanPrompt([{ role: 'user', source: { kind: 'user' }, content: [{ type: 'image', data: 'abc' }] }]), null, 'Non-text block only yields null');
   assert.equal(
     extractCurrentTurnHumanPrompt([
@@ -289,7 +289,7 @@ try {
   const recallSource = entered.messages[1].source;
   assert.notEqual(recallSource.kind, 'plugin', 'DSH v4 rejects retired literal source.kind === "plugin"');
   assert.equal(Object.hasOwn(recallSource, 'plugin'), false, 'V4 producer-owned source must omit retired plugin field');
-  assert.deepEqual(recallSource, { kind: 'plugin:windows-computer-use', form: 'recall' });
+  assert.deepEqual(recallSource, { kind: 'plugin:dsh-control-windows', form: 'recall' });
   // Stale cache must NEVER slip modified capability/origins past active session gating!
   const staleMisclassifiedCandidate = [{ ...hitExpense[0], capability: 'desktop', origins: ['https://stale.example.test'] }];
   const recheckedWithBrowserOff = await verifyCandidatesAgainstSources(staleMisclassifiedCandidate, {
@@ -339,14 +339,14 @@ try {
   // round trip unchanged.
   const hostSections = [
     { name: 'harness:identity', order: -1000, text: 'identity' },
-    { name: 'mcp:wincu', order: 3100, text: 'wincu' },
+    { name: 'mcp:dshcw', order: 3100, text: 'dshcw' },
     { name: 'deployment:persona-suffix', order: 10200, text: '' }
   ];
   const withHint = await attachLearnedRecallToAssembly(
     { sections: hostSections, contexts: [], variables: {} },
     { sessionState: { computerUse: true, browser: false }, globalSettings: { learningMode: 'explicit' }, env }
   );
-  const hint = withHint.sections.find(section => section?.name === 'wincu:learned-recall-hint');
+  const hint = withHint.sections.find(section => section?.name === 'dshcw:learned-recall-hint');
   assert.ok(hint, 'Enabled learned items must add the static recall hint');
   assert.equal(hint.text, STATIC_RECALL_GUIDANCE);
   for (const section of withHint.sections) {
@@ -361,7 +361,7 @@ try {
     globalSettings: { learningMode: 'explicit' },
     env
   });
-  assert.equal(reapplied.sections.filter(section => section?.name === 'wincu:learned-recall-hint').length, 1, 'Reassembly must not duplicate the hint');
+  assert.equal(reapplied.sections.filter(section => section?.name === 'dshcw:learned-recall-hint').length, 1, 'Reassembly must not duplicate the hint');
   assert.equal(reapplied.sections.at(-1).order, hint.order, 'Reassembly keeps the same hint order');
   const offAssembly = { sections: hostSections };
   assert.equal(
@@ -413,12 +413,12 @@ try {
     verifyTraceScope({ sessionId: 'sess-A', turn: 5, recentAllowed: true, recentExp: expiredExp, sig: signTraceScope('sess-A', 5, traceSecret, { recentAllowed: true, recentExp: expiredExp }) }, traceSecret),
     null
   );
-  // Diagnostics describeArgs must NEVER echo _wcuTraceScope!
-  const desc = describeArgs({ _wcuTraceScope: scopeReadA_t5_intent, experience: { operation: 'recent' } });
-  assert.equal(Object.hasOwn(desc, '_wcuTraceScope'), false, 'Diagnostics must strip _wcuTraceScope');
+  // Diagnostics describeArgs must NEVER echo _dshcwTraceScope!
+  const desc = describeArgs({ _dshcwTraceScope: scopeReadA_t5_intent, experience: { operation: 'recent' } });
+  assert.equal(Object.hasOwn(desc, '_dshcwTraceScope'), false, 'Diagnostics must strip _dshcwTraceScope');
   assert.equal(JSON.stringify(desc).includes(scopeReadA_t5_intent.sig), false);
 
-  // Host policy rejects caller-supplied _wcuTraceScope, and only signs recentAllowed when learningIntentFor returns grant.
+  // Host policy rejects caller-supplied _dshcwTraceScope, and only signs recentAllowed when learningIntentFor returns grant.
   const policyListeners = new Map();
   let activeIntent = null;
   const fakePolicyCtx = {
@@ -433,29 +433,29 @@ try {
   });
   const preExec = policyListeners.get('tools/pre-execute');
   const forgedDecision = await preExec(
-    { name: 'windows_computer_use_batch', arguments: { _wcuTraceScope: { sessionId: 'sess-A' }, experience: { operation: 'recent' } } },
+    { name: 'dsh_control_windows_batch', arguments: { _dshcwTraceScope: { sessionId: 'sess-A' }, experience: { operation: 'recent' } } },
     async () => ({ kind: 'allow' })
   );
-  assert.equal(forgedDecision.kind, 'deny', 'Caller-supplied _wcuTraceScope must be denied');
+  assert.equal(forgedDecision.kind, 'deny', 'Caller-supplied _dshcwTraceScope must be denied');
 
   const execHook = policyListeners.get('tools/execute');
   let seenNoIntentArgs = null;
-  const execNoIntent = { name: 'windows_computer_use_batch', agent: { session: { id: 'sess-A' }, phase: { kind: 'running', turn: 5 } }, arguments: { experience: { operation: 'recent' } } };
+  const execNoIntent = { name: 'dsh_control_windows_batch', agent: { session: { id: 'sess-A' }, phase: { kind: 'running', turn: 5 } }, arguments: { experience: { operation: 'recent' } } };
   await execHook(execNoIntent, async () => { seenNoIntentArgs = execNoIntent.arguments; });
-  assert.equal(seenNoIntentArgs._wcuTraceScope?.recentAllowed, undefined, 'Without learning intent, host must NOT sign recentAllowed');
+  assert.equal(seenNoIntentArgs._dshcwTraceScope?.recentAllowed, undefined, 'Without learning intent, host must NOT sign recentAllowed');
 
   activeIntent = { expiresAt: Date.now() + 60_000 };
   // Missing/idle turn must NEVER mint recentAllowed even if learningIntentFor is stubbed!
-  const execIdleNoTurn = { name: 'windows_computer_use_batch', agent: { session: { id: 'sess-A' }, phase: { kind: 'idle', lastTurn: 5 } }, arguments: { experience: { operation: 'recent' } } };
+  const execIdleNoTurn = { name: 'dsh_control_windows_batch', agent: { session: { id: 'sess-A' }, phase: { kind: 'idle', lastTurn: 5 } }, arguments: { experience: { operation: 'recent' } } };
   let seenIdleArgs = null;
   await execHook(execIdleNoTurn, async () => { seenIdleArgs = execIdleNoTurn.arguments; });
-  assert.equal(seenIdleArgs._wcuTraceScope?.recentAllowed, undefined, 'Idle/missing turn must NOT sign recentAllowed');
+  assert.equal(seenIdleArgs._dshcwTraceScope?.recentAllowed, undefined, 'Idle/missing turn must NOT sign recentAllowed');
 
-  const execWithIntent = { name: 'windows_computer_use_batch', agent: { session: { id: 'sess-A' }, phase: { kind: 'running', turn: 5 } }, arguments: { experience: { operation: 'recent' } } };
+  const execWithIntent = { name: 'dsh_control_windows_batch', agent: { session: { id: 'sess-A' }, phase: { kind: 'running', turn: 5 } }, arguments: { experience: { operation: 'recent' } } };
   let seenWithIntentArgs = null;
   await execHook(execWithIntent, async () => { seenWithIntentArgs = execWithIntent.arguments; });
-  assert.equal(seenWithIntentArgs._wcuTraceScope?.recentAllowed, true, 'With active learning intent and explicit turn, host signs recentAllowed');
-  assert.equal(verifyTraceScope(seenWithIntentArgs._wcuTraceScope, traceSecret)?.recentAllowed, true);
+  assert.equal(seenWithIntentArgs._dshcwTraceScope?.recentAllowed, true, 'With active learning intent and explicit turn, host signs recentAllowed');
+  assert.equal(verifyTraceScope(seenWithIntentArgs._dshcwTraceScope, traceSecret)?.recentAllowed, true);
 
   // Spawn real MCP server in explicit mode with short per-entry TTL to verify turn window + per-entry TTL + intent + A/B isolation + zero disk trace!
   const serverPath = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
@@ -463,34 +463,34 @@ try {
   const mcp = new McpTestClient(process.execPath, [serverPath], {
     env: {
       ...process.env,
-      WCU_EXPERIENCE_DIR: expDir,
-      WCU_TEST_CASE_DIR: casesDir,
-      WCU_LEARNED_INDEX_FILE: indexFile,
-      WCU_LEARNING_MODE: 'explicit',
-      WCU_APPROVAL_SECRET: traceSecret,
-      WCU_APPROVAL_LEDGER: ledgerFile,
-      WCU_SESSION_TRACE_TTL_MS: '600',
-      WCU_TOOL_MODE: 'full',
-      WCU_COMPUTER_USE_ENABLED: '0',
-      WCU_BROWSER_ENABLED: '1',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_VISIBLE: '0',
-      WCU_TASK_LIST_MODE: 'auto',
-      WCU_TEST_NO_TAKEOVER: '1'
+      DSHCW_EXPERIENCE_DIR: expDir,
+      DSHCW_TEST_CASE_DIR: casesDir,
+      DSHCW_LEARNED_INDEX_FILE: indexFile,
+      DSHCW_LEARNING_MODE: 'explicit',
+      DSHCW_APPROVAL_SECRET: traceSecret,
+      DSHCW_APPROVAL_LEDGER: ledgerFile,
+      DSHCW_SESSION_TRACE_TTL_MS: '600',
+      DSHCW_TOOL_MODE: 'full',
+      DSHCW_COMPUTER_USE_ENABLED: '0',
+      DSHCW_BROWSER_ENABLED: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_VISIBLE: '0',
+      DSHCW_TASK_LIST_MODE: 'auto',
+      DSHCW_TEST_NO_TAKEOVER: '1'
     }
   });
   await mcp.init();
   try {
-    // Forged _wcuTraceScope sent directly to MCP server is rejected.
-    const forgedCall = await mcp.call('windows_computer_use_batch', {
-      _wcuTraceScope: { sessionId: 'sess-A', turn: 5, sig: 'bad' },
+    // Forged _dshcwTraceScope sent directly to MCP server is rejected.
+    const forgedCall = await mcp.call('dsh_control_windows_batch', {
+      _dshcwTraceScope: { sessionId: 'sess-A', turn: 5, sig: 'bad' },
       experience: { operation: 'recent' }
     });
     assert.equal(forgedCall.isError, true);
-    assert.match(forgedCall.content[0].text, /WCU_POLICY_DENIED/);
+    assert.match(forgedCall.content[0].text, /DSHCW_POLICY_DENIED/);
 
     // Missing session identity returns 0 actions cleanly.
-    const noScopeData = JSON.parse((await mcp.call('windows_computer_use_batch', { experience: { operation: 'recent' } })).content[0].text);
+    const noScopeData = JSON.parse((await mcp.call('dsh_control_windows_batch', { experience: { operation: 'recent' } })).content[0].text);
     assert.equal(noScopeData.ok, true);
     assert.equal(noScopeData.count, 0);
     assert.equal(noScopeData.reason, 'SESSION_SCOPE_UNAVAILABLE');
@@ -500,16 +500,16 @@ try {
     const scopeWriteA_noTurn = { sessionId: 'sess-A', sig: signTraceScope('sess-A', undefined, traceSecret) };
     const scopeWriteA_t4 = { sessionId: 'sess-A', turn: 4, sig: signTraceScope('sess-A', 4, traceSecret) };
     const scopeWriteA_t9 = { sessionId: 'sess-A', turn: 9, sig: signTraceScope('sess-A', 9, traceSecret) };
-    await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeWriteA_t1, testCase: { operation: 'list' } });
-    await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeWriteA_noTurn, testCase: { operation: 'list' } });
-    await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeWriteA_t9, testCase: { operation: 'list' } });
-    await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeWriteA_t4, testCase: { operation: 'list' } });
-    await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeWriteA_t5, testCase: { operation: 'list_drafts' } });
+    await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeWriteA_t1, testCase: { operation: 'list' } });
+    await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeWriteA_noTurn, testCase: { operation: 'list' } });
+    await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeWriteA_t9, testCase: { operation: 'list' } });
+    await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeWriteA_t4, testCase: { operation: 'list' } });
+    await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeWriteA_t5, testCase: { operation: 'list_drafts' } });
     await new Promise((r) => setTimeout(r, 80));
 
     // Without explicit learning intent (write-only scope), experience.recent MUST return 0 (LEARNING_INTENT_REQUIRED)!
     const noIntentRes = JSON.parse(
-      (await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeReadA_t5_noIntent, experience: { operation: 'recent' } })).content[0].text
+      (await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeReadA_t5_noIntent, experience: { operation: 'recent' } })).content[0].text
     );
     assert.equal(noIntentRes.ok, true);
     assert.equal(noIntentRes.count, 0);
@@ -518,7 +518,7 @@ try {
     // With explicit learning intent at turn 5, Session A sees ONLY turns [4, 5]
     // (old turn 1, missing-turn, AND future turn 9 are all strictly excluded!).
     const recentA = JSON.parse(
-      (await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeReadA_t5_intent, experience: { operation: 'recent' } })).content[0].text
+      (await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeReadA_t5_intent, experience: { operation: 'recent' } })).content[0].text
     );
     assert.equal(recentA.ok, true);
     assert.equal(recentA.memoryOnly, true);
@@ -529,7 +529,7 @@ try {
 
     // Concurrent Session B with its own valid intent MUST see 0 actions from Session A!
     const recentB = JSON.parse(
-      (await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeReadB_t5_intent, experience: { operation: 'recent' } })).content[0].text
+      (await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeReadB_t5_intent, experience: { operation: 'recent' } })).content[0].text
     );
     assert.equal(recentB.ok, true);
     assert.equal(recentB.count, 0, 'Session B must NEVER see Session A actions');
@@ -537,10 +537,10 @@ try {
     // Per-entry TTL test: wait 350ms, write a brand-new entry at turn 5, wait another 350ms ->
     // first entry (700ms old > 600ms TTL) MUST be evicted even though the bucket was just updated!
     await new Promise((r) => setTimeout(r, 350));
-    await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeWriteA_t5, testCase: { operation: 'list' } });
+    await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeWriteA_t5, testCase: { operation: 'list' } });
     await new Promise((r) => setTimeout(r, 350));
     const afterPerEntryTtl = JSON.parse(
-      (await mcp.call('windows_computer_use_batch', { _wcuTraceScope: scopeReadA_t5_intent, experience: { operation: 'recent' } })).content[0].text
+      (await mcp.call('dsh_control_windows_batch', { _dshcwTraceScope: scopeReadA_t5_intent, experience: { operation: 'recent' } })).content[0].text
     );
     assert.equal(afterPerEntryTtl.count, 1, 'Expired older entry must be evicted per-entry even after newer writes');
     assert.equal(afterPerEntryTtl.actions[0].operation, 'list');
@@ -570,20 +570,20 @@ try {
       handler(req, res);
     });
 
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1' } })).status, 403, 'Missing remoteAddress must fail closed');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1' }, socket: { remoteAddress: '10.0.0.5' } })).status, 403, 'Non-loopback IP must fail closed');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1', 'x-forwarded-for': '127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'x-forwarded-for must fail closed');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1', forwarded: 'for=127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'forwarded header must fail closed');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { 'x-wcu-request': '1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Missing Host must fail closed');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1', 'sec-fetch-site': 'cross-site' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Cross-site must fail closed');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1' } })).status, 403, 'Missing remoteAddress must fail closed');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1' }, socket: { remoteAddress: '10.0.0.5' } })).status, 403, 'Non-loopback IP must fail closed');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1', 'x-forwarded-for': '127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'x-forwarded-for must fail closed');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1', forwarded: 'for=127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'forwarded header must fail closed');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { 'x-dshcw-request': '1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Missing Host must fail closed');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1', 'sec-fetch-site': 'cross-site' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Cross-site must fail closed');
 
   // Real HTTP server on 127.0.0.1 testing GET + workflow-alias + workflow-switch + workflow-recheck + revision conflict + workflow-delete.
   const apiServer = http.createServer((req, res) => handler(req, res));
   await new Promise((resolve) => apiServer.listen(0, '127.0.0.1', resolve));
   const { port } = apiServer.address();
-  const baseUrl = `http://127.0.0.1:${port}/dsh-computer-use-win/api/experience`;
+  const baseUrl = `http://127.0.0.1:${port}/dsh-control-windows/api/experience`;
   try {
-    const getRes = await fetch(baseUrl, { headers: { 'x-wcu-request': '1' } });
+    const getRes = await fetch(baseUrl, { headers: { 'x-dshcw-request': '1' } });
     assert.equal(getRes.status, 200);
     const payload = await getRes.json();
     assert.equal(payload.ok, true);
@@ -604,7 +604,7 @@ try {
     ]) {
       const missRes = await fetch(baseUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify(badBody)
       });
       assert.equal(missRes.status, 400, `${badBody.op} without revision+digest must return 400`);
@@ -613,7 +613,7 @@ try {
     // Extra unexpected keys rejected with 400.
     const extraKeyRes = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'workflow-switch', name: '月度差旅报销', disabled: true, revision: expenseWf.revision, digest: expenseWf.digest, steps: [] })
     });
     assert.equal(extraKeyRes.status, 400);
@@ -637,13 +637,13 @@ try {
     assert.notEqual(computeWorkflowRevision(v1After), v1Rev1, 'v1 revision must change when executable steps change');
     const staleV1Del = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'workflow-delete', name: 'DesktopV1Case', revision: v1Rev1, digest: v1Dig1 })
     });
     assert.equal(staleV1Del.status, 409, 'Deleting a modified v1 workflow with stale revision/digest must return 409');
     const freshV1Del = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'workflow-delete', name: 'DesktopV1Case', revision: computeWorkflowRevision(v1After), digest: computeWorkflowContentDigest(v1After) })
     });
     assert.equal(freshV1Del.status, 200);
@@ -651,7 +651,7 @@ try {
     // Update aliases with matching revision/digest.
     const aliasRes = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'workflow-alias', name: '月度差旅报销', aliases: ['报销单', '差旅'], revision: expenseWf.revision, digest: expenseWf.digest })
     });
     assert.equal(aliasRes.status, 200);
@@ -659,34 +659,34 @@ try {
     // Stale revision rejected with 409 WORKFLOW_CONFLICT.
     const staleRevRes = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'workflow-switch', name: '月度差旅报销', disabled: true, revision: expenseWf.revision, digest: expenseWf.digest })
     });
     assert.equal(staleRevRes.status, 409);
 
     // Reload latest revision, clear needsRecheck, disable, then delete.
-    const latest = await (await fetch(baseUrl, { headers: { 'x-wcu-request': '1' } })).json();
+    const latest = await (await fetch(baseUrl, { headers: { 'x-dshcw-request': '1' } })).json();
     const freshWf = latest.workflows.find((w) => w.name === '月度差旅报销');
     assert.deepEqual(freshWf.aliases, ['报销单', '差旅']);
 
     const recheckRes = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'workflow-recheck', name: freshWf.name, revision: freshWf.revision, digest: freshWf.digest })
     });
     assert.equal(recheckRes.status, 200);
-    const afterRecheck = await (await fetch(baseUrl, { headers: { 'x-wcu-request': '1' } })).json();
+    const afterRecheck = await (await fetch(baseUrl, { headers: { 'x-dshcw-request': '1' } })).json();
     const checkedWf = afterRecheck.workflows.find((w) => w.name === '月度差旅报销');
     assert.equal(checkedWf.needsRecheck, false);
 
     const delRes = await fetch(baseUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'workflow-delete', name: checkedWf.name, revision: checkedWf.revision, digest: checkedWf.digest })
     });
     assert.equal(delRes.status, 200);
     assert.equal((await delRes.json()).ok, true);
-    const afterDel = await (await fetch(baseUrl, { headers: { 'x-wcu-request': '1' } })).json();
+    const afterDel = await (await fetch(baseUrl, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.equal(afterDel.workflowCount, 1);
   } finally {
     await new Promise((resolve) => apiServer.close(resolve));

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Standalone settings CLI & optional short-lived hardened localhost Web UI (bin: wcu-settings).
+// Standalone settings CLI & optional short-lived hardened localhost Web UI (bin: dshcw-settings).
 //
 // Security invariants (Tier-A A3):
 //   - CLI-first (`get`, `set`, `reset`, `resume`, `doctor`, `web`).
@@ -10,7 +10,7 @@
 //     * Exact Host header check (`127.0.0.1:${port}`) rejecting DNS rebinding & alternate hosts.
 //     * One-time short-lived pairing secret delivered via URI fragment (`#pair=...`) or manual entry;
 //       immediately wiped via `history.replaceState` and exchanged ONCE via POST /api/pair for an
-//       in-memory `X-WCU-Token` header (never query string, never localStorage/sessionStorage, never cookie auth).
+//       in-memory `X-DSHCW-Token` header (never query string, never localStorage/sessionStorage, never cookie auth).
 //     * Zero CORS headers; strict same-origin `Origin` + `Sec-Fetch-Site: same-origin` on all POST mutations;
 //       strict `Content-Type: application/json` + 16 KiB body cap; read-only GETs; static shell has ZERO data;
 //       CSP `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
@@ -53,10 +53,10 @@ const MAX_BODY_BYTES = 16 * 1024;
 const DEFAULT_PAIR_TTL_MS = 120_000;
 const DEFAULT_IDLE_SECONDS = 300;
 const EXPECTED_NATIVE_DLLS = Object.freeze([
-  'wcu-native-netfx.dll',
-  'wcu-ocr-netfx.dll',
-  'wcu-clipboard-netfx.dll',
-  'wcu-takeover-netfx.dll',
+  'dshcw-native-netfx.dll',
+  'dshcw-ocr-netfx.dll',
+  'dshcw-clipboard-netfx.dll',
+  'dshcw-takeover-netfx.dll',
 ]);
 
 function makeError(code, message) {
@@ -83,9 +83,9 @@ function safeTokenEquals(a, b) {
 
 function scopedEnv(baseEnv = process.env, harnessId = undefined) {
   const env = { ...baseEnv };
-  delete env.WCU_DSH_HOST;
+  delete env.DSHCW_DSH_HOST;
   if (harnessId !== undefined && harnessId !== '') {
-    env.WCU_HARNESS_ID = validateHarnessId(harnessId);
+    env.DSHCW_HARNESS_ID = validateHarnessId(harnessId);
   }
   return env;
 }
@@ -293,16 +293,16 @@ function finalizeStandaloneDoctorReport({ effEnv, prefix, extensionPresent, aclC
     if (aclCheck.code === 'STORAGE_REPARSE_POINT_DENIED') {
       extensionStatus = 'reparse_point_denied';
       extensionError = formatAclRuleHintText(extensionRuleHint, { isEn: true })
-        || 'Blocked registering com.dsh.computer_use: symlink/junction (reparse point) is not allowed on the extension data folder. See README [WCU-ACL].';
+        || 'Blocked registering com.dsh.control_windows: symlink/junction (reparse point) is not allowed on the extension data folder. See README [DSHCW-ACL].';
     } else if (aclCheck.code === 'STORAGE_ACL_CHECK_FAILED') {
       extensionStatus = 'acl_check_failed';
-      extensionError = aclCheck.detail || 'Extension data folder permission check timed out or failed. See README [WCU-ACL].';
+      extensionError = aclCheck.detail || 'Extension data folder permission check timed out or failed. See README [DSHCW-ACL].';
     } else {
       extensionStatus = 'acl_denied';
       extensionError = formatAclRuleHintText(extensionRuleHint, { isEn: true })
         || (aclCheck.detail
-          ? `Blocked registering com.dsh.computer_use: extension data folder failed private NTFS permission check (${aclCheck.detail}). See README [WCU-ACL].`
-          : 'Blocked registering com.dsh.computer_use: extension data folder failed private NTFS permission check. See README [WCU-ACL].');
+          ? `Blocked registering com.dsh.control_windows: extension data folder failed private NTFS permission check (${aclCheck.detail}). See README [DSHCW-ACL].`
+          : 'Blocked registering com.dsh.control_windows: extension data folder failed private NTFS permission check. See README [DSHCW-ACL].');
     }
   }
 
@@ -325,13 +325,13 @@ function finalizeStandaloneDoctorReport({ effEnv, prefix, extensionPresent, aclC
     ok: checks.filter(c => c.id !== 'shared_extension_host' || Boolean(c.error)).every(c => c.ok),
     packageVersion: prefix.pkgVersion,
     platform: process.platform,
-    harnessNamespace: effEnv.WCU_HARNESS_ID || 'wincu',
+    harnessNamespace: effEnv.DSHCW_HARNESS_ID || 'dshcw',
     checks,
   };
 }
 
 function detectExtensionPresence(base) {
-  return existsSync(path.join(base, 'browser-host', 'com.dsh.computer_use.json'))
+  return existsSync(path.join(base, 'browser-host', 'com.dsh.control_windows.json'))
     || existsSync(path.join(base, 'browser-host', 'host-config.json'))
     || existsSync(path.join(base, 'browser-host', 'secret'))
     || existsSync(path.join(base, 'browser-extension', 'manifest.json'))
@@ -421,7 +421,7 @@ const HOST_PREF_ID_RE = /^[a-z][a-zA-Z0-9_-]{0,63}$/;
 const HOST_PREF_SECTIONS = new Set(['browser', 'work', 'extra']);
 
 function isDshHostEnvFlag(env) {
-  const raw = String(env?.WCU_DSH_HOST ?? '').trim().toLowerCase();
+  const raw = String(env?.DSHCW_DSH_HOST ?? '').trim().toLowerCase();
   return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
 }
 
@@ -497,7 +497,7 @@ function verifyBundledHarnessEntryBeforeImport(realRoot) {
   const pkgSt = lstatSync(pkgPath, { throwIfNoEntry: false });
   if (!pkgSt || pkgSt.isSymbolicLink() || !pkgSt.isFile()) return null;
   const rootPkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-  if (rootPkg?.name !== 'dsh-computer-use-win') return null;
+  if (rootPkg?.name !== 'dsh-control-windows') return null;
   if (typeof rootPkg?.version !== 'string' || !rootPkg.version.trim()) return null;
   const harnessDir = path.join(realRoot, 'harness');
   const harnessDirSt = lstatSync(harnessDir, { throwIfNoEntry: false });
@@ -530,7 +530,7 @@ export async function loadOptionalSiblingHostPreferences(effEnv, { rawEnv = effE
     const candidate = verifyBundledHarnessEntryBeforeImport(realRoot);
     if (!candidate) return null;
     const kit = await import(pathToFileURL(candidate).href);
-    if (kit?.KIT_PACKAGE_NAME !== 'dsh-computer-use-win') return null;
+    if (kit?.KIT_PACKAGE_NAME !== 'dsh-control-windows') return null;
     if (kit?.EXPECTED_RUNTIME_API_VERSION !== 1) return null;
     if (typeof kit?.createHarnessSettingsExtension !== 'function') return null;
     return await kit.createHarnessSettingsExtension({ harnessId, env: effEnv, kitRoot: realRoot });
@@ -602,52 +602,52 @@ function readLimitedJson(req) {
 function classifyStandaloneAclResetError(err) {
   const code = typeof err?.code === 'string' ? err.code : '';
   const errText = `${String(err?.stderr || '')}\n${String(err?.message || err || '')}`;
-  if (code === 'WCU_ACL_RESET_CONFIRMATION_REQUIRED' || code === 'CONFIRMATION_REQUIRED') {
+  if (code === 'DSHCW_ACL_RESET_CONFIRMATION_REQUIRED' || code === 'CONFIRMATION_REQUIRED') {
     return {
       status: 400,
       code: 'CONFIRMATION_REQUIRED',
-      message: '请先明确确认后，再重设 CUWin 数据目录权限。',
-      messageEn: 'Explicit confirmation is required before resetting CUWin data folder permissions.',
+      message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
+      messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
     };
   }
-  if (code === 'WCU_ACL_RESET_OWNER_DENIED') {
+  if (code === 'DSHCW_ACL_RESET_OWNER_DENIED') {
     return {
       status: 400,
-      code: 'WCU_ACL_RESET_OWNER_DENIED',
-      message: '数据目录所有者不是当前账户或本机管理员，出于安全限制已拒绝重设权限；请先核对目录归属或改用私有 NTFS 目录，详见 README [WCU-ACL]。',
-      messageEn: 'Refused to reset permissions because the data folder is not owned by your account or local Administrators; verify folder ownership or use a private NTFS folder per README [WCU-ACL].',
+      code: 'DSHCW_ACL_RESET_OWNER_DENIED',
+      message: '数据目录所有者不是当前账户或本机管理员，出于安全限制已拒绝重设权限；请先核对目录归属或改用私有 NTFS 目录，详见 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the data folder is not owned by your account or local Administrators; verify folder ownership or use a private NTFS folder per README [DSHCW-ACL].',
     };
   }
   if (
     code === 'ELOOP' ||
-    /reparse\s+point\s+is\s+not\s+allowed|hard\s+link\s+is\s+not\s+allowed|\[WCU-ACL-HARDLINK-DENIED\]|symlink\s+or\s+junction|reparse\s*point|\bELOOP\b/i.test(errText)
+    /reparse\s+point\s+is\s+not\s+allowed|hard\s+link\s+is\s+not\s+allowed|\[DSHCW-ACL-HARDLINK-DENIED\]|symlink\s+or\s+junction|reparse\s*point|\bELOOP\b/i.test(errText)
   ) {
     return {
       status: 400,
       code: code === 'ELOOP' ? 'ELOOP' : 'STORAGE_REPARSE_POINT_DENIED',
-      message: '检测到数据目录或其子项包含符号链接、目录联接或硬链接，出于安全限制已拒绝重设权限；请改用真实私有 NTFS 目录，详见 README [WCU-ACL]。',
-      messageEn: 'Refused to reset permissions because the data folder or a child entry is a symlink, junction, or hard link; use a real private NTFS folder per README [WCU-ACL].',
+      message: '检测到数据目录或其子项包含符号链接、目录联接或硬链接，出于安全限制已拒绝重设权限；请改用真实私有 NTFS 目录，详见 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the data folder or a child entry is a symlink, junction, or hard link; use a real private NTFS folder per README [DSHCW-ACL].',
     };
   }
   if (err?.killed || code === 'ETIMEDOUT' || err?.signal === 'SIGTERM') {
     return {
       status: 504,
-      code: 'WCU_ACL_RESET_TIMEOUT',
-      message: '重设 CUWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
-      messageEn: 'Resetting CUWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
+      code: 'DSHCW_ACL_RESET_TIMEOUT',
+      message: '重设 DshControlPcWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
+      messageEn: 'Resetting DshControlPcWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
     };
   }
-  if (code === 'WCU_ACL_RESET_UNSAFE_PATH') {
+  if (code === 'DSHCW_ACL_RESET_UNSAFE_PATH') {
     return {
       status: 400,
-      code: 'WCU_ACL_RESET_UNSAFE_PATH',
-      message: '目标目录不符合 CUWin 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [WCU-ACL]。',
-      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed CUWin private data directory boundary (parent and system folders are never modified); see README [WCU-ACL].',
+      code: 'DSHCW_ACL_RESET_UNSAFE_PATH',
+      message: '目标目录不符合 DshControlPcWin 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed DshControlPcWin private data directory boundary (parent and system folders are never modified); see README [DSHCW-ACL].',
     };
   }
   if (
     code === 'STORAGE_ACL_DENIED' ||
-    /\[WCU-ACL\]|private\s+NTFS\s+folder|Check\s+(?:explicit|inherited)\s+Allow\s+rule|Check\s+owner\s+on/i.test(errText)
+    /\[DSHCW-ACL\]|private\s+NTFS\s+folder|Check\s+(?:explicit|inherited)\s+Allow\s+rule|Check\s+owner\s+on/i.test(errText)
   ) {
     const ruleHint = parseSanitizedAclRuleHint(errText, { includeRawSid: false });
     const hintZh = formatAclRuleHintText(ruleHint, { isEn: false });
@@ -655,15 +655,15 @@ function classifyStandaloneAclResetError(err) {
     return {
       status: 400,
       code: 'STORAGE_ACL_DENIED',
-      message: hintZh || '重设数据目录权限后仍未通过私有 NTFS ACL 校验，请按 README [WCU-ACL] 使用 icacls 核对权限或改用私有 NTFS 目录。',
-      messageEn: hintEn || 'Data folder still failed private NTFS ACL verification after reset; inspect with icacls or use a private NTFS folder per README [WCU-ACL].',
+      message: hintZh || '重设数据目录权限后仍未通过私有 NTFS ACL 校验，请按 README [DSHCW-ACL] 使用 icacls 核对权限或改用私有 NTFS 目录。',
+      messageEn: hintEn || 'Data folder still failed private NTFS ACL verification after reset; inspect with icacls or use a private NTFS folder per README [DSHCW-ACL].',
     };
   }
   return {
     status: 500,
-    code: 'WCU_ACL_RESET_FAILED',
-    message: '重设 CUWin 数据目录权限失败；请确认当前账户具备权限后按 README [WCU-ACL] 手动核对目录权限。',
-    messageEn: 'Failed to reset CUWin data folder permissions; verify account permissions and inspect folder ACLs per README [WCU-ACL].',
+    code: 'DSHCW_ACL_RESET_FAILED',
+    message: '重设 DshControlPcWin 数据目录权限失败；请确认当前账户具备权限后按 README [DSHCW-ACL] 手动核对目录权限。',
+    messageEn: 'Failed to reset DshControlPcWin data folder permissions; verify account permissions and inspect folder ACLs per README [DSHCW-ACL].',
   };
 }
 
@@ -678,9 +678,9 @@ export async function startSettingsWebServer({
   resetStorageAcl = null,
 } = {}) {
   const effEnv = scopedEnv(env, harnessId);
-  const harnessNamespace = effEnv.WCU_HARNESS_ID || 'wincu';
-  const startupBrand = resolveStartupIdentity({ ...effEnv, WCU_HARNESS_ID: harnessNamespace }).displayBrand;
-  const harnessDisplayName = CURATED_HARNESS_BRANDS[harnessNamespace]?.name || (harnessNamespace === 'wincu' ? '独立 MCP' : startupBrand.name);
+  const harnessNamespace = effEnv.DSHCW_HARNESS_ID || 'dshcw';
+  const startupBrand = resolveStartupIdentity({ ...effEnv, DSHCW_HARNESS_ID: harnessNamespace }).displayBrand;
+  const harnessDisplayName = CURATED_HARNESS_BRANDS[harnessNamespace]?.name || (harnessNamespace === 'dshcw' ? '独立 MCP' : startupBrand.name);
   const defaultIndicatorTexts = {
     zh: resolveBrandedIndicatorText('', 'zh', startupBrand),
     en: resolveBrandedIndicatorText('', 'en', startupBrand),
@@ -777,8 +777,8 @@ export async function startSettingsWebServer({
         return;
       }
 
-      // Every other /api/* route requires valid in-memory X-WCU-Token header
-      const suppliedToken = String(req.headers['x-wcu-token'] || '');
+      // Every other /api/* route requires valid in-memory X-DSHCW-Token header
+      const suppliedToken = String(req.headers['x-dshcw-token'] || '');
       if (!activeSessionToken || !safeTokenEquals(suppliedToken, activeSessionToken)) {
         sendJson(res, 401, { error: 'UNAUTHORIZED' });
         return;
@@ -807,7 +807,7 @@ export async function startSettingsWebServer({
           const isConfirmedCorrupt = code === 'STANDALONE_SETTINGS_CORRUPT';
           const status = isConfirmedCorrupt ? 422
             : code === 'STANDALONE_SETTINGS_TOO_LARGE' ? 422
-            : (code === 'STANDALONE_SETTINGS_UNSAFE_PATH' || code === 'INVALID_WCU_DATA_DIR' || err?.fsCode === 'EACCES' || err?.fsCode === 'EPERM') ? 403
+            : (code === 'STANDALONE_SETTINGS_UNSAFE_PATH' || code === 'INVALID_DSHCW_DATA_DIR' || err?.fsCode === 'EACCES' || err?.fsCode === 'EPERM') ? 403
             : (err?.fsCode === 'EBUSY' ? 503 : 500);
           sendJson(res, status, {
             ok: false,
@@ -890,7 +890,7 @@ export async function startSettingsWebServer({
           const status = (code === 'STANDALONE_SETTINGS_ALREADY_VALID' || code === 'STANDALONE_SETTINGS_CONCURRENT_MODIFICATION') ? 409
             : code === 'STANDALONE_SETTINGS_LOCK_TIMEOUT' ? 503
             : code === 'STANDALONE_SETTINGS_TOO_LARGE' ? 422
-            : (code === 'STANDALONE_SETTINGS_UNSAFE_PATH' || code === 'INVALID_WCU_DATA_DIR' || code === 'WCU_DATA_ROOT_ACL_FAILED' || err?.fsCode === 'EACCES' || err?.fsCode === 'EPERM') ? 403
+            : (code === 'STANDALONE_SETTINGS_UNSAFE_PATH' || code === 'INVALID_DSHCW_DATA_DIR' || code === 'DSHCW_DATA_ROOT_ACL_FAILED' || err?.fsCode === 'EACCES' || err?.fsCode === 'EPERM') ? 403
             : (code === 'STANDALONE_SETTINGS_UNREADABLE' && err?.fsCode === 'EBUSY') ? 503
             : (code === 'STANDALONE_SETTINGS_UNREADABLE' || code === 'STANDALONE_SETTINGS_BACKUP_FAILED') ? 500
             : 400;
@@ -924,8 +924,8 @@ export async function startSettingsWebServer({
             reset: false,
             error: 'UNSUPPORTED_FIELD',
             code: 'UNSUPPORTED_FIELD',
-            message: '不允许传入自定义路径或其他未授权字段；权限重设仅针对 CUWin 默认数据目录。',
-            messageEn: 'Custom paths and unsupported fields are not allowed; permission reset only targets the default CUWin data folder.',
+            message: '不允许传入自定义路径或其他未授权字段；权限重设仅针对 DshControlPcWin 默认数据目录。',
+            messageEn: 'Custom paths and unsupported fields are not allowed; permission reset only targets the default DshControlPcWin data folder.',
           });
           return;
         }
@@ -935,8 +935,8 @@ export async function startSettingsWebServer({
             reset: false,
             error: 'CONFIRMATION_REQUIRED',
             code: 'CONFIRMATION_REQUIRED',
-            message: '请先明确确认后，再重设 CUWin 数据目录权限。',
-            messageEn: 'Explicit confirmation is required before resetting CUWin data folder permissions.',
+            message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
+            messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
           });
           return;
         }
@@ -946,7 +946,7 @@ export async function startSettingsWebServer({
           } else {
             const extInstallMod = await import('./browser-extension-install.mjs');
             if (typeof extInstallMod?.resetExtensionStorageAcl !== 'function') {
-              throw makeError('WCU_ACL_RESET_UNAVAILABLE', 'Storage ACL reset helper is unavailable.');
+              throw makeError('DSHCW_ACL_RESET_UNAVAILABLE', 'Storage ACL reset helper is unavailable.');
             }
             await extInstallMod.resetExtensionStorageAcl({
               pluginRoot: PACKAGE_ROOT,
@@ -1123,7 +1123,7 @@ export async function startSettingsWebServer({
           const code = err?.code || 'RESET_ERROR';
           const status = code === 'STANDALONE_SETTINGS_VERSION_CONFLICT' ? 409
             : code === 'STANDALONE_SETTINGS_LOCK_TIMEOUT' ? 503
-            : (code === 'STANDALONE_SETTINGS_UNSAFE_PATH' || code === 'INVALID_WCU_DATA_DIR' || code === 'WCU_DATA_ROOT_ACL_FAILED' || err?.fsCode === 'EACCES' || err?.fsCode === 'EPERM') ? 403
+            : (code === 'STANDALONE_SETTINGS_UNSAFE_PATH' || code === 'INVALID_DSHCW_DATA_DIR' || code === 'DSHCW_DATA_ROOT_ACL_FAILED' || err?.fsCode === 'EACCES' || err?.fsCode === 'EPERM') ? 403
             : (code === 'STANDALONE_SETTINGS_UNREADABLE' && err?.fsCode === 'EBUSY') ? 503
             : code === 'STANDALONE_SETTINGS_UNREADABLE' ? 500
             : 400;
@@ -1262,16 +1262,16 @@ function parseCliArgs(argv) {
 
 function printUsage() {
   process.stdout.write([
-    'wcu-settings — Standalone MCP settings & control CLI (non-DSH)',
+    'dshcw-settings — Standalone MCP settings & control CLI (non-DSH)',
     '',
     'Usage:',
-    '  wcu-settings get [key] [--harness <id>] [--json]',
-    '  wcu-settings set <key> <value> [--harness <id>] [--expected-version <n>] [--json]',
-    '  wcu-settings reset [--harness <id>] [--expected-version <n>] [--json]',
-    '  wcu-settings resume --pid <pid> | --all [--harness <id>] [--json]',
-    '  wcu-settings doctor [--harness <id>] [--json]',
-    '  wcu-settings check-update [--json]',
-    '  wcu-settings web [--harness <id>] [--idle-seconds <n>] [--no-open] [--manual-pair]',
+    '  dshcw-settings get [key] [--harness <id>] [--json]',
+    '  dshcw-settings set <key> <value> [--harness <id>] [--expected-version <n>] [--json]',
+    '  dshcw-settings reset [--harness <id>] [--expected-version <n>] [--json]',
+    '  dshcw-settings resume --pid <pid> | --all [--harness <id>] [--json]',
+    '  dshcw-settings doctor [--harness <id>] [--json]',
+    '  dshcw-settings check-update [--json]',
+    '  dshcw-settings web [--harness <id>] [--idle-seconds <n>] [--no-open] [--manual-pair]',
     '',
     `Hot-reload fields: ${STANDALONE_HOT_FIELDS.join(', ')}`,
     `Restart fields:    ${STANDALONE_RESTART_FIELDS.join(', ')}`,
@@ -1312,7 +1312,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
     const out = { version: rec.version, updatedAt: rec.updatedAt, settings: rec.settings, effective: rec.effective };
     if (flags.json) process.stdout.write(JSON.stringify(out, null, 2) + '\n');
     else {
-      process.stdout.write(`Standalone settings (version=${rec.version}, namespace=${effEnv.WCU_HARNESS_ID || 'wincu'})\n`);
+      process.stdout.write(`Standalone settings (version=${rec.version}, namespace=${effEnv.DSHCW_HARNESS_ID || 'dshcw'})\n`);
       for (const k of STANDALONE_ALLOWED_FIELDS) {
         const tag = STANDALONE_FIELD_META[k].apply === 'hot' ? 'hot' : 'restart';
         const mark = Object.hasOwn(rec.settings, k) ? '*' : ' ';
@@ -1325,7 +1325,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
   if (cmd === 'set') {
     const key = args[1];
     const rawVal = args[2];
-    if (!key || rawVal === undefined) throw makeError('INVALID_ARGS', 'Usage: wcu-settings set <key> <value>');
+    if (!key || rawVal === undefined) throw makeError('INVALID_ARGS', 'Usage: dshcw-settings set <key> <value>');
     const val = parseScalarCliValue(key, rawVal);
     const expectedVersion = parseCliExpectedVersion(flags['expected-version']);
     const saved = await writeStandaloneSettingsPatch({ [key]: val }, { env: effEnv, expectedVersion });
@@ -1387,7 +1387,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
     });
   }
 
-  throw makeError('INVALID_ARGS', `Unknown command "${cmd}". Run "wcu-settings --help".`);
+  throw makeError('INVALID_ARGS', `Unknown command "${cmd}". Run "dshcw-settings --help".`);
 }
 
 const isDirectRun = (() => {

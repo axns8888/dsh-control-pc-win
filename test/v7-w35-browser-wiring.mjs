@@ -17,7 +17,7 @@ import { TakeoverControl } from '../mcp/takeover.mjs';
 import { clampRecipeMinIntervalMs, applyRecipeCooldown, selectWarmRecipeTab, executeRecipeSteps } from '../mcp/server.mjs';
 
 const SERVER_PATH = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 function parsePrimary(res) {
   return JSON.parse(res.content[0].text);
@@ -116,7 +116,7 @@ const results = {};
   results.outlineSanitizerUnit = 'passed';
 
   // 1C. #1 Loop guard unit test proving 0 CDP dispatches on circuit break.
-  const mockLane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+  const mockLane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
   let cdpCallCount = 0;
   const mockBrowser = {
     key: 'agent',
@@ -157,9 +157,9 @@ const results = {};
   results.loopGuardZeroDispatchUnit = 'passed';
 
   // 1D. #3 Turn trace ring buffer + sanitization unit tests.
-  const traceTempDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w35-trace-unit-'));
+  const traceTempDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w35-trace-unit-'));
   try {
-    const traceLane = new BrowserLane({ env: { ...process.env, WCU_CONTROL_DIR: traceTempDir } });
+    const traceLane = new BrowserLane({ env: { ...process.env, DSHCW_CONTROL_DIR: traceTempDir } });
     for (let i = 0; i < 140; i++) {
       traceLane.recordTurnTrace({
         sessionId: 'sess-unit',
@@ -212,9 +212,9 @@ const results = {};
     assert.equal(traceLane.getTurnTrace({ sessionId: 'sess-unit' }).length, 0);
 
     // R2-06 unit: missing or 'default' sessionId must NEVER write to shared turn-trace.jsonl.
-    const defaultTraceDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w35-default-trace-'));
+    const defaultTraceDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w35-default-trace-'));
     try {
-      const noSidLane = new BrowserLane({ env: { ...process.env, WCU_CONTROL_DIR: defaultTraceDir } });
+      const noSidLane = new BrowserLane({ env: { ...process.env, DSHCW_CONTROL_DIR: defaultTraceDir } });
       assert.equal(noSidLane.recordTurnTrace({ action: 'click', url: 'https://shop.example/a', role: 'button', textHint: 'Go' }), null);
       assert.equal(noSidLane.recordTurnTrace({ sessionId: 'default', action: 'click', url: 'https://shop.example/a', role: 'button', textHint: 'Go' }), null);
       assert.equal(noSidLane.getTurnTrace().length, 0);
@@ -232,7 +232,7 @@ const results = {};
 
   // 1F. R2-08 TakeoverControl stateFile runtime flags persistence unit test.
   {
-    const takeoverTempDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w35-takeover-flags-'));
+    const takeoverTempDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w35-takeover-flags-'));
     try {
       const statePath = path.join(takeoverTempDir, 'state.json');
       const tc = new TakeoverControl({ stateFile: statePath, testMode: true });
@@ -277,7 +277,7 @@ const results = {};
 //         - #121 Server-side soft hibernation (idle reclaim, deferred when busy,
 //           open browser tabs NEVER closed, stdio stays alive)
 // ============================================================================
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w35-wiring-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w35-wiring-'));
 const fixturePages = new Map();
 
 // Build local loopback HTTP server for all real Chromium E2E tests.
@@ -697,14 +697,14 @@ while($null -ne ($line=[Console]::In.ReadLine())){
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_IMAGE_MODE: 'file',
-        WCU_CONFIG_FILE: mockConfigFile,
-        WCU_HIBERNATE_POLL_MS: '60',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_IMAGE_MODE: 'file',
+        DSHCW_CONFIG_FILE: mockConfigFile,
+        DSHCW_HIBERNATE_POLL_MS: '60',
         LOCALAPPDATA: path.join(mockRoot, 'local'),
-        WCU_BROWSER_PROFILE: path.join(mockRoot, 'agent-profile'),
-        WCU_STATE_FILE: path.join(mockRoot, 'state.json'),
+        DSHCW_BROWSER_PROFILE: path.join(mockRoot, 'agent-profile'),
+        DSHCW_STATE_FILE: path.join(mockRoot, 'state.json'),
       },
     });
     const mcall = (name, args = {}) => mockClient.call(PFX + name, args);
@@ -808,10 +808,10 @@ while($null -ne ($line=[Console]::In.ReadLine())){
   await mkdir(localDir, { recursive: true });
   await mkdir(profileDir, { recursive: true });
 
-  // Prepare S6c installed recipe under DSH_HOME/dsh-computer-use-win/recipes/installed/warm-demo/manifest.json
+  // Prepare S6c installed recipe under DSH_HOME/dsh-control-windows/recipes/installed/warm-demo/manifest.json
   // (using canonical https://warm-demo.example origin since recipe-store strictly forbids loopback origins).
   const dshHomeDir = path.join(tempRoot, 'dsh-home');
-  const recipeSiteDir = path.join(dshHomeDir, 'dsh-computer-use-win', 'recipes', 'installed', 'warm-demo');
+  const recipeSiteDir = path.join(dshHomeDir, 'dsh-control-windows', 'recipes', 'installed', 'warm-demo');
   await mkdir(recipeSiteDir, { recursive: true });
   await writeFile(path.join(recipeSiteDir, 'manifest.json'), JSON.stringify({
     schemaVersion: 'dsh-site-recipe/v1',
@@ -851,15 +851,15 @@ while($null -ne ($line=[Console]::In.ReadLine())){
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_IMAGE_MODE: 'file',
-      WCU_CONTROL_DIR: controlDir,
-      WCU_ACTIVITY_FILE: mainActivityFile,
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_IMAGE_MODE: 'file',
+      DSHCW_CONTROL_DIR: controlDir,
+      DSHCW_ACTIVITY_FILE: mainActivityFile,
       DSH_HOME: dshHomeDir,
-      WCU_DATA_DIR: path.join(dshHomeDir, 'dsh-computer-use-win'),
+      DSHCW_DATA_DIR: path.join(dshHomeDir, 'dsh-control-windows'),
       LOCALAPPDATA: localDir,
-      WCU_BROWSER_PROFILE: profileDir,
+      DSHCW_BROWSER_PROFILE: profileDir,
     },
   });
   const call = (name, args = {}) => client.call(PFX + name, args);
@@ -1348,7 +1348,7 @@ while($null -ne ($line=[Console]::In.ReadLine())){
       const picked = await selectWarmRecipeTab({
         lane: warmLane,
         detail: recipeDetail,
-        env: { WCU_APPROVAL_SECRET: 'sec' },
+        env: { DSHCW_APPROVAL_SECRET: 'sec' },
       });
       assert.equal(picked?.key, 't_warm', 'selectWarmRecipeTab must prefer accessible same-origin CDP tab matching pathPrefixes and skip unapproved user/extension/dialog tabs');
 
@@ -1574,10 +1574,10 @@ while($null -ne ($line=[Console]::In.ReadLine())){
   }
 
   // --------------------------------------------------------------------------
-  // PART 4: Isolated MCP Servers for R2-01 (WCU_LEARNING_MODE=off) & R2-06 (Expired Activity File)
+  // PART 4: Isolated MCP Servers for R2-01 (DSHCW_LEARNING_MODE=off) & R2-06 (Expired Activity File)
   // --------------------------------------------------------------------------
   {
-    // 4A. R2-01 with WCU_LEARNING_MODE=off: identical password block + zero printable keys in trace.
+    // 4A. R2-01 with DSHCW_LEARNING_MODE=off: identical password block + zero printable keys in trace.
     const offControlDir = path.join(tempRoot, 'r201-off-control');
     const offLocalDir = path.join(tempRoot, 'r201-off-local');
     const offProfileDir = path.join(tempRoot, 'r201-off-profile');
@@ -1595,14 +1595,14 @@ while($null -ne ($line=[Console]::In.ReadLine())){
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_IMAGE_MODE: 'file',
-        WCU_LEARNING_MODE: 'off',
-        WCU_CONTROL_DIR: offControlDir,
-        WCU_ACTIVITY_FILE: offActivityFile,
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_IMAGE_MODE: 'file',
+        DSHCW_LEARNING_MODE: 'off',
+        DSHCW_CONTROL_DIR: offControlDir,
+        DSHCW_ACTIVITY_FILE: offActivityFile,
         LOCALAPPDATA: offLocalDir,
-        WCU_BROWSER_PROFILE: offProfileDir,
+        DSHCW_BROWSER_PROFILE: offProfileDir,
       },
     });
     const ocall = (name, args = {}) => offClient.call(PFX + name, args);
@@ -1627,7 +1627,7 @@ while($null -ne ($line=[Console]::In.ReadLine())){
 
       const offTraceRaw = await readFile(path.join(offControlDir, 'turn-trace.jsonl'), 'utf8').catch(() => '');
       const offKeyEntries = offTraceRaw.trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(e => e.action === 'keypress');
-      assert.equal(offKeyEntries.length, 0, `WCU_LEARNING_MODE=off must still reject printable/sensitive keys from trace, got: ${JSON.stringify(offKeyEntries)}`);
+      assert.equal(offKeyEntries.length, 0, `DSHCW_LEARNING_MODE=off must still reject printable/sensitive keys from trace, got: ${JSON.stringify(offKeyEntries)}`);
       await ocall('close_window', { browserTab: t });
     } finally {
       offClient.child.stdin.end();
@@ -1655,13 +1655,13 @@ while($null -ne ($line=[Console]::In.ReadLine())){
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_IMAGE_MODE: 'file',
-        WCU_CONTROL_DIR: expControlDir,
-        WCU_ACTIVITY_FILE: expActivityFile,
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_IMAGE_MODE: 'file',
+        DSHCW_CONTROL_DIR: expControlDir,
+        DSHCW_ACTIVITY_FILE: expActivityFile,
         LOCALAPPDATA: expLocalDir,
-        WCU_BROWSER_PROFILE: expProfileDir,
+        DSHCW_BROWSER_PROFILE: expProfileDir,
       },
     });
     const ecall = (name, args = {}) => expClient.call(PFX + name, args);

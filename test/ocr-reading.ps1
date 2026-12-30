@@ -10,13 +10,13 @@ if ($PSVersionTable.PSEdition -eq 'Core') {
   return
 }
 $source = [IO.File]::ReadAllText($BackendPath, [Text.Encoding]::UTF8)
-$env:WCU_DISABLE_PRECOMPILED = '1'
+$env:DSHCW_DISABLE_PRECOMPILED = '1'
 . (Join-Path (Split-Path -Parent $BackendPath) 'native-loader.ps1')
 $tokens = $null
 $parseErrors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'Backend source did not parse.' }
-$helper = $ast.Find({param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$script:WcuOcrCs'}, $true)
+$helper = $ast.Find({param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$script:DshcwOcrCs'}, $true)
 Invoke-Expression $helper.Extent.Text
 foreach ($name in @('Remove-TempFile', 'Get-OcrHelper', 'Invoke-Ocr')) {
   $function = $ast.Find({param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name}, $true)
@@ -34,21 +34,21 @@ function Assert-Equal { param($Actual, $Expected, [string]$Message)
 $longTemp = [System.IO.Path]::GetFullPath($env:TEMP)
 $spaced = Join-Path $longTemp 'o r'
 [void][System.IO.Directory]::CreateDirectory($spaced)
-Add-Type -Namespace WcuOcrTest -Name Paths -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern uint GetShortPathName(string longPath, System.Text.StringBuilder shortPath, uint size);'
+Add-Type -Namespace DshcwOcrTest -Name Paths -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern uint GetShortPathName(string longPath, System.Text.StringBuilder shortPath, uint size);'
 $shortName = New-Object System.Text.StringBuilder 1024
-[void][WcuOcrTest.Paths]::GetShortPathName($spaced, $shortName, 1024)
+[void][DshcwOcrTest.Paths]::GetShortPathName($spaced, $shortName, 1024)
 $alias = [System.IO.Path]::GetFileName($shortName.ToString().TrimEnd('\'))
 if ($alias -and $alias.Length -gt 'o r'.Length) {
   $env:TEMP = Join-Path $longTemp $alias; $env:TMP = $env:TEMP
-  $leftover = Join-Path $spaced ('wcu-ocr-0123456789abcdef.4242.' + ('ab' * 16) + '.dll')
-  $fresh = Join-Path $spaced ('wcu-ocr-0123456789abcdef.4343.' + ('cd' * 16) + '.dll')
-  $other = Join-Path $spaced 'wcu-ocr-notes.dll.txt'
+  $leftover = Join-Path $spaced ('dshcw-ocr-0123456789abcdef.4242.' + ('ab' * 16) + '.dll')
+  $fresh = Join-Path $spaced ('dshcw-ocr-0123456789abcdef.4343.' + ('cd' * 16) + '.dll')
+  $other = Join-Path $spaced 'dshcw-ocr-notes.dll.txt'
   foreach ($file in @($leftover, "$leftover.cs", $fresh, $other)) { [System.IO.File]::WriteAllText($file, 'fixture') }
   foreach ($file in @($leftover, "$leftover.cs", $other)) { [System.IO.File]::SetLastWriteTimeUtc($file, [DateTime]::UtcNow.AddHours(-2)) }
   Get-OcrHelper
   Assert-Equal ([System.IO.File]::Exists($leftover) -or [System.IO.File]::Exists("$leftover.cs")) $false 'Leftovers of a failed compile are removed'
   Assert-Equal ([System.IO.File]::Exists($fresh) -and [System.IO.File]::Exists($other)) $true 'A compile in progress and other files stay'
-  Assert-Equal (@([System.IO.Directory]::GetFiles($spaced, 'wcu-ocr-*.dll')).Count) 2 'The helper is cached under its own name only'
+  Assert-Equal (@([System.IO.Directory]::GetFiles($spaced, 'dshcw-ocr-*.dll')).Count) 2 'The helper is cached under its own name only'
   Write-Output "PASS OCR helper compiles with TEMP as a short path longer than its name ($alias)"
 } else {
   Get-OcrHelper
@@ -110,7 +110,7 @@ function Render { param([string[]]$Lines, [int]$Px, [string]$Path, [string]$Font
     $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
   } finally { $graphics.Dispose(); $bitmap.Dispose() }
 }
-$png = Join-Path $env:TEMP 'wcu-ocr-reading-latin.png'
+$png = Join-Path $env:TEMP 'dshcw-ocr-reading-latin.png'
 Render -Lines @('Settings', 'Display scale') -Px 12 -Path $png
 $read = Invoke-Ocr -PngPath $png
 $memoryRead = Invoke-Ocr -PngBytes ([IO.File]::ReadAllBytes($png))
@@ -128,7 +128,7 @@ $prefix = ($installed[0] -split '-')[0]
 Assert-Equal ((Invoke-Ocr -PngPath $png -Language $prefix).language) (@($installed | Where-Object { $_ -like "$prefix-*" -or $_ -eq $prefix })[0]) 'A language prefix picks the installed recognizer'
 $chinese = @($installed | Where-Object { $_ -like 'zh*' })[0]
 if ($chinese) {
-  $cjk = Join-Path $env:TEMP 'wcu-ocr-reading-cjk.png'
+  $cjk = Join-Path $env:TEMP 'dshcw-ocr-reading-cjk.png'
   Render -Lines @('安装选项') -Px 16 -Path $cjk -FontName 'Microsoft YaHei UI'
   $read = Invoke-Ocr -PngPath $cjk -Language $chinese
   if ($read.text -match '\s') { throw "Chinese text must come back without spaces between characters: '$($read.text)'" }

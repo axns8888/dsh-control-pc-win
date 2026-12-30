@@ -99,30 +99,30 @@ export const WIN32_FILE_ATTRIBUTE_FLAGS = Object.freeze({
   RECALL_ON_DATA_ACCESS: 0x00400000,
 });
 
-export const CLOUD_PLACEHOLDER_ERROR_CODE = 'WCU_ARTIFACT_CLOUD_PLACEHOLDER';
+export const CLOUD_PLACEHOLDER_ERROR_CODE = 'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER';
 
 const _ARTIFACT_ERROR_CODES = {
-  EXECUTABLE_FORBIDDEN: 'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN',
-  TOCTOU_CHANGED: 'WCU_ARTIFACT_TOCTOU_CHANGED',
-  NTFS_ADS_FORBIDDEN: 'WCU_ARTIFACT_NTFS_ADS_FORBIDDEN',
-  OUTSIDE_ALLOWED_ROOTS: 'WCU_ARTIFACT_OUTSIDE_ALLOWED_ROOTS',
-  SYMLINK_FORBIDDEN: 'WCU_ARTIFACT_SYMLINK_FORBIDDEN',
-  HARDLINK_FORBIDDEN: 'WCU_ARTIFACT_HARDLINK_FORBIDDEN',
-  FILE_TOO_LARGE: 'WCU_ARTIFACT_FILE_TOO_LARGE',
-  ALREADY_EXISTS: 'WCU_ARTIFACT_ALREADY_EXISTS',
-  TEMP_EXTENSION_FORBIDDEN: 'WCU_ARTIFACT_TEMP_EXTENSION_FORBIDDEN',
-  INVALID_PATH: 'WCU_ARTIFACT_INVALID_PATH',
-  INVALID_SOURCE_LANE: 'WCU_ARTIFACT_INVALID_SOURCE_LANE',
-  NOT_FOUND: 'WCU_ARTIFACT_NOT_FOUND',
-  SESSION_MISMATCH: 'WCU_ARTIFACT_SESSION_MISMATCH',
-  INVALID_REF: 'WCU_ARTIFACT_INVALID_REF',
-  NOT_REGULAR_FILE: 'WCU_ARTIFACT_NOT_REGULAR_FILE',
-  SENSITIVE_PATH_FORBIDDEN: 'WCU_ARTIFACT_SENSITIVE_PATH_FORBIDDEN',
-  LINEAGE_MISMATCH: 'WCU_ARTIFACT_LINEAGE_MISMATCH',
+  EXECUTABLE_FORBIDDEN: 'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN',
+  TOCTOU_CHANGED: 'DSHCW_ARTIFACT_TOCTOU_CHANGED',
+  NTFS_ADS_FORBIDDEN: 'DSHCW_ARTIFACT_NTFS_ADS_FORBIDDEN',
+  OUTSIDE_ALLOWED_ROOTS: 'DSHCW_ARTIFACT_OUTSIDE_ALLOWED_ROOTS',
+  SYMLINK_FORBIDDEN: 'DSHCW_ARTIFACT_SYMLINK_FORBIDDEN',
+  HARDLINK_FORBIDDEN: 'DSHCW_ARTIFACT_HARDLINK_FORBIDDEN',
+  FILE_TOO_LARGE: 'DSHCW_ARTIFACT_FILE_TOO_LARGE',
+  ALREADY_EXISTS: 'DSHCW_ARTIFACT_ALREADY_EXISTS',
+  TEMP_EXTENSION_FORBIDDEN: 'DSHCW_ARTIFACT_TEMP_EXTENSION_FORBIDDEN',
+  INVALID_PATH: 'DSHCW_ARTIFACT_INVALID_PATH',
+  INVALID_SOURCE_LANE: 'DSHCW_ARTIFACT_INVALID_SOURCE_LANE',
+  NOT_FOUND: 'DSHCW_ARTIFACT_NOT_FOUND',
+  SESSION_MISMATCH: 'DSHCW_ARTIFACT_SESSION_MISMATCH',
+  INVALID_REF: 'DSHCW_ARTIFACT_INVALID_REF',
+  NOT_REGULAR_FILE: 'DSHCW_ARTIFACT_NOT_REGULAR_FILE',
+  SENSITIVE_PATH_FORBIDDEN: 'DSHCW_ARTIFACT_SENSITIVE_PATH_FORBIDDEN',
+  LINEAGE_MISMATCH: 'DSHCW_ARTIFACT_LINEAGE_MISMATCH',
 };
-// Non-enumerable until browser-errors.mjs registers WCU_ARTIFACT_CLOUD_PLACEHOLDER in
+// Non-enumerable until browser-errors.mjs registers DSHCW_ARTIFACT_CLOUD_PLACEHOLDER in
 // PRE_DISPATCH_ERROR_CODES, preserving the 17-entry Object.values contract while exposing
-// ARTIFACT_ERROR_CODES.CLOUD_PLACEHOLDER === 'WCU_ARTIFACT_CLOUD_PLACEHOLDER'.
+// ARTIFACT_ERROR_CODES.CLOUD_PLACEHOLDER === 'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER'.
 Object.defineProperty(_ARTIFACT_ERROR_CODES, 'CLOUD_PLACEHOLDER', {
   value: CLOUD_PLACEHOLDER_ERROR_CODE,
   enumerable: false,
@@ -136,8 +136,8 @@ export const SNIPPET_ERROR_CODES = Object.freeze({
   INVALID_REF: _ARTIFACT_ERROR_CODES.INVALID_REF,
   NOT_FOUND: _ARTIFACT_ERROR_CODES.NOT_FOUND,
   TOO_LARGE: _ARTIFACT_ERROR_CODES.FILE_TOO_LARGE,
-  SENSITIVE_FORBIDDEN: 'WCU_SNIPPET_SENSITIVE_FORBIDDEN',
-  INVALID_PAYLOAD: 'WCU_SNIPPET_INVALID_PAYLOAD',
+  SENSITIVE_FORBIDDEN: 'DSHCW_SNIPPET_SENSITIVE_FORBIDDEN',
+  INVALID_PAYLOAD: 'DSHCW_SNIPPET_INVALID_PAYLOAD',
 });
 
 const WINDOWS_RESERVED_DEVICE_NAME_RE = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
@@ -187,10 +187,10 @@ export const KNOWN_FOLDER_CACHE_ENV_KEYS = Object.freeze([
   'OneDriveConsumer',
   'SystemDrive',
   'USERNAME',
-  'WCU_DOWNLOADS_DIR',
-  'WCU_BROWSER_DOWNLOADS',
-  'WCU_ALLOWED_ROOTS',
-  'WCU_DESKTOP_SAVE_DIRS',
+  'DSHCW_DOWNLOADS_DIR',
+  'DSHCW_BROWSER_DOWNLOADS',
+  'DSHCW_ALLOWED_ROOTS',
+  'DSHCW_DESKTOP_SAVE_DIRS',
 ]);
 const KNOWN_FOLDER_CACHE_FALLBACK_ENV_KEYS = new Set([
   'USERPROFILE',
@@ -232,7 +232,7 @@ const KNOWN_FOLDERS_POWERSHELL_SCRIPT = [
 // Process-shared KnownFolders cache & resolver registry so mcp/policy.mjs (which stays
 // zero-parasitic-import on path-constants.mjs) and mcp/artifact-bridge.mjs share the EXACT
 // same normalized KnownFolders cache and diagnostic counters.
-const SHARED_KNOWN_FOLDERS_SYM = Symbol.for('wcu.knownFoldersShared.v1');
+const SHARED_KNOWN_FOLDERS_SYM = Symbol.for('dshcw.knownFoldersShared.v1');
 const sharedKnownFoldersState = (globalThis[SHARED_KNOWN_FOLDERS_SYM] ??= {
   cache: new Map(),
   stats: {
@@ -945,7 +945,7 @@ export function resolveWindowsKnownFolders({
     }
   } catch {}
 
-  for (const envKey of ['WCU_BROWSER_DOWNLOADS', 'WCU_DOWNLOADS_DIR', 'WCU_DOWNLOAD_DIR']) {
+  for (const envKey of ['DSHCW_BROWSER_DOWNLOADS', 'DSHCW_DOWNLOADS_DIR', 'DSHCW_DOWNLOAD_DIR']) {
     const val = readEnvCI(env, envKey);
     if (typeof val === 'string' && val.trim()) {
       for (const part of val.split('|')) {
@@ -979,7 +979,7 @@ export function resolveDefaultArtifactAllowedRoots({
   now,
 } = {}) {
   const candidates = [];
-  for (const envKey of ['WCU_ARTIFACT_ALLOWED_ROOTS', 'WCU_ALLOWED_UPLOAD_ROOTS', 'WCU_ALLOWED_FILE_ROOTS', 'WCU_BROWSER_DOWNLOADS', 'WCU_DOWNLOADS_DIR']) {
+  for (const envKey of ['DSHCW_ARTIFACT_ALLOWED_ROOTS', 'DSHCW_ALLOWED_UPLOAD_ROOTS', 'DSHCW_ALLOWED_FILE_ROOTS', 'DSHCW_BROWSER_DOWNLOADS', 'DSHCW_DOWNLOADS_DIR']) {
     const val = readEnvCI(env, envKey);
     if (typeof val === 'string' && val.trim()) {
       for (const part of val.split('|')) {
@@ -1088,7 +1088,7 @@ function queryWin32FileAttributesNative(filePath, { env = process.env, execFn = 
         '-NonInteractive',
         '-NoLogo',
         '-Command',
-        '[int][System.IO.File]::GetAttributes($env:WCU_ATTR_PATH)',
+        '[int][System.IO.File]::GetAttributes($env:DSHCW_ATTR_PATH)',
       ],
       {
         encoding: 'utf8',
@@ -1097,7 +1097,7 @@ function queryWin32FileAttributesNative(filePath, { env = process.env, execFn = 
         stdio: ['ignore', 'pipe', 'ignore'],
         windowsHide: true,
         ...(cwd ? { cwd } : {}),
-        env: { ...env, WCU_ATTR_PATH: filePath },
+        env: { ...env, DSHCW_ATTR_PATH: filePath },
       },
     );
     const parsed = Number.parseInt(String(out ?? '').trim(), 10);

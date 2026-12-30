@@ -509,7 +509,7 @@ export const SET_VALUE_FORMAT_PROP = Object.freeze({
   description: "Content format: 'plain' (default), 'html' (rich editors), or 'tsv' (multi-cell paste).",
 });
 const TEST_CASE_LABEL_SCHEMA = Object.freeze({ type: 'string', minLength: 1, maxLength: 200 });
-const TEST_CASE_WORKFLOW_REF_SCHEMA = Object.freeze({ type: 'string', pattern: '^wcu-ref-[a-f0-9]{32,64}$' });
+const TEST_CASE_WORKFLOW_REF_SCHEMA = Object.freeze({ type: 'string', pattern: '^dshcw-ref-[a-f0-9]{32,64}$' });
 export const WINDOW_REGION_SCHEMA = Object.freeze({
   type: 'array',
   minItems: 4,
@@ -789,7 +789,7 @@ export function applyWave5ToolSchema(schema, shortName) {
 }
 export function applyWave6BToolSchema(schema, shortName) {
   if (!schema || typeof schema !== 'object') return schema;
-  const toolKey = String(shortName ?? '').replace(/^windows_computer_use_/, '');
+  const toolKey = String(shortName ?? '').replace(/^dsh_control_windows_/, '');
   const patch = WAVE6B_TOOL_SCHEMA_PROPS[toolKey];
   if (!patch) return schema;
   const props = schema.properties && typeof schema.properties === 'object' ? { ...schema.properties } : {};
@@ -922,7 +922,7 @@ export function pruneToolSchemaForComponents(schema, shortName, { computerUseEna
   if (!schema || typeof schema !== 'object' || (computerUseEnabled && browserEnabled)) return schema;
   const props = schema.properties && typeof schema.properties === 'object' ? { ...schema.properties } : undefined;
   if (!props) return schema;
-  const toolKey = String(shortName ?? '').replace(/^windows_computer_use_/, '');
+  const toolKey = String(shortName ?? '').replace(/^dsh_control_windows_/, '');
   if (!computerUseEnabled) {
     for (const key of DESKTOP_SHARED_PROPS) delete props[key];
     for (const key of DESKTOP_EXTRA_PROPS[toolKey] ?? []) delete props[key];
@@ -993,7 +993,7 @@ export const BACKGROUND_FIRST = new Set(TOOL_CATALOG.filter(tool=>tool.backgroun
 export const INTERRUPTIBLE_ACTIONS = new Set(TOOL_CATALOG.filter(tool=>tool.interruptible).flatMap(tool=>[tool.name,tool.backend??tool.name]));
 const byAction = new Map(TOOL_CATALOG.flatMap(tool=>[[tool.name,tool],...(tool.backend?[[tool.backend,tool]]:[])]));
 export function isToolAvailableForComponents(name,{computerUseEnabled=true,browserEnabled=true}={}) {
-  const short=String(name??'').replace(/^windows_computer_use_/,'');
+  const short=String(name??'').replace(/^dsh_control_windows_/,'');
   const tool=byAction.get(short);
   if(!tool)return false;
   if(tool.management)return true;
@@ -1001,6 +1001,17 @@ export function isToolAvailableForComponents(name,{computerUseEnabled=true,brows
   return Boolean(computerUseEnabled||browserEnabled);
 }
 
+export const TARGET_CSS_VIEWPORT_PROP = Object.freeze({
+  type: 'object',
+  additionalProperties: false,
+  required: ['width', 'height'],
+  properties: {
+    width: { type: 'integer', minimum: 320, maximum: 7680, description: 'Target CSS viewport width in px (page content area, not window frame).' },
+    height: { type: 'integer', minimum: 240, maximum: 4320, description: 'Target CSS viewport height in px (page content area, not window frame).' },
+    mode: { type: 'string', enum: ['isolated', 'reuse_matching'], default: 'isolated', description: 'isolated creates an independent native window; reuse_matching reuses only a same-session window whose measured viewport already equals the target.' },
+  },
+  description: 'Only for set_value new-tab / dsh:new-tab. Applies and verifies the target CSS viewport on a dedicated window; returns viewport.status (unspecified|applied_verified|mismatch|failed) with target and measured values. No effect on existing tabs.',
+});
 export const ELEMENT_ID = /^(?:web:)?(t[0-9a-z]+):(\d+|address)$/;
 // new-tab opens in the user's connected browser first; dsh:new-tab (or neutral
 // alias agent:new-tab) always opens the dedicated browser; <browser id>:new-tab
@@ -1087,7 +1098,7 @@ export function isQuietCall(action,args={}) {
   return action==='click'&&(args.clickCount??1)===1&&(args.dispatch??'auto')==='auto'&&(args.button??'left')==='left'&&!(Array.isArray(args.modifiers)&&args.modifiers.length);
 }
 export function toolAnnotations(name) {
-  const tool=byAction.get(String(name).replace(/^windows_computer_use_/,''));
+  const tool=byAction.get(String(name).replace(/^dsh_control_windows_/,''));
   if(!tool)throw Error('Tool missing from catalog: '+name);
   return {
     readOnlyHint:tool.readOnly===true,

@@ -4,7 +4,7 @@
 //      full listCaseDetails, 3s in-process TTL cache with instant mtime/version invalidation.
 //   2. host-compat.mjs: GA bridge versions '0.2.2' and '0.3.0' supported.
 //   3. Experience & Learned-Index 5 correctness fixes + appendDriftLog .catch(() => {}):
-//      - experience-learner.mjs:76 source.kind DSH v4 namespace ('plugin:windows-computer-use')
+//      - experience-learner.mjs:76 source.kind DSH v4 namespace ('plugin:dsh-control-windows')
 //      - learned-index.mjs:1346 turn=0 cooldown boundary (no bypass)
 //      - learned-index.mjs:207 win:wps#wps -> win:wps#wpswriter unification
 //      - learned-index.mjs:666 buildNoteAppEntry real needsRecheck propagation
@@ -54,17 +54,17 @@ import {
   patchRecentTurnTraceArtifacts
 } from '../mcp/workflow-recorder.mjs';
 
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w07-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w07-'));
 
 function makeEnv(baseDir) {
   return {
     ...process.env,
     DSH_HOME: path.join(baseDir, 'dsh-home'),
-    WCU_EXPERIENCE_DIR: path.join(baseDir, 'experience'),
-    WCU_TEST_CASE_DIR: path.join(baseDir, 'test-cases'),
-    WCU_LEARNED_INDEX_FILE: path.join(baseDir, 'learned-index.json'),
-    WCU_RECIPES_DIR: path.join(baseDir, 'recipes'),
-    WCU_CONTROL_DIR: path.join(baseDir, 'control')
+    DSHCW_EXPERIENCE_DIR: path.join(baseDir, 'experience'),
+    DSHCW_TEST_CASE_DIR: path.join(baseDir, 'test-cases'),
+    DSHCW_LEARNED_INDEX_FILE: path.join(baseDir, 'learned-index.json'),
+    DSHCW_RECIPES_DIR: path.join(baseDir, 'recipes'),
+    DSHCW_CONTROL_DIR: path.join(baseDir, 'control')
   };
 }
 
@@ -302,8 +302,8 @@ try {
     assert.equal(capturedOptions.purpose, 'computer-use-learning');
     assert.deepEqual(
       capturedOptions.messages[0].source,
-      { kind: 'plugin:windows-computer-use', form: 'learning-review' },
-      'Review message must use DSH v4 plugin:windows-computer-use namespace'
+      { kind: 'plugin:dsh-control-windows', form: 'learning-review' },
+      'Review message must use DSH v4 plugin:dsh-control-windows namespace'
     );
 
     // 3b) learned-index.mjs:1346 — turn=0 recall cooldown boundary (no bypass)
@@ -438,12 +438,12 @@ try {
     // End-to-end learner test: turn/end with reason.kind === 'aborted' (user clicked Stop) must not debit note!
     const prevEnv = {
       DSH_HOME: process.env.DSH_HOME,
-      WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-      WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR
+      DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+      DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR
     };
     process.env.DSH_HOME = env.DSH_HOME;
-    process.env.WCU_EXPERIENCE_DIR = env.WCU_EXPERIENCE_DIR;
-    process.env.WCU_TEST_CASE_DIR = env.WCU_TEST_CASE_DIR;
+    process.env.DSHCW_EXPERIENCE_DIR = env.DSHCW_EXPERIENCE_DIR;
+    process.env.DSHCW_TEST_CASE_DIR = env.DSHCW_TEST_CASE_DIR;
     try {
       const handlers = {};
       const learner = installLearner(
@@ -456,7 +456,7 @@ try {
       );
       const sess = { id: 'sess-user-stop', requestHeader: () => ({ config: { provider: 'stub', model: 'm' } }) };
       const exec = {
-        name: 'windows_computer_use_snapshot',
+        name: 'dsh_control_windows_snapshot',
         arguments: {},
         agent: { session: sess, phase: { kind: 'running', turn: 1 } }
       };
@@ -498,7 +498,7 @@ try {
   // =========================================================================
   {
     const env = makeEnv(path.join(tempRoot, 'suite4-recorder-healing'));
-    const traceFile = path.join(env.WCU_CONTROL_DIR, 'turn-trace.jsonl');
+    const traceFile = path.join(env.DSHCW_CONTROL_DIR, 'turn-trace.jsonl');
 
     // 4a) Lock-safe append-first turn-trace.jsonl: preserves double_click, type_text, select; strips plaintext
     const nowTs = Date.now();
@@ -670,7 +670,7 @@ try {
         }
       };
       sandbox.globalThis = sandbox;
-      sandbox.__wcuRecordEvent = (payload) => emitted.push(JSON.parse(payload));
+      sandbox.__dshcwRecordEvent = (payload) => emitted.push(JSON.parse(payload));
       vm.runInNewContext(buildRecorderScript('tok-w07'), sandbox);
 
       listeners.get('dblclick')({ isTrusted: true, target: fakeRow });
@@ -680,7 +680,7 @@ try {
       assert.equal(emitted[0].clickCount, 2);
       assert.equal(emitted[1].kind, 'select');
       assert.equal(emitted[1].inputType, 'select');
-      sandbox.__wcuRecorderCleanup();
+      sandbox.__dshcwRecorderCleanup();
 
       // Verify WorkflowRecorder.recordDomEvent handles double_click, type_text, select cleanly
       const rec = new WorkflowRecorder({ env });

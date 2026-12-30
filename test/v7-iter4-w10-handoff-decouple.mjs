@@ -112,7 +112,7 @@ async function startServer(handler) {
   };
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter4-w10-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter4-w10-'));
 const results = {};
 
 try {
@@ -206,7 +206,7 @@ try {
       `
 import { registerHooks } from 'node:module';
 const loaded = [];
-globalThis.__WCU_LOADED_URLS = loaded;
+globalThis.__DSHCW_LOADED_URLS = loaded;
 if (typeof registerHooks === 'function') {
   registerHooks({
     load(url, context, nextLoad) {
@@ -237,21 +237,21 @@ if (mode === 'handoff') {
   l.normalizeDesktopAppKey({ processName: 'wps.exe', windowClass: 'XLMAIN' });
   l.hasExplicitLearningIntent('学一下刚才的步骤');
   l.matchLearnedCandidates({ entries: [{ id: 'w1', kind: 'workflow', name: 'ERP Portal', capability: 'browser', origins: ['https://app.erp.co.uk'], appKeys: ['web:app.erp.co.uk'], aliases: [], keywords: ['erp'], enabled: true }] }, { queryText: 'open erp.co.uk' });
-  e.isTrustedLocalExperienceRequest({ headers: { host: '127.0.0.1:8080', 'x-wcu-request': '1' }, socket: { remoteAddress: '127.0.0.1' } });
-  e.isNonExperienceError('WCU_POLICY_DENIED');
+  e.isTrustedLocalExperienceRequest({ headers: { host: '127.0.0.1:8080', 'x-dshcw-request': '1' }, socket: { remoteAddress: '127.0.0.1' } });
+  e.isNonExperienceError('DSHCW_POLICY_DENIED');
 }
-const basenames = (globalThis.__WCU_LOADED_URLS || []).map((u) => u.split('/').pop());
-console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADED_URLS) && globalThis.__WCU_LOADED_URLS.length > 0, loaded: basenames }));
+const basenames = (globalThis.__DSHCW_LOADED_URLS || []).map((u) => u.split('/').pop());
+console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__DSHCW_LOADED_URLS) && globalThis.__DSHCW_LOADED_URLS.length > 0, loaded: basenames }));
 `,
       'utf8',
     );
     const probeEnv = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_INDICATOR: '0',
-      WCU_BIDI_OFFLINE: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_INDICATOR: '0',
+      DSHCW_BIDI_OFFLINE: '1',
     };
     const handoffProbeDir = path.join(root, 'cold-handoff-dir');
     const handoffRun = await execFileAsync(
@@ -304,28 +304,28 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
     // Sync isTrustedLocalExperienceRequest preserves all 4 loopback security gates.
     assert.equal(
       isTrustedLocalExperienceRequest({
-        headers: { host: '127.0.0.1:4321', 'x-wcu-request': '1' },
+        headers: { host: '127.0.0.1:4321', 'x-dshcw-request': '1' },
         socket: { remoteAddress: '127.0.0.1' },
       }),
       true,
     );
     assert.equal(
       isTrustedLocalExperienceRequest({
-        headers: { host: '127.0.0.1:4321', 'x-wcu-request': '1' },
+        headers: { host: '127.0.0.1:4321', 'x-dshcw-request': '1' },
         socket: { remoteAddress: '192.168.1.50' },
       }),
       false,
     );
     assert.equal(
       isTrustedLocalExperienceRequest({
-        headers: { host: '127.0.0.1:4321', 'x-wcu-request': '1', 'x-forwarded-for': '127.0.0.1' },
+        headers: { host: '127.0.0.1:4321', 'x-dshcw-request': '1', 'x-forwarded-for': '127.0.0.1' },
         socket: { remoteAddress: '127.0.0.1' },
       }),
       false,
     );
     assert.equal(
       isTrustedLocalExperienceRequest({
-        headers: { host: '127.0.0.1:4321', 'x-wcu-request': '1', origin: 'https://evil.example' },
+        headers: { host: '127.0.0.1:4321', 'x-dshcw-request': '1', origin: 'https://evil.example' },
         socket: { remoteAddress: '127.0.0.1' },
       }),
       false,
@@ -363,7 +363,7 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
     assert.equal(coldUkMatch.length, 1, 'Sync matchLearnedCandidates must match multi-part public suffix acme.co.uk');
     assert.equal(normalizeDesktopAppKey({ processName: 'wps.exe', windowClass: 'XLMAIN' }), 'win:wps#et');
     assert.equal(hasExplicitLearningIntent('学一下刚才的流程'), true);
-    assert.equal(isNonExperienceError('WCU_PRIVACY_CURTAIN_ACTIVE'), true);
+    assert.equal(isNonExperienceError('DSHCW_PRIVACY_CURTAIN_ACTIVE'), true);
     assert.equal(shouldSuppressLearningTurn({ promptText: '什么是快速排序？', hasComputerUseCalls: false }).suppress, true);
 
     // Async lazy loading end-to-end: learned-index & experience-learner status/handler work cleanly.
@@ -371,9 +371,9 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
     const lazyEnv = {
       ...process.env,
       DSH_HOME: path.join(lazyBase, 'dsh'),
-      WCU_EXPERIENCE_DIR: path.join(lazyBase, 'exp'),
-      WCU_TEST_CASE_DIR: path.join(lazyBase, 'cases'),
-      WCU_LEARNED_INDEX_FILE: path.join(lazyBase, 'learned-index.json'),
+      DSHCW_EXPERIENCE_DIR: path.join(lazyBase, 'exp'),
+      DSHCW_TEST_CASE_DIR: path.join(lazyBase, 'cases'),
+      DSHCW_LEARNED_INDEX_FILE: path.join(lazyBase, 'learned-index.json'),
     };
     await learning.saveNote(
       { key: 'win:notepad', label: 'Notepad', kind: 'window' },
@@ -394,8 +394,8 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
     const srv = await startServer(createHandoffHttpHandler(httpStore));
     try {
       const noHeader = await fetch(`${srv.baseUrl}${HANDOFF_ROUTE}`);
-      assert.equal(noHeader.status, 403, 'Lazy HTTP trust check must reject missing x-wcu-request');
-      const okGet = await fetch(`${srv.baseUrl}${HANDOFF_ROUTE}`, { headers: { 'x-wcu-request': '1' } });
+      assert.equal(noHeader.status, 403, 'Lazy HTTP trust check must reject missing x-dshcw-request');
+      const okGet = await fetch(`${srv.baseUrl}${HANDOFF_ROUTE}`, { headers: { 'x-dshcw-request': '1' } });
       assert.equal(okGet.status, 200);
       assert.equal((await okGet.json()).state, 'idle');
 
@@ -408,7 +408,7 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
       for (const forbiddenOp of ['desktop_unlocked', 'secure_desktop_exited']) {
         const res = await fetch(`${srv.baseUrl}${HANDOFF_ROUTE}`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ op: forbiddenOp, handoffId: lockRec.handoffId, source: 'chat_card' }),
         });
         assert.equal(res.status, 400, `HTTP POST ${forbiddenOp} must be rejected fail-closed`);
@@ -431,20 +431,20 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
 
     // Experience learner lazy status() + HTTP handler with no static test-cases import.
     const fakeCtx = { on() {}, effect() {} };
-    const prevExpDir = process.env.WCU_EXPERIENCE_DIR;
-    const prevCasesDir = process.env.WCU_TEST_CASE_DIR;
-    const prevIdxFile = process.env.WCU_LEARNED_INDEX_FILE;
-    process.env.WCU_EXPERIENCE_DIR = lazyEnv.WCU_EXPERIENCE_DIR;
-    process.env.WCU_TEST_CASE_DIR = lazyEnv.WCU_TEST_CASE_DIR;
-    process.env.WCU_LEARNED_INDEX_FILE = lazyEnv.WCU_LEARNED_INDEX_FILE;
+    const prevExpDir = process.env.DSHCW_EXPERIENCE_DIR;
+    const prevCasesDir = process.env.DSHCW_TEST_CASE_DIR;
+    const prevIdxFile = process.env.DSHCW_LEARNED_INDEX_FILE;
+    process.env.DSHCW_EXPERIENCE_DIR = lazyEnv.DSHCW_EXPERIENCE_DIR;
+    process.env.DSHCW_TEST_CASE_DIR = lazyEnv.DSHCW_TEST_CASE_DIR;
+    process.env.DSHCW_LEARNED_INDEX_FILE = lazyEnv.DSHCW_LEARNED_INDEX_FILE;
     try {
       const learner = installLearner(fakeCtx, { getSettings: () => ({ learningMode: 'explicit' }) });
       const expSrv = await startServer(createExperienceHandler(learner));
       try {
-        const expForbidden = await fetch(`${expSrv.baseUrl}/dsh-computer-use-win/api/experience`);
+        const expForbidden = await fetch(`${expSrv.baseUrl}/dsh-control-windows/api/experience`);
         assert.equal(expForbidden.status, 403);
-        const expOk = await fetch(`${expSrv.baseUrl}/dsh-computer-use-win/api/experience`, {
-          headers: { 'x-wcu-request': '1' },
+        const expOk = await fetch(`${expSrv.baseUrl}/dsh-control-windows/api/experience`, {
+          headers: { 'x-dshcw-request': '1' },
         });
         assert.equal(expOk.status, 200);
         const expJson = await expOk.json();
@@ -455,12 +455,12 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
         await expSrv.close();
       }
     } finally {
-      if (prevExpDir === undefined) delete process.env.WCU_EXPERIENCE_DIR;
-      else process.env.WCU_EXPERIENCE_DIR = prevExpDir;
-      if (prevCasesDir === undefined) delete process.env.WCU_TEST_CASE_DIR;
-      else process.env.WCU_TEST_CASE_DIR = prevCasesDir;
-      if (prevIdxFile === undefined) delete process.env.WCU_LEARNED_INDEX_FILE;
-      else process.env.WCU_LEARNED_INDEX_FILE = prevIdxFile;
+      if (prevExpDir === undefined) delete process.env.DSHCW_EXPERIENCE_DIR;
+      else process.env.DSHCW_EXPERIENCE_DIR = prevExpDir;
+      if (prevCasesDir === undefined) delete process.env.DSHCW_TEST_CASE_DIR;
+      else process.env.DSHCW_TEST_CASE_DIR = prevCasesDir;
+      if (prevIdxFile === undefined) delete process.env.DSHCW_LEARNED_INDEX_FILE;
+      else process.env.DSHCW_LEARNED_INDEX_FILE = prevIdxFile;
     }
 
     results.securityAndLazyRuntime = { passed: true };
@@ -482,7 +482,7 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
       'uac_prompt',
     );
     assert.equal(
-      classifySecureDesktopHandoffKind({ reason: 'secure_desktop', sourceCode: 'WCU_DESKTOP_LOCKED' }),
+      classifySecureDesktopHandoffKind({ reason: 'secure_desktop', sourceCode: 'DSHCW_DESKTOP_LOCKED' }),
       'lock_screen',
     );
     assert.equal(
@@ -1008,21 +1008,21 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
       const middleware = createHandoffExecuteMiddleware({ handoffStore: store });
       const agent = { id: 'sess-fb-guard', session: { id: 'sess-fb-guard' }, phase: { kind: 'running', turn: 1 } };
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { nativeWindowHandle: '0x9999' }, agent },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { nativeWindowHandle: '0x9999' }, agent },
         async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify({ ok: true, nativeWindowHandle: '0x9999' }) }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'unrelated window must NEVER clear fallback-only resuming_verify');
 
       let blockedWriteRan = false;
       const blockedWrite = await middleware(
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { nativeWindowHandle: '0x9999', elementId: 'x' }, agent },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { nativeWindowHandle: '0x9999', elementId: 'x' }, agent },
         async () => { blockedWriteRan = true; return { isError: false, content: [{ type: 'text', text: '{"ok":true}' }] }; },
       );
       assert.equal(blockedWriteRan, false);
-      assert.equal(blockedWrite.code, 'WCU_HANDOFF_VERIFY_REQUIRED');
+      assert.equal(blockedWrite.code, 'DSHCW_HANDOFF_VERIFY_REQUIRED');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { nativeWindowHandle: '0x7777' }, agent },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { nativeWindowHandle: '0x7777' }, agent },
         async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify({ ok: true, nativeWindowHandle: '0x7777' }) }] }),
       );
       assert.equal(store.getSnapshot().state, 'idle');
@@ -1031,7 +1031,7 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
       // 5b. R3 P2-4: Middleware resume payload propagates handoffKind, unlockDetectedAt, verifyReason
       const unlockAgent = { id: 'sess-unlock-meta', session: { id: 'sess-unlock-meta' }, phase: { kind: 'running', turn: 2 } };
       const suspendedCall = middleware(
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { elementId: 'btn1' }, agent: unlockAgent },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { elementId: 'btn1' }, agent: unlockAgent },
         async () => ({
           isError: false,
           content: [{
@@ -1071,11 +1071,11 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
   // 6. Wave4D-5 R3 P2-8: `resolveRecipeRootsLocal(env)` Direct Env Support
   // =========================================================================
   {
-    const customDataDir = path.join(root, 'custom-wcu-data');
-    const rootsFromWcuData = resolveRecipeRootsLocal({ WCU_DATA_DIR: customDataDir });
-    assert.equal(rootsFromWcuData.installedDir, path.join(customDataDir, 'recipes', 'installed'));
-    assert.equal(rootsFromWcuData.overridesDir, path.join(customDataDir, 'recipes', 'overrides'));
-    assert.equal(rootsFromWcuData.indexFile, path.join(customDataDir, 'recipes', 'index.json'));
+    const customDataDir = path.join(root, 'custom-dshcw-data');
+    const rootsFromDshcwData = resolveRecipeRootsLocal({ DSHCW_DATA_DIR: customDataDir });
+    assert.equal(rootsFromDshcwData.installedDir, path.join(customDataDir, 'recipes', 'installed'));
+    assert.equal(rootsFromDshcwData.overridesDir, path.join(customDataDir, 'recipes', 'overrides'));
+    assert.equal(rootsFromDshcwData.indexFile, path.join(customDataDir, 'recipes', 'index.json'));
 
     const customDshHome = path.join(root, 'custom-dsh-home');
     const rootsFromDshHome = resolveRecipeRootsLocal({
@@ -1089,21 +1089,21 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
 
     const customPluginRoot = path.join(root, 'custom-plugin-root');
     const rootsFromOpts = resolveRecipeRootsLocal({
-      env: { WCU_DATA_DIR: customDataDir },
+      env: { DSHCW_DATA_DIR: customDataDir },
       pluginRoot: customPluginRoot,
     });
     assert.equal(rootsFromOpts.builtinDir, path.resolve(customPluginRoot, 'recipes', 'builtin'));
     assert.equal(rootsFromOpts.installedDir, path.join(customDataDir, 'recipes', 'installed'));
 
-    // End-to-end syncLearnedIndex honors custom WCU_DATA_DIR recipe directory directly
+    // End-to-end syncLearnedIndex honors custom DSHCW_DATA_DIR recipe directory directly
     const customEnvBase = path.join(root, 'custom-env-recipe-e2e');
     const customEnv = {
       ...process.env,
       DSH_HOME: path.join(customEnvBase, 'dsh'),
-      WCU_DATA_DIR: path.join(customEnvBase, 'data'),
-      WCU_EXPERIENCE_DIR: path.join(customEnvBase, 'exp'),
-      WCU_TEST_CASE_DIR: path.join(customEnvBase, 'cases'),
-      WCU_LEARNED_INDEX_FILE: path.join(customEnvBase, 'learned-index.json'),
+      DSHCW_DATA_DIR: path.join(customEnvBase, 'data'),
+      DSHCW_EXPERIENCE_DIR: path.join(customEnvBase, 'exp'),
+      DSHCW_TEST_CASE_DIR: path.join(customEnvBase, 'cases'),
+      DSHCW_LEARNED_INDEX_FILE: path.join(customEnvBase, 'learned-index.json'),
     };
     const customRoots = resolveRecipeRootsLocal(customEnv);
     const customSiteDir = path.join(customRoots.installedDir, 'custom-env-site');
@@ -1115,7 +1115,7 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
         site: 'custom-env-site',
         version: '1.0.0',
         title: 'Custom Env Site',
-        description: 'Direct env WCU_DATA_DIR recipe indexing check',
+        description: 'Direct env DSHCW_DATA_DIR recipe indexing check',
         author: 'test',
         license: 'MIT',
         match: {
@@ -1151,14 +1151,14 @@ console.log(JSON.stringify({ hookSupported: Array.isArray(globalThis.__WCU_LOADE
     const customIdx = await syncLearnedIndex(customEnv);
     assert.ok(
       customIdx.entries.some((e) => e.kind === 'recipe' && e.site === 'custom-env-site'),
-      'syncLearnedIndex must index recipes from custom WCU_DATA_DIR env',
+      'syncLearnedIndex must index recipes from custom DSHCW_DATA_DIR env',
     );
 
     results.r3P28ResolveRecipeRootsLocal = { passed: true, installedDir: customRoots.installedDir };
   }
 
-  assert.equal(PRIVACY_CURTAIN_ERROR, 'WCU_PRIVACY_CURTAIN_ACTIVE');
-  assert.equal(HANDOFF_STREAM_ROUTE, '/dsh-computer-use-win/api/handoff/stream');
+  assert.equal(PRIVACY_CURTAIN_ERROR, 'DSHCW_PRIVACY_CURTAIN_ACTIVE');
+  assert.equal(HANDOFF_STREAM_ROUTE, '/dsh-control-windows/api/handoff/stream');
   assert.ok(CLASS_A_REASONS.includes('lock_screen') && CLASS_A_REASONS.includes('uac_prompt'));
 
   console.log(JSON.stringify({ passed: true, suite: 'v7-iter4-w10-handoff-decouple', results }));

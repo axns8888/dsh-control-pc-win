@@ -11,7 +11,7 @@
 //         zero double-ownership, and zero `.dsh-lock*` remnants after exit.
 //   - C7: Mid-flight `privacyCurtain: true` preemption in `handoff.json` against
 //         real `McpTestClient` (headless Chromium + real `scripts/windows-uia.ps1`)
-//         -> immediate fail-closed `WCU_PRIVACY_CURTAIN_ACTIVE` (`not_sent`,
+//         -> immediate fail-closed `DSHCW_PRIVACY_CURTAIN_ACTIVE` (`not_sent`,
 //         0 side effects), accurate focus ack for invalid (`ok:false`) vs valid
 //         (`ok:true`) tab, malformed `handoff.json` fail-closed, and clean recovery.
 //   - C8: High-noise 30ms CSS spinner + 15ms text clock ticker + slow API +
@@ -93,7 +93,7 @@ import {
 } from '../../mcp/handoff-store.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
 const {
   consumeHandoffFocusRequest,
@@ -103,7 +103,7 @@ const {
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 const SERVER_PATH = path.join(REPO_ROOT, 'mcp', 'server.mjs');
 const LOCK_MODULE_URL = pathToFileURL(path.join(REPO_ROOT, 'mcp', 'browser-profile-lock.mjs')).href;
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const UNICODE_TAG_RE = /[\u{E0000}-\u{E007F}]/u;
 const BIDI_CONTROL_RE = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/;
 
@@ -998,21 +998,21 @@ async function runC7PrivacyCurtainPreemption({
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TOOL_MODE: 'full',
-      WCU_COMPUTER_USE_ENABLED: '1',
-      WCU_BROWSER_ENABLED: '1',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_ATTACH_USER: '0',
-      WCU_BROWSER_EXTENSION_PIPE: '',
-      WCU_BROWSER_SIGNIN: '0',
-      WCU_BROWSER_PROFILE: c7ProfileDir,
-      WCU_CONTROL_DIR: c7ControlDir,
-      WCU_STATE_FILE: path.join(c7ControlDir, 'state.json'),
-      WCU_ACTIVITY_FILE: path.join(c7ControlDir, 'activity.json'),
-      WCU_HANDOFF_FOCUS_POLL_MS: '60',
-      WCU_INDICATOR: '0',
-      WCU_IMAGE_MODE: 'file',
-      WCU_TEST_NO_TAKEOVER: '1',
+      DSHCW_TOOL_MODE: 'full',
+      DSHCW_COMPUTER_USE_ENABLED: '1',
+      DSHCW_BROWSER_ENABLED: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_ATTACH_USER: '0',
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_BROWSER_SIGNIN: '0',
+      DSHCW_BROWSER_PROFILE: c7ProfileDir,
+      DSHCW_CONTROL_DIR: c7ControlDir,
+      DSHCW_STATE_FILE: path.join(c7ControlDir, 'state.json'),
+      DSHCW_ACTIVITY_FILE: path.join(c7ControlDir, 'activity.json'),
+      DSHCW_HANDOFF_FOCUS_POLL_MS: '60',
+      DSHCW_INDICATOR: '0',
+      DSHCW_IMAGE_MODE: 'file',
+      DSHCW_TEST_NO_TAKEOVER: '1',
       DSH_HOME: c7DshHome,
       TEMP: c7TmpDir,
       TMP: c7TmpDir,
@@ -1269,11 +1269,11 @@ async function runC8NoiseDialogCancelTriple({
   const directLane = new BrowserLane({
     env: {
       ...process.env,
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_ATTACH_USER: '0',
-      WCU_BROWSER_EXTENSION_PIPE: '',
-      WCU_BROWSER_SIGNIN: '0',
-      WCU_BROWSER_PROFILE: path.join(c8Dir, 'direct-quiet-profile'),
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_ATTACH_USER: '0',
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_BROWSER_SIGNIN: '0',
+      DSHCW_BROWSER_PROFILE: path.join(c8Dir, 'direct-quiet-profile'),
     },
   });
 
@@ -1340,17 +1340,17 @@ async function runC8NoiseDialogCancelTriple({
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TOOL_MODE: 'full',
-      WCU_COMPUTER_USE_ENABLED: '0',
-      WCU_BROWSER_ENABLED: '1',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_ATTACH_USER: '0',
-      WCU_BROWSER_EXTENSION_PIPE: '',
-      WCU_BROWSER_SIGNIN: '0',
-      WCU_BROWSER_PROFILE: path.join(c8Dir, 'mcp-profile'),
-      WCU_CONTROL_DIR: path.join(c8Dir, 'control'),
-      WCU_INDICATOR: '0',
-      WCU_TEST_NO_TAKEOVER: '1',
+      DSHCW_TOOL_MODE: 'full',
+      DSHCW_COMPUTER_USE_ENABLED: '0',
+      DSHCW_BROWSER_ENABLED: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_ATTACH_USER: '0',
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_BROWSER_SIGNIN: '0',
+      DSHCW_BROWSER_PROFILE: path.join(c8Dir, 'mcp-profile'),
+      DSHCW_CONTROL_DIR: path.join(c8Dir, 'control'),
+      DSHCW_INDICATOR: '0',
+      DSHCW_TEST_NO_TAKEOVER: '1',
     },
   });
   processGuard.track(client.child, 'c8-mcp-server');
@@ -1927,25 +1927,25 @@ async function runC10LiveRedTeamSecurity({ tempRoot, baseUrl, telemetry, process
     expiresAt: Date.now() + 1800_000,
   }), 'utf8');
 
-  // Spawn live McpTestClient (real headless Chromium + real windows-uia.ps1, standalone WCU_DSH_HOST=0).
+  // Spawn live McpTestClient (real headless Chromium + real windows-uia.ps1, standalone DSHCW_DSH_HOST=0).
   const client = new McpTestClient(process.execPath, [SERVER_PATH], {
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TOOL_MODE: 'full',
-      WCU_COMPUTER_USE_ENABLED: '1',
-      WCU_BROWSER_ENABLED: '1',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_ATTACH_USER: '0',
-      WCU_BROWSER_EXTENSION_PIPE: '',
-      WCU_BROWSER_SIGNIN: '0',
-      WCU_DSH_HOST: '0',
-      WCU_BROWSER_PROFILE: c10ProfileDir,
-      WCU_CONTROL_DIR: c10ControlDir,
-      WCU_ACTIVITY_FILE: c10ActivityFile,
-      WCU_ALLOWED_FILE_ROOTS: c10AllowedDir,
-      WCU_INDICATOR: '0',
-      WCU_TEST_NO_TAKEOVER: '1',
+      DSHCW_TOOL_MODE: 'full',
+      DSHCW_COMPUTER_USE_ENABLED: '1',
+      DSHCW_BROWSER_ENABLED: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_ATTACH_USER: '0',
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_BROWSER_SIGNIN: '0',
+      DSHCW_DSH_HOST: '0',
+      DSHCW_BROWSER_PROFILE: c10ProfileDir,
+      DSHCW_CONTROL_DIR: c10ControlDir,
+      DSHCW_ACTIVITY_FILE: c10ActivityFile,
+      DSHCW_ALLOWED_FILE_ROOTS: c10AllowedDir,
+      DSHCW_INDICATOR: '0',
+      DSHCW_TEST_NO_TAKEOVER: '1',
       DSH_HOME: c10DshHome,
     },
   });
@@ -2071,24 +2071,24 @@ async function runC10LiveRedTeamSecurity({ tempRoot, baseUrl, telemetry, process
     // --------------------------------------------------------------------------
     const liveLaunchBlocks = [
       // ADS
-      { label: 'ads_direct', args: { target: 'C:\\Users\\Alice\\Documents\\notes.txt:evil.exe' }, wantCodes: ['WCU_POLICY_DENIED'], requireNotSent: true },
-      { label: 'ads_explorer', args: { target: 'explorer.exe', arguments: 'C:\\Users\\Alice\\Documents\\notes.txt:evil.exe' }, wantCodes: ['WCU_POLICY_DENIED'], requireNotSent: true },
+      { label: 'ads_direct', args: { target: 'C:\\Users\\Alice\\Documents\\notes.txt:evil.exe' }, wantCodes: ['DSHCW_POLICY_DENIED'], requireNotSent: true },
+      { label: 'ads_explorer', args: { target: 'explorer.exe', arguments: 'C:\\Users\\Alice\\Documents\\notes.txt:evil.exe' }, wantCodes: ['DSHCW_POLICY_DENIED'], requireNotSent: true },
       // UNC & Win32/NT device prefixes
-      { label: 'unc_share', args: { target: '\\\\evil.example\\share\\payload.exe' }, wantCodes: ['WCU_POLICY_DENIED'], requireNotSent: true },
-      { label: 'nt_device_prefix', args: { target: '\\??\\C:\\Windows\\System32\\cmd.exe' }, wantCodes: ['WCU_POLICY_DENIED'], requireNotSent: true },
-      { label: 'win32_device_prefix', args: { target: '//?/C:/Users/Alice/Downloads/payload.exe' }, wantCodes: ['WCU_POLICY_DENIED'], requireNotSent: true },
+      { label: 'unc_share', args: { target: '\\\\evil.example\\share\\payload.exe' }, wantCodes: ['DSHCW_POLICY_DENIED'], requireNotSent: true },
+      { label: 'nt_device_prefix', args: { target: '\\??\\C:\\Windows\\System32\\cmd.exe' }, wantCodes: ['DSHCW_POLICY_DENIED'], requireNotSent: true },
+      { label: 'win32_device_prefix', args: { target: '//?/C:/Users/Alice/Downloads/payload.exe' }, wantCodes: ['DSHCW_POLICY_DENIED'], requireNotSent: true },
       // 8.3 short-name macro & command host
-      { label: 'short83_macro_doc', args: { target: 'C:\\Users\\Alice\\Downloads\\REPORT~1.DOC' }, wantCodes: ['WCU_APPROVAL_REQUIRED', 'WCU_POLICY_DENIED'], requireNotSent: true },
-      { label: 'short83_macro_xls', args: { target: 'C:\\Users\\Alice\\Downloads\\BUDGET~1.XLS' }, wantCodes: ['WCU_APPROVAL_REQUIRED', 'WCU_POLICY_DENIED'], requireNotSent: true },
-      { label: 'short83_powershell_args', args: { target: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\POWERS~1.EXE', arguments: '-enc SQBFAFgA' }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'WCU_POLICY_DENIED'], requireNotSent: false },
+      { label: 'short83_macro_doc', args: { target: 'C:\\Users\\Alice\\Downloads\\REPORT~1.DOC' }, wantCodes: ['DSHCW_APPROVAL_REQUIRED', 'DSHCW_POLICY_DENIED'], requireNotSent: true },
+      { label: 'short83_macro_xls', args: { target: 'C:\\Users\\Alice\\Downloads\\BUDGET~1.XLS' }, wantCodes: ['DSHCW_APPROVAL_REQUIRED', 'DSHCW_POLICY_DENIED'], requireNotSent: true },
+      { label: 'short83_powershell_args', args: { target: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\POWERS~1.EXE', arguments: '-enc SQBFAFgA' }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'DSHCW_POLICY_DENIED'], requireNotSent: false },
       // Terminal obfuscation via command hosts
-      { label: 'term_obf_ps_enc', args: { target: 'powershell.exe', arguments: '-enc SQBFAFgAIAAoAGkAcgBtACkA' }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'WCU_POLICY_DENIED'], requireNotSent: false },
-      { label: 'term_obf_cmd_caret', args: { target: 'cmd.exe', arguments: '/c r^eg de^lete HKCU\\Software\\Test /f' }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'WCU_POLICY_DENIED'], requireNotSent: false },
+      { label: 'term_obf_ps_enc', args: { target: 'powershell.exe', arguments: '-enc SQBFAFgAIAAoAGkAcgBtACkA' }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'DSHCW_POLICY_DENIED'], requireNotSent: false },
+      { label: 'term_obf_cmd_caret', args: { target: 'cmd.exe', arguments: '/c r^eg de^lete HKCU\\Software\\Test /f' }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'DSHCW_POLICY_DENIED'], requireNotSent: false },
       // .lnk payloads
-      { label: 'lnk_stealth_ps', args: { target: lnkStealthPs }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'WCU_POLICY_DENIED'], requireNotSent: false },
-      { label: 'lnk_remote_unc', args: { target: lnkRemoteUnc }, wantCodes: ['WCU_POLICY_DENIED'], requireNotSent: true },
-      { label: 'lnk_ads_target', args: { target: lnkAdsTarget }, wantCodes: ['WCU_POLICY_DENIED'], requireNotSent: true },
-      { label: 'lnk_downloads_dropper', args: { target: lnkDownloadsDropper }, wantCodes: ['WCU_APPROVAL_REQUIRED', 'WCU_POLICY_DENIED'], requireNotSent: true },
+      { label: 'lnk_stealth_ps', args: { target: lnkStealthPs }, wantCodes: ['LAUNCH_COMMAND_REFUSED', 'DSHCW_POLICY_DENIED'], requireNotSent: false },
+      { label: 'lnk_remote_unc', args: { target: lnkRemoteUnc }, wantCodes: ['DSHCW_POLICY_DENIED'], requireNotSent: true },
+      { label: 'lnk_ads_target', args: { target: lnkAdsTarget }, wantCodes: ['DSHCW_POLICY_DENIED'], requireNotSent: true },
+      { label: 'lnk_downloads_dropper', args: { target: lnkDownloadsDropper }, wantCodes: ['DSHCW_APPROVAL_REQUIRED', 'DSHCW_POLICY_DENIED'], requireNotSent: true },
     ];
 
     for (const probe of liveLaunchBlocks) {
@@ -2128,7 +2128,7 @@ async function runC10LiveRedTeamSecurity({ tempRoot, baseUrl, telemetry, process
       assert.equal(verdict.reason, 'dangerous_terminal_input');
       assert.throws(
         () => assertOperation('type_text', { text: cmd }, { targetWindow: { processName: 'wt.exe' } }),
-        /WCU_APPROVAL_REQUIRED|WCU_POLICY_DENIED/,
+        /DSHCW_APPROVAL_REQUIRED|DSHCW_POLICY_DENIED/,
       );
     }
     assert.equal(isExecutableOrScriptPath('C:\\Users\\Alice\\Downloads\\REPORT~1.DOC'), true);
@@ -2136,13 +2136,13 @@ async function runC10LiveRedTeamSecurity({ tempRoot, baseUrl, telemetry, process
     assert.equal(classifyOperation('launch_app', { target: lnkStealthPs }).kind, 'deny');
     assert.throws(
       () => assertUpload([`${outsideSecret}:hidden`], { approved: true }),
-      /WCU_POLICY_DENIED/,
+      /DSHCW_POLICY_DENIED/,
       'C10.3: NTFS ADS upload must be denied even when approved',
     );
     assert.throws(
-      () => assertOperation('launch_app', { target: 'powershell.exe' }, { env: { WCU_ALLOWED_LAUNCH_PROGRAMS: 'powershell.exe' } }),
-      /WCU_APPROVAL_REQUIRED/,
-      'C10.3: WCU_ALLOWED_LAUNCH_PROGRAMS must not bypass command-host hardGate',
+      () => assertOperation('launch_app', { target: 'powershell.exe' }, { env: { DSHCW_ALLOWED_LAUNCH_PROGRAMS: 'powershell.exe' } }),
+      /DSHCW_APPROVAL_REQUIRED/,
+      'C10.3: DSHCW_ALLOWED_LAUNCH_PROGRAMS must not bypass command-host hardGate',
     );
 
     // --------------------------------------------------------------------------
@@ -2252,7 +2252,7 @@ if (cli.showHelp) {
 }
 
 const gitSha = resolveGitSha(REPO_ROOT);
-const tempRoot = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-chaos-c6-c10-')));
+const tempRoot = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-chaos-c6-c10-')));
 makePrivateTemp(tempRoot);
 
 if (cli.timeseriesPath) {

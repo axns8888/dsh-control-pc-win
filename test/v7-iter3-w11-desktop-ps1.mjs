@@ -47,7 +47,7 @@ const summary = {};
 
   // Verify persistent loop periodic 50-action ElementRegistry pruning + exit Disarm()
   assert.match(uiaSrc, /\(\$script:PersistentActionCount % 50\) -eq 0[\s\S]*?Prune-StaleElementRegistry/);
-  assert.match(uiaSrc, /finally\s*\{[\s\S]*?\[WcuInputHold\]::Disarm\(\)/);
+  assert.match(uiaSrc, /finally\s*\{[\s\S]*?\[DshcwInputHold\]::Disarm\(\)/);
 
   // Verify background-desktop.ps1 Own() $jobOwned protection
   const ownStart = bgSrc.indexOf('public static void Own(string name)');
@@ -58,7 +58,7 @@ const summary = {};
   assert.match(ownBody, /SetInformationJobObject[\s\S]*?jobOwned = true;/);
   assert.match(ownBody, /finally\s*\{\s*if \(jobOwned\)\s*\{[\s\S]*?GentleCloseAndInspect/);
 
-  // Verify inline C# WcuOcrCs & WcuCs hardening markers
+  // Verify inline C# DshcwOcrCs & DshcwCs hardening markers
   assert.match(uiaSrc, /private static void ReleaseWinRtCom\(object obj\)/);
   assert.match(uiaSrc, /private static void EvaluateOcrResult\(/);
   assert.match(uiaSrc, /GetKeyboardLayout\(/);
@@ -86,7 +86,7 @@ const summary = {};
 // ============================================================================
 // 2. Headless PowerShell 5.1 AST + Isolated Behavioral Contract Harness
 // ============================================================================
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter3-w11-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter3-w11-'));
 try {
   const harnessPath = path.join(scratch, 'w11-harness.ps1');
   const psHarness = String.raw`
@@ -110,43 +110,43 @@ if ($e2.Count -gt 0) {
   throw "background-desktop.ps1 PS 5.1 parse errors: $(($e2 | ForEach-Object { "L$($_.Extent.StartLineNumber): $($_.Message)" }) -join '; ')"
 }
 
-# --- 2.2 Compile inline C# blocks (WcuCs, WcuOcrCs, background-desktop) in temp dir ---
-__WCU_CORE_REFS__
+# --- 2.2 Compile inline C# blocks (DshcwCs, DshcwOcrCs, background-desktop) in temp dir ---
+__DSHCW_CORE_REFS__
 $fw = Get-NetFxFrameworkDir
 $csc = Join-Path $fw 'csc.exe'
-$wcuCsAst = $uiaAst.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuCs' }, $true)
-$wcuOcrAst = $uiaAst.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuOcrCs' }, $true)
+$dshcwCsAst = $uiaAst.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwCs' }, $true)
+$dshcwOcrAst = $uiaAst.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwOcrCs' }, $true)
 $bgCsAst = $bgAst.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value -match 'public static void Own' }, $true)
 
-$nativeCsFile = Join-Path $ScratchDir 'wcu_native.cs'
-$nativeDll = Join-Path $ScratchDir 'wcu_native.dll'
-[IO.File]::WriteAllText($nativeCsFile, [string]$wcuCsAst.Right.Expression.Value, [Text.Encoding]::UTF8)
+$nativeCsFile = Join-Path $ScratchDir 'dshcw_native.cs'
+$nativeDll = Join-Path $ScratchDir 'dshcw_native.dll'
+[IO.File]::WriteAllText($nativeCsFile, [string]$dshcwCsAst.Right.Expression.Value, [Text.Encoding]::UTF8)
 $cscOut1 = & $csc /nologo /warnaserror /target:library /optimize+ /codepage:65001 "/out:$nativeDll" $nativeCsFile 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuCs compile failed: " + ($cscOut1 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwCs compile failed: " + ($cscOut1 -join '; ')) }
 
-$ocrCsFile = Join-Path $ScratchDir 'wcu_ocr.cs'
-$ocrDll = Join-Path $ScratchDir 'wcu_ocr.dll'
-[IO.File]::WriteAllText($ocrCsFile, [string]$wcuOcrAst.Right.Expression.Value, [Text.Encoding]::UTF8)
+$ocrCsFile = Join-Path $ScratchDir 'dshcw_ocr.cs'
+$ocrDll = Join-Path $ScratchDir 'dshcw_ocr.dll'
+[IO.File]::WriteAllText($ocrCsFile, [string]$dshcwOcrAst.Right.Expression.Value, [Text.Encoding]::UTF8)
 $wd = Join-Path $env:SystemRoot 'System32\WinMetadata'
 $winmds = @('Windows.Media.winmd','Windows.Storage.winmd','Windows.Graphics.winmd','Windows.Foundation.winmd','Windows.Globalization.winmd') | ForEach-Object { "/r:" + (Join-Path $wd $_) }
 $fRefs = @('System.Runtime.dll','System.dll','System.Runtime.WindowsRuntime.dll') | ForEach-Object { "/r:" + (Join-Path $fw $_) }
 $ocrArgsCsc = @('/nologo','/warnaserror','/target:library','/optimize+','/codepage:65001',"/out:$ocrDll") + $winmds + $fRefs + @($ocrCsFile)
 $cscOut2 = & $csc @ocrArgsCsc 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuOcrCs compile failed: " + ($cscOut2 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwOcrCs compile failed: " + ($cscOut2 -join '; ')) }
 
-$bgCsFile = Join-Path $ScratchDir 'wcu_bg.cs'
-$bgDll = Join-Path $ScratchDir 'wcu_bg.dll'
+$bgCsFile = Join-Path $ScratchDir 'dshcw_bg.cs'
+$bgDll = Join-Path $ScratchDir 'dshcw_bg.dll'
 [IO.File]::WriteAllText($bgCsFile, [string]$bgCsAst.Value, [Text.Encoding]::UTF8)
 $cscOut3 = & $csc /nologo /warnaserror /target:library /optimize+ /codepage:65001 "/out:$bgDll" $bgCsFile 2>&1
 if ($LASTEXITCODE -ne 0) { throw ("BackgroundDesktop C# compile failed: " + ($cscOut3 -join '; ')) }
 
 $clipCsPath = Join-Path (Split-Path $UiaPath -Parent) 'windows-clipboard.cs'
-$clipDll = Join-Path $ScratchDir 'wcu_clip.dll'
+$clipDll = Join-Path $ScratchDir 'dshcw_clip.dll'
 $cscOut4 = & $csc /nologo /warnaserror /target:library /optimize+ /codepage:65001 "/out:$clipDll" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll $clipCsPath 2>&1
 if ($LASTEXITCODE -ne 0) { throw ("windows-clipboard.cs compile failed: " + ($cscOut4 -join '; ')) }
 
 $tkCsPath = Join-Path (Split-Path $UiaPath -Parent) 'windows-takeover.cs'
-$tkDll = Join-Path $ScratchDir 'wcu_tk.dll'
+$tkDll = Join-Path $ScratchDir 'dshcw_tk.dll'
 $cscOut5 = & $csc /nologo /warnaserror /target:library /optimize+ /codepage:65001 "/out:$tkDll" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Core.dll $tkCsPath 2>&1
 if ($LASTEXITCODE -ne 0) { throw ("windows-takeover.cs compile failed: " + ($cscOut5 -join '; ')) }
 
@@ -162,9 +162,9 @@ $refCheckCode = @(
   'if ($pkt2.Length -ne 2) { throw ("Expected 2 INPUT events for a, got " + $pkt2.Length) }',
   '$seq = [WindowsComputerUseNative]::GetClipboardSequenceNumber()',
   'if ($null -eq ([WindowsComputerUseNative].GetMethod("ScreenToClientForWindow"))) { throw "Missing ScreenToClientForWindow" }',
-  'if ($null -eq ([WcuInputHold].GetMethod("WatchdogTick", [System.Reflection.BindingFlags]"NonPublic,Static"))) { throw "Missing WcuInputHold.WatchdogTick" }',
-  'if ($null -eq ([WcuClipboardLease].GetMethod("IsStillValidForPaste"))) { throw "Missing WcuClipboardLease.IsStillValidForPaste" }',
-  'if ($null -eq ([WcuClipboardLease].GetProperty("PrePasteReadConfirmed"))) { throw "Missing WcuClipboardLease.PrePasteReadConfirmed" }',
+  'if ($null -eq ([DshcwInputHold].GetMethod("WatchdogTick", [System.Reflection.BindingFlags]"NonPublic,Static"))) { throw "Missing DshcwInputHold.WatchdogTick" }',
+  'if ($null -eq ([DshcwClipboardLease].GetMethod("IsStillValidForPaste"))) { throw "Missing DshcwClipboardLease.IsStillValidForPaste" }',
+  'if ($null -eq ([DshcwClipboardLease].GetProperty("PrePasteReadConfirmed"))) { throw "Missing DshcwClipboardLease.PrePasteReadConfirmed" }',
   'foreach ($hiScale in @([float]3.0, [float]4.0)) {',
   '  $msz = [DshTakeover.Host]::ComputeProgressMinimumSize($hiScale)',
   '  $pz = [DshTakeover.Host]::ComputeProgressPauseZone($msz.Width, $hiScale)',
@@ -407,7 +407,7 @@ public static class WindowsComputerUseNative {
   public static bool GetWindowRect(IntPtr h, out RECT r) { r = new RECT { left = 0, top = 0, right = 800, bottom = 600 }; return true; }
 }
 
-public static class WcuInputHold {
+public static class DshcwInputHold {
   public const string GuardNote = "This window stays in front for now; if the user types before your next step, the foreground goes back to their window first.";
   public static int SnapshotCalls = 0;
   public static int BeginCalls = 0;
@@ -622,8 +622,8 @@ $elDeadCheck = New-Object W11Fix.Automation.AutomationElement 199
 $elDeadCheck.Current.ThrowOnIsEnabled = $true
 Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord $comEFail -Element $elDeadCheck) $false 'Dead element whose IsEnabled throws MUST fail-closed even for E_FAIL'
 Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord ([InvalidOperationException]::new('pattern invalid op')) -Element $elDeadCheck) $false 'Dead element whose IsEnabled throws MUST fail-closed for 0x80131509'
-Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord ([Exception]::new('WCU_TARGET_UNRESPONSIVE: hung'))) $false 'Hung error is fail-closed'
-Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord ([Exception]::new('WCU_TARGET_MODAL_BLOCKED: modal'))) $false 'Modal error is fail-closed'
+Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord ([Exception]::new('DSHCW_TARGET_UNRESPONSIVE: hung'))) $false 'Hung error is fail-closed'
+Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord ([Exception]::new('DSHCW_TARGET_MODAL_BLOCKED: modal'))) $false 'Modal error is fail-closed'
 Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord ([Exception]::new('ELEVATED_TARGET_DENIED: uipi'))) $false 'Security error is fail-closed'
 Assert-Eq (Test-IsRecoverableUiaPatternError -ErrorRecord ([W11Fix.Automation.ElementNotEnabledException]::new('disabled'))) $false 'Disabled error is fail-closed'
 
@@ -661,18 +661,18 @@ Assert-Eq $script:ClickAtCalls 1 'click Button E_FAIL degrades to SendInput'
 Assert-Eq $clickBtnRes.method 'sendinput' 'click Button E_FAIL method=sendinput'
 if ([string]$clickBtnRes.fallback -notmatch 'pattern_error_fallback') { throw "Expected pattern_error_fallback, got $($clickBtnRes.fallback)" }
 
-# 3) click auto on Button throwing WCU_TARGET_MODAL_BLOCKED fails closed (0 SendInput clicks)
+# 3) click auto on Button throwing DSHCW_TARGET_MODAL_BLOCKED fails closed (0 SendInput clicks)
 $elBtnModal = New-Object W11Fix.Automation.AutomationElement 103
 $elBtnModal.Current.ControlType = New-Object W11Fix.Automation.ControlType 'ControlType.Button'
 $elBtnModal.Current.NativeWindowHandle = 11000
 $invPatModal = New-Object W11Fix.Automation.InvokePattern
-$invPatModal.OnInvoke = { throw 'WCU_TARGET_MODAL_BLOCKED: modal dialog active' }
+$invPatModal.OnInvoke = { throw 'DSHCW_TARGET_MODAL_BLOCKED: modal dialog active' }
 $elBtnModal.Patterns['InvokePattern'] = $invPatModal
 $script:MockResolveMap['uia:rt:42-103'] = $elBtnModal
 $script:ClickAtCalls = 0
 $modalRethrew = $false
 try { [void](Invoke-Action 'click' ([pscustomobject]@{ elementId = 'uia:rt:42-103'; dispatch = 'auto' })) }
-catch { if ($_.Exception.Message -match 'WCU_TARGET_MODAL_BLOCKED') { $modalRethrew = $true } else { throw } }
+catch { if ($_.Exception.Message -match 'DSHCW_TARGET_MODAL_BLOCKED') { $modalRethrew = $true } else { throw } }
 Assert-Eq $modalRethrew $true 'Modal block error MUST fail-closed and rethrow'
 Assert-Eq $script:ClickAtCalls 0 'Modal block error MUST NOT fall back to SendInput'
 
@@ -735,18 +735,18 @@ $results.uiaPatternFallback = $true
 # ============================================================================
 # TEST D (Item 4 — B09 P0): Recursive Invoke-Action -Internal preserves flags
 # ============================================================================
-$script:WcuLowDisruption = $true
-$script:WcuHostCompact = $true
-$script:WcuCornerFailsafe = $true
-$script:WcuQuiet = $true
-$script:WcuHolding = $true
+$script:DshcwLowDisruption = $true
+$script:DshcwHostCompact = $true
+$script:DshcwCornerFailsafe = $true
+$script:DshcwQuiet = $true
+$script:DshcwHolding = $true
 $null = Invoke-Action 'wait' ([pscustomobject]@{ milliseconds = 1 }) -Internal
-Assert-Eq $script:WcuLowDisruption $true 'Internal Invoke-Action preserves WcuLowDisruption'
-Assert-Eq $script:WcuHostCompact $true 'Internal Invoke-Action preserves WcuHostCompact'
-Assert-Eq $script:WcuCornerFailsafe $true 'Internal Invoke-Action preserves WcuCornerFailsafe'
-Assert-Eq $script:WcuQuiet $true 'Internal Invoke-Action preserves WcuQuiet'
-Assert-Eq $script:WcuHolding $true 'Internal Invoke-Action preserves WcuHolding'
-$script:WcuHolding = $false
+Assert-Eq $script:DshcwLowDisruption $true 'Internal Invoke-Action preserves DshcwLowDisruption'
+Assert-Eq $script:DshcwHostCompact $true 'Internal Invoke-Action preserves DshcwHostCompact'
+Assert-Eq $script:DshcwCornerFailsafe $true 'Internal Invoke-Action preserves DshcwCornerFailsafe'
+Assert-Eq $script:DshcwQuiet $true 'Internal Invoke-Action preserves DshcwQuiet'
+Assert-Eq $script:DshcwHolding $true 'Internal Invoke-Action preserves DshcwHolding'
+$script:DshcwHolding = $false
 $results.recursiveFlagPreservation = $true
 
 # ============================================================================
@@ -845,7 +845,7 @@ $results.getElementWindowDepth160AndFallback = $true
 # TEST G (Item 7 — B09 P0 + B15 P1-5): Explorer F2 precision & ArmGuard timing
 # ============================================================================
 [WindowsComputerUseNative]::Reset()
-[WcuInputHold]::Reset()
+[DshcwInputHold]::Reset()
 $wIde = New-Object WindowsComputerUseNative+WinRec; $wIde.Hwnd = 3100; $wIde.Pid = 310; $wIde.ClassName = 'IDEWin'
 $wExp = New-Object WindowsComputerUseNative+WinRec; $wExp.Hwnd = 3200; $wExp.Pid = 320; $wExp.ClassName = 'CabinetWClass'
 $wEdit = New-Object WindowsComputerUseNative+WinRec; $wEdit.Hwnd = 3202; $wEdit.Pid = 320; $wEdit.ClassName = 'Edit'
@@ -859,25 +859,25 @@ function Capture-PostFocusMicroSnapshot {
   return $script:MockPostSnap
 }
 
-# G1: Explorer F2 under active WcuHolding defers ArmGuard until AFTER Stop-InputHold
-$script:WcuLowDisruption = $true
-$script:WcuHolding = $false
+# G1: Explorer F2 under active DshcwHolding defers ArmGuard until AFTER Stop-InputHold
+$script:DshcwLowDisruption = $true
+$script:DshcwHolding = $false
 [WindowsComputerUseNative]::Front = 3100
 [WindowsComputerUseNative]::FocusedChild = 3202
 $baseExp = @{ windowClass = 'CabinetWClass'; beforeFocusType = 'ListItem'; beforeFocusHwnd = [int64]3201; beforeFocusSig = 'sig1' }
 $script:MockPostSnap = @{ didFocusChange = $true; fType = 'Edit'; fName = 'RenameBox'; fAutoId = ''; fHwnd = [int64]3202; inProcessDialogOpened = $null; inProcessOverlayOpened = $null }
 $stExpF2 = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200; keys = @('f2') }) -Hwnd 3200 -Baseline $baseExp
-Assert-Eq ([WcuInputHold]::SnapshotCalls) 1 'Start-Input pre-snapshots user foreground before Begin'
+Assert-Eq ([DshcwInputHold]::SnapshotCalls) 1 'Start-Input pre-snapshots user foreground before Begin'
 $resExpF2 = [ordered]@{ ok = $true; action = 'keypress'; keys = @('f2') }
 Complete-Input $stExpF2 $resExpF2
 Assert-Eq ([WindowsComputerUseNative]::Front) 3200 'Explorer F2 keeps foreground when guard arms after Stop-InputHold'
-Assert-Eq ([WcuInputHold]::CurrentState()) 2 'WcuInputHold reaches Guarding state (2) after Stop-InputHold'
-$traceStr = [WcuInputHold]::Trace -join ','
+Assert-Eq ([DshcwInputHold]::CurrentState()) 2 'DshcwInputHold reaches Guarding state (2) after Stop-InputHold'
+$traceStr = [DshcwInputHold]::Trace -join ','
 if ($traceStr -notmatch 'Snapshot,Begin,End,ArmGuard:0') { throw "Expected Snapshot->Begin->End->ArmGuard:0 order, got: $traceStr" }
 
 # G2: Explorer F2 when ArmGuard FAILS must fail-closed and return foreground to user IDE 3100
-[WcuInputHold]::Reset()
-[WcuInputHold]::ArmGuardResult = $false
+[DshcwInputHold]::Reset()
+[DshcwInputHold]::ArmGuardResult = $false
 [WindowsComputerUseNative]::Front = 3100
 [WindowsComputerUseNative]::GiveCalls = 0
 $stExpFailGuard = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200; keys = @('f2') }) -Hwnd 3200 -Baseline $baseExp
@@ -888,7 +888,7 @@ Assert-Eq $resExpFailGuard['foreground'] 'returned' 'Failed ArmGuard reports for
 
 # G3: Ctrl+L / Alt+D / Ctrl+F / Ctrl+E in Explorer MUST NOT trigger inline rename keep!
 foreach ($badChord in @(@('ctrl','l'), @('alt','d'), @('ctrl','f'), @('ctrl','e'))) {
-  [WcuInputHold]::Reset()
+  [DshcwInputHold]::Reset()
   [WindowsComputerUseNative]::Front = 3100
   [WindowsComputerUseNative]::GiveCalls = 0
   $stBad = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200; keys = $badChord }) -Hwnd 3200 -Baseline $baseExp
@@ -896,11 +896,11 @@ foreach ($badChord in @(@('ctrl','l'), @('alt','d'), @('ctrl','f'), @('ctrl','e'
   Complete-Input $stBad $resBad
   Assert-Eq ([WindowsComputerUseNative]::Front) 3100 "Explorer $($badChord -join '+') MUST restore foreground to user"
   Assert-Eq $resBad['foreground'] 'returned' "Explorer $($badChord -join '+') foreground=returned"
-  Assert-Eq ([WcuInputHold]::ArmGuardCalls) 0 "Explorer $($badChord -join '+') MUST NOT arm rename guard"
+  Assert-Eq ([DshcwInputHold]::ArmGuardCalls) 0 "Explorer $($badChord -join '+') MUST NOT arm rename guard"
 }
 
 # G4: Clicking address bar in Explorer MUST NOT trigger inline rename keep
-[WcuInputHold]::Reset()
+[DshcwInputHold]::Reset()
 [WindowsComputerUseNative]::Front = 3100
 $baseAddrClick = @{ windowClass = 'CabinetWClass'; beforeFocusType = 'ListItem'; beforeFocusHwnd = [int64]3201; beforeFocusSig = 'sig1'; elementMeta = @{ controlType = 'Edit'; name = 'Address'; automationId = 'AddressEdit' } }
 $stAddr = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200 }) -Hwnd 3200 -Baseline $baseAddrClick
@@ -909,23 +909,23 @@ Complete-Input $stAddr $resAddr
 Assert-Eq ([WindowsComputerUseNative]::Front) 3100 'Clicking Explorer address bar MUST restore foreground'
 
 # G5: Clicking Rename MenuItem in Explorer DOES keep foreground with guard
-[WcuInputHold]::Reset()
+[DshcwInputHold]::Reset()
 [WindowsComputerUseNative]::Front = 3100
 $baseRenameMenu = @{ windowClass = 'CabinetWClass'; beforeFocusType = 'MenuItem'; beforeFocusHwnd = [int64]3201; beforeFocusSig = 'sig1'; elementMeta = @{ controlType = 'MenuItem'; name = '重命名'; automationId = '' } }
 $stRenMenu = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200 }) -Hwnd 3200 -Baseline $baseRenameMenu
 $resRenMenu = [ordered]@{ ok = $true; action = 'click' }
 Complete-Input $stRenMenu $resRenMenu
 Assert-Eq ([WindowsComputerUseNative]::Front) 3200 'Clicking Explorer Rename MenuItem keeps foreground with guard'
-Assert-Eq ([WcuInputHold]::CurrentState()) 2 'Rename MenuItem arms Guarding'
+Assert-Eq ([DshcwInputHold]::CurrentState()) 2 'Rename MenuItem arms Guarding'
 
 # G6: Batch popup switch preserves $origFg and $bbf.user separately
 $wPop = New-Object WindowsComputerUseNative+WinRec; $wPop.Hwnd = 3299; $wPop.Pid = 320; $wPop.ClassName = 'PopupMenu'; $wPop.Owner = 3200
 [WindowsComputerUseNative]::Wins[3299] = $wPop
 [WindowsComputerUseNative]::Front = 3299
-$script:WcuLowDisruption = $false
-$script:WcuSeries = 'ser-1'
+$script:DshcwLowDisruption = $false
+$script:DshcwSeries = 'ser-1'
 $script:BatchBorrowedForeground = @{ series = 'ser-1'; user = [int64]3100; target = [int64]3200; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
-$stPop = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200; _wcuBatchStep = $true }) -Hwnd 3200
+$stPop = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200; _dshcwBatchStep = $true }) -Hwnd 3200
 Assert-Eq $stPop.user 3100 'Batch transition preserves original user foreground 3100'
 Assert-Eq $stPop.origFg 3299 'Batch transition preserves real $origFg 3299'
 Assert-Eq $stPop.activePopup 3299 'Owned popup detection records $origFg 3299 (never $bbf.user)'
@@ -1051,7 +1051,7 @@ $results.ok = $true
 $results | ConvertTo-Json -Compress
 `;
 
-  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
   const res = spawnSync(
     powershell,
     ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', harnessPath, '-UiaPath', uiaPath, '-BgPath', bgPath, '-ScratchDir', scratch],

@@ -83,7 +83,7 @@ assert.equal(failures,1);assert.equal(failedOwner.progress.summaryStatus,'unavai
 
 // The real activity owner supplies only its own bounded stream; an auxiliary
 // summary does not get appended as a new agent message or renew the idle lease.
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-progress-summary-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-progress-summary-'));
 const activityFile=path.join(root,'activity.json'),handlers={},disposers=[];let requested=0;
 let liveSettings={...DEFAULT_SETTINGS,progressOverlayEnabled:true};
 installActivity({on:(name,fn)=>handlers[name]=fn,effect:fn=>disposers.push(fn()),logger:{error:error=>{throw error;}}},activityFile,
@@ -92,11 +92,11 @@ installActivity({on:(name,fn)=>handlers[name]=fn,effect:fn=>disposers.push(fn())
   }}});
 const session={id:'activity'},agent={session,phase:{kind:'running',turn:1}};
 try{
-  await handlers['tools/execute']({name:'windows_computer_use_snapshot',agent,arguments:{private:'SECRET'}},async()=>true);
+  await handlers['tools/execute']({name:'dsh_control_windows_snapshot',agent,arguments:{private:'SECRET'}},async()=>true);
   assert.equal(requested,0);
   handlers['session/event']({id:'other'},{type:'assistant/chunk',data:{turn:1,chunk:{type:'text-delta',text:'OTHER_SESSION_SECRET'}}});
   liveSettings={...liveSettings,progressOverlayMode:'summary'};
-  await handlers['tools/execute']({name:'windows_computer_use_wait',agent},async()=>true);await settle();
+  await handlers['tools/execute']({name:'dsh_control_windows_wait',agent},async()=>true);await settle();
   assert.ok(requested>0);assert.equal(JSON.parse(await readFile(activityFile,'utf8')).progress.summary,'正在检查页面。');
   assert.ok(!(await readFile(activityFile,'utf8')).includes('SECRET'),'Call arguments never reach the overlay data');
   const before=requested;handlers['session/event'](session,{type:'turn/end',data:{turn:1,reason:{kind:'completed'}}});await settle();
@@ -116,7 +116,7 @@ try{
   const send=(attemptId,text)=>{for(let at=0;at<text.length;at+=97)stream({type:'chunk',attemptId,chunk:{type:'text-delta',text:text.slice(at,at+97)}});};
   const finish=turn=>{on['session/event'](who,{type:'turn/end',data:{turn,reason:{kind:'completed'}}});return JSON.parse(readFileSync(file,'utf8')).progress;};
   try{
-    await on['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{},agent:running(1),signal:new AbortController().signal},async()=>true);
+    await on['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{},agent:running(1),signal:new AbortController().signal},async()=>true);
     stream({type:'start',attemptId:'r1',turn:1,step:2});send('r1',reply);
     await new Promise(resolve=>setTimeout(resolve,1100));
     const streaming=JSON.parse(readFileSync(file,'utf8')).progress.steps.at(-1).reply;
@@ -125,7 +125,7 @@ try{
     assert.ok(last.reply.startsWith('ReplyLine0000.'),'A finished long reply starts at its beginning');
     assert.ok(last.reply.endsWith('…'));assert.equal(last.reply.length,1200);assert.equal(done.reply,last.reply);
     // A retried attempt's start is dropped with its text, and a short reply is unchanged.
-    await on['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{},agent:running(2),signal:new AbortController().signal},async()=>true);
+    await on['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{},agent:running(2),signal:new AbortController().signal},async()=>true);
     stream({type:'start',attemptId:'r2',turn:2,step:3});send('r2','ABANDONED_START '+reply);
     stream({type:'end',attemptId:'r2',outcome:{kind:'abandoned'}});
     stream({type:'start',attemptId:'r3',turn:2,step:3});send('r3','Short final reply.');

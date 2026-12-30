@@ -8,7 +8,7 @@ import {formatText,overlayLocale,overlayStrings,systemLocale} from './overlay-st
 import {shouldPreventSleep} from './settings.mjs';
 
 export function isDesktopTool(name=''){
-  return /^(?:mcp__wincu__)?windows_computer_use_(?!health$|tools$)[a-z_]+$/.test(name);
+  return /^(?:mcp__dshcw__)?dsh_control_windows_(?!health$|tools$)[a-z_]+$/.test(name);
 }
 
 export const ACTIVITY_IDLE_MS=30000;
@@ -1143,7 +1143,7 @@ const callArguments=value=>{
   if(typeof value==='string')try{return JSON.parse(value);}catch{return {};}
   return value&&typeof value==='object'?value:{};
 };
-const shortName=name=>String(name??'').replace(/^(?:mcp__wincu__)?windows_computer_use_/,'');
+const shortName=name=>String(name??'').replace(/^(?:mcp__dshcw__)?dsh_control_windows_/,'');
 const cleanText=text=>text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
 // Keep UTF-16 limits while moving a cut away from a surrogate pair boundary.
 const high=code=>code>=0xD800&&code<=0xDBFF;
@@ -1373,7 +1373,7 @@ function collectTrustedOpenedTabIds(parsed){
 }
 export const PLAN_NUDGE_TEXT='Note: include plan and task once on your next Windows Computer Use call.';
 export const REDUNDANT_PLAN_ANCHOR_TAG='plan=recorded(keep original steps, omit plan, pass task only)';
-const isHealthTool=name=>/^(?:mcp__wincu__)?windows_computer_use_health$/.test(String(name??''));
+const isHealthTool=name=>/^(?:mcp__dshcw__)?dsh_control_windows_health$/.test(String(name??''));
 const isTodoWriteTool=name=>/(?:^|__)(?:todo_write|todowrite)$/i.test(String(name??''));
 function normalizePlanItems(raw){
   if(!Array.isArray(raw))return [];
@@ -1524,7 +1524,7 @@ export function installActivity(ctx,file,{idleMs=ACTIVITY_IDLE_MS,lingerMs=PROGR
     target.stopped=true;
     if(typeof agent.cancel!=='function')return;
     const warn=error=>{
-      try{ctx.logger?.warn?.('dsh-computer-use-win: could not stop the turn: %s',error?.message??error);}catch{}
+      try{ctx.logger?.warn?.('dsh-control-windows: could not stop the turn: %s',error?.message??error);}catch{}
     };
     try{Promise.resolve(agent.cancel({kind:'user'},{keepInbox:true})).catch(warn);}catch(error){warn(error);}
   };

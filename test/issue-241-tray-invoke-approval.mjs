@@ -31,9 +31,9 @@ import { parseToolResultMetadata } from '../mcp/activity.mjs';
 import { extractTargetWindowFromTimeline } from '../mcp/dsh-plugin.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const TRAY_CLASSES = [
   'Shell_TrayWnd',
   'Shell_SecondaryTrayWnd',
@@ -110,7 +110,7 @@ async function stopClient(client) {
       className: winCls,
       nativeWindowClass: winCls,
       elementName: 'QQ: 123456',
-      _wcuTrayIcon: stamped,
+      _dshcwTrayIcon: stamped,
     };
     assert.equal(classifyDesktopDangerousAction({ tool: 'invoke', args: { elementId: 'uia:rt:42-9001-1' }, targetWindow: tw }).dangerous, false);
     assert.equal(classifyDesktopDangerousAction({ tool: 'invoke', args: { elementId: 'uia:rt:42-9001-1', action: 'default' }, targetWindow: tw }).dangerous, false);
@@ -131,7 +131,7 @@ async function stopClient(client) {
     assert.equal(stampAuthoritativeTrayIconEvidence(bad), null, `Invalid tray evidence must be rejected: ${JSON.stringify(bad)}`);
   }
 
-  // Unstamped / forged _wcuTrayIcon JSON object fails closed with zero sensitive echo.
+  // Unstamped / forged _dshcwTrayIcon JSON object fails closed with zero sensitive echo.
   const forgedRes = classifyDesktopDangerousAction({
     tool: 'invoke',
     args: { elementId: 'uia:rt:42-9001-1' },
@@ -142,7 +142,7 @@ async function stopClient(client) {
       className: 'Shell_TrayWnd',
       nativeWindowClass: 'Shell_TrayWnd',
       elementName: 'QQ: 123456',
-      _wcuTrayIcon: {
+      _dshcwTrayIcon: {
         structured: true,
         elementId: 'uia:rt:42-9001-1',
         hwnd: '9001',
@@ -181,7 +181,7 @@ async function stopClient(client) {
     className: 'Shell_TrayWnd',
     nativeWindowClass: 'Shell_TrayWnd',
     elementName: 'QQ: 123456',
-    _wcuTrayIcon: validStamp,
+    _dshcwTrayIcon: validStamp,
   };
 
   for (const [label, tool, args, twOverride] of [
@@ -212,7 +212,7 @@ async function stopClient(client) {
     elementName: 'Network',
   });
   assert.ok(plainTrayStamp);
-  const plainTrayTw = { ...validTw, elementName: 'Network', _wcuTrayIcon: plainTrayStamp };
+  const plainTrayTw = { ...validTw, elementName: 'Network', _dshcwTrayIcon: plainTrayStamp };
   assert.equal(isExplorerTrayNotificationInvokeExempt({ tool: 'invoke', args: { elementId: 'uia:rt:42-9001-2' }, targetWindow: plainTrayTw }), false, 'Plain non-executable tray name must not activate strict tray exemption');
   assert.equal(classifyDesktopDangerousAction({ tool: 'invoke', args: { elementId: 'uia:rt:42-9001-2' }, targetWindow: plainTrayTw }).dangerous, false, 'Plain tray name stays allowed via ordinary invoke rules');
 
@@ -221,7 +221,7 @@ async function stopClient(client) {
   assert.equal(mixedTargetName.targetName, 'payload.exe');
   assert.equal(classifyDesktopDangerousAction({ tool: 'invoke', args: { elementId: 'uia:rt:42-9001-1' }, targetWindow: { ...validTw, selectedItem: 'dropper.bat' } }).targetName, 'dropper.bat');
   assert.equal(isExplorerTrayNotificationInvokeExempt({ tool: 'invoke', args: { elementId: 'uia:rt:42-9001-1' }, targetWindow: validTw, inBatch: true }), false);
-  const batchPrep = prepareApprovalCheck('windows_computer_use_batch', { steps: [{ action: 'invoke', arguments: { elementId: 'uia:rt:42-9001-1' } }] }, { env: process.env, targetWindow: validTw });
+  const batchPrep = prepareApprovalCheck('dsh_control_windows_batch', { steps: [{ action: 'invoke', arguments: { elementId: 'uia:rt:42-9001-1' } }] }, { env: process.env, targetWindow: validTw });
   assert.equal(batchPrep.decision.kind, 'ask');
   assert.equal(batchPrep.hardGate, true);
   assertNoSensitiveLeak(batchPrep.decision);
@@ -280,7 +280,7 @@ async function stopClient(client) {
     { elementId: 'uia:rt:42-9001-1', nativeWindowHandle: 9001 },
     { stampTrayIcon: stampAuthoritativeTrayIconEvidence },
   );
-  assert.ok(twMatched?._wcuTrayIcon, 'Same-observation parseToolResultMetadata -> extractTargetWindowFromTimeline must stamp _wcuTrayIcon');
+  assert.ok(twMatched?._dshcwTrayIcon, 'Same-observation parseToolResultMetadata -> extractTargetWindowFromTimeline must stamp _dshcwTrayIcon');
 
   // 2b. P2-2: Element PID conflict against window PID MUST NOT mark structured or stamp tray icon!
   const conflictMeta = parseToolResultMetadata(makeToolRes({
@@ -295,7 +295,7 @@ async function stopClient(client) {
     { elementId: 'uia:rt:42-9001-1', nativeWindowHandle: 9001 },
     { stampTrayIcon: stampAuthoritativeTrayIconEvidence },
   );
-  assert.equal(twConflict?._wcuTrayIcon, undefined, 'Element PID conflict must never stamp tray evidence');
+  assert.equal(twConflict?._dshcwTrayIcon, undefined, 'Element PID conflict must never stamp tray evidence');
 
   // 2c. P2-2: Older step with nativeWindowClass/processId MUST NOT stitch tray exemption onto a newer incomplete step!
   const priorWinMeta = parseToolResultMetadata(makeToolRes({
@@ -312,14 +312,14 @@ async function stopClient(client) {
     { elementId: 'uia:rt:42-9001-1', nativeWindowHandle: 9001 },
     { stampTrayIcon: stampAuthoritativeTrayIconEvidence },
   );
-  assert.equal(stitchedTw?._wcuTrayIcon, undefined, 'Must not stitch nativeWindowClass/PID from older step into tray exemption');
+  assert.equal(stitchedTw?._dshcwTrayIcon, undefined, 'Must not stitch nativeWindowClass/PID from older step into tray exemption');
   assert.equal(stitchedTw?.elementName, 'QQ: 123456', 'Conservative blocking metadata still preserved');
 
   // 2d. Switching elementId in same window MUST NOT borrow previous elementName or tray evidence;
   //     no-elementId keyboard actions still preserve selected-item protection.
   const twSwitched = extractTargetWindowFromTimeline(liveTimeline, { elementId: 'uia:rt:42-9001-2', nativeWindowHandle: 9001 }, { stampTrayIcon: stampAuthoritativeTrayIconEvidence });
   assert.equal(twSwitched?.elementName, undefined);
-  assert.equal(twSwitched?._wcuTrayIcon, undefined);
+  assert.equal(twSwitched?._dshcwTrayIcon, undefined);
 
   const twNoId = extractTargetWindowFromTimeline({
     steps: [{ tool: 'click', lane: 'desktop', processName: 'explorer.exe', nativeWindowHandle: '3409690', windowClass: 'CabinetWClass', elementName: 'payload.bat' }],
@@ -349,63 +349,63 @@ async function stopClient(client) {
   const allowNext = async () => ({ kind: 'allow' });
 
   for (const spoofArgs of [
-    { elementId: 'uia:rt:1-1', _wcuTrayIcon: { structured: true } },
-    { elementId: 'uia:rt:1-1', _wcuVerifyTrayIcon: true },
-    { elementId: 'uia:rt:1-1', targetWindow: { _wcuTrayIcon: { structured: true } } },
+    { elementId: 'uia:rt:1-1', _dshcwTrayIcon: { structured: true } },
+    { elementId: 'uia:rt:1-1', _dshcwVerifyTrayIcon: true },
+    { elementId: 'uia:rt:1-1', targetWindow: { _dshcwTrayIcon: { structured: true } } },
   ]) {
-    const spoofRes = await preExecute({ name: 'mcp__wincu__windows_computer_use_invoke', arguments: spoofArgs, agent }, allowNext);
+    const spoofRes = await preExecute({ name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: spoofArgs, agent }, allowNext);
     assert.equal(spoofRes.kind, 'deny');
-    assert.match(spoofRes.reason, /^WCU_POLICY_DENIED:/);
+    assert.match(spoofRes.reason, /^DSHCW_POLICY_DENIED:/);
   }
 
   // Verified same-observation tray icon allowed under never; stitched/conflicted blocked under never!
   activeTw = twMatched;
-  assert.equal((await preExecute({ name: 'mcp__wincu__windows_computer_use_invoke', arguments: { elementId: 'uia:rt:42-9001-1', nativeWindowHandle: 9001 }, agent }, allowNext)).kind, 'allow');
+  assert.equal((await preExecute({ name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: { elementId: 'uia:rt:42-9001-1', nativeWindowHandle: 9001 }, agent }, allowNext)).kind, 'allow');
 
   for (const badTw of [twConflict, stitchedTw]) {
     activeTw = badTw;
-    const blockedNever = await preExecute({ name: 'mcp__wincu__windows_computer_use_invoke', arguments: { elementId: 'uia:rt:42-9001-1', nativeWindowHandle: 9001 }, agent }, allowNext);
+    const blockedNever = await preExecute({ name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: { elementId: 'uia:rt:42-9001-1', nativeWindowHandle: 9001 }, agent }, allowNext);
     assert.equal(blockedNever.kind, 'deny');
-    assert.match(blockedNever.reason, /^WCU_APPROVAL_REQUIRED:/);
+    assert.match(blockedNever.reason, /^DSHCW_APPROVAL_REQUIRED:/);
     assertNoSensitiveLeak(blockedNever);
   }
 
   // Unverified colon-delimited Explorer invoke under never (zh & en): targeted deny, no grant, zero leak.
   activeTw = { processName: 'explorer.exe', processId: 4000, nativeWindowHandle: 9001, className: 'Shell_TrayWnd', elementName: 'secret_acct: 987654' };
-  const neverZhExec = { name: 'mcp__wincu__windows_computer_use_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent };
+  const neverZhExec = { name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent };
   const neverZh = await preExecute(neverZhExec, allowNext);
   assert.equal(neverZh.kind, 'deny');
   assert.equal(neverZh.hardGate, true);
-  assert.match(neverZh.reason, /^WCU_APPROVAL_REQUIRED:.*不显示审批请求.*未执行/);
+  assert.match(neverZh.reason, /^DSHCW_APPROVAL_REQUIRED:.*不显示审批请求.*未执行/);
   assertNoSensitiveLeak(neverZh);
   let mintedGrantAfterDeny;
-  await executeHook(neverZhExec, async () => { mintedGrantAfterDeny = neverZhExec.arguments?._wcuApproval; return { ok: true }; });
+  await executeHook(neverZhExec, async () => { mintedGrantAfterDeny = neverZhExec.arguments?._dshcwApproval; return { ok: true }; });
   assert.equal(mintedGrantAfterDeny, undefined, 'Targeted deny must not mint an approval grant');
 
   locale = 'en-US';
-  const neverEn = await preExecute({ name: 'mcp__wincu__windows_computer_use_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent }, allowNext);
+  const neverEn = await preExecute({ name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent }, allowNext);
   assert.equal(neverEn.kind, 'deny');
-  assert.match(neverEn.reason, /^WCU_APPROVAL_REQUIRED:.*does not show approval prompts.*not executed/i);
+  assert.match(neverEn.reason, /^DSHCW_APPROVAL_REQUIRED:.*does not show approval prompts.*not executed/i);
   assertNoSensitiveLeak(neverEn);
 
   // Downstream deny & other hardGates under never & ask & no-service keep original semantics.
-  assert.equal((await preExecute({ name: 'mcp__wincu__windows_computer_use_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent }, async () => ({ kind: 'deny', reason: 'downstream rule blocked' }))).reason, 'downstream rule blocked');
-  assert.equal((await preExecute({ name: 'mcp__wincu__windows_computer_use_double_click', arguments: { x: 10, y: 10 }, agent }, allowNext)).kind, 'ask');
-  assert.equal((await preExecute({ name: 'mcp__wincu__windows_computer_use_launch_app', arguments: { target: 'powershell.exe' }, agent }, allowNext)).kind, 'ask');
-  assert.equal((await preExecute({ name: 'mcp__wincu__windows_computer_use_batch', arguments: { steps: [{ action: 'invoke', arguments: { elementId: 'uia:rt:42-9001-9' } }] }, agent }, allowNext)).kind, 'ask');
+  assert.equal((await preExecute({ name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent }, async () => ({ kind: 'deny', reason: 'downstream rule blocked' }))).reason, 'downstream rule blocked');
+  assert.equal((await preExecute({ name: 'mcp__dshcw__dsh_control_windows_double_click', arguments: { x: 10, y: 10 }, agent }, allowNext)).kind, 'ask');
+  assert.equal((await preExecute({ name: 'mcp__dshcw__dsh_control_windows_launch_app', arguments: { target: 'powershell.exe' }, agent }, allowNext)).kind, 'ask');
+  assert.equal((await preExecute({ name: 'mcp__dshcw__dsh_control_windows_batch', arguments: { steps: [{ action: 'invoke', arguments: { elementId: 'uia:rt:42-9001-9' } }] }, agent }, allowNext)).kind, 'ask');
 
   policyMode = 'ask';
-  const askExec = { name: 'mcp__wincu__windows_computer_use_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent };
+  const askExec = { name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent };
   const askRes = await preExecute(askExec, allowNext);
   assert.equal(askRes.kind, 'ask');
   assertNoSensitiveLeak(askRes);
   let mintedAskGrant;
-  await executeHook(askExec, async () => { mintedAskGrant = askExec.arguments?._wcuApproval; return { ok: true }; });
+  await executeHook(askExec, async () => { mintedAskGrant = askExec.arguments?._dshcwApproval; return { ok: true }; });
   assert.ok(mintedAskGrant);
   assert.equal(consumeGrantSnapshot(mintedAskGrant, 'invoke', { elementId: 'uia:rt:42-9001-9' }, secret, new Map(), Date.now(), undefined, { targetWindow: activeTw }).ok, true);
 
   hasApprovalService = false;
-  assert.equal((await preExecute({ name: 'mcp__wincu__windows_computer_use_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent }, allowNext)).kind, 'ask');
+  assert.equal((await preExecute({ name: 'mcp__dshcw__dsh_control_windows_invoke', arguments: { elementId: 'uia:rt:42-9001-9' }, agent }, allowNext)).kind, 'ask');
 }
 
 // ============================================================================
@@ -418,7 +418,7 @@ Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -429,7 +429,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -484,9 +484,9 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     if ($null -ne $state.windowObservation) { $result.windowObservation = $state.windowObservation }
   }
   elseif ($action -eq 'invoke') {
-    if ($state -and $state.failLiveTrayVerify -eq $true -and $a._wcuVerifyTrayIcon -eq $true) {
+    if ($state -and $state.failLiveTrayVerify -eq $true -and $a._dshcwVerifyTrayIcon -eq $true) {
       $result.ok = $false
-      $result.error = 'WCU_APPROVAL_REQUIRED: tray notification icon verification failed before invoke; action was not executed. Re-observe the window before retrying.'
+      $result.error = 'DSHCW_APPROVAL_REQUIRED: tray notification icon verification failed before invoke; action was not executed. Re-observe the window before retrying.'
     } else {
       $result.elementId = [string]$a.elementId
       $result.method = 'InvokePattern'
@@ -500,7 +500,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `;
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-issue241-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-issue241-'));
 try {
   await copyExtensionFixture(tmpRoot);
   await cp(new URL('../mcp', import.meta.url), path.join(tmpRoot, 'mcp'), {
@@ -520,15 +520,15 @@ try {
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_DATA_DIR: tmpRoot,
-      WCU_APPROVAL_SECRET: approvalSecret,
-      WCU_APPROVAL_LEDGER: path.join(tmpRoot, 'approval-ledger.json'),
-      WCU_MOCK_STATE_FILE: statePath,
-      WCU_MOCK_LOG_FILE: logPath,
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_BROWSER_ENABLED: '0',
-      WCU_WORK_MODE: 'quiet',
-      WCU_TOOL_MODE: 'full',
+      DSHCW_DATA_DIR: tmpRoot,
+      DSHCW_APPROVAL_SECRET: approvalSecret,
+      DSHCW_APPROVAL_LEDGER: path.join(tmpRoot, 'approval-ledger.json'),
+      DSHCW_MOCK_STATE_FILE: statePath,
+      DSHCW_MOCK_LOG_FILE: logPath,
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_BROWSER_ENABLED: '0',
+      DSHCW_WORK_MODE: 'quiet',
+      DSHCW_TOOL_MODE: 'full',
     },
   });
   await client.init();
@@ -547,12 +547,12 @@ try {
       assert.notEqual((await client.call(`${PFX}find`, { query: 'QQ', nativeWindowHandle: hwnd })).isError, true);
       assert.notEqual((await client.call(`${PFX}invoke`, { elementId: elId })).isError, true, `invoke in ${winCls} must succeed`);
       const lastInvoke = [...(await readMockLog(logPath))].reverse().find(e => e.action === 'invoke');
-      assert.equal(lastInvoke?.args?._wcuVerifyTrayIcon, true);
-      assert.equal(lastInvoke?.args?._wcuExpectedTrayHwnd, hwnd);
-      assert.equal(lastInvoke?.args?._wcuExpectedTrayPid, pid);
+      assert.equal(lastInvoke?.args?._dshcwVerifyTrayIcon, true);
+      assert.equal(lastInvoke?.args?._dshcwExpectedTrayHwnd, hwnd);
+      assert.equal(lastInvoke?.args?._dshcwExpectedTrayPid, pid);
     }
 
-    // 3a-plain. Plain non-colon tray icon ("QQ" / "Network") NEVER needed exemption -> MUST NOT get _wcuVerifyTrayIcon,
+    // 3a-plain. Plain non-colon tray icon ("QQ" / "Network") NEVER needed exemption -> MUST NOT get _dshcwVerifyTrayIcon,
     //           preserving ordinary invoke rules (including default fallbackClick when UIA pattern is absent).
     for (const plainName of ['QQ', 'Network']) {
       await setState({
@@ -562,9 +562,9 @@ try {
       assert.notEqual((await client.call(`${PFX}find`, { query: plainName, nativeWindowHandle: 9110 })).isError, true);
       assert.notEqual((await client.call(`${PFX}invoke`, { elementId: 'uia:rt:42-9110-1' })).isError, true, `plain tray icon "${plainName}" must succeed`);
       const lastPlainInvoke = [...(await readMockLog(logPath))].reverse().find(e => e.action === 'invoke');
-      assert.equal(lastPlainInvoke?.args?._wcuVerifyTrayIcon, undefined, `plain tray icon "${plainName}" must not disable fallbackClick via _wcuVerifyTrayIcon`);
-      assert.equal(lastPlainInvoke?.args?._wcuExpectedTrayHwnd, undefined);
-      assert.equal(lastPlainInvoke?.args?._wcuExpectedTrayPid, undefined);
+      assert.equal(lastPlainInvoke?.args?._dshcwVerifyTrayIcon, undefined, `plain tray icon "${plainName}" must not disable fallbackClick via _dshcwVerifyTrayIcon`);
+      assert.equal(lastPlainInvoke?.args?._dshcwExpectedTrayHwnd, undefined);
+      assert.equal(lastPlainInvoke?.args?._dshcwExpectedTrayPid, undefined);
     }
 
     // 3b. P1-1 regression: REAL MCP desktop batch with single default invoke on LIVE verified tray icon MUST NOT bypass!
@@ -585,7 +585,7 @@ try {
       assert.equal(afterInv, beforeInv, 'P1-1: Desktop batch MUST NOT dispatch invoke via tray exemption');
       const batchData = JSON.parse(batchRes.content[0].text);
       assert.equal(batchData.completed, 0, `P1-1: Unapproved batch invoke must complete 0 steps: ${JSON.stringify(batchData)}`);
-      assert.match(String(batchData.steps?.[0]?.error ?? ''), /WCU_APPROVAL_REQUIRED:/, `Unexpected batchData: ${JSON.stringify(batchData)}`);
+      assert.match(String(batchData.steps?.[0]?.error ?? ''), /DSHCW_APPROVAL_REQUIRED:/, `Unexpected batchData: ${JSON.stringify(batchData)}`);
       assert.equal(batchData.steps?.[0]?.v7?.backend, 'uia', 'P2-1: Batch desktop approval error must report v7.backend="uia", never cdp');
       assert.equal(batchData.steps?.[0]?.v7?.dispatch, 'not_sent');
       assert.equal(batchData.steps?.[0]?.v7?.outcome, 'rejected');
@@ -593,19 +593,19 @@ try {
       assert.ok((batchData.steps?.[0]?.v7?.recovery?.recoveryHint?.length ?? 0) > 0 && batchData.steps[0].v7.recovery.recoveryHint.length <= 160);
       assertNoSensitiveLeak(batchData);
 
-      // Normal approved desktop batch (valid _wcuApproval grant) still succeeds cleanly,
+      // Normal approved desktop batch (valid _dshcwApproval grant) still succeeds cleanly,
       // and unit-level batch grant consumption with matching targetWindow remains intact.
       const shiftDelBatchArgs = { nativeWindowHandle: 9100, steps: [{ action: 'keypress', arguments: { keys: ['Shift', 'Delete'] } }] };
-      const shiftDelGrant = mintGrant('windows_computer_use_batch', shiftDelBatchArgs, approvalSecret, Date.now());
-      const approvedBatchRes = await client.call(`${PFX}batch`, { ...shiftDelBatchArgs, _wcuApproval: shiftDelGrant });
+      const shiftDelGrant = mintGrant('dsh_control_windows_batch', shiftDelBatchArgs, approvalSecret, Date.now());
+      const approvedBatchRes = await client.call(`${PFX}batch`, { ...shiftDelBatchArgs, _dshcwApproval: shiftDelGrant });
       const approvedData = JSON.parse(approvedBatchRes.content[0].text);
       assert.equal(approvedData.completed, 1, `Properly approved desktop batch must still succeed: ${JSON.stringify(approvedData)}`);
 
       const batchInvArgs = { nativeWindowHandle: 9100, steps: [{ action: 'invoke', arguments: { elementId: 'uia:rt:42-9100-1' } }] };
       const batchTw = { processName: 'explorer.exe', processId: 4100, nativeWindowHandle: 9100, className: 'Shell_TrayWnd', elementName: 'QQ: 123456' };
-      const batchPrep = prepareApprovalCheck('windows_computer_use_batch', batchInvArgs, { env: process.env, targetWindow: batchTw });
-      const batchInvGrant = mintGrant('windows_computer_use_batch', batchInvArgs, approvalSecret, Date.now(), { reqs: batchPrep.reqs });
-      const batchConsumed = consumeGrantSnapshot(batchInvGrant, 'windows_computer_use_batch', batchInvArgs, approvalSecret, new Map(), Date.now(), undefined, { targetWindow: batchTw });
+      const batchPrep = prepareApprovalCheck('dsh_control_windows_batch', batchInvArgs, { env: process.env, targetWindow: batchTw });
+      const batchInvGrant = mintGrant('dsh_control_windows_batch', batchInvArgs, approvalSecret, Date.now(), { reqs: batchPrep.reqs });
+      const batchConsumed = consumeGrantSnapshot(batchInvGrant, 'dsh_control_windows_batch', batchInvArgs, approvalSecret, new Map(), Date.now(), undefined, { targetWindow: batchTw });
       assert.equal(batchConsumed.ok, true, 'Matching batch desktopActions grant must still consume cleanly');
       assert.ok(batchConsumed.grants.desktopActions.size >= 1);
     }
@@ -635,13 +635,13 @@ try {
       assert.equal(res.isError, true, `${label}: must fail closed`);
       assert.equal(afterCount, beforeCount, `${label}: must NOT dispatch invoke to PS backend`);
       const text0 = String(res.content?.[0]?.text ?? '');
-      assert.match(text0, /^WCU_APPROVAL_REQUIRED:/, `${label}: first text must start with WCU_APPROVAL_REQUIRED`);
+      assert.match(text0, /^DSHCW_APPROVAL_REQUIRED:/, `${label}: first text must start with DSHCW_APPROVAL_REQUIRED`);
       assert.match(text0, /not executed/i, `${label}: must state action was not executed`);
       assert.equal(/user rejected|effectivePolicy|policy.*never/i.test(text0), false, `${label}: must not fabricate host policy or user rejection`);
       assertNoSensitiveLeak(text0);
       const payload = JSON.parse(res.content[1].text);
       assert.equal(payload.channel, 'desktop', `${label}: channel must be 'desktop'`);
-      assert.equal(payload.code, 'WCU_APPROVAL_REQUIRED');
+      assert.equal(payload.code, 'DSHCW_APPROVAL_REQUIRED');
       assert.equal(payload.retryable, false);
       assert.equal(payload.v7?.backend, 'uia', `${label}: v7.backend must be 'uia'`);
       assert.equal(payload.v7?.dispatch, 'not_sent');
@@ -730,13 +730,13 @@ try {
       assertNoSensitiveLeak(res);
     }
 
-    // 3i. Outline-only / NotifyIconOverflowWindow plain Button / spoofed _wcuVerifyTrayIcon -> fail closed!
+    // 3i. Outline-only / NotifyIconOverflowWindow plain Button / spoofed _dshcwVerifyTrayIcon -> fail closed!
     await setState({
       windowObservation: { hwnd: 9301, processId: 4301, processName: 'explorer.exe', className: 'NotifyIconOverflowWindow', title: 'Overflow' },
       findResults: [{ id: 'uia:rt:42-9301-1', name: 'QQ: 123456', className: '', automationId: '', controlType: 'Button' }],
     });
     await client.call(`${PFX}find`, { query: 'QQ', nativeWindowHandle: 9301 });
-    await assertBlockedDesktopInvoke({ elementId: 'uia:rt:42-9301-1', nativeWindowHandle: 9301, _wcuVerifyTrayIcon: true }, 'Plain overflow Button + spoofed verify flag');
+    await assertBlockedDesktopInvoke({ elementId: 'uia:rt:42-9301-1', nativeWindowHandle: 9301, _dshcwVerifyTrayIcon: true }, 'Plain overflow Button + spoofed verify flag');
 
     await setState({
       windowObservation: { hwnd: 9302, processId: 4302, processName: 'explorer.exe', className: 'Shell_TrayWnd', title: 'Taskbar' },
@@ -755,7 +755,7 @@ try {
     assert.notEqual((await client.call(`${PFX}find`, { query: 'QQ', nativeWindowHandle: 9100 })).isError, true);
     const liveFailRes = await client.call(`${PFX}invoke`, { elementId: 'uia:rt:42-9100-1' });
     assert.equal(liveFailRes.isError, true);
-    assert.match(liveFailRes.content[0].text, /^WCU_APPROVAL_REQUIRED:/);
+    assert.match(liveFailRes.content[0].text, /^DSHCW_APPROVAL_REQUIRED:/);
     assertNoSensitiveLeak(liveFailRes);
     const liveFailPayload = JSON.parse(liveFailRes.content[1].text);
     assert.equal(liveFailPayload.channel, 'desktop');
@@ -851,7 +851,7 @@ try {
 // 4. Real scripts/windows-uia.ps1 "invoke" switch branch AST + mock counter audit
 // ============================================================================
 {
-  const ps = process.env.WINDOWS_CU_POWERSHELL || process.env.WCU_TEST_PS || 'powershell.exe';
+  const ps = process.env.WINDOWS_CU_POWERSHELL || process.env.DSHCW_TEST_PS || 'powershell.exe';
   const uiaPath = fileURLToPath(new URL('../scripts/windows-uia.ps1', import.meta.url));
   const psHarness = `
 $ErrorActionPreference = 'Stop'
@@ -928,7 +928,7 @@ foreach ($script:variant in $expected.Keys) {
   $script:clicks = 0
   $script:MockRoot = @{ hwnd = [int64]9100; processId = 4100; processName = 'explorer.exe'; className = 'Shell_TrayWnd' }
   $script:MockElement = @{ Current = @{ ControlType = @{ ProgrammaticName = 'ControlType.Button' }; ProcessId = 4100; ClassName = 'SystemTray.NormalButton'; AutomationId = 'NotifyItemIcon' } }
-  $inputObject = @{ elementId = 'uia:rt:42-9100-1'; _wcuVerifyTrayIcon = $true; _wcuExpectedTrayHwnd = 9100; _wcuExpectedTrayPid = 4100 }
+  $inputObject = @{ elementId = 'uia:rt:42-9100-1'; _dshcwVerifyTrayIcon = $true; _dshcwExpectedTrayHwnd = 9100; _dshcwExpectedTrayPid = 4100 }
   if ($script:variant -eq 'wrongAtStart') { $script:MockElement.Current.AutomationId = 'OtherButton' }
   if ($script:variant -eq 'differentOwnerPid') { $script:MockElement.Current.ProcessId = 6100 }
   if ($script:variant -eq 'nonDefaultKind') { $inputObject.action = 'select' }

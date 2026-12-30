@@ -231,7 +231,7 @@ test('serializeErrorWithV7 keeps legacy text prefix, isolates untrusted text, an
   assert.equal(payload.v7.v, 1);
   assert.equal(payload.v7.dispatch, 'not_sent');
   assert.equal(payload.v7.outcome, 'rejected');
-  assert.ok(payload.pageContentBoundary.startsWith('wcu_untrusted_'));
+  assert.ok(payload.pageContentBoundary.startsWith('dshcw_untrusted_'));
   assert.ok(payload.untrustedDetail.includes(`<${payload.pageContentBoundary}>`));
 
   // Plain Error compatibility

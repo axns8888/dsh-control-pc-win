@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { trustedRequest } from './diagnostics.mjs';
 import { visionModels, visionPaths, visionPython } from './visual-controls.mjs';
 
-export const VISION_CHECK_ROUTE = '/dsh-computer-use-win/api/vision-check';
+export const VISION_CHECK_ROUTE = '/dsh-control-windows/api/vision-check';
 const MODEL = 'microsoft/OmniParser-v2.0';
 const REVISION = 'f55d0750e5b94db2125ef0b45b0fa4a85ddc59b4';
 // The modules scripts/visual-controls.py imports, by their import names.

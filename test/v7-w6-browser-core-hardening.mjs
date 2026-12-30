@@ -36,7 +36,7 @@ function test(name, fn) {
 // 1. W6R-02: frames.forget & tab teardown zero-leak verification
 // ============================================================================
 test('Target.targetDestroyed and evictDeadBrowser invoke frames.forget and release timers/waiters/maps', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = {
     key: 'agent',
     name: 'MockChrome',
@@ -53,7 +53,7 @@ test('Target.targetDestroyed and evictDeadBrowser invoke frames.forget and relea
   lane.bySession.set(tab1.sessionId, tab1);
   tab1.frames = new Map([['f-main', { id: 'f-main', sessionId: tab1.sessionId, document: 'doc-1' }]]);
   lane.frames.sessions.set('sub-sess-1', { tab: tab1, frameId: 'f-sub-1' });
-  lane.frames.objects.set('wcu-object-1', { tab: tab1, frameId: 'f-main', document: 'doc-1', sessionId: tab1.sessionId, raw: 'raw-1' });
+  lane.frames.objects.set('dshcw-object-1', { tab: tab1, frameId: 'f-main', document: 'doc-1', sessionId: tab1.sessionId, raw: 'raw-1' });
   lane.idFor(tab1, 101);
   tab1.last = { url: tab1.url, lines: new Map([['k1', { text: 'a' }]]), outlineHash: 'h1' };
   let restFired = false;
@@ -85,7 +85,7 @@ test('Target.targetDestroyed and evictDeadBrowser invoke frames.forget and relea
   tab2.sessionId = 'sess-leak-2';
   lane.bySession.set(tab2.sessionId, tab2);
   lane.frames.sessions.set('sub-sess-2', { tab: tab2, frameId: 'f-sub-2' });
-  lane.frames.objects.set('wcu-object-2', { tab: tab2, frameId: 'f-main', document: 'doc-2', sessionId: tab2.sessionId, raw: 'raw-2' });
+  lane.frames.objects.set('dshcw-object-2', { tab: tab2, frameId: 'f-main', document: 'doc-2', sessionId: tab2.sessionId, raw: 'raw-2' });
   lane.evictDeadBrowser(browser, { provenDead: true, reason: 'process exited' });
   assert.equal(lane.frames.sessions.size, 0, 'evictDeadBrowser must forget FrameRouter sessions');
   assert.equal(lane.frames.objects.size, 0, 'evictDeadBrowser must forget FrameRouter objects');
@@ -286,7 +286,7 @@ test('redactSensitiveUrlSecrets redacts OAuth fragment, query tokens, codes, JWT
   assert.ok(queryMix.endsWith('#section-2'), 'benign hash anchor must stay intact');
 
   // Verify BrowserLane.describeTab applies redaction to agent & new-tab URLs too
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
   const agentBrowser = { key: 'agent', name: 'Chrome', source: 'agent' };
   const agentTab = lane.tabFor(agentBrowser, {
     targetId: 'tgt-url-1',
@@ -313,7 +313,7 @@ test('redactNodes skips dshChecked/dshRedacted, filters empty & non-sensitive ro
   assert.equal(shouldSkipSecondRedaction({ dshChecked: true }, { trustedExtensionRedaction: false }), false, 'untrusted extension must NEVER skip');
   assert.equal(shouldSkipSecondRedaction({ value: { value: '[redacted]' } }, { trustedExtensionRedaction: true }), false, 'raw string must NEVER skip');
 
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
   let inFlight = 0;
   let maxConcurrent = 0;
   let describeCalls = 0;
@@ -442,7 +442,7 @@ test('valuesEquivalent normalizes rich text, evaluateActionVerification handles 
   assert.equal(buf.snapshot(undefined, { includeDetails: true }).details, undefined);
 
   // Extension channel diagnostic errors MUST increment tab._diagErrSeq (W-12)
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
   const extBrowser = { key: 'bext', name: 'Chrome (ext)', source: 'extension', status: 'connected', cdp: { closed: false, send: async () => ({}) } };
   const extTab = lane.tabFor(extBrowser, { targetId: 'ext-diag-1', title: 'Ext', url: 'https://app.test' });
   extTab.sessionId = 'sess-ext-diag';
@@ -561,9 +561,9 @@ test('R3-04: buildOutline filters visually hidden plain text while strictly pres
 // 8. R3-01 & R3-05: BiDi unified sensitive guard, trace sanitization, batchState, findTab, scroll_until cross-page stop
 // ============================================================================
 test('R3-01 & R3-05: BiDi tabs enforce HIGH_RISK_CLASS_A, zero-plaintext trace, batchState, BROWSER_BIDI_UNSUPPORTED, and scroll_until pageChanged hard stop', async () => {
-  const traceDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-bidi-trace-'));
+  const traceDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-bidi-trace-'));
   try {
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on', WCU_CONTROL_DIR: traceDir } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on', DSHCW_CONTROL_DIR: traceDir } });
     const bidiTab = {
       key: 'tff1234567890abcd',
       context: 'ctx-ff-1',
@@ -750,7 +750,7 @@ test('R3-01 & R3-05: BiDi tabs enforce HIGH_RISK_CLASS_A, zero-plaintext trace, 
 // 9. R3-03: focusTabByKey strict session & browser ownership checks + child tab inheritance
 // ============================================================================
 test('R3-03: focusTabByKey enforces session_mismatch, browser_mismatch, requireSessionOwner, and child popup ownership inheritance', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   let bringCalls = 0;
   const browser = {
     key: 'agent',
@@ -807,7 +807,7 @@ test('screenshot suspends/restores focus emulation, supports capped fullPage, sr
   assert.equal(isQuadComfortablyInViewport([200, -50, 380, -50, 380, 10, 200, 10], 1280, 720), false);
 
   // Mock CDP to verify: (a) capture suspends & restores focus emulation, (b) fullPage caps >12000px & sets captureBeyondViewport, (c) pointFor skips scrollIntoViewIfNeeded
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
   const cdpLog = [];
   // Minimal valid 24-byte PNG header with 800x600 IHDR dimensions
   const fakePng = Buffer.alloc(32);
@@ -881,7 +881,7 @@ test('capture progressive backoff, hard 25s deadline, document/session pinning, 
   const fakeB64 = fakePng.toString('base64');
 
   const makeMockEnv = (onSend, { source = 'extension' } = {}) => {
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
     const browser = {
       key: source === 'extension' ? 'ext' : 'agent',
       name: 'MockBrowser',
@@ -1343,9 +1343,9 @@ test('capture progressive backoff, hard 25s deadline, document/session pinning, 
 // 11. W6A-01 BidiBrowserLane native contract integration (zero-divergence sync)
 // ============================================================================
 test('W6A-01 integration: BrowserLane delegates batchState/scroll_until/unsupported/HIGH_RISK_CLASS_A/content cleanly to BidiBrowserLane', async () => {
-  const traceDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-bidi-sync-'));
+  const traceDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-bidi-sync-'));
   try {
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on', WCU_CONTROL_DIR: traceDir } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on', DSHCW_CONTROL_DIR: traceDir } });
     let batchStateDelegated = 0;
     let scrollUntilDelegated = 0;
     let nativeSensitiveHit = 0;
@@ -1357,7 +1357,7 @@ test('W6A-01 integration: BrowserLane delegates batchState/scroll_until/unsuppor
       send: async () => ({}),
       close() { this.closed = true; },
     };
-    const bidi = new BidiBrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' }, connection: fakeConn });
+    const bidi = new BidiBrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' }, connection: fakeConn });
     const tab = bidi.tabFor({ context: 'ctx-sync-1', url: 'https://bank.example/auth?token=SUPER_SECRET#access_token=OAUTH_SECRET' });
     tab.docInstanceId = 'inst-1';
     tab.document = 'doc-1:inst-1';

@@ -28,7 +28,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 export const LEARNING_MODES = Object.freeze(['off', 'explicit', 'auto']);
 export const LEARNING_FREQUENCIES = Object.freeze(['daily', 'weekly', 'tasks20']);
-export const MEMORY_WRITE_APPROVAL_CODE = 'WCU_MEMORY_WRITE_APPROVAL';
+export const MEMORY_WRITE_APPROVAL_CODE = 'DSHCW_MEMORY_WRITE_APPROVAL';
 export const MEMORY_PROVENANCE_TYPES = Object.freeze(['user_explicit', 'model_assisted', 'auto']);
 export const NOTE_MAX_CHARS = 200;
 export const RECOVERY_NOTE_MAX_CHARS = 180;
@@ -51,7 +51,7 @@ const LOCK_WAIT_MS = 3000;
 const DAY_MS = 24 * 3600 * 1000;
 
 export const experienceDir = (env = process.env) =>
-  env.WCU_EXPERIENCE_DIR ||
+  env.DSHCW_EXPERIENCE_DIR ||
   path.join(pluginDataRoot(env), 'experience');
 const appsDir = (env = process.env) => path.join(experienceDir(env), 'apps');
 const channelFile = (env = process.env) => path.join(experienceDir(env), 'calls.jsonl');
@@ -980,9 +980,9 @@ async function resolveCanonicalLockKey(file) {
 // The OS kernel enforces atomic mutual exclusion and releases immediately on
 // process exit or SIGKILL, eliminating stale-reclaim TOCTOU and stall/sleep races.
 function kernelLockEndpoint(key) {
-  const hash = digest('dsh-wincu-exp-lock\0' + key).slice(0, 32);
-  if (process.platform === 'win32') return `\\\\.\\pipe\\dsh-wincu-exp-lock-${hash}`;
-  if (process.platform === 'linux') return `\0dsh-wincu-exp-lock-${hash}`;
+  const hash = digest('dsh-dshcw-exp-lock\0' + key).slice(0, 32);
+  if (process.platform === 'win32') return `\\\\.\\pipe\\dsh-dshcw-exp-lock-${hash}`;
+  if (process.platform === 'linux') return `\0dsh-dshcw-exp-lock-${hash}`;
   return null;
 }
 
@@ -2187,7 +2187,7 @@ export const DIAGNOSTIC_HINT_MAX_CHARS = 140;
 const DIAGNOSTIC_MIN_SCORE = 2.0;
 
 const GENERIC_ERROR_TOKENS = new Set([
-  'wcu',
+  'dshcw',
   'browser',
   'desktop',
   'error',
@@ -2801,8 +2801,8 @@ export async function lookupDiagnosticHint({
   const candidateEnvs =
     typeof dataDir === 'string' && dataDir.trim()
       ? [
-          { ...baseEnv, WCU_EXPERIENCE_DIR: dataDir.trim() },
-          { ...baseEnv, WCU_EXPERIENCE_DIR: path.join(dataDir.trim(), 'experience') },
+          { ...baseEnv, DSHCW_EXPERIENCE_DIR: dataDir.trim() },
+          { ...baseEnv, DSHCW_EXPERIENCE_DIR: path.join(dataDir.trim(), 'experience') },
         ]
       : [baseEnv];
 
@@ -2880,7 +2880,7 @@ export async function lookupDiagnosticHint({
   if (best && recordShown === true) {
     const telemetryEnv =
       typeof dataDir === 'string' && dataDir.trim()
-        ? { ...baseEnv, WCU_EXPERIENCE_DIR: dataDir.trim() }
+        ? { ...baseEnv, DSHCW_EXPERIENCE_DIR: dataDir.trim() }
         : baseEnv;
     await recordDiagnosticHintShown({
       appKey: best.scopeKey,
@@ -2911,8 +2911,8 @@ export async function findRecoveryNote(dataDir, appKey, rawErrorCode) {
   const candidateEnvs =
     typeof dataDir === 'string' && dataDir.trim()
       ? [
-          { ...process.env, WCU_EXPERIENCE_DIR: dataDir.trim() },
-          { ...process.env, WCU_EXPERIENCE_DIR: path.join(dataDir.trim(), 'experience') }
+          { ...process.env, DSHCW_EXPERIENCE_DIR: dataDir.trim() },
+          { ...process.env, DSHCW_EXPERIENCE_DIR: path.join(dataDir.trim(), 'experience') }
         ]
       : dataDir && typeof dataDir === 'object'
         ? [dataDir]

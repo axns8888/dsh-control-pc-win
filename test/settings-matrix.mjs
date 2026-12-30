@@ -1,5 +1,5 @@
 // Every persisted setting through the real host settings and config editor.
-// Invoked by host-settings-integration with WCU_TEST_ALL_SETTINGS=1.
+// Invoked by host-settings-integration with DSHCW_TEST_ALL_SETTINGS=1.
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -19,11 +19,11 @@ export async function runSettingsMatrix({settings,namespace,liveFile,documentPat
   await mutate({showChatControls:first.value.showChatControls,browserFirst:first.value.browserFirst});
   const cases={
     chatDefault:['off','on'],chatDefaultSince:[1800000000000,0],chatDefaultMigrated:[false,true],
-    desktopEngine:['official','wincu'],
+    desktopEngine:['official','dshcw'],
     learningMode:['auto','off','explicit'],learningFrequency:['daily','tasks20','weekly'],
     browserExtension:[false,true],
     showChatControls:[false,true],visualControlsEnabled:[true,false],visualFallbackMode:['explicit','auto'],visualPython:['vision-python.exe',''],
-    computerUseEnabled:[false,true],desktopTarget:['fast','hyperv','quiet'],hypervVm:['Wincu test VM',''],virtualboxVm:['11111111-2222-4333-8444-555555555555',''],vmBackend:['winrm','wsb','virtualbox','hyperv'],remoteHost:['192.168.56.10:5985',''],
+    computerUseEnabled:[false,true],desktopTarget:['fast','hyperv','quiet'],hypervVm:['Dshcw test VM',''],virtualboxVm:['11111111-2222-4333-8444-555555555555',''],vmBackend:['winrm','wsb','virtualbox','hyperv'],remoteHost:['192.168.56.10:5985',''],
     browserEnabled:[false,true],browserFirst:[false,true],browserVisible:[false,true],browserApp:['chrome','edge','firefox','custom','default'],browserPath:['C:\\Browsers\\portable\\firefox.exe',''],browserSignIn:[true,false],browserSignInMode:['allowlist','all'],browserSignInMatch:['exact','subdomains'],browserSignInIsolation:['shared','isolated'],browserSignInSites:[['github.com','docs.notion.so'],[]],browserAttachUser:[true,false],browserAttachApp:['chrome','edge','default'],
     progressOverlayEnabled:[true,false],preventSleepDuringTasks:[true,false],compactWindowEnabled:[false,true],taskListMode:['auto','plan'],progressOverlayMode:['summary','source'],progressOverlayOpacity:[20,100,60],progressOverlayWidth:[240,1600,360],progressOverlayHeight:[160,1600,240],
     progressOverlayPosition:['top-left','bottom-left','bottom-right','custom','top-right'],progressOverlayX:[-500,500,80],progressOverlayY:[-500,500,80],progressOverlayLocked:[false,true],progressLockShortcut:['Ctrl+Alt+P',''],progressPreviewToken:[1,0],

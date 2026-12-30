@@ -28,7 +28,7 @@ import { compactHistoricalObservations } from '../mcp/dsh-plugin.mjs';
 import * as learning from '../mcp/experience.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
 const {
   verifyExpectEffect,
@@ -49,7 +49,7 @@ const {
   MAX_SOM_BOXES,
 } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const PNG_1X1_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
 
 function parsePrimary(res) {
@@ -90,7 +90,7 @@ $pngBase64 = '${PNG_1X1_BASE64}'
 $script:scrollCount = 0
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -101,7 +101,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -577,13 +577,13 @@ const results = {};
   assert.equal(safe1.ok, true);
 
   // Error-triggered v7.recovery.learnedHint: 0 overhead on success + <= 140 chars on error/unconfirmed
-  const expTmp = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6b-hint-'));
+  const expTmp = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6b-hint-'));
   try {
     const longNote = 'Avoid clicking the obscured toolbar button directly in Notepad; focus the edit control first and press Ctrl+S or use invoke with fallbackClick disabled so dialogs never steal focus twice in a row.';
     await learning.saveNote(
       { key: 'win:notepad', label: 'notepad', kind: 'window' },
       { text: longNote, kind: 'avoid', source: 'user' },
-      { ...process.env, WCU_EXPERIENCE_DIR: expTmp },
+      { ...process.env, DSHCW_EXPERIENCE_DIR: expTmp },
     );
 
     const v7Success = { v: 1, backend: 'uia', dispatch: 'sent', outcome: 'confirmed' };
@@ -622,7 +622,7 @@ const results = {};
     // Obs 1 (should be compacted): browser snapshot with spilled fullResultPath + image
     {
       role: 'tool',
-      toolName: 'mcp__wincu__windows_computer_use_snapshot',
+      toolName: 'mcp__dshcw__dsh_control_windows_snapshot',
       content: [
         {
           type: 'text',
@@ -638,10 +638,10 @@ const results = {};
         { type: 'image', data: fakeImg, mimeType: 'image/png' },
       ],
     },
-    // Non-observation wincu click (must NEVER be compacted)
+    // Non-observation dshcw click (must NEVER be compacted)
     {
       role: 'tool',
-      toolName: 'mcp__wincu__windows_computer_use_click',
+      toolName: 'mcp__dshcw__dsh_control_windows_click',
       content: JSON.stringify({ ok: true, action: 'click', verification: 'observed', v7: { outcome: 'confirmed' } }),
     },
     // Obs 2 (should be compacted): desktop accessibility_tree inside tool-result block
@@ -651,7 +651,7 @@ const results = {};
         {
           type: 'tool-result',
           toolCallId: 'call_obs_2',
-          toolName: 'mcp__wincu__windows_computer_use_accessibility_tree',
+          toolName: 'mcp__dshcw__dsh_control_windows_accessibility_tree',
           content: [
             {
               type: 'text',
@@ -667,7 +667,7 @@ const results = {};
         },
       ],
     },
-    // Non-wincu tool (must NEVER be compacted)
+    // Non-dshcw tool (must NEVER be compacted)
     {
       role: 'tool',
       toolName: 'read_file',
@@ -676,7 +676,7 @@ const results = {};
     // Obs 3 (should be compacted): desktop ocr
     {
       role: 'tool',
-      toolName: 'mcp__wincu__windows_computer_use_ocr',
+      toolName: 'mcp__dshcw__dsh_control_windows_ocr',
       content: JSON.stringify({
         ok: true,
         action: 'ocr',
@@ -689,7 +689,7 @@ const results = {};
     // Obs 4 (KEEP verbatim - 3rd from end)
     {
       role: 'tool',
-      toolName: 'mcp__wincu__windows_computer_use_screenshot',
+      toolName: 'mcp__dshcw__dsh_control_windows_screenshot',
       content: [
         { type: 'text', text: JSON.stringify({ ok: true, action: 'screenshot', windowObservation: { title: 'Recent Shot 4' }, v7: { outcome: 'confirmed' } }) },
         { type: 'image', data: 'KEEP_IMG_4', mimeType: 'image/png' },
@@ -698,7 +698,7 @@ const results = {};
     // Obs 5 (KEEP verbatim - 2nd from end)
     {
       role: 'tool',
-      toolName: 'mcp__wincu__windows_computer_use_snapshot',
+      toolName: 'mcp__dshcw__dsh_control_windows_snapshot',
       content: JSON.stringify({ ok: true, action: 'snapshot', tab: { url: 'https://portal.example.test/step5', title: 'Step 5' }, outline: 'KEEP_OUTLINE_5' }),
     },
     // Obs 6 (KEEP verbatim - latest)
@@ -708,7 +708,7 @@ const results = {};
         {
           type: 'tool_result',
           tool_use_id: 'tu_6',
-          name: 'mcp__wincu__windows_computer_use_accessibility_tree',
+          name: 'mcp__dshcw__dsh_control_windows_accessibility_tree',
           content: [{ type: 'text', text: JSON.stringify({ ok: true, action: 'tree', windowObservation: { title: 'Latest Tree 6' }, tree: { id: 'KEEP_TREE_6' } }) }],
         },
       ],
@@ -747,7 +747,7 @@ const results = {};
   assert.match(c3Text, /v7=unconfirmed/);
   assert.match(c3Text, /\| evidence:/);
 
-  // Non-observation wincu click (index 2) and non-wincu tool (index 4) kept verbatim
+  // Non-observation dshcw click (index 2) and non-dshcw tool (index 4) kept verbatim
   assert.equal(compacted[2].content, rawMessages[2].content);
   assert.equal(compacted[4].content, rawMessages[4].content);
 
@@ -768,7 +768,7 @@ const results = {};
 // ============================================================================
 // 6. Live MCP Stdio Sandbox Verification (Zero Real GUI Side Effects)
 // ============================================================================
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-w6b02-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6b02-')));
 const sandboxAppRoot = path.join(root, 'app');
 
 try {
@@ -794,26 +794,26 @@ try {
   await learning.saveNote(
     { key: 'win:notepad', label: 'notepad', kind: 'window' },
     { text: 'Use UIA invoke instead of raw coordinates on Notepad toolbar buttons.', kind: 'avoid', source: 'user' },
-    { ...process.env, WCU_EXPERIENCE_DIR: expDir },
+    { ...process.env, DSHCW_EXPERIENCE_DIR: expDir },
   );
 
   const startSandbox = async (extraEnv = {}) => {
     const env = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_IMAGE_MODE: 'file',
-      WCU_BROWSER_LANE: 'off',
-      WCU_CONTROL_DIR: controlDir,
-      WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-      WCU_ALLOWED_FILE_ROOTS: allowedDir,
-      WCU_EXPERIENCE_DIR: expDir,
-      WCU_LEARNING_MODE: 'explicit',
-      WCU_MOCK_STATE_FILE: stateFile,
-      WCU_MOCK_LOG_FILE: logFile,
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_IMAGE_MODE: 'file',
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_CONTROL_DIR: controlDir,
+      DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+      DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+      DSHCW_EXPERIENCE_DIR: expDir,
+      DSHCW_LEARNING_MODE: 'explicit',
+      DSHCW_MOCK_STATE_FILE: stateFile,
+      DSHCW_MOCK_LOG_FILE: logFile,
       ...extraEnv,
     };
-    delete env.WCU_ENABLED_TOOLS;
+    delete env.DSHCW_ENABLED_TOOLS;
     const client = new McpTestClient(process.execPath, [path.join(sandboxAppRoot, 'mcp/server.mjs')], { env });
     await client.init();
     return {
@@ -824,7 +824,7 @@ try {
   };
 
   // 6A. Live tool count invariants (26 / 12 / 1) & schema wiring
-  const sb = await startSandbox({ WCU_TOOL_MODE: 'full' });
+  const sb = await startSandbox({ DSHCW_TOOL_MODE: 'full' });
   try {
     const listed = (await sb.client.request('tools/list', {})).tools;
     assert.equal(listed.length, 26);
@@ -1327,7 +1327,7 @@ try {
       ],
     }));
     assert.equal(badBridge.ok, false);
-    assert.match(badBridge.steps[0].error, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+    assert.match(badBridge.steps[0].error, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
     // Valid safe path succeeds & registers artifact with $artifact: ref
     const okBridge = parsePrimary(await sb.call('batch', {
@@ -1370,14 +1370,14 @@ try {
   }
 
   // Verify lite=12 and lazy=1 invariants live
-  const sbLite = await startSandbox({ WCU_TOOL_MODE: 'lite' });
+  const sbLite = await startSandbox({ DSHCW_TOOL_MODE: 'lite' });
   try {
     const liteListed = (await sbLite.client.request('tools/list', {})).tools;
     assert.equal(liteListed.length, 12);
   } finally {
     await sbLite.close();
   }
-  const sbLazy = await startSandbox({ WCU_TOOL_MODE: 'lazy' });
+  const sbLazy = await startSandbox({ DSHCW_TOOL_MODE: 'lazy' });
   try {
     const lazyListed = (await sbLazy.client.request('tools/list', {})).tools;
     assert.equal(lazyListed.length, 1);

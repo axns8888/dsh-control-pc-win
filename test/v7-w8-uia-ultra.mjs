@@ -2,7 +2,7 @@
 // - UTF-8 with BOM & PowerShell 5.1 AST zero-error & precompiled manifest integrity
 // - A1: compact CacheRequest 4 state properties + Convert-ElementInfo GetCachedPropertyValue + password fail-closed + nativeDialog.controls
 // - B6-P0: set_value 40ms read-only recheck + strict commit gate (0 Enter/Tab when unverified/mismatch/no-readback/focus-drift)
-// - B5: Complete-BorrowedInput modal owner-disabled fast break + _wcuHasExpectEffect 150ms cap (no GetQueueStatus)
+// - B5: Complete-BorrowedInput modal owner-disabled fast break + _dshcwHasExpectEffect 150ms cap (no GetQueueStatus)
 // - B6/C7: MSPaintApp hardcode removal + windowObservation.title + batch_window_probe / check_hwnds / probe_inprocess_dialog
 // - C7: Add-ActionMicroProbe (closedPopups, stateAfter, inProcessOverlayOpened, textOrCaretChanged, clipboardSeqChanged)
 //       + drag micro-probe & ROI diff + Select-TargetWindow post-launch short retry & CJK/EN alias ranking with ambiguity fail-closed
@@ -64,7 +64,7 @@ const summary = {};
 // ============================================================================
 // 2. Headless PowerShell 5.1 AST + Isolated Behavioral Contract Harness
 // ============================================================================
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-w8-uia-ultra-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w8-uia-ultra-'));
 try {
   const harnessPath = path.join(scratch, 'w8-uia-ultra-harness.ps1');
   const controlDir = path.join(scratch, 'control');
@@ -87,18 +87,18 @@ if ($parseErrors.Count -gt 0) {
   throw "windows-uia.ps1 PS 5.1 AST errors: $msgs"
 }
 
-# Verify WcuCs sourceHash still matches precompiled scripts/native/manifest.json
+# Verify DshcwCs sourceHash still matches precompiled scripts/native/manifest.json
 $manifestOk = $true
 if ([IO.File]::Exists($ManifestPath)) {
   $manifest = [IO.File]::ReadAllText($ManifestPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
-  $assign = $uiaAst.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuCs' }, $true)
-  $wcuCsText = ([string]$assign.Right.Expression.Value).Replace(([string][char]13 + [char]10), [string][char]10).Replace([string][char]13, [string][char]10)
+  $assign = $uiaAst.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwCs' }, $true)
+  $dshcwCsText = ([string]$assign.Right.Expression.Value).Replace(([string][char]13 + [char]10), [string][char]10).Replace([string][char]13, [string][char]10)
   $sha = [Security.Cryptography.SHA256]::Create()
   try {
-    $actualHash = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($wcuCsText))).Replace('-', '').Substring(0, 16)).ToLowerInvariant()
+    $actualHash = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($dshcwCsText))).Replace('-', '').Substring(0, 16)).ToLowerInvariant()
   } finally { $sha.Dispose() }
   if ($manifest.helpers.native.sourceHash -cne $actualHash) {
-    throw "WcuCs sourceHash drifted from precompiled manifest! manifest=$($manifest.helpers.native.sourceHash) actual=$actualHash"
+    throw "DshcwCs sourceHash drifted from precompiled manifest! manifest=$($manifest.helpers.native.sourceHash) actual=$actualHash"
   }
 }
 
@@ -502,7 +502,7 @@ public static class WindowsComputerUseNative {
     res = UIntPtr.Zero; return new IntPtr(1);
   }
 }
-public static class WcuInputHold {
+public static class DshcwInputHold {
   public const string GuardNote = "This window stays in front for now; if the user types before your next step, the foreground goes back to their window first.";
   public static int ArmGuardCalls = 0;
   public static long[] LastGuardWindows = null;
@@ -782,7 +782,7 @@ Assert-Equal $commitKeysSent.Count 0 'B6-P0 fallback mismatch MUST send 0 Enter/
 $out['b6SetValueCommitGuard'] = $true
 
 # ============================================================================
-# TEST B5: Complete-BorrowedInput modal fast break + _wcuHasExpectEffect 150ms cap
+# TEST B5: Complete-BorrowedInput modal fast break + _dshcwHasExpectEffect 150ms cap
 # ============================================================================
 [WindowsComputerUseNative]::Reset()
 $wUser = New-Object WindowsComputerUseNative+WinRec; $wUser.Hwnd = 100; $wUser.Pid = 1
@@ -801,16 +801,16 @@ Assert-Equal $resModal['inputQueue'] 'unconfirmed' 'B5 must not pretend inputQue
 if ($swModal.ElapsedMilliseconds -ge 400) { throw "B5 ownerDisabledByModal did not break immediately ($($swModal.ElapsedMilliseconds)ms)" }
 Assert-Equal ([WindowsComputerUseNative]::Front) 200 'B5 keeps target in front when disabled by modal'
 
-# _wcuHasExpectEffect = true tightens drain cap from 1200ms to 150ms
+# _dshcwHasExpectEffect = true tightens drain cap from 1200ms to 150ms
 $wTarget.Enabled = $true
 [WindowsComputerUseNative]::Front = 200
-$stateExpect = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _wcuHasExpectEffect = $true }) -Hwnd 200
+$stateExpect = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _dshcwHasExpectEffect = $true }) -Hwnd 200
 $stateExpect.drain = $true
 $resExpect = [ordered]@{}
 $swExpect = [Diagnostics.Stopwatch]::StartNew()
 Complete-BorrowedInput $stateExpect $resExpect
 $swExpect.Stop()
-if ($swExpect.ElapsedMilliseconds -ge 500) { throw "B5 _wcuHasExpectEffect cap failed to tighten from 1200ms to 150ms (took $($swExpect.ElapsedMilliseconds)ms)" }
+if ($swExpect.ElapsedMilliseconds -ge 500) { throw "B5 _dshcwHasExpectEffect cap failed to tighten from 1200ms to 150ms (took $($swExpect.ElapsedMilliseconds)ms)" }
 Assert-Equal $resExpect['inputQueue'] 'unconfirmed' 'B5 timed-out drain marks inputQueue=unconfirmed'
 $out['b5CompleteBorrowedInput'] = $true
 
@@ -1004,7 +1004,7 @@ Assert-Equal $dDiff.changed $true 'C7 Compare-DragRoiSamples changed=true'
 Assert-Equal $dDiff.diffRatio 0.25 'C7 Compare-DragRoiSamples diffRatio=0.25'
 Assert-Equal ($dDiff.Contains('base64')) $false 'C7 actionDiff must NEVER emit base64'
 
-$env:WCU_CONTROL_DIR = $ControlDir
+$env:DSHCW_CONTROL_DIR = $ControlDir
 [IO.File]::WriteAllText((Join-Path $ControlDir 'handoff.json'), '{"privacyCurtain":true}', [Text.Encoding]::UTF8)
 $script:PrivacyCurtainCache = @{ ts = [long]0; active = $false; mtime = [long]0; exists = $false }
 $curtainSample = Capture-DragRoiSample -Path @([pscustomobject]@{x=10;y=10}, [pscustomobject]@{x=50;y=50}) -Hwnd 700
@@ -1094,7 +1094,7 @@ if ($resXaml['foreground'] -notmatch 'in-process popup') { throw "Group1 expecte
 [WindowsComputerUseNative]::Front = 100
 $xamlBtnEl = New-Object W8Fix.Automation.AutomationElement 1103
 $xamlBtnEl.Cached.ProcessId = 20
-$script:WcuLowDisruption = $false
+$script:DshcwLowDisruption = $false
 $igRet = Invoke-Guarded { [WindowsComputerUseNative]::Front = 200; [W8Fix.Automation.AutomationElement]::FocusedElement = $xamlOk; 'Invoke' } $xamlBtnEl 200
 Assert-Equal $igRet 'Invoke' 'Group1 Invoke-Guarded returns pattern result'
 Assert-Equal ([WindowsComputerUseNative]::Front) 200 'Group1 Invoke-Guarded keeps XAML dialog in front'
@@ -1106,9 +1106,9 @@ if ($script:BackgroundReport['foreground'] -notmatch 'kept:') { throw "Group1 In
 [WindowsComputerUseNative]::Wins[200] = $wXaml
 [WindowsComputerUseNative]::Front = 100
 [W8Fix.Automation.AutomationElement]::FocusedElement = $null
-$script:WcuSeries = '["iter1",1]'
+$script:DshcwSeries = '["iter1",1]'
 $script:BatchBorrowedForeground = $null
-$stB1 = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _wcuBatchStep = $true; _wcuBatchIntermediate = $true }) -Hwnd 200
+$stB1 = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _dshcwBatchStep = $true; _dshcwBatchIntermediate = $true }) -Hwnd 200
 Assert-Equal ([WindowsComputerUseNative]::Front) 200 'Group1 batch step 1 brings target forward'
 $resB1 = [ordered]@{}
 Complete-BorrowedInput $stB1 $resB1
@@ -1116,7 +1116,7 @@ Assert-Equal ([WindowsComputerUseNative]::Front) 200 'Group1 batch intermediate 
 Assert-Equal ([WindowsComputerUseNative]::GiveCalls) 0 'Group1 batch intermediate performs 0 GiveForeground bounces'
 Assert-Equal $resB1['foreground'] 'kept in front (batch intermediate step)' 'Group1 batch intermediate foreground note'
 # Step 2 (final step): inherits borrowed user window 100 and restores on completion
-$stB2 = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _wcuBatchStep = $true; _wcuBatchIntermediate = $false }) -Hwnd 200
+$stB2 = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _dshcwBatchStep = $true; _dshcwBatchIntermediate = $false }) -Hwnd 200
 Assert-Equal $stB2.borrowed $true 'Group1 final batch step inherits borrowed=true'
 Assert-Equal $stB2.user 100 'Group1 final batch step inherits original user window 100'
 $resB2 = [ordered]@{}
@@ -1125,7 +1125,7 @@ Assert-Equal ([WindowsComputerUseNative]::Front) 100 'Group1 final batch step re
 Assert-Equal $resB2['foreground'] 'returned' 'Group1 final batch step reports returned'
 # Error during intermediate step MUST restore immediately
 [WindowsComputerUseNative]::Front = 100
-$stBErr = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _wcuBatchStep = $true; _wcuBatchIntermediate = $true }) -Hwnd 200
+$stBErr = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 200; _dshcwBatchStep = $true; _dshcwBatchIntermediate = $true }) -Hwnd 200
 $stBErr.failed = $true
 $resBErr = [ordered]@{}
 Complete-BorrowedInput $stBErr $resBErr
@@ -1395,9 +1395,9 @@ $wDisabledNoise = New-Object WindowsComputerUseNative+WinRec; $wDisabledNoise.Hw
 [WindowsComputerUseNative]::Wins[1703] = $wEmptyNoise
 [WindowsComputerUseNative]::Wins[1704] = $wDisabledNoise
 function Resolve-LaunchTarget { param($Raw) return @{ target = 'C:\Windows\System32\notepad.exe'; kind = 'file' } }
-$prevBgDesk = $env:WCU_BACKGROUND_DESKTOP
+$prevBgDesk = $env:DSHCW_BACKGROUND_DESKTOP
 try {
-  $env:WCU_BACKGROUND_DESKTOP = '1'
+  $env:DSHCW_BACKGROUND_DESKTOP = '1'
   # Case 1: Noise windows appear + pre-existing cloaked window 1701 uncloaks -> ONLY 1701 observed (noise ignored, symmetric cloak snapshot works!)
   [WindowsComputerUseNative]::OnLaunchCallback = [Action]{
     [WindowsComputerUseNative]::Wins[1702].Visible = $true
@@ -1427,7 +1427,7 @@ try {
   Assert-Equal $lRes2.existingMatchingWindows[0].nativeWindowHandle 1701 'Group6 existingMatchingWindows includes reused notepad window'
 } finally {
   [WindowsComputerUseNative]::OnLaunchCallback = $null
-  $env:WCU_BACKGROUND_DESKTOP = $prevBgDesk
+  $env:DSHCW_BACKGROUND_DESKTOP = $prevBgDesk
 }
 $out['iter1Fixes'] = $true
 
@@ -1568,7 +1568,7 @@ try {
   # Invoke-Guarded: (a) stayed in background -> 0 Find-InProcessDialogOrOverlay calls;
   # (b) came forward with focus still on invoked element -> fast early exit (0 Find-InProcessDialogOrOverlay calls) & restores foreground;
   # (c) came forward into new ContentDialog -> calls Find-InProcessDialogOrOverlay with BudgetMs=20 & keeps foreground!
-  $script:WcuLowDisruption = $false
+  $script:DshcwLowDisruption = $false
   [WindowsComputerUseNative]::Front = 2199
   $script:FindOvCalls3A = 0
   $null = Invoke-Guarded { 'Invoke' } $bA 2100
@@ -1625,7 +1625,7 @@ Assert-Equal $selUwpC.nativeWindowHandle 12264102 '3B Select-TargetWindow canoni
 
 # --- Fix 3C: Explorer (CabinetWClass) inline rename F2 focus retention in quiet mode ---
 [WindowsComputerUseNative]::Reset()
-[WcuInputHold]::ResetGuard()
+[DshcwInputHold]::ResetGuard()
 $wIde3C = New-Object WindowsComputerUseNative+WinRec; $wIde3C.Hwnd = 3100; $wIde3C.Pid = 310; $wIde3C.Title = 'IDE'; $wIde3C.ClassName = 'IDEWin'
 $wCab3C = New-Object WindowsComputerUseNative+WinRec; $wCab3C.Hwnd = 3200; $wCab3C.Pid = 320; $wCab3C.Title = 'Projects'; $wCab3C.ClassName = 'CabinetWClass'
 $wDui3C = New-Object WindowsComputerUseNative+WinRec; $wDui3C.Hwnd = 3201; $wDui3C.Pid = 320; $wDui3C.ClassName = 'DirectUIHWND'
@@ -1648,8 +1648,8 @@ $ed3C.Cached.ControlType = New-Object W8Fix.Automation.ControlType 'ControlType.
 [W8Fix.Automation.AutomationElement]::Handles[3201] = $li3C
 [W8Fix.Automation.AutomationElement]::Handles[3202] = $ed3C
 
-$script:WcuLowDisruption = $true
-$script:WcuHolding = $false
+$script:DshcwLowDisruption = $true
+$script:DshcwHolding = $false
 $baseF2 = Capture-ActionBaseline -Hwnd 3200
 [W8Fix.Automation.AutomationElement]::FocusedElement = $li3C
 $stF2 = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200 }) -Hwnd 3200 -Baseline $baseF2
@@ -1661,13 +1661,13 @@ Complete-BorrowedInput $stF2 $resF2
 Assert-Equal ([WindowsComputerUseNative]::Front) 3200 '3C Explorer F2 inline rename keeps foreground on CabinetWClass instead of dismissing edit box'
 Assert-Equal ([WindowsComputerUseNative]::GiveCalls) 0 '3C Explorer F2 inline rename does not bounce foreground back to IDE'
 if ($resF2['foreground'] -notmatch 'inline rename') { throw "3C expected inline rename foreground note, got: $($resF2['foreground'])" }
-Assert-Equal ([WcuInputHold]::ArmGuardCalls) 1 '3C Explorer F2 arms WcuInputHold guard so user typing still yields immediately'
-if ([string]::IsNullOrWhiteSpace([string]$resF2['userInput'])) { throw '3C Explorer F2 must attach WcuInputHold GuardNote to userInput' }
+Assert-Equal ([DshcwInputHold]::ArmGuardCalls) 1 '3C Explorer F2 arms DshcwInputHold guard so user typing still yields immediately'
+if ([string]::IsNullOrWhiteSpace([string]$resF2['userInput'])) { throw '3C Explorer F2 must attach DshcwInputHold GuardNote to userInput' }
 
 # Ordinary ListItem -> ListItem focus move in Explorer MUST still restore foreground to user IDE 3100
 [WindowsComputerUseNative]::Front = 3100
 [WindowsComputerUseNative]::FocusedEditHwnd = 3201
-[WcuInputHold]::ResetGuard()
+[DshcwInputHold]::ResetGuard()
 $baseArrow = Capture-ActionBaseline -Hwnd 3200
 [W8Fix.Automation.AutomationElement]::FocusedElement = $li3C
 $stArrow = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 3200 }) -Hwnd 3200 -Baseline $baseArrow
@@ -1689,7 +1689,7 @@ $resCommit = [ordered]@{ ok = $true; action = 'keypress' }
 Complete-BorrowedInput $stCommit $resCommit
 Assert-Equal ([WindowsComputerUseNative]::Front) 3100 '3C committing Explorer rename (Edit -> ListItem) restores foreground to user'
 Assert-Equal $resCommit['foreground'] 'returned' '3C committing rename reports foreground=returned'
-$script:WcuLowDisruption = $false
+$script:DshcwLowDisruption = $false
 
 # --- Fix 3D: Invoke-LaunchApp ApplicationFrameWindow transient empty title & 50ms initial poll ---
 [WindowsComputerUseNative]::Reset()
@@ -1698,10 +1698,10 @@ $wNonUwpEmpty  = New-Object WindowsComputerUseNative+WinRec; $wNonUwpEmpty.Hwnd 
 [WindowsComputerUseNative]::Wins[1750] = $wUwpTransient
 [WindowsComputerUseNative]::Wins[1751] = $wNonUwpEmpty
 function Resolve-LaunchTarget { param($Raw) return @{ target = 'C:\Windows\System32\calc.exe'; kind = 'file' } }
-$prevBg3D = $env:WCU_BACKGROUND_DESKTOP
+$prevBg3D = $env:DSHCW_BACKGROUND_DESKTOP
 $script:LaunchSleeps3D = New-Object System.Collections.Generic.List[int]
 try {
-  $env:WCU_BACKGROUND_DESKTOP = '1'
+  $env:DSHCW_BACKGROUND_DESKTOP = '1'
   # Window appears on the 3rd TopLevelWindows poll (initial snapshot=1, poll1=2, poll2=3 -> appears on poll 3)
   [WindowsComputerUseNative]::OnTopLevelPoll = [Action[int]]{
     param($n)
@@ -1724,7 +1724,7 @@ try {
 } finally {
   Remove-Item function:script:Start-Sleep -ErrorAction SilentlyContinue
   [WindowsComputerUseNative]::OnTopLevelPoll = $null
-  $env:WCU_BACKGROUND_DESKTOP = $prevBg3D
+  $env:DSHCW_BACKGROUND_DESKTOP = $prevBg3D
 }
 
 $out['iter2W3Fixes'] = $true

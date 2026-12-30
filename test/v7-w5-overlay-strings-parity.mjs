@@ -445,7 +445,7 @@ const results = {};
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Drawing
-$data = ConvertFrom-Json $env:WCU_PARITY_STRINGS_JSON
+$data = ConvertFrom-Json $env:DSHCW_PARITY_STRINGS_JSON
 $bmp = New-Object System.Drawing.Bitmap(1, 1)
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $single = [System.Drawing.StringFormat]::GenericTypographic.Clone()
@@ -505,7 +505,7 @@ Write-Output (ConvertTo-Json @{ ok = ($failures.Count -eq 0); failures = $failur
       process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded],
       {
-        env: { ...process.env, WCU_PARITY_STRINGS_JSON: payload },
+        env: { ...process.env, DSHCW_PARITY_STRINGS_JSON: payload },
         encoding: 'utf8',
         windowsHide: true,
         timeout: 20000,

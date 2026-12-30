@@ -39,7 +39,7 @@ import {
 import { makePrivateTemp } from './private-temp.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w05-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w05-'));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const until = async (fn, ms = 8000) => {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(25)) {
@@ -50,7 +50,7 @@ const until = async (fn, ms = 8000) => {
 };
 const makePipe = tag =>
   process.platform === 'win32'
-    ? `\\\\.\\pipe\\wcu-iter3-w05-${tag}-${randomBytes(6).toString('hex')}`
+    ? `\\\\.\\pipe\\dshcw-iter3-w05-${tag}-${randomBytes(6).toString('hex')}`
     : path.join(root, `${tag}-${randomBytes(6).toString('hex')}.sock`);
 
 const activeChildren = [];
@@ -417,8 +417,8 @@ try {
     assert.deepEqual([...rawPs.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'check-extension-storage.ps1 must preserve UTF-8 BOM');
     const parseCount = execFileSync(psExe, [
       '-NoProfile', '-NonInteractive', '-Command',
-      `$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:WCU_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count`,
-    ], { windowsHide: true, encoding: 'utf8', env: { ...process.env, WCU_PS_FILE: checkScript } }).trim();
+      `$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:DSHCW_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count`,
+    ], { windowsHide: true, encoding: 'utf8', env: { ...process.env, DSHCW_PS_FILE: checkScript } }).trim();
     assert.equal(parseCount, '0', 'check-extension-storage.ps1 must have 0 PowerShell 5.1 syntax errors');
 
     const runAclCheck = targetRoot => {
@@ -440,7 +440,7 @@ try {
     const cleanHost = path.join(cleanRoot, 'browser-host');
     mkdirSync(cleanHost, { recursive: true });
     mkdirSync(path.join(cleanRoot, 'browser-extension'), { recursive: true });
-    for (const f of ['secret', 'host.mjs', 'host.cmd', 'host-config.json', 'com.dsh.computer_use.json', 'browser-host-a1b2c3d4e5f6.exe']) {
+    for (const f of ['secret', 'host.mjs', 'host.cmd', 'host-config.json', 'com.dsh.control_windows.json', 'browser-host-a1b2c3d4e5f6.exe']) {
       writeFileSync(path.join(cleanHost, f), 'x'.repeat(32));
     }
     const cleanRes = runAclCheck(cleanRoot);
@@ -470,7 +470,7 @@ try {
     assert.match(rpRes.stderr, /Reparse point/i);
 
     // 4e. Explicit untrusted Allow rule on each newly-covered file target MUST be rejected!
-    for (const fileName of ['host.mjs', 'host.cmd', 'host-config.json', 'com.dsh.computer_use.json', 'browser-host-deadbeef1234.exe']) {
+    for (const fileName of ['host.mjs', 'host.cmd', 'host-config.json', 'com.dsh.control_windows.json', 'browser-host-deadbeef1234.exe']) {
       const fRoot = path.join(root, `acl-file-${fileName.replace(/[^a-z0-9]/gi, '_')}`);
       const fHost = path.join(fRoot, 'browser-host');
       mkdirSync(fHost, { recursive: true });
@@ -716,13 +716,13 @@ try {
 
     // 6d. installExtensionHost secretFile lstatSync rejects directories and junctions/symlinks
     const dirSecretLocal = path.join(root, 'secret-is-dir');
-    const dirSecretPath = path.join(dirSecretLocal, 'dsh-computer-use-win', 'browser-host', 'secret');
+    const dirSecretPath = path.join(dirSecretLocal, 'dsh-control-windows', 'browser-host', 'secret');
     mkdirSync(dirSecretPath, { recursive: true });
     await assert.rejects(
       installExtensionHost({
         pluginRoot: repoRoot,
         localAppData: dirSecretLocal,
-        hostName: 'com.dsh.computer_use.w05dir',
+        hostName: 'com.dsh.control_windows.w05dir',
         browsers: [],
         native: false,
       }),
@@ -732,7 +732,7 @@ try {
 
     if (process.platform === 'win32') {
       const symSecretLocal = path.join(root, 'secret-is-junction');
-      const symHostDir = path.join(symSecretLocal, 'dsh-computer-use-win', 'browser-host');
+      const symHostDir = path.join(symSecretLocal, 'dsh-control-windows', 'browser-host');
       const symTarget = path.join(root, 'secret-junc-target');
       mkdirSync(symHostDir, { recursive: true });
       mkdirSync(symTarget, { recursive: true });
@@ -741,7 +741,7 @@ try {
         installExtensionHost({
           pluginRoot: repoRoot,
           localAppData: symSecretLocal,
-          hostName: 'com.dsh.computer_use.w05junc',
+          hostName: 'com.dsh.control_windows.w05junc',
           browsers: [],
           native: false,
         }),

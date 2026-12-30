@@ -5,7 +5,7 @@ import {cp,mkdir,mkdtemp,readFile,writeFile,access} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {McpTestClient} from './mcp-test-client.mjs';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-observation-contract-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-observation-contract-'));
 await mkdir(path.join(root,'mcp'));await mkdir(path.join(root,'scripts'));
 await copyExtensionFixture(root);
 await cp(new URL('../mcp',import.meta.url),path.join(root,'mcp'),{recursive:true});
@@ -42,11 +42,11 @@ await writeFile(path.join(root,'scripts/windows-uia.ps1'),`param([switch]$Persis
 }
 `);
 const client=new McpTestClient(process.execPath,[path.join(root,'mcp/server.mjs')],{env:{
-  ...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'1',WINDOWS_CU_POWERSHELL:process.env.WINDOWS_CU_POWERSHELL||'powershell.exe',
-  WCU_BROWSER_APP:'edge',WCU_BROWSER_EXE:process.execPath,WCU_BROWSER_PROFILE:path.join(root,'agent-browser'),
-  WCU_BROWSER_LANE:'on',WCU_BROWSER_SIGNIN:'0',WCU_BROWSER_ATTACH_USER:'0',WCU_BROWSER_CDP_URL:'',WCU_BROWSER_BIDI_URL:'',
+  ...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'1',WINDOWS_CU_POWERSHELL:process.env.WINDOWS_CU_POWERSHELL||'powershell.exe',
+  DSHCW_BROWSER_APP:'edge',DSHCW_BROWSER_EXE:process.execPath,DSHCW_BROWSER_PROFILE:path.join(root,'agent-browser'),
+  DSHCW_BROWSER_LANE:'on',DSHCW_BROWSER_SIGNIN:'0',DSHCW_BROWSER_ATTACH_USER:'0',DSHCW_BROWSER_CDP_URL:'',DSHCW_BROWSER_BIDI_URL:'',
 }});
-const call=(name,args={})=>client.call('windows_computer_use_'+name,args);
+const call=(name,args={})=>client.call('dsh_control_windows_'+name,args);
 const data=r=>JSON.parse(r.content.find(c=>c.type==='text').text);
 try{
   await client.init();

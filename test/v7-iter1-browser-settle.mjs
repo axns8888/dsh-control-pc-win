@@ -147,7 +147,7 @@ test('G1.2: onWaitBudgetExpired marks expired non-mutating GET entries streaming
 });
 
 test('G1.3: settle() exits early on broken <img> (domReady=true, loading=true) and skips duplicate second load()', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { loadSeq: 2, loading: true, domReady: true });
   // Stub quiet script to resolve immediately.
@@ -162,7 +162,7 @@ test('G1.3: settle() exits early on broken <img> (domReady=true, loading=true) a
 });
 
 test('G1.4: settle() exits load() immediately once blocking XHR drains after domReady (no 3000ms lock)', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { loadSeq: 2, loading: true, domReady: true });
   lane.send = async () => ({ result: { value: { reason: 'quiet', transientNotices: [] } } });
@@ -188,7 +188,7 @@ test('G1.4: settle() exits load() immediately once blocking XHR drains after dom
 });
 
 test('G1.5: settle() shares single GET budget across load() + waitRequests() and marks stuck GET streaming=true', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { loadSeq: 2, loading: true, domReady: true });
   lane.send = async () => ({ result: { value: { reason: 'quiet', transientNotices: [] } } });
@@ -212,7 +212,7 @@ test('G1.5: settle() shares single GET budget across load() + waitRequests() and
 });
 
 test('G1.6: settle() DOES run second load() when a NEW navigation starts during waitRequests()', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { loadSeq: 1, loading: false, domReady: true });
   lane.send = async () => ({ result: { value: { reason: 'quiet', transientNotices: [] } } });
@@ -395,7 +395,7 @@ test('G2.3: extension_020 onResponseReceived consumes top-level hasContentLength
 // ============================================================================
 
 test('G3.1: click triggering JS dialog skips FINISH_LINK_CLICK_OBSERVER & Runtime.releaseObject (no 2.0s stall) and clarifies DIALOG_NOTE', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://app.example.test/dialog-page' });
   tab.ids.set(1, 1001);
@@ -459,7 +459,7 @@ test('G3.1: click triggering JS dialog skips FINISH_LINK_CLICK_OBSERVER & Runtim
 
 test('G3.2: activate_window succeeds while tab.dialog is open; blocked actions explain native browser accept', async () => {
   const cdpCalls = [];
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser({
     cdp: {
       closed: false,
@@ -495,7 +495,7 @@ test('G3.2: activate_window succeeds while tab.dialog is open; blocked actions e
 // ============================================================================
 
 test('G4.1: invoke(expand|collapse) re-reads aria-expanded / details.open after click and sets v7.outcome=confirmed only when target state reached', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://app.example.test/accordion' });
   tab.ids.set(10, 5001);
@@ -602,7 +602,7 @@ test('G4.1: invoke(expand|collapse) re-reads aria-expanded / details.open after 
 });
 
 test('G4.2: changes() preserves relative indentation depth and detects re-parented moves via parentAnchor / parentIndex', () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://app.example.test/board', title: 'Board' });
 
@@ -658,7 +658,7 @@ test('G4.2: changes() preserves relative indentation depth and detects re-parent
 });
 
 test('G4.3: elementInfo() includes backend: this.backendOf(tab) for both CDP and extension_020', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const cdpBrowser = makeMockBrowser({ source: 'agent' });
   const cdpTab = makeMockTab(lane, cdpBrowser);
   const extBrowser = makeMockBrowser({ key: 'ext', source: 'extension', extCaps: { pageOpsLevel: 3, diagnosticsSummary: 1 } });
@@ -679,7 +679,7 @@ test('G4.3: elementInfo() includes backend: this.backendOf(tab) for both CDP and
 
 test('G4.4: webMcpCacheKey ignores #hash fragment changes while invalidating on pathname or search changes', async () => {
   let evalCalls = 0;
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser({
     cdp: {
       closed: false,
@@ -734,7 +734,7 @@ test('G4.4: webMcpCacheKey ignores #hash fragment changes while invalidating on 
 
 test('G4.5: fetchDiagnostics() RPC is skipped on benign no_business_confirmation (!hadActionDiagError) but called when error occurred or no_observed_effect', async () => {
   let diagSummaryRpcCalls = 0;
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser({
     key: 'ext',
     source: 'extension',
@@ -827,7 +827,7 @@ test('G4.5: fetchDiagnostics() RPC is skipped on benign no_business_confirmation
 // ============================================================================
 
 test('G5.1: keypress.thenKeys pre-validates ALL chords before dispatching chord 0 (zero partial dispatch)', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://app.example.test/keys' });
 
@@ -869,7 +869,7 @@ test('G5.1: keypress.thenKeys pre-validates ALL chords before dispatching chord 
 });
 
 test('G5.2: keypress.thenKeys enforces request.deadlineMs cleanly and caps inter-key sleep', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://app.example.test/keys-deadline' });
 
@@ -924,7 +924,7 @@ test('G5.2: keypress.thenKeys enforces request.deadlineMs cleanly and caps inter
 });
 
 test('G5.3: BidiBrowserLane rejects keypress.thenKeys with structured BROWSER_BIDI_UNSUPPORTED (0 dispatches)', async () => {
-  const bidi = new BidiBrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const bidi = new BidiBrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   let performCalls = 0;
   bidi.connection = {
     closed: false,
@@ -977,7 +977,7 @@ test('G5.3: BidiBrowserLane rejects keypress.thenKeys with structured BROWSER_BI
 // ============================================================================
 
 test('G6.1: tree/snapshot returns graceful stillLoading:true on Page.getFrameTree BROWSER_TIMEOUT while navigating, but still throws when idle', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, {
     url: 'https://slow.example.test/prev',
@@ -1036,7 +1036,7 @@ test('G6.1: tree/snapshot returns graceful stillLoading:true on Page.getFrameTre
 });
 
 test('G6.2: waitFor() survives transient BROWSER_TIMEOUT during slow navigation until deadline and succeeds on commit', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, {
     url: 'https://slow.example.test/old',
@@ -1128,7 +1128,7 @@ test('G6.2: waitFor() survives transient BROWSER_TIMEOUT during slow navigation 
 
 test('G6.3: scrollUntil brings mounted 16px-overscan target into view via scrollIntoView while strictly rejecting hidden & outside-container elements', async () => {
   const makeScrollHarness = ({ items, initialScrollTop = 12000, maxScrolls = 2, deltaY = 800, scrollHeight = 20000 }) => {
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
     const browser = makeMockBrowser();
     const tab = makeMockTab(lane, browser, { url: 'https://vlist.example.test/t05' });
     tab.ids.set(1, 9000);

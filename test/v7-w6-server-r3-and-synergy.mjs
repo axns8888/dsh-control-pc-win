@@ -17,7 +17,7 @@ import { mintGrant, signTraceScope } from '../mcp/policy.mjs';
 import { BrowserLane } from '../mcp/browser.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
 const {
   consumeHandoffFocusRequest,
@@ -25,7 +25,7 @@ const {
   summarizeDesktopEffect,
 } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const PNG_1X1_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
 
 function parsePrimary(res) {
@@ -71,7 +71,7 @@ $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $pngBase64 = '${PNG_1X1_BASE64}'
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -82,7 +82,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -102,7 +102,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   if ($action -eq 'health') {
     $result.inputDesktopAvailable = $true
     $result.pid = $PID
-    $result.envControlDir = $env:WCU_CONTROL_DIR
+    $result.envControlDir = $env:DSHCW_CONTROL_DIR
   }
   elseif ($action -eq 'disarm_input_hold' -or $action -eq 'release_input') {
     $result.disarmed = $true
@@ -184,7 +184,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `;
 
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-w6a06-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6a06-')));
 const sandboxAppRoot = path.join(root, 'app');
 const results = {};
 
@@ -224,24 +224,24 @@ async function createSandboxServer(label, extraEnv = {}, { omitControlDir = fals
   const env = {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_IMAGE_MODE: 'file',
-    WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-    WCU_ACTIVITY_FILE: activityFile,
-    WCU_ALLOWED_FILE_ROOTS: allowedDir,
-    WCU_MOCK_STATE_FILE: stateFile,
-    WCU_MOCK_LOG_FILE: logFile,
-    WCU_HANDOFF_FOCUS_POLL_MS: '60',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_IMAGE_MODE: 'file',
+    DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+    DSHCW_ACTIVITY_FILE: activityFile,
+    DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+    DSHCW_MOCK_STATE_FILE: stateFile,
+    DSHCW_MOCK_LOG_FILE: logFile,
+    DSHCW_HANDOFF_FOCUS_POLL_MS: '60',
     LOCALAPPDATA: path.join(dir, 'local'),
-    WCU_BROWSER_PROFILE: path.join(dir, 'browser-profile'),
-    WCU_BROWSER_DOWNLOADS: allowedDir,
-    WCU_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_PROFILE: path.join(dir, 'browser-profile'),
+    DSHCW_BROWSER_DOWNLOADS: allowedDir,
+    DSHCW_BROWSER_HEADLESS: '1',
     ...extraEnv,
   };
   if (omitControlDir) {
-    delete env.WCU_CONTROL_DIR;
-  } else if (!Object.hasOwn(extraEnv, 'WCU_CONTROL_DIR')) {
-    env.WCU_CONTROL_DIR = controlDir;
+    delete env.DSHCW_CONTROL_DIR;
+  } else if (!Object.hasOwn(extraEnv, 'DSHCW_CONTROL_DIR')) {
+    env.DSHCW_CONTROL_DIR = controlDir;
   }
   const client = new McpTestClient(process.execPath, [path.join(sandboxAppRoot, 'mcp/server.mjs')], { env });
   await client.init();
@@ -286,7 +286,7 @@ try {
     assert.equal(TOOL_NAMES.length, 26, 'TOOL_NAMES.length must remain strictly 26');
     assert.equal(LITE_TOOL_NAMES.length, 12, 'LITE_TOOL_NAMES.length must remain strictly 12');
 
-    const sbFull = await createSandboxServer('s1-full', { WCU_TOOL_MODE: 'full' });
+    const sbFull = await createSandboxServer('s1-full', { DSHCW_TOOL_MODE: 'full' });
     try {
       const fullTools = (await sbFull.client.request('tools/list', {})).tools;
       assert.equal(fullTools.length, 26, 'full tools/list must remain 26');
@@ -321,7 +321,7 @@ try {
       await sbFull.close();
     }
 
-    const sbLite = await createSandboxServer('s1-lite', { WCU_TOOL_MODE: 'lite', WCU_BROWSER_LANE: 'off' });
+    const sbLite = await createSandboxServer('s1-lite', { DSHCW_TOOL_MODE: 'lite', DSHCW_BROWSER_LANE: 'off' });
     try {
       const liteTools = (await sbLite.client.request('tools/list', {})).tools;
       assert.equal(liteTools.length, 12, 'lite tools/list must remain 12');
@@ -329,7 +329,7 @@ try {
       await sbLite.close();
     }
 
-    const sbLazy = await createSandboxServer('s1-lazy', { WCU_TOOL_MODE: 'lazy', WCU_BROWSER_LANE: 'off' });
+    const sbLazy = await createSandboxServer('s1-lazy', { DSHCW_TOOL_MODE: 'lazy', DSHCW_BROWSER_LANE: 'off' });
     try {
       const lazyTools = (await sbLazy.client.request('tools/list', {})).tools;
       assert.equal(lazyTools.length, 1, 'lazy tools/list must remain 1');
@@ -346,7 +346,7 @@ try {
   //           Real New Create & Real Overwrite = Success
   // ==========================================================================
   {
-    const sb = await createSandboxServer('s2-r3-02', { WCU_BROWSER_LANE: 'off' });
+    const sb = await createSandboxServer('s2-r3-02', { DSHCW_BROWSER_LANE: 'off' });
     try {
       const saveDialogWindows = [
         { nativeWindowHandle: 101, processId: 7701, processName: 'notepad.exe', name: 'Mock Editor', className: 'Notepad' },
@@ -515,7 +515,7 @@ try {
 
     // 3B. R3-03 BrowserLane.focusTabByKey ownership check (cross-session / wrong browserId / same session).
     await rm(handoffFile, { force: true });
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
     let bringCalls = 0;
     const fakeBrowser = {
       key: 'b1',
@@ -693,17 +693,17 @@ try {
 
   // ==========================================================================
   // 4. R3-08 E2E activate_window (v7.changed !== true when activated:false & lastWindow guard)
-  //    + RED-06 (WCU_CONTROL_DIR forwarded from fallback WCU_STATE_FILE)
+  //    + RED-06 (DSHCW_CONTROL_DIR forwarded from fallback DSHCW_STATE_FILE)
   // ==========================================================================
   {
-    const sb = await createSandboxServer('s4-red06-r308', { WCU_BROWSER_LANE: 'off' }, { omitControlDir: true });
+    const sb = await createSandboxServer('s4-red06-r308', { DSHCW_BROWSER_LANE: 'off' }, { omitControlDir: true });
     try {
-      // RED-06: Backend child process MUST receive resolved controlDir via WCU_CONTROL_DIR even when omitted.
+      // RED-06: Backend child process MUST receive resolved controlDir via DSHCW_CONTROL_DIR even when omitted.
       const health = parsePrimary(await sb.call('health', {}));
       assert.equal(
         path.resolve(String(health.envControlDir || '')).toLowerCase(),
         path.resolve(sb.controlDir).toLowerCase(),
-        'RED-06: spawnBackend must forward resolved controlDir to WCU_CONTROL_DIR',
+        'RED-06: spawnBackend must forward resolved controlDir to DSHCW_CONTROL_DIR',
       );
 
       // R3-08 unit check: summarizeDesktopEffect must never report changed:true when activated === false even if title changed.
@@ -750,7 +750,7 @@ try {
   //    + evict-dead-browser.json consumption
   // ==========================================================================
   {
-    const sb = await createSandboxServer('s5-red01-g43-evict', { WCU_DSH_HOST: '1' });
+    const sb = await createSandboxServer('s5-red01-g43-evict', { DSHCW_DSH_HOST: '1' });
     try {
       const opened = parsePrimary(await sb.call('set_value', { elementId: 'dsh:new-tab', value: fixtureUrl }));
       const tabKey = opened.opened?.id;
@@ -780,7 +780,7 @@ try {
       for (const badKeys of [['Ctrl', 'V'], ['Shift', 'Insert'], ['BackSpace'], ['a']]) {
         const res = await sb.call('keypress', { nativeWindowHandle: 612, keys: badKeys });
         const payload = parseErrorV7(res);
-        assert.equal(payload.code, 'WCU_NATIVE_DIALOG_PATH_DENIED', `RED-01: keypress ${badKeys.join('+')} must be blocked in #32770`);
+        assert.equal(payload.code, 'DSHCW_NATIVE_DIALOG_PATH_DENIED', `RED-01: keypress ${badKeys.join('+')} must be blocked in #32770`);
         assert.equal(payload.v7.dispatch, 'not_sent');
       }
       assert.equal((await sb.readLog()).length, beforeFence, 'RED-01: blocked keypresses must cause 0 backend dispatches');
@@ -851,17 +851,17 @@ try {
   {
     const approvalSecret = 'w6-test-secret-0123456789abcdef';
     const sb = await createSandboxServer('s6-g1-1-g1-2', {
-      WCU_APPROVAL_SECRET: approvalSecret,
+      DSHCW_APPROVAL_SECRET: approvalSecret,
     });
     const ledgerFile = path.join(sb.controlDir, 'approval-grants.json');
     const userTabsFile = path.join(sb.controlDir, 'user-tabs.json');
     await sb.close();
 
     const sbAuth = await createSandboxServer('s6-g1-auth', {
-      WCU_APPROVAL_SECRET: approvalSecret,
-      WCU_APPROVAL_LEDGER: ledgerFile,
-      WCU_USER_TABS_FILE: userTabsFile,
-      WCU_ALLOWED_UPLOAD_ROOTS: '',
+      DSHCW_APPROVAL_SECRET: approvalSecret,
+      DSHCW_APPROVAL_LEDGER: ledgerFile,
+      DSHCW_USER_TABS_FILE: userTabsFile,
+      DSHCW_ALLOWED_UPLOAD_ROOTS: '',
     });
     try {
       // G1-2: Active session downloads file in real Chromium -> registered in artifacts.json with real sessionId!
@@ -884,20 +884,20 @@ try {
       const opened = parsePrimary(await sbAuth.call('set_value', {
         elementId: 'dsh:new-tab',
         value: fixtureUrl,
-        _wcuTraceScope: traceA,
+        _dshcwTraceScope: traceA,
       }));
       const tabKey = opened.opened?.id;
       assert.ok(tabKey, 'must open tab for G1-2 download test');
       const dlLink = parsePrimary(await sbAuth.call('find', {
         browserTab: tabKey,
         query: 'Download File',
-        _wcuTraceScope: traceA,
+        _dshcwTraceScope: traceA,
       })).results?.[0]?.id;
       assert.ok(dlLink, 'must locate download link');
       await sbAuth.call('click', {
         browserTab: tabKey,
         elementId: dlLink,
-        _wcuTraceScope: traceA,
+        _dshcwTraceScope: traceA,
       });
 
       // Wait briefly for verified download artifact registration.
@@ -919,34 +919,34 @@ try {
       assert.equal(dlArtifact.sessionId, sidA, 'G1-2: registered download must carry real sessionId (never null)');
 
       // Same session sees it in list_windows.recentArtifacts; other session does NOT, and cross-session $artifact ref is rejected.
-      const lwA = parsePrimary(await sbAuth.call('list_windows', { _wcuTraceScope: traceA }));
+      const lwA = parsePrimary(await sbAuth.call('list_windows', { _dshcwTraceScope: traceA }));
       assert.equal(lwA.recentArtifacts?.some(a => a.id === dlArtifact.id), true, 'G1-2: owner session must see recent artifact');
-      const lwB = parsePrimary(await sbAuth.call('list_windows', { _wcuTraceScope: traceB }));
+      const lwB = parsePrimary(await sbAuth.call('list_windows', { _dshcwTraceScope: traceB }));
       assert.equal(lwB.recentArtifacts?.some(a => a.id === dlArtifact.id) ?? false, false, 'G1-2: other session must not see artifact');
       const crossRefRes = await sbAuth.call('set_value', {
         nativeWindowHandle: 101,
         elementId: 'edit-1',
         value: `$artifact:${dlArtifact.id}`,
-        _wcuTraceScope: traceB,
+        _dshcwTraceScope: traceB,
       });
       const crossRefPayload = parseErrorV7(crossRefRes);
-      assert.equal(crossRefPayload.code, 'WCU_ARTIFACT_SESSION_MISMATCH', 'G1-2: cross-session $artifact ref must be rejected');
+      assert.equal(crossRefPayload.code, 'DSHCW_ARTIFACT_SESSION_MISMATCH', 'G1-2: cross-session $artifact ref must be rejected');
 
       // G1-1: Verify BOTH strict upload-approval security AND legitimate $artifact grant re-binding:
-      //  1) Unapproved $artifact upload fails with WCU_APPROVAL_REQUIRED;
-      //  2) Forged userTab-only grant (uploads:[]) or mismatched-value grant fails pre-dispatch (WCU_POLICY_DENIED);
+      //  1) Unapproved $artifact upload fails with DSHCW_APPROVAL_REQUIRED;
+      //  2) Forged userTab-only grant (uploads:[]) or mismatched-value grant fails pre-dispatch (DSHCW_POLICY_DENIED);
       //  3) Genuine host-minted $artifact upload grant targeting the real <input type="file"> succeeds after real-path re-binding.
       const fileInputFind = parsePrimary(await sbAuth.call('find', {
         browserTab: tabKey,
         query: 'file',
-        _wcuTraceScope: traceA,
+        _dshcwTraceScope: traceA,
       }));
       const fileInputHit = (fileInputFind.results ?? []).find(r => r.role !== 'link' && !/download/i.test(String(r.name ?? '')))
         ?? (parsePrimary(await sbAuth.call('find', {
           browserTab: tabKey,
           query: '',
           controlType: 'button',
-          _wcuTraceScope: traceA,
+          _dshcwTraceScope: traceA,
         })).results ?? [])[0];
       assert.ok(fileInputHit?.id, 'G1-1: must locate real <input type="file"> element on fixture page');
       const uploadTargetId = fileInputHit.id;
@@ -955,13 +955,13 @@ try {
       }), 'utf8');
       const unexpandedArgs = { elementId: uploadTargetId, value: `$artifact:${dlArtifact.id}` };
 
-      // 1) No approval grant -> rejected with WCU_APPROVAL_REQUIRED.
+      // 1) No approval grant -> rejected with DSHCW_APPROVAL_REQUIRED.
       const unapprovedAttempt = await sbAuth.call('set_value', {
         ...unexpandedArgs,
-        _wcuTraceScope: traceA,
+        _dshcwTraceScope: traceA,
       });
       assert.equal(unapprovedAttempt.isError, true, 'G1-1: unapproved $artifact upload must fail');
-      assert.match(unapprovedAttempt.content[0].text, /WCU_APPROVAL_REQUIRED/, 'G1-1: unapproved $artifact upload must fail with WCU_APPROVAL_REQUIRED');
+      assert.match(unapprovedAttempt.content[0].text, /DSHCW_APPROVAL_REQUIRED/, 'G1-1: unapproved $artifact upload must fail with DSHCW_APPROVAL_REQUIRED');
 
       // 2a) Forged userTab-only grant (uploads:[]) MUST NOT bypass upload approval.
       const forgedEmptyUploadsGrant = mintGrant(
@@ -970,17 +970,17 @@ try {
         approvalSecret,
         Date.now(),
         {
-          env: { ...process.env, WCU_USER_TABS_FILE: userTabsFile, WCU_ALLOWED_UPLOAD_ROOTS: '' },
+          env: { ...process.env, DSHCW_USER_TABS_FILE: userTabsFile, DSHCW_ALLOWED_UPLOAD_ROOTS: '' },
           reqs: { uploadEntries: [], workflowRunEntries: [], workflowActionEntries: [] },
         },
       );
       const forgedAttempt = await sbAuth.call('set_value', {
         ...unexpandedArgs,
-        _wcuTraceScope: traceA,
-        _wcuApproval: forgedEmptyUploadsGrant,
+        _dshcwTraceScope: traceA,
+        _dshcwApproval: forgedEmptyUploadsGrant,
       });
       assert.equal(forgedAttempt.isError, true, 'G1-1: forged userTab-only grant (uploads:[]) must be rejected');
-      assert.match(forgedAttempt.content[0].text, /WCU_POLICY_DENIED|WCU_APPROVAL_REQUIRED/, 'G1-1: forged empty-uploads grant must fail closed');
+      assert.match(forgedAttempt.content[0].text, /DSHCW_POLICY_DENIED|DSHCW_APPROVAL_REQUIRED/, 'G1-1: forged empty-uploads grant must fail closed');
 
       // 2b) Mismatched grant minted for a non-artifact value MUST NOT approve $artifact upload.
       const mismatchedGrant = mintGrant(
@@ -988,15 +988,15 @@ try {
         { elementId: uploadTargetId, value: 'plain-text-not-artifact' },
         approvalSecret,
         Date.now(),
-        { env: { ...process.env, WCU_USER_TABS_FILE: userTabsFile, WCU_ALLOWED_UPLOAD_ROOTS: '' } },
+        { env: { ...process.env, DSHCW_USER_TABS_FILE: userTabsFile, DSHCW_ALLOWED_UPLOAD_ROOTS: '' } },
       );
       const mismatchedAttempt = await sbAuth.call('set_value', {
         ...unexpandedArgs,
-        _wcuTraceScope: traceA,
-        _wcuApproval: mismatchedGrant,
+        _dshcwTraceScope: traceA,
+        _dshcwApproval: mismatchedGrant,
       });
       assert.equal(mismatchedAttempt.isError, true, 'G1-1: mismatched non-artifact grant must be rejected');
-      assert.match(mismatchedAttempt.content[0].text, /WCU_POLICY_DENIED/, 'G1-1: mismatched grant must fail with WCU_POLICY_DENIED');
+      assert.match(mismatchedAttempt.content[0].text, /DSHCW_POLICY_DENIED/, 'G1-1: mismatched grant must fail with DSHCW_POLICY_DENIED');
 
       // 3) Genuine host-minted $artifact upload grant re-binds to verified realPath and succeeds!
       const approvedArtifactGrant = mintGrant(
@@ -1004,12 +1004,12 @@ try {
         unexpandedArgs,
         approvalSecret,
         Date.now(),
-        { env: { ...process.env, WCU_USER_TABS_FILE: userTabsFile, WCU_ALLOWED_UPLOAD_ROOTS: '' } },
+        { env: { ...process.env, DSHCW_USER_TABS_FILE: userTabsFile, DSHCW_ALLOWED_UPLOAD_ROOTS: '' } },
       );
       const approvedUploadRes = await sbAuth.call('set_value', {
         ...unexpandedArgs,
-        _wcuTraceScope: traceA,
-        _wcuApproval: approvedArtifactGrant,
+        _dshcwTraceScope: traceA,
+        _dshcwApproval: approvedArtifactGrant,
       });
       assert.notEqual(approvedUploadRes.isError, true, `G1-1: legitimate approved $artifact upload grant must succeed after real-path re-binding, got: ${approvedUploadRes.content?.[0]?.text}`);
       const approvedUploadMeta = parsePrimary(approvedUploadRes);

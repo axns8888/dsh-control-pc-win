@@ -45,7 +45,7 @@ export function sanitizeBrokerHostIdentity(raw) {
     return null;
   }
   if (!validId && !cleanName) return null;
-  const resolvedId = validId || 'wincu';
+  const resolvedId = validId || 'dshcw';
   const resolvedName = cleanName || resolvedId;
   const resolvedShort = cleanShort || resolvedName.slice(0, 16);
   return Object.freeze({ id: resolvedId, name: resolvedName, shortName: resolvedShort, custom: true });
@@ -154,7 +154,7 @@ function makeBrokerError(code, message, extra = {}) {
 
 export function brokerHandshakeMac(secret, role, theirNonce, ownNonce) {
   return createHmac('sha256', secret)
-    .update(['dsh-wincu-browser', role, theirNonce, ownNonce].join('\n'))
+    .update(['dsh-dshcw-browser', role, theirNonce, ownNonce].join('\n'))
     .digest('hex');
 }
 

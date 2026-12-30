@@ -2,13 +2,13 @@
 // Verifies via Node `module.registerHooks` that:
 //   1. Importing `mcp/dsh-plugin.mjs` NEVER loads `harness/install-harness.mjs`
 //   2. Running `mcp/server.mjs --self-test` NEVER loads `harness/install-harness.mjs`
-//   3. Running `wcu-settings get` NEVER loads `harness/install-harness.mjs`
-//   4. Running `wcu-settings web --no-open` in a normal env OR with inherited
-//      `WCU_HARNESS_ID=antigravity` (without explicit `--harness antigravity`)
+//   3. Running `dshcw-settings get` NEVER loads `harness/install-harness.mjs`
+//   4. Running `dshcw-settings web --no-open` in a normal env OR with inherited
+//      `DSHCW_HARNESS_ID=antigravity` (without explicit `--harness antigravity`)
 //      loads `harness/install-harness.mjs` 0 times and touches 0 external client dirs
-//   5. Running `wcu-settings web --harness antigravity --no-open` (explicit user flag
+//   5. Running `dshcw-settings web --harness antigravity --no-open` (explicit user flag
 //      outside DSH) loads `harness/install-harness.mjs` strictly once without writing files
-//   6. `wcu-settings web --harness antigravity --no-open` with `WCU_DSH_HOST=1` still
+//   6. `dshcw-settings web --harness antigravity --no-open` with `DSHCW_DSH_HOST=1` still
 //      loads `harness/install-harness.mjs` 0 times
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makePrivateTemp } from './private-temp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-single-pkg-iso-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-single-pkg-iso-'));
 makePrivateTemp(scratch);
 
 const home = path.join(scratch, 'Home');
@@ -33,10 +33,10 @@ const baseEnv = {
   HOME: home,
   APPDATA: appData,
   LOCALAPPDATA: localAppData,
-  WCU_INDICATOR: '0',
+  DSHCW_INDICATOR: '0',
 };
-delete baseEnv.WCU_HARNESS_ID;
-delete baseEnv.WCU_DSH_HOST;
+delete baseEnv.DSHCW_HARNESS_ID;
+delete baseEnv.DSHCW_DSH_HOST;
 delete baseEnv.DSH_PROFILE;
 
 const hookFile = path.join(scratch, 'trace-hook.mjs');
@@ -139,36 +139,36 @@ try {
   assert.equal(r1.status, 0, `dsh-plugin import failed: ${r1.stderr}`);
   assert.equal(parseObservedHits(r1.stderr, { requireExitTotal: true }), 0, 'Importing mcp/dsh-plugin.mjs must never load install-harness.mjs');
 
-  // 2. Running mcp/server.mjs --self-test (even with inherited WCU_HARNESS_ID=antigravity) loads install-harness.mjs 0 times
-  const r2 = runSyncWithHook([path.join(ROOT, 'mcp', 'server.mjs'), '--self-test'], { WCU_HARNESS_ID: 'antigravity' });
+  // 2. Running mcp/server.mjs --self-test (even with inherited DSHCW_HARNESS_ID=antigravity) loads install-harness.mjs 0 times
+  const r2 = runSyncWithHook([path.join(ROOT, 'mcp', 'server.mjs'), '--self-test'], { DSHCW_HARNESS_ID: 'antigravity' });
   assert.equal(r2.status, 0, `server --self-test failed: ${r2.stderr}`);
   assert.equal(JSON.parse(r2.stdout).ok, true);
   assert.equal(parseObservedHits(r2.stderr, { requireExitTotal: true }), 0, 'mcp/server.mjs --self-test must never load install-harness.mjs');
 
-  // 3. Running wcu-settings get (even with --harness antigravity) loads install-harness.mjs 0 times
+  // 3. Running dshcw-settings get (even with --harness antigravity) loads install-harness.mjs 0 times
   const r3 = runSyncWithHook([path.join(ROOT, 'mcp', 'settings-web.mjs'), 'get', '--harness', 'antigravity', '--json']);
-  assert.equal(r3.status, 0, `wcu-settings get failed: ${r3.stderr}`);
-  assert.equal(parseObservedHits(r3.stderr, { requireExitTotal: true }), 0, 'wcu-settings get must never load install-harness.mjs');
+  assert.equal(r3.status, 0, `dshcw-settings get failed: ${r3.stderr}`);
+  assert.equal(parseObservedHits(r3.stderr, { requireExitTotal: true }), 0, 'dshcw-settings get must never load install-harness.mjs');
 
-  // 4a. Running wcu-settings web --no-open in clean env loads install-harness.mjs 0 times
+  // 4a. Running dshcw-settings web --no-open in clean env loads install-harness.mjs 0 times
   const r4a = await runSettingsWebBriefly([]);
-  assert.equal(r4a.listened, true, 'wcu-settings web (clean env) must start listening');
-  assert.equal(parseObservedHits(r4a.stderr), 0, 'wcu-settings web without --harness must load install-harness.mjs 0 times');
+  assert.equal(r4a.listened, true, 'dshcw-settings web (clean env) must start listening');
+  assert.equal(parseObservedHits(r4a.stderr), 0, 'dshcw-settings web without --harness must load install-harness.mjs 0 times');
 
-  // 4b. Running wcu-settings web --no-open with INHERITED WCU_HARNESS_ID=antigravity (no --harness flag) loads 0 times!
-  const r4b = await runSettingsWebBriefly([], { WCU_HARNESS_ID: 'antigravity' });
-  assert.equal(r4b.listened, true, 'wcu-settings web (inherited WCU_HARNESS_ID) must start listening');
-  assert.equal(parseObservedHits(r4b.stderr), 0, 'wcu-settings web with inherited WCU_HARNESS_ID=antigravity (no explicit --harness) must load install-harness.mjs 0 times');
+  // 4b. Running dshcw-settings web --no-open with INHERITED DSHCW_HARNESS_ID=antigravity (no --harness flag) loads 0 times!
+  const r4b = await runSettingsWebBriefly([], { DSHCW_HARNESS_ID: 'antigravity' });
+  assert.equal(r4b.listened, true, 'dshcw-settings web (inherited DSHCW_HARNESS_ID) must start listening');
+  assert.equal(parseObservedHits(r4b.stderr), 0, 'dshcw-settings web with inherited DSHCW_HARNESS_ID=antigravity (no explicit --harness) must load install-harness.mjs 0 times');
 
-  // 4c. Running wcu-settings web --harness antigravity --no-open under WCU_DSH_HOST=1 still loads 0 times!
-  const r4c = await runSettingsWebBriefly(['--harness', 'antigravity'], { WCU_DSH_HOST: '1' });
-  assert.equal(r4c.listened, true, 'wcu-settings web (WCU_DSH_HOST=1) must start listening');
-  assert.equal(parseObservedHits(r4c.stderr), 0, 'wcu-settings web under WCU_DSH_HOST=1 must load install-harness.mjs 0 times');
+  // 4c. Running dshcw-settings web --harness antigravity --no-open under DSHCW_DSH_HOST=1 still loads 0 times!
+  const r4c = await runSettingsWebBriefly(['--harness', 'antigravity'], { DSHCW_DSH_HOST: '1' });
+  assert.equal(r4c.listened, true, 'dshcw-settings web (DSHCW_DSH_HOST=1) must start listening');
+  assert.equal(parseObservedHits(r4c.stderr), 0, 'dshcw-settings web under DSHCW_DSH_HOST=1 must load install-harness.mjs 0 times');
 
-  // 5. Running wcu-settings web --harness antigravity --no-open explicitly outside DSH loads install-harness.mjs once and writes 0 external configs!
+  // 5. Running dshcw-settings web --harness antigravity --no-open explicitly outside DSH loads install-harness.mjs once and writes 0 external configs!
   const r5 = await runSettingsWebBriefly(['--harness', 'antigravity']);
-  assert.equal(r5.listened, true, 'wcu-settings web (explicit --harness antigravity) must start listening');
-  assert.equal(parseObservedHits(r5.stderr), 1, 'Explicit wcu-settings web --harness antigravity outside DSH should load install-harness.mjs once');
+  assert.equal(r5.listened, true, 'dshcw-settings web (explicit --harness antigravity) must start listening');
+  assert.equal(parseObservedHits(r5.stderr), 1, 'Explicit dshcw-settings web --harness antigravity outside DSH should load install-harness.mjs once');
   assert.equal(existsSync(path.join(home, '.gemini')), false, 'Opening settings web must never create or write ~/.gemini files');
   assert.equal(existsSync(path.join(home, '.cursor')), false, 'Opening settings web must never create or write ~/.cursor files');
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import electron from 'electron';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-workbench-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-workbench-'));
 
 function electronRunner() {
   const { app, BrowserWindow } = require('electron');
@@ -16,7 +16,7 @@ function electronRunner() {
   const assert = require('node:assert/strict');
 
   app.commandLine.appendSwitch('disable-gpu');
-  app.setPath('userData', path.join(process.env.WCU_V7_TEST_ROOT, 'user-data'));
+  app.setPath('userData', path.join(process.env.DSHCW_V7_TEST_ROOT, 'user-data'));
 
   app.whenReady().then(async () => {
     const win = new BrowserWindow({
@@ -54,12 +54,12 @@ function electronRunner() {
     // Bootstrap real React 18, ReactDOM (createPortal), ReactDOMClient (createRoot) and mcp/client.js
     await evalJs(
       'const nativeRequire = window.require;' +
-      'window.__React = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_ENTRY) + ');' +
-      'window.__ReactDOM = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_DOM_BASE) + ');' +
-      'window.__ReactDOMClient = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_DOM_CLIENT) + ');' +
+      'window.__React = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_ENTRY) + ');' +
+      'window.__ReactDOM = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_DOM_BASE) + ');' +
+      'window.__ReactDOMClient = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_DOM_CLIENT) + ');' +
       'window.require = undefined;' +
-      'window.__wcuUpdateDelayMs = -1;' +
-      'window.__wcuEnableTestHooks = true;' +
+      'window.__dshcwUpdateDelayMs = -1;' +
+      'window.__dshcwEnableTestHooks = true;' +
       'const lsMap = new Map();' +
       'Object.defineProperty(window, "localStorage", { value: { getItem: k => lsMap.has(k) ? lsMap.get(k) : null, setItem: (k, v) => lsMap.set(k, String(v)), removeItem: k => lsMap.delete(k), clear: () => lsMap.clear() }, configurable: true });' +
       'window.__copiedTexts = [];' +
@@ -68,7 +68,7 @@ function electronRunner() {
       'void 0;'
     );
 
-    await evalJs(fs.readFileSync(path.join(process.env.WCU_REPO_ROOT, 'mcp/client.js'), 'utf8'));
+    await evalJs(fs.readFileSync(path.join(process.env.DSHCW_REPO_ROOT, 'mcp/client.js'), 'utf8'));
 
     // Set up comprehensive mock loopback APIs matching W2.3 mcp/dsh-plugin.mjs
     await evalJs(`
@@ -167,7 +167,7 @@ function electronRunner() {
         },
       ];
       window.__downloads = [];
-      URL.createObjectURL = (blob) => { window.__downloads.push(blob); return 'blob:wcu-test'; };
+      URL.createObjectURL = (blob) => { window.__downloads.push(blob); return 'blob:dshcw-test'; };
       URL.revokeObjectURL = () => {};
 
       window.fetch = async (url, init = {}) => {
@@ -179,13 +179,13 @@ function electronRunner() {
 
         const jsonRes = (status, data) => ({ status, ok: status >= 200 && status < 300, json: async () => data });
 
-        if (u.startsWith('/dsh-computer-use-win/api/npm-update')) return jsonRes(404, {});
-        if (u.startsWith('/dsh-computer-use-win/api/browser-extension')) return jsonRes(200, { ok: true, available: true, browsers: [] });
-        if (u.startsWith('/dsh-computer-use-win/api/browser-signin')) return jsonRes(404, {});
-        if (u.startsWith('/dsh-computer-use-win/api/handoff/stream')) return { status: 404, ok: false, body: null, json: async () => ({}) };
+        if (u.startsWith('/dsh-control-windows/api/npm-update')) return jsonRes(404, {});
+        if (u.startsWith('/dsh-control-windows/api/browser-extension')) return jsonRes(200, { ok: true, available: true, browsers: [] });
+        if (u.startsWith('/dsh-control-windows/api/browser-signin')) return jsonRes(404, {});
+        if (u.startsWith('/dsh-control-windows/api/handoff/stream')) return { status: 404, ok: false, body: null, json: async () => ({}) };
 
-        if (u.startsWith('/dsh-computer-use-win/api/handoff')) {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/handoff')) {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           if (method === 'GET') return jsonRes(200, window.__handoffSnapshot);
           if (method === 'POST') {
             if (body.op === 'pause') {
@@ -218,8 +218,8 @@ function electronRunner() {
           }
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/doctor')) {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/doctor')) {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           if (method === 'GET') return jsonRes(200, window.__doctorState);
           if (method === 'POST' && body.op === 'fix') {
             window.__doctorState = {
@@ -233,8 +233,8 @@ function electronRunner() {
           }
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/experience')) {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/experience')) {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           if (method === 'GET') return jsonRes(200, window.__experienceState);
           if (method === 'POST') {
             if (body.op === 'edit-note') {
@@ -257,8 +257,8 @@ function electronRunner() {
           }
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/workflows')) {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/workflows')) {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           if (method === 'GET') {
             if (u.includes('op=list')) return jsonRes(200, { ok: true, workflows: window.__experienceState.workflows, drafts: window.__drafts, pendingDriftTotal: 1 });
             if (u.includes('op=detail')) return jsonRes(200, window.__workflowDetail);
@@ -322,8 +322,8 @@ function electronRunner() {
           }
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/recipes')) {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/recipes')) {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           if (method === 'GET') {
             if (u.includes('op=list')) return jsonRes(200, { ok: true, recipes: window.__recipes });
             if (u.includes('op=detail')) return jsonRes(200, { ok: true, site: 'github-issues', manifest: { description: 'Read-only GitHub issues helper', commands: { 'list-open': { summary: 'List open issues' } } } });
@@ -335,8 +335,8 @@ function electronRunner() {
           }
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/turn-report') && method === 'POST') {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/turn-report') && method === 'POST') {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           return jsonRes(200, {
             ok: true,
             format: 'html',
@@ -348,12 +348,12 @@ function electronRunner() {
           });
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/diagnostics') && method === 'POST') {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
-          return jsonRes(200, { ok: true, fileName: 'wcu-diag-070.zip', filePath: 'C:/Users/me/Downloads/wcu-diag-070.zip', issueOpened: false });
+        if (u.startsWith('/dsh-control-windows/api/diagnostics') && method === 'POST') {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+          return jsonRes(200, { ok: true, fileName: 'dshcw-diag-070.zip', filePath: 'C:/Users/me/Downloads/dshcw-diag-070.zip', issueOpened: false });
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/session-tools')) {
+        if (u.startsWith('/dsh-control-windows/api/session-tools')) {
           const parsedUrl = new URL(u, 'http://127.0.0.1');
           const sid = parsedUrl.searchParams.get('sessionId') || 'sess-1';
           const custom = window.__sessionToolsMock?.[sid];
@@ -503,14 +503,14 @@ function electronRunner() {
     // =========================================================================
     // Suite 1: Settings slim contract + 6 sections invariant + preventSleepDuringTasks
     // =========================================================================
-    await waitFor("document.querySelectorAll('[data-wincu-settings]>section').length === 6");
+    await waitFor("document.querySelectorAll('[data-dshcw-settings]>section').length === 6");
     const layoutCheck = await evalJs(`(() => {
-      const root = document.querySelector('[data-wincu-settings]');
-      const community = document.querySelector('[data-wincu-community]');
-      const titleRow = document.querySelector('.wcu-title-row');
+      const root = document.querySelector('[data-dshcw-settings]');
+      const community = document.querySelector('[data-dshcw-community]');
+      const titleRow = document.querySelector('.dshcw-title-row');
       const promoAboveTitleDefault = Boolean(community && titleRow && community.getBoundingClientRect().bottom <= titleRow.getBoundingClientRect().top);
-      const hadNative = root.hasAttribute('data-wincu-native');
-      root.setAttribute('data-wincu-native', 'true');
+      const hadNative = root.hasAttribute('data-dshcw-native');
+      root.setAttribute('data-dshcw-native', 'true');
       let nativeTitleOrder = null;
       let promoAboveTitleNative = false;
       let nativeCommunityBorder = null;
@@ -519,16 +519,16 @@ function electronRunner() {
         promoAboveTitleNative = Boolean(community && titleRow && community.getBoundingClientRect().bottom <= titleRow.getBoundingClientRect().top);
         nativeCommunityBorder = getComputedStyle(community).borderTopStyle;
       } finally {
-        if (!hadNative) root.removeAttribute('data-wincu-native');
+        if (!hadNative) root.removeAttribute('data-dshcw-native');
       }
       return {
-        sections: document.querySelectorAll('[data-wincu-settings]>section').length,
-        grids: Array.from(document.querySelectorAll('[data-wincu-settings] .wcu-grid')).map(g => g.children.length),
-        takeoverFields: document.querySelectorAll('[data-wincu-takeover] .wcu-fields > *').length,
-        presetsBars: document.querySelectorAll('[data-wincu-presets]').length,
-        presetButtons: document.querySelectorAll('[data-wincu-preset]').length,
-        densityControls: document.querySelectorAll('[data-wincu-density]').length,
-        titleLogoImg: document.querySelectorAll('.wcu-title-row h2 img').length,
+        sections: document.querySelectorAll('[data-dshcw-settings]>section').length,
+        grids: Array.from(document.querySelectorAll('[data-dshcw-settings] .dshcw-grid')).map(g => g.children.length),
+        takeoverFields: document.querySelectorAll('[data-dshcw-takeover] .dshcw-fields > *').length,
+        presetsBars: document.querySelectorAll('[data-dshcw-presets]').length,
+        presetButtons: document.querySelectorAll('[data-dshcw-preset]').length,
+        densityControls: document.querySelectorAll('[data-dshcw-density]').length,
+        titleLogoImg: document.querySelectorAll('.dshcw-title-row h2 img').length,
         hasDensityAttr: root.hasAttribute('data-density'),
         promoAboveTitleDefault,
         nativeTitleOrder,
@@ -537,35 +537,35 @@ function electronRunner() {
       };
     })()`);
     assert.equal(layoutCheck.sections, 6, 'Settings page keeps exact 6 original <section> cards');
-    assert.deepEqual(layoutCheck.grids, [4, 2, 2, 2, 6, 2, 4], 'Settings .wcu-grid child counts stay strictly invariant');
-    assert.equal(layoutCheck.takeoverFields, 11, 'Takeover .wcu-fields keeps exact 11 fields');
+    assert.deepEqual(layoutCheck.grids, [4, 2, 2, 2, 6, 2, 4], 'Settings .dshcw-grid child counts stay strictly invariant');
+    assert.equal(layoutCheck.takeoverFields, 11, 'Takeover .dshcw-fields keeps exact 11 fields');
     assert.equal(layoutCheck.presetsBars, 0, 'Removed scene presets container must not render');
     assert.equal(layoutCheck.presetButtons, 0, 'Removed scene preset buttons must not render');
     assert.equal(layoutCheck.densityControls, 0, 'Removed density controls must not render');
-    assert.equal(layoutCheck.titleLogoImg, 0, 'Title must not render cuwinLogo img');
+    assert.equal(layoutCheck.titleLogoImg, 0, 'Title must not render dshcwLogo img');
     assert.equal(layoutCheck.hasDensityAttr, false, 'Removed data-density attribute must not be present');
-    assert.equal(layoutCheck.promoAboveTitleDefault, true, '.wcu-community stays above .wcu-title-row in default mode');
-    assert.notEqual(layoutCheck.nativeTitleOrder, '-1', 'Native host mode must not reorder .wcu-title-row above .wcu-community');
-    assert.equal(layoutCheck.promoAboveTitleNative, true, '.wcu-community stays above .wcu-title-row in [data-wincu-native] mode');
-    assert.equal(layoutCheck.nativeCommunityBorder, 'none', 'Native host mode renders borderless .wcu-community');
+    assert.equal(layoutCheck.promoAboveTitleDefault, true, '.dshcw-community stays above .dshcw-title-row in default mode');
+    assert.notEqual(layoutCheck.nativeTitleOrder, '-1', 'Native host mode must not reorder .dshcw-title-row above .dshcw-community');
+    assert.equal(layoutCheck.promoAboveTitleNative, true, '.dshcw-community stays above .dshcw-title-row in [data-dshcw-native] mode');
+    assert.equal(layoutCheck.nativeCommunityBorder, 'none', 'Native host mode renders borderless .dshcw-community');
 
     // preventSleepDuringTasks switch writes to backend schema
-    await evalJs("document.getElementById('wincu-page-preventSleepDuringTasks').click()");
+    await evalJs("document.getElementById('dshcw-page-preventSleepDuringTasks').click()");
     await waitFor("window.snapshot.value.preventSleepDuringTasks === true");
 
     // =========================================================================
     // Suite 2: 4-Layer Doctor dashboard (issues-only by default, optional show-all, explicit fix + Ask DSH)
     // =========================================================================
-    await waitFor("document.querySelectorAll('[data-wincu-doctor-layer]').length === 2");
+    await waitFor("document.querySelectorAll('[data-dshcw-doctor-layer]').length === 2");
     const doctorInit = await evalJs(`({
-      overall: document.querySelector('[data-wincu-doctor]').getAttribute('data-wincu-doctor'),
-      ariaLabel: document.querySelector('[data-wincu-doctor]').getAttribute('aria-label'),
-      title: document.querySelector('[data-wincu-doctor] .wcu-region-title')?.textContent,
-      recheckLabel: document.querySelector('[data-wincu-doctor] [data-wincu-doctor-recheck]')?.textContent,
-      evictLabel: document.querySelector('[data-wincu-doctor-fix="evict_dead_browser"]')?.textContent,
-      layerIds: [...document.querySelectorAll('[data-wincu-doctor-layer]')].map(n => n.getAttribute('data-wincu-doctor-layer')),
+      overall: document.querySelector('[data-dshcw-doctor]').getAttribute('data-dshcw-doctor'),
+      ariaLabel: document.querySelector('[data-dshcw-doctor]').getAttribute('aria-label'),
+      title: document.querySelector('[data-dshcw-doctor] .dshcw-region-title')?.textContent,
+      recheckLabel: document.querySelector('[data-dshcw-doctor] [data-dshcw-doctor-recheck]')?.textContent,
+      evictLabel: document.querySelector('[data-dshcw-doctor-fix="evict_dead_browser"]')?.textContent,
+      layerIds: [...document.querySelectorAll('[data-dshcw-doctor-layer]')].map(n => n.getAttribute('data-dshcw-doctor-layer')),
       postFixesBeforeClick: window.__apiCalls.filter(c => c.url.includes('/api/doctor') && c.method === 'POST').length,
-      hasAskDshPipe: Boolean(document.querySelector('[data-wincu-doctor-ask-dsh=\"extension_pipe\"]')),
+      hasAskDshPipe: Boolean(document.querySelector('[data-dshcw-doctor-ask-dsh=\"extension_pipe\"]')),
     })`);
     assert.equal(doctorInit.overall, 'error', 'Doctor shows error overall when Layer 2 fails');
     assert.equal(doctorInit.ariaLabel, '服务状态', 'Settings top bar uses canonical 服务状态 aria-label');
@@ -577,128 +577,128 @@ function electronRunner() {
     assert.equal(doctorInit.hasAskDshPipe, true, 'Layer 2 exposes copyable Ask DSH prompt');
 
     // Expanding all layers reveals healthy layers too; toggling again returns to issues only
-    await evalJs("document.querySelector('[data-wincu-doctor-toggle]').click()");
-    await waitFor("document.querySelectorAll('[data-wincu-doctor-layer]').length === 4");
+    await evalJs("document.querySelector('[data-dshcw-doctor-toggle]').click()");
+    await waitFor("document.querySelectorAll('[data-dshcw-doctor-layer]').length === 4");
     assert.deepEqual(
-      await evalJs("[...document.querySelectorAll('[data-wincu-doctor-layer] .wcu-doctor-name')].map(n => n.textContent)"),
+      await evalJs("[...document.querySelectorAll('[data-dshcw-doctor-layer] .dshcw-doctor-name')].map(n => n.textContent)"),
       ['1. 桌面服务与权限', '2. 扩展本地连接', '3. 浏览器扩展连接', '4. 标签页状态'],
       'All 4 settings service-status layers use canonical names',
     );
-    await evalJs("document.querySelector('[data-wincu-doctor-toggle]').click()");
-    await waitFor("document.querySelectorAll('[data-wincu-doctor-layer]').length === 2");
+    await evalJs("document.querySelector('[data-dshcw-doctor-toggle]').click()");
+    await waitFor("document.querySelectorAll('[data-dshcw-doctor-layer]').length === 2");
 
     // Copy Ask DSH prompt
-    await evalJs("document.querySelector('[data-wincu-doctor-ask-dsh=\"extension_pipe\"]').click()");
+    await evalJs("document.querySelector('[data-dshcw-doctor-ask-dsh=\"extension_pipe\"]').click()");
     await waitFor("window.__copiedTexts.length >= 1");
     assert.match(await evalJs("window.__copiedTexts.at(-1)"), /DACL|管道|Native Messaging/i, 'Copied Ask DSH prompt targets pipe diagnosis');
 
     // Recheck triggers GET ?fresh=1
-    await evalJs("document.querySelector('[data-wincu-doctor-recheck]').click()");
-    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-computer-use-win/api/doctor?fresh=1' && c.method === 'GET' && c.headers['x-wcu-request'] === '1')");
+    await evalJs("document.querySelector('[data-dshcw-doctor-recheck]').click()");
+    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/doctor?fresh=1' && c.method === 'GET' && c.headers['x-dshcw-request'] === '1')");
 
     // A successful fix keeps the open details populated with the four healthy checks.
-    await evalJs("document.querySelector('[data-wincu-doctor-fix=\"fix_native_host\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-doctor]')?.dataset.wincuDoctor === 'ok' && document.querySelectorAll('[data-wincu-doctor-layer]').length === 4");
-    const fixCall = await evalJs("window.__apiCalls.find(c => c.url === '/dsh-computer-use-win/api/doctor' && c.method === 'POST')");
+    await evalJs("document.querySelector('[data-dshcw-doctor-fix=\"fix_native_host\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-doctor]')?.dataset.dshcwDoctor === 'ok' && document.querySelectorAll('[data-dshcw-doctor-layer]').length === 4");
+    const fixCall = await evalJs("window.__apiCalls.find(c => c.url === '/dsh-control-windows/api/doctor' && c.method === 'POST')");
     assert.deepEqual(fixCall.body, { op: 'fix', action: 'fix_native_host', layer: 2 });
-    assert.equal(await evalJs("document.querySelector('[data-wincu-doctor-close]')?.textContent"), '收起详情', 'Expanded healthy settings bar uses canonical 收起详情');
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-doctor-close]')?.textContent"), '收起详情', 'Expanded healthy settings bar uses canonical 收起详情');
     // Collapse keeps the connection check reachable
-    await evalJs("document.querySelector('[data-wincu-doctor-close]').click()");
-    await waitFor("!document.querySelector('[data-wincu-doctor]') && !!document.querySelector('[data-wincu-check-bar] [data-wincu-doctor-recheck]')");
+    await evalJs("document.querySelector('[data-dshcw-doctor-close]').click()");
+    await waitFor("!document.querySelector('[data-dshcw-doctor]') && !!document.querySelector('[data-dshcw-check-bar] [data-dshcw-doctor-recheck]')");
     const collapsedBar = await evalJs(`({
-      ariaLabel: document.querySelector('[data-wincu-check-bar]')?.getAttribute('aria-label'),
-      title: document.querySelector('[data-wincu-check-bar] .wcu-region-title')?.textContent,
-      detailsBtn: document.querySelector('[data-wincu-check-bar] [data-wincu-check-details]')?.textContent,
-      refreshBtn: document.querySelector('[data-wincu-check-bar] [data-wincu-doctor-recheck]')?.textContent,
+      ariaLabel: document.querySelector('[data-dshcw-check-bar]')?.getAttribute('aria-label'),
+      title: document.querySelector('[data-dshcw-check-bar] .dshcw-region-title')?.textContent,
+      detailsBtn: document.querySelector('[data-dshcw-check-bar] [data-dshcw-check-details]')?.textContent,
+      refreshBtn: document.querySelector('[data-dshcw-check-bar] [data-dshcw-doctor-recheck]')?.textContent,
     })`);
     assert.deepEqual(collapsedBar, { ariaLabel: '服务状态', title: '服务状态', detailsBtn: '展开详情', refreshBtn: '刷新' });
 
     // =========================================================================
     // Suite 6: Learned dual-tab GUI workbench (steps/stability/drift/valuesRef/import/recipes/notes)
     // =========================================================================
-    assert.equal(await evalJs("document.querySelector('[data-wincu-learned-view]')?.textContent"), '查看经验与工作流', 'Learned entry button uses canonical 查看经验与工作流');
-    await evalJs("document.querySelector('[data-wincu-learned-view]').click()");
-    await waitFor("document.querySelector('[data-wincu-workflow=\"submit-expense\"]') && document.querySelector('[data-wincu-recipe=\"github-issues\"]')");
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-learned-view]')?.textContent"), '查看经验与工作流', 'Learned entry button uses canonical 查看经验与工作流');
+    await evalJs("document.querySelector('[data-dshcw-learned-view]').click()");
+    await waitFor("document.querySelector('[data-dshcw-workflow=\"submit-expense\"]') && document.querySelector('[data-dshcw-recipe=\"github-issues\"]')");
 
     // Expand steps + stability badges + pending drift -> apply repin
-    await evalJs("document.querySelector('[data-wincu-workflow-steps=\"submit-expense\"]').click()");
-    await waitFor("document.querySelectorAll('[data-wincu-step-stability]').length === 3 && document.querySelector('[data-wincu-workflow-repin=\"dr-1\"]')");
-    await evalJs("document.querySelector('[data-wincu-workflow-repin=\"dr-1\"]').click()");
+    await evalJs("document.querySelector('[data-dshcw-workflow-steps=\"submit-expense\"]').click()");
+    await waitFor("document.querySelectorAll('[data-dshcw-step-stability]').length === 3 && document.querySelector('[data-dshcw-workflow-repin=\"dr-1\"]')");
+    await evalJs("document.querySelector('[data-dshcw-workflow-repin=\"dr-1\"]').click()");
     await waitFor("window.__apiCalls.some(c => c.url.includes('/api/workflows') && c.body?.op === 'workflow-repin' && c.body?.action === 'apply')");
 
     // Export portable bundle
-    await evalJs("document.querySelector('[data-wincu-workflow-export=\"submit-expense\"]').click()");
+    await evalJs("document.querySelector('[data-dshcw-workflow-export=\"submit-expense\"]').click()");
     await waitFor("window.__apiCalls.some(c => c.url.includes('/api/workflows?op=export')) && window.__downloads.length >= 1");
 
     // Run workflow dialog: mint zero-plaintext valuesRef (must omit sensitive param & never echo plaintext!)
-    await evalJs("document.querySelector('[data-wincu-workflow-run=\"submit-expense\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-wf-run-dialog=\"submit-expense\"]') && document.querySelector('[data-wincu-wf-param=\"orderCode\"]')");
-    assert.equal(await evalJs("Boolean(document.querySelector('[data-wincu-wf-param-sensitive=\"otpCode\"]'))"), true, 'Sensitive parameter displays manual-entry notice');
-    assert.equal(await evalJs("Boolean(document.querySelector('[data-wincu-wf-param=\"otpCode\"]'))"), false, 'Sensitive parameter renders no text input');
+    await evalJs("document.querySelector('[data-dshcw-workflow-run=\"submit-expense\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-wf-run-dialog=\"submit-expense\"]') && document.querySelector('[data-dshcw-wf-param=\"orderCode\"]')");
+    assert.equal(await evalJs("Boolean(document.querySelector('[data-dshcw-wf-param-sensitive=\"otpCode\"]'))"), true, 'Sensitive parameter displays manual-entry notice');
+    assert.equal(await evalJs("Boolean(document.querySelector('[data-dshcw-wf-param=\"otpCode\"]'))"), false, 'Sensitive parameter renders no text input');
     await evalJs(`
       (() => {
-        const inp = document.querySelector('[data-wincu-wf-param="orderCode"]');
+        const inp = document.querySelector('[data-dshcw-wf-param="orderCode"]');
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, 'SECRET_PLAIN_ORDER_8899');
         inp.dispatchEvent(new Event('input', { bubbles: true }));
       })();
     `);
-    await evalJs("document.querySelector('[data-wincu-wf-mint]').click()");
-    await waitFor("document.querySelector('[data-wincu-wf-issued=\"wval_77aabbcc\"]')");
-    const mintedPrompt = await evalJs("document.querySelector('[data-wincu-wf-trigger-prompt]').textContent");
+    await evalJs("document.querySelector('[data-dshcw-wf-mint]').click()");
+    await waitFor("document.querySelector('[data-dshcw-wf-issued=\"wval_77aabbcc\"]')");
+    const mintedPrompt = await evalJs("document.querySelector('[data-dshcw-wf-trigger-prompt]').textContent");
     assert.match(mintedPrompt, /valuesRef=wval_77aabbcc/, 'Trigger prompt carries valuesRef token');
     assert.doesNotMatch(mintedPrompt, /SECRET_PLAIN_ORDER_8899/, 'Trigger prompt contains ZERO plaintext parameter values');
     const mintCall = await evalJs("window.__apiCalls.find(c => c.url.includes('/api/workflows') && c.body?.op === 'workflow-values-ref')");
     assert.equal(mintCall.body.values.orderCode, 'SECRET_PLAIN_ORDER_8899');
     assert.equal('otpCode' in mintCall.body.values, false, 'Sensitive parameter never sent to workflow-values-ref');
-    await evalJs("document.querySelector('[data-wincu-wf-run-dialog] > .wcu-dialog-actions button').click()");
-    await waitFor("!document.querySelector('[data-wincu-wf-run-dialog]')");
+    await evalJs("document.querySelector('[data-dshcw-wf-run-dialog] > .dshcw-dialog-actions button').click()");
+    await waitFor("!document.querySelector('[data-dshcw-wf-run-dialog]')");
 
     // Import workflow dialog: preview -> commit
-    await evalJs("document.querySelector('[data-wincu-wf-import]').click()");
-    await waitFor("document.querySelector('[data-wincu-wf-import-dialog]')");
+    await evalJs("document.querySelector('[data-dshcw-wf-import]').click()");
+    await waitFor("document.querySelector('[data-dshcw-wf-import-dialog]')");
     await evalJs(`
       (() => {
-        const ta = document.querySelector('[data-wincu-wf-import-json]');
+        const ta = document.querySelector('[data-dshcw-wf-import-json]');
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, JSON.stringify({ title: 'Chrome Flow', steps: [{ type: 'navigate', url: 'https://portal.example.com' }] }));
         ta.dispatchEvent(new Event('input', { bubbles: true }));
       })();
     `);
-    await evalJs("document.querySelector('[data-wincu-wf-import-preview]').click()");
-    await waitFor("document.querySelector('[data-wincu-wf-import-summary]')");
-    const summaryTxt = await evalJs("document.querySelector('[data-wincu-wf-import-summary]').textContent");
+    await evalJs("document.querySelector('[data-dshcw-wf-import-preview]').click()");
+    await waitFor("document.querySelector('[data-dshcw-wf-import-summary]')");
+    const summaryTxt = await evalJs("document.querySelector('[data-dshcw-wf-import-summary]').textContent");
     assert.match(summaryTxt, /portal\.example\.com/, 'Import preview displays target origins');
-    await evalJs("document.querySelector('[data-wincu-wf-import-commit]').click()");
-    await waitFor("!document.querySelector('[data-wincu-wf-import-dialog]') && window.__apiCalls.some(c => c.body?.op === 'import-commit' && c.body?.previewToken === 'ptok_9988')");
+    await evalJs("document.querySelector('[data-dshcw-wf-import-commit]').click()");
+    await waitFor("!document.querySelector('[data-dshcw-wf-import-dialog]') && window.__apiCalls.some(c => c.body?.op === 'import-commit' && c.body?.previewToken === 'ptok_9988')");
 
     // Site recipes: check setup (dry-run), eject -> reset
-    assert.equal(await evalJs("document.querySelector('[data-wincu-recipe-dryrun=\"github-issues\"]')?.textContent"), '检查配置', 'Recipe check button uses canonical 检查配置');
-    await evalJs("document.querySelector('[data-wincu-recipe-dryrun=\"github-issues\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-recipe-status=\"github-issues\"]')");
-    assert.equal(await evalJs("document.querySelector('[data-wincu-recipe-status=\"github-issues\"]')?.textContent"), '配置检查通过 · 2 步 · 1 个地址');
-    await evalJs("document.querySelector('[data-wincu-recipe-eject=\"github-issues\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-recipe-reset=\"github-issues\"]')");
-    await evalJs("document.querySelector('[data-wincu-recipe-reset=\"github-issues\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-recipe-eject=\"github-issues\"]')");
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-recipe-dryrun=\"github-issues\"]')?.textContent"), '检查配置', 'Recipe check button uses canonical 检查配置');
+    await evalJs("document.querySelector('[data-dshcw-recipe-dryrun=\"github-issues\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-recipe-status=\"github-issues\"]')");
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-recipe-status=\"github-issues\"]')?.textContent"), '配置检查通过 · 2 步 · 1 个地址');
+    await evalJs("document.querySelector('[data-dshcw-recipe-eject=\"github-issues\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-recipe-reset=\"github-issues\"]')");
+    await evalJs("document.querySelector('[data-dshcw-recipe-reset=\"github-issues\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-recipe-eject=\"github-issues\"]')");
 
     // Switch to Notes tab: verify attribution stats, edit-note, create-note
-    await evalJs("document.querySelector('[data-wincu-learned-tab=\"notes\"]').click()");
-    await waitFor("!document.querySelector('[data-wincu-learned-panel=\"notes\"]').hidden");
-    assert.match(await evalJs("document.querySelector('[data-wincu-app-stats=\"web:erp.example.com\"]').textContent"), /提供参考 5 次，其中 4 次操作完成/, 'Notes tab displays canonical app-level attribution stats');
+    await evalJs("document.querySelector('[data-dshcw-learned-tab=\"notes\"]').click()");
+    await waitFor("!document.querySelector('[data-dshcw-learned-panel=\"notes\"]').hidden");
+    assert.match(await evalJs("document.querySelector('[data-dshcw-app-stats=\"web:erp.example.com\"]').textContent"), /提供参考 5 次，其中 4 次操作完成/, 'Notes tab displays canonical app-level attribution stats');
 
-    await evalJs("document.querySelector('[data-wincu-note-edit=\"n-1\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-note-edit-text=\"n-1\"]')");
+    await evalJs("document.querySelector('[data-dshcw-note-edit=\"n-1\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-note-edit-text=\"n-1\"]')");
     await evalJs(`
       (() => {
-        const inp = document.querySelector('[data-wincu-note-edit-text="n-1"]');
+        const inp = document.querySelector('[data-dshcw-note-edit-text="n-1"]');
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, 'Updated ERP tip');
         inp.dispatchEvent(new Event('input', { bubbles: true }));
       })();
     `);
-    await evalJs("document.querySelector('[data-wincu-note-edit-save=\"n-1\"]').click()");
-    await waitFor("window.__apiCalls.some(c => c.url.includes('/api/experience') && c.body?.op === 'edit-note' && c.body?.text === 'Updated ERP tip') && !document.querySelector('[data-wincu-note-edit-text=\"n-1\"]') && !document.querySelector('[data-wincu-note-create-open]')?.disabled");
+    await evalJs("document.querySelector('[data-dshcw-note-edit-save=\"n-1\"]').click()");
+    await waitFor("window.__apiCalls.some(c => c.url.includes('/api/experience') && c.body?.op === 'edit-note' && c.body?.text === 'Updated ERP tip') && !document.querySelector('[data-dshcw-note-edit-text=\"n-1\"]') && !document.querySelector('[data-dshcw-note-create-open]')?.disabled");
 
-    await evalJs("document.querySelector('[data-wincu-note-create-open]').click()");
-    await waitFor("document.querySelector('[data-wincu-note-new-key]')");
+    await evalJs("document.querySelector('[data-dshcw-note-create-open]').click()");
+    await waitFor("document.querySelector('[data-dshcw-note-new-key]')");
     await evalJs(`
       (() => {
         const setVal = (sel, v) => {
@@ -706,12 +706,12 @@ function electronRunner() {
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v);
           el.dispatchEvent(new Event('input', { bubbles: true }));
         };
-        setVal('[data-wincu-note-new-key]', 'win:notepad');
-        setVal('[data-wincu-note-new-label]', 'Notepad');
-        setVal('[data-wincu-note-new-text]', 'Press Ctrl+S before closing');
+        setVal('[data-dshcw-note-new-key]', 'win:notepad');
+        setVal('[data-dshcw-note-new-label]', 'Notepad');
+        setVal('[data-dshcw-note-new-text]', 'Press Ctrl+S before closing');
       })();
     `);
-    await evalJs("document.querySelector('[data-wincu-note-create-save]').click()");
+    await evalJs("document.querySelector('[data-dshcw-note-create-save]').click()");
     await waitFor("window.__apiCalls.some(c => c.url.includes('/api/experience') && c.body?.op === 'create-note' && c.body?.key === 'win:notepad')");
 
     // =========================================================================
@@ -742,58 +742,58 @@ function electronRunner() {
           },
         };
         window.__handoffSnapshot = { ok: true, state: 'awaiting_human', privacyCurtain: true, active: activeRec, current: activeRec, bySession: {}, revision: 5 };
-        window.__wcuTestHooks.handoffClientStore.applySnapshot(window.__handoffSnapshot);
+        window.__dshcwTestHooks.handoffClientStore.applySnapshot(window.__handoffSnapshot);
 
-        const TaskCard = window.slotsMap.get('conversation.chat.node:wincu-tasks').component;
-        const SeriesRow = window.slotsMap.get('conversation.chat.node:wincu-series').component;
-        const WincuCmd = window.slotsMap.get('conversation.chat.commandview:wincu').component;
-        const ChatControls = window.slotsMap.get('conversation.input.left:wincu-session-tools').component;
-        window.__components = { TaskCard, SeriesRow, WincuCmd, ChatControls };
+        const TaskCard = window.slotsMap.get('conversation.chat.node:dshcw-tasks').component;
+        const SeriesRow = window.slotsMap.get('conversation.chat.node:dshcw-series').component;
+        const DshcwCmd = window.slotsMap.get('conversation.chat.commandview:dshcw').component;
+        const ChatControls = window.slotsMap.get('conversation.input.left:dshcw-session-tools').component;
+        window.__components = { TaskCard, SeriesRow, DshcwCmd, ChatControls };
 
         const taskNode = {
           visibility: 'visible',
           data: {
             sessionId: 'sess-1',
             ended: false,
-            calls: [{ id: 'c1', name: 'mcp__wincu__windows_computer_use_click', args: { plan: ['Open checkout', 'Confirm transfer'], task: 2 }, seq: 1, status: 'working' }],
+            calls: [{ id: 'c1', name: 'mcp__dshcw__dsh_control_windows_click', args: { plan: ['Open checkout', 'Confirm transfer'], task: 2 }, seq: 1, status: 'working' }],
           },
         };
         window.extraRoot.render(window.__React.createElement(TaskCard, { node: taskNode, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-dock]') && document.querySelector('[data-wincu-tasks] [data-wincu-handoff=\"hf-pay-1\"]')");
+    await waitFor("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-dock]') && document.querySelector('[data-dshcw-tasks] [data-dshcw-handoff=\"hf-pay-1\"]')");
     const handoffDom = await evalJs(`({
-      dockPresent: Boolean(document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff="hf-pay-1"]')),
-      privacy: document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-privacy]').getAttribute('data-wincu-handoff-privacy'),
-      outcome: document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-outcome]').getAttribute('data-wincu-handoff-outcome'),
-      hasRiskBox: Boolean(document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-risk]')),
-      hasApproveOnce: Boolean(document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-action="approve_once"]')),
+      dockPresent: Boolean(document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff="hf-pay-1"]')),
+      privacy: document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-privacy]').getAttribute('data-dshcw-handoff-privacy'),
+      outcome: document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-outcome]').getAttribute('data-dshcw-handoff-outcome'),
+      hasRiskBox: Boolean(document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-risk]')),
+      hasApproveOnce: Boolean(document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-action="approve_once"]')),
     })`);
-    assert.equal(handoffDom.dockPresent, true, 'HandoffDock auto-mounts into #wcu-handoff-dock-root when shell.overlay is not rendered');
+    assert.equal(handoffDom.dockPresent, true, 'HandoffDock auto-mounts into #dshcw-handoff-dock-root when shell.overlay is not rendered');
     assert.equal(handoffDom.privacy, 'on', 'Privacy curtain badge visible');
     assert.equal(handoffDom.outcome, 'not_dispatched', 'Not-dispatched state rendered distinctly');
     assert.equal(handoffDom.hasRiskBox, true, 'High-risk highlight box rendered');
     assert.equal(handoffDom.hasApproveOnce, true, 'Class B approve_once button rendered');
 
     // Verify focus -> approve_once -> complete (with manual resume prompt) -> stop
-    await evalJs("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-action=\"focus\"]').click()");
-    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-computer-use-win/api/handoff' && c.body?.op === 'focus' && c.body?.handoffId === 'hf-pay-1')");
+    await evalJs("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-action=\"focus\"]').click()");
+    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/handoff' && c.body?.op === 'focus' && c.body?.handoffId === 'hf-pay-1')");
 
-    await evalJs("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-action=\"approve_once\"]').click()");
-    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-computer-use-win/api/handoff' && c.body?.op === 'approve_once' && c.body?.handoffId === 'hf-pay-1')");
+    await evalJs("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-action=\"approve_once\"]').click()");
+    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/handoff' && c.body?.op === 'approve_once' && c.body?.handoffId === 'hf-pay-1')");
 
     // Re-push active handoff to verify complete + manual resume prompt copy
     await evalJs(`
       (() => {
         const rec2 = { handoffId: 'hf-pay-2', state: 'awaiting_human', privacyCurtain: true, outcomeState: 'not_dispatched', riskLevel: 'high', revision: 6, sessionId: 'sess-1', where: { domain: 'pay.example.com' }, whatToDo: { headline: 'Sign in', instruction: 'Finish 2FA' } };
         window.__handoffSnapshot = { ok: true, state: 'awaiting_human', privacyCurtain: true, active: rec2, current: rec2, bySession: {}, revision: 6 };
-        window.__wcuTestHooks.handoffClientStore.applySnapshot(window.__handoffSnapshot);
+        window.__dshcwTestHooks.handoffClientStore.applySnapshot(window.__handoffSnapshot);
       })();
     `);
-    await waitFor("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff=\"hf-pay-2\"]')");
-    await evalJs("window.__nextCompleteManualResume = true; document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-action=\"complete\"]').click()");
-    await waitFor("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-manual-resume]')");
-    await evalJs("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-copy-resume]').click()");
+    await waitFor("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff=\"hf-pay-2\"]')");
+    await evalJs("window.__nextCompleteManualResume = true; document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-action=\"complete\"]').click()");
+    await waitFor("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-manual-resume]')");
+    await evalJs("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-copy-resume]').click()");
     await waitFor("window.__copiedTexts.some(x => x.includes('Resume and inspect'))");
 
     // Verify dispatched_unverified + turn_ended_manual_resume + stop action
@@ -812,41 +812,41 @@ function electronRunner() {
           where: { domain: 'mail.example.com' },
           whatToDo: { headline: 'Verify message status', instruction: 'Check Sent folder' },
         };
-        window.__wcuTestHooks.handoffClientStore.applySnapshot({ state: 'awaiting_human', privacyCurtain: true, active: dispRec, current: dispRec, revision: 7 });
+        window.__dshcwTestHooks.handoffClientStore.applySnapshot({ state: 'awaiting_human', privacyCurtain: true, active: dispRec, current: dispRec, revision: 7 });
       })();
     `);
-    await waitFor("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-outcome=\"dispatched_unverified\"]') && document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-manual-resume]')");
-    await evalJs("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-action=\"stop\"]').click()");
-    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-computer-use-win/api/handoff' && c.body?.op === 'stop' && c.body?.handoffId === 'hf-disp-2')");
+    await waitFor("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-outcome=\"dispatched_unverified\"]') && document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-manual-resume]')");
+    await evalJs("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-action=\"stop\"]').click()");
+    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/handoff' && c.body?.op === 'stop' && c.body?.handoffId === 'hf-disp-2')");
 
     // Verify shell.overlay deduplication when host actually renders shell.overlay
     await evalJs(`
       (() => {
         const rec = { handoffId: 'hf-dedup-3', state: 'paused_by_user', privacyCurtain: true, outcomeState: 'not_dispatched', revision: 8, where: { domain: 'a.example.com' }, whatToDo: { headline: 'Paused', instruction: 'Resume' } };
-        window.__wcuTestHooks.handoffClientStore.applySnapshot({ state: 'paused_by_user', privacyCurtain: true, active: rec, current: rec, revision: 8 });
-        const OverlaySlot = window.slotsMap.get('shell.overlay:wcu-handoff-dock').component;
+        window.__dshcwTestHooks.handoffClientStore.applySnapshot({ state: 'paused_by_user', privacyCurtain: true, active: rec, current: rec, revision: 8 });
+        const OverlaySlot = window.slotsMap.get('shell.overlay:dshcw-handoff-dock').component;
         window.extraRoot.render(window.__React.createElement(OverlaySlot, { t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelectorAll('[data-wincu-handoff-dock]').length === 1 && !document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-dock]')");
+    await waitFor("document.querySelectorAll('[data-dshcw-handoff-dock]').length === 1 && !document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-dock]')");
 
     // =========================================================================
-    // Suite 4: WincuCommandRow multi-mode rendering & <!--wcu-cmd:v1:...--> stripping + dual-read regression
+    // Suite 4: DshcwCommandRow multi-mode rendering & <!--dshcw-cmd:v1:...--> stripping + dual-read regression
     // =========================================================================
     await evalJs(`
       (() => {
-        const WincuCmd = window.__components.WincuCmd;
-        const doctorBlock = '<!--wcu-cmd:v1:' + JSON.stringify({ cmd: 'doctor', overall: 'warn', layers: window.__doctorState.layers, fixActions: [] }) + '-->';
-        const pauseBlock = '<!--wcu-cmd:v1:' + JSON.stringify({ cmd: 'pause', state: 'paused_by_user', handoffId: 'hf-dedup-3' }) + '-->';
+        const DshcwCmd = window.__components.DshcwCmd;
+        const doctorBlock = '<!--dshcw-cmd:v1:' + JSON.stringify({ cmd: 'doctor', overall: 'warn', layers: window.__doctorState.layers, fixActions: [] }) + '-->';
+        const pauseBlock = '<!--dshcw-cmd:v1:' + JSON.stringify({ cmd: 'pause', state: 'paused_by_user', handoffId: 'hf-dedup-3' }) + '-->';
         const wfs = Array.from({ length: 10 }, (_, i) => ({ name: 'wf-' + (i + 1), origin: 'https://s' + i + '.example.com', stepCount: 3 }));
-        const wfBlock = '<!--wcu-cmd:v1:' + JSON.stringify({ cmd: 'workflows', count: 10, workflows: wfs }) + '-->';
+        const wfBlock = '<!--dshcw-cmd:v1:' + JSON.stringify({ cmd: 'workflows', count: 10, workflows: wfs }) + '-->';
         const wrap = (id, text, t) => window.__React.createElement('div', { id },
-          window.__React.createElement(WincuCmd, { node: { outcome: { kind: 'success', text } }, t }),
+          window.__React.createElement(DshcwCmd, { node: { outcome: { kind: 'success', text } }, t }),
         );
         window.extraRoot.render(window.__React.createElement('div', { id: 'cmd-suite' },
-          window.__React.createElement(WincuCmd, { node: { outcome: { kind: 'success', text: '连接诊断：WARN\\n' + doctorBlock } }, t: window.tZh }),
-          window.__React.createElement(WincuCmd, { node: { outcome: { kind: 'success', text: '已暂停操控\\n' + pauseBlock } }, t: window.tZh }),
-          window.__React.createElement(WincuCmd, { node: { outcome: { kind: 'success', text: '已保存工作流（10 个）\\n' + wfBlock } }, t: window.tZh }),
+          window.__React.createElement(DshcwCmd, { node: { outcome: { kind: 'success', text: '连接诊断：WARN\\n' + doctorBlock } }, t: window.tZh }),
+          window.__React.createElement(DshcwCmd, { node: { outcome: { kind: 'success', text: '已暂停操控\\n' + pauseBlock } }, t: window.tZh }),
+          window.__React.createElement(DshcwCmd, { node: { outcome: { kind: 'success', text: '已保存工作流（10 个）\\n' + wfBlock } }, t: window.tZh }),
           // Legacy protocol fixtures (must remain readable)
           wrap('cmd-legacy-en-plain-zh', 'Desktop Computer Use: ON, Browser Use: ON', window.tZh),
           wrap('cmd-legacy-en-paused-zh', 'Session capabilities — Desktop Computer Use: OFF, Browser Use: ON. Per-chat switches are off in settings, so this chat follows the settings.', window.tZh),
@@ -863,36 +863,36 @@ function electronRunner() {
         ));
       })();
     `);
-    await waitFor("document.querySelector('[data-wincu-cmd-kind=\"doctor\"]') && document.querySelector('[data-wincu-cmd-kind=\"workflows\"]')");
+    await waitFor("document.querySelector('[data-dshcw-cmd-kind=\"doctor\"]') && document.querySelector('[data-dshcw-cmd-kind=\"workflows\"]')");
     const cmdCheck = await evalJs(`({
-      rawCommentLeaked: document.getElementById('cmd-suite').textContent.includes('<!--wcu-cmd'),
-      doctorAriaLabel: document.querySelector('[data-wincu-cmd-kind="doctor"] [data-wincu-doctor]')?.getAttribute('aria-label'),
-      doctorTitle: document.querySelector('[data-wincu-cmd-kind="doctor"] .wcu-region-title')?.textContent,
-      doctorRecheck: document.querySelector('[data-wincu-cmd-kind="doctor"] [data-wincu-doctor-recheck]')?.textContent,
-      doctorLayers: document.querySelectorAll('[data-wincu-cmd-kind="doctor"] [data-wincu-doctor-layer]').length,
-      wfCount: document.querySelectorAll('[data-wincu-cmd-workflow]').length,
-      moreHint: document.querySelector('[data-wincu-cmd-kind="workflows"]').textContent.includes('2'),
-      legacyEnPlainZh: document.querySelector('#cmd-legacy-en-plain-zh .wcu-command-text')?.textContent,
-      legacyEnPausedZh: document.querySelector('#cmd-legacy-en-paused-zh .wcu-command-text')?.textContent,
-      legacyEnPausedEn: document.querySelector('#cmd-legacy-en-paused-en .wcu-command-text')?.textContent,
-      legacyZhPausedZh: document.querySelector('#cmd-legacy-zh-paused-zh .wcu-command-text')?.textContent,
-      legacyZhPausedEn: document.querySelector('#cmd-legacy-zh-paused-en .wcu-command-text')?.textContent,
-      newEnPlainZh: document.querySelector('#cmd-new-en-plain-zh .wcu-command-text')?.textContent,
-      newEnPlainEn: document.querySelector('#cmd-new-en-plain-en .wcu-command-text')?.textContent,
-      newEnPausedZh: document.querySelector('#cmd-new-en-paused-zh .wcu-command-text')?.textContent,
-      newEnPausedEn: document.querySelector('#cmd-new-en-paused-en .wcu-command-text')?.textContent,
-      newZhPausedZh: document.querySelector('#cmd-new-zh-paused-zh .wcu-command-text')?.textContent,
-      newZhPausedEn: document.querySelector('#cmd-new-zh-paused-en .wcu-command-text')?.textContent,
+      rawCommentLeaked: document.getElementById('cmd-suite').textContent.includes('<!--dshcw-cmd'),
+      doctorAriaLabel: document.querySelector('[data-dshcw-cmd-kind="doctor"] [data-dshcw-doctor]')?.getAttribute('aria-label'),
+      doctorTitle: document.querySelector('[data-dshcw-cmd-kind="doctor"] .dshcw-region-title')?.textContent,
+      doctorRecheck: document.querySelector('[data-dshcw-cmd-kind="doctor"] [data-dshcw-doctor-recheck]')?.textContent,
+      doctorLayers: document.querySelectorAll('[data-dshcw-cmd-kind="doctor"] [data-dshcw-doctor-layer]').length,
+      wfCount: document.querySelectorAll('[data-dshcw-cmd-workflow]').length,
+      moreHint: document.querySelector('[data-dshcw-cmd-kind="workflows"]').textContent.includes('2'),
+      legacyEnPlainZh: document.querySelector('#cmd-legacy-en-plain-zh .dshcw-command-text')?.textContent,
+      legacyEnPausedZh: document.querySelector('#cmd-legacy-en-paused-zh .dshcw-command-text')?.textContent,
+      legacyEnPausedEn: document.querySelector('#cmd-legacy-en-paused-en .dshcw-command-text')?.textContent,
+      legacyZhPausedZh: document.querySelector('#cmd-legacy-zh-paused-zh .dshcw-command-text')?.textContent,
+      legacyZhPausedEn: document.querySelector('#cmd-legacy-zh-paused-en .dshcw-command-text')?.textContent,
+      newEnPlainZh: document.querySelector('#cmd-new-en-plain-zh .dshcw-command-text')?.textContent,
+      newEnPlainEn: document.querySelector('#cmd-new-en-plain-en .dshcw-command-text')?.textContent,
+      newEnPausedZh: document.querySelector('#cmd-new-en-paused-zh .dshcw-command-text')?.textContent,
+      newEnPausedEn: document.querySelector('#cmd-new-en-paused-en .dshcw-command-text')?.textContent,
+      newZhPausedZh: document.querySelector('#cmd-new-zh-paused-zh .dshcw-command-text')?.textContent,
+      newZhPausedEn: document.querySelector('#cmd-new-zh-paused-en .dshcw-command-text')?.textContent,
     })`);
-    assert.equal(cmdCheck.rawCommentLeaked, false, 'HTML comment tail <!--wcu-cmd:v1:...--> is stripped from rendered text');
+    assert.equal(cmdCheck.rawCommentLeaked, false, 'HTML comment tail <!--dshcw-cmd:v1:...--> is stripped from rendered text');
     assert.equal(cmdCheck.doctorAriaLabel, '连接诊断', 'Non-settings inline DoctorPanel uses canonical 连接诊断 aria-label');
     assert.equal(cmdCheck.doctorTitle, '连接诊断', 'Non-settings inline DoctorPanel uses canonical 连接诊断 title');
     assert.equal(cmdCheck.doctorRecheck, '重新检查', 'Non-settings inline DoctorPanel uses canonical 重新检查 button');
-    assert.equal(cmdCheck.doctorLayers, 4, 'WincuCommandRow renders 4-layer Doctor card');
-    assert.equal(cmdCheck.wfCount, 8, 'WincuCommandRow caps inline workflows list to 8 items');
-    assert.equal(cmdCheck.moreHint, true, 'WincuCommandRow notes remaining hidden workflows');
+    assert.equal(cmdCheck.doctorLayers, 4, 'DshcwCommandRow renders 4-layer Doctor card');
+    assert.equal(cmdCheck.wfCount, 8, 'DshcwCommandRow caps inline workflows list to 8 items');
+    assert.equal(cmdCheck.moreHint, true, 'DshcwCommandRow notes remaining hidden workflows');
     // Dual-read verification: legacy fixtures render in both ZH and EN with canonical output
-    assert.equal(cmdCheck.legacyEnPlainZh, '桌面操控 开 · 浏览器操控 开', 'Legacy plain EN /wincu status row renders cleanly in ZH');
+    assert.equal(cmdCheck.legacyEnPlainZh, '桌面操控 开 · 浏览器操控 开', 'Legacy plain EN /dshcw status row renders cleanly in ZH');
     assert.equal(cmdCheck.legacyEnPausedZh, '桌面操控 关 · 浏览器操控 开 · 本对话沿用全局设置', 'Legacy paused EN row renders canonical paused label in ZH');
     assert.equal(cmdCheck.legacyEnPausedEn, 'Desktop control off · Browser control on · This chat uses the global settings', 'Legacy paused EN row renders canonical paused label in EN');
     assert.equal(cmdCheck.legacyZhPausedZh, '桌面操控 关 · 浏览器操控 开 · 本对话沿用全局设置', 'Legacy paused ZH row renders canonical paused label in ZH');
@@ -914,33 +914,33 @@ function electronRunner() {
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-1', t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('[data-wincu-composer-dot=\"handoff\"]')");
+    await waitFor("document.querySelector('[data-dshcw-composer-dot=\"handoff\"]')");
     const composerPre = await evalJs(`({
-      firstBtnIsToggle: document.querySelector('[data-wincu-composer] button')?.hasAttribute('data-wincu-composer-toggle'),
-      labelText: document.querySelector('.wcu-composer-label')?.textContent,
+      firstBtnIsToggle: document.querySelector('[data-dshcw-composer] button')?.hasAttribute('data-dshcw-composer-toggle'),
+      labelText: document.querySelector('.dshcw-composer-label')?.textContent,
     })`);
     assert.equal(composerPre.firstBtnIsToggle, true, 'ComposerToggle keeps toggle button first');
-    assert.equal(composerPre.labelText, 'CUWin', 'Use a short label for the default pair');
-    assert.equal(await evalJs("document.querySelector('[data-wincu-composer-toggle]').getAttribute('aria-label')"), 'CUWin · 桌面与浏览器 · 等待接管');
+    assert.equal(composerPre.labelText, 'DshControlPcWin', 'Use a short label for the default pair');
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-composer-toggle]').getAttribute('aria-label')"), 'DshControlPcWin · 桌面与浏览器 · 等待接管');
 
-    await evalJs("document.querySelector('[data-wincu-composer-toggle]').click()");
-    await waitFor("document.querySelectorAll('[data-wincu-composer-action]').length === 2");
-    const menuActions = await evalJs("Array.from(document.querySelectorAll('[data-wincu-composer-action]')).map(b => [b.getAttribute('data-wincu-composer-action'), b.textContent])");
+    await evalJs("document.querySelector('[data-dshcw-composer-toggle]').click()");
+    await waitFor("document.querySelectorAll('[data-dshcw-composer-action]').length === 2");
+    const menuActions = await evalJs("Array.from(document.querySelectorAll('[data-dshcw-composer-action]')).map(b => [b.getAttribute('data-dshcw-composer-action'), b.textContent])");
     assert.deepEqual(menuActions.map((x) => x[0]), ['workflows','hide']);
-    await evalJs("document.querySelector('[data-wincu-composer-action=hide]').click()");
-    await waitFor("document.querySelector('[data-wincu-hide-composer-dialog]')?.open");
-    await evalJs("document.querySelector('[data-wincu-hide-composer-dialog] [data-wincu-dialog-confirm]').click()");
-    await waitFor("!document.querySelector('[data-wincu-composer-toggle]')");
-    assert.equal(await evalJs("localStorage.getItem('wcu.hideComposerButton.v1')"), '1');
-    await evalJs("localStorage.removeItem('wcu.hideComposerButton.v1');window.dispatchEvent(new StorageEvent('storage',{key:'wcu.hideComposerButton.v1'}))");
-    await waitFor("document.querySelector('[data-wincu-composer-toggle]')");
-    await evalJs("document.querySelector('[data-wincu-composer-toggle]').click()");
-    await waitFor("document.querySelector('[data-wincu-composer-action=workflows]')");
+    await evalJs("document.querySelector('[data-dshcw-composer-action=hide]').click()");
+    await waitFor("document.querySelector('[data-dshcw-hide-composer-dialog]')?.open");
+    await evalJs("document.querySelector('[data-dshcw-hide-composer-dialog] [data-dshcw-dialog-confirm]').click()");
+    await waitFor("!document.querySelector('[data-dshcw-composer-toggle]')");
+    assert.equal(await evalJs("localStorage.getItem('dshcw.hideComposerButton.v1')"), '1');
+    await evalJs("localStorage.removeItem('dshcw.hideComposerButton.v1');window.dispatchEvent(new StorageEvent('storage',{key:'dshcw.hideComposerButton.v1'}))");
+    await waitFor("document.querySelector('[data-dshcw-composer-toggle]')");
+    await evalJs("document.querySelector('[data-dshcw-composer-toggle]').click()");
+    await waitFor("document.querySelector('[data-dshcw-composer-action=workflows]')");
 
     // Clear handoff state and verify workflows quick-pick dialog
-    await evalJs("window.__wcuTestHooks.handoffClientStore.resetForTest({});");
-    await evalJs("document.querySelector('[data-wincu-composer-action=\"workflows\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-composer-workflows-dialog]')");
+    await evalJs("window.__dshcwTestHooks.handoffClientStore.resetForTest({});");
+    await evalJs("document.querySelector('[data-dshcw-composer-action=\"workflows\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-composer-workflows-dialog]')");
 
     // Verify ComposerToggle honors backend remembered last choice even when DSH projection has no own override
     await evalJs(`
@@ -949,114 +949,114 @@ function electronRunner() {
           'sess-rem-off': {
             computerUse: false, browser: false, globalComputerUse: true, globalBrowser: true,
             overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null, overrideControlEnabled: null,
-            defaultComputerUse: false, defaultBrowser: true, defaultDesktopEngine: 'wincu', defaultControlEnabled: false,
-            enabled: false, savedWincuDesktop: false, savedWincuBrowser: true, desktopEngine: 'wincu', effectiveDesktopEngine: 'none',
-            officialCuaAvailable: true, wincuDesktop: false, officialDesktop: false,
+            defaultComputerUse: false, defaultBrowser: true, defaultDesktopEngine: 'dshcw', defaultControlEnabled: false,
+            enabled: false, savedDshcwDesktop: false, savedDshcwBrowser: true, desktopEngine: 'dshcw', effectiveDesktopEngine: 'none',
+            officialCuaAvailable: true, dshcwDesktop: false, officialDesktop: false,
           },
           'sess-rem-browser': {
             computerUse: false, browser: true, globalComputerUse: true, globalBrowser: true,
             overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null, overrideControlEnabled: null,
-            defaultComputerUse: false, defaultBrowser: true, defaultDesktopEngine: 'wincu', defaultControlEnabled: true,
-            enabled: true, savedWincuDesktop: false, savedWincuBrowser: true, desktopEngine: 'wincu', effectiveDesktopEngine: 'none',
-            officialCuaAvailable: true, wincuDesktop: false, officialDesktop: false,
+            defaultComputerUse: false, defaultBrowser: true, defaultDesktopEngine: 'dshcw', defaultControlEnabled: true,
+            enabled: true, savedDshcwDesktop: false, savedDshcwBrowser: true, desktopEngine: 'dshcw', effectiveDesktopEngine: 'none',
+            officialCuaAvailable: true, dshcwDesktop: false, officialDesktop: false,
           },
           'sess-rem-official': {
             computerUse: true, browser: false, globalComputerUse: true, globalBrowser: true,
             overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null, overrideControlEnabled: null,
             defaultComputerUse: true, defaultBrowser: true, defaultDesktopEngine: 'official', defaultControlEnabled: true,
-            enabled: true, savedWincuDesktop: true, savedWincuBrowser: true, desktopEngine: 'official', effectiveDesktopEngine: 'official',
-            officialCuaAvailable: true, wincuDesktop: false, officialDesktop: true,
+            enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true, desktopEngine: 'official', effectiveDesktopEngine: 'official',
+            officialCuaAvailable: true, dshcwDesktop: false, officialDesktop: true,
           },
         };
         const emptyProj = () => ({
           computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true,
           overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null,
-          enabled: true, savedWincuDesktop: true, savedWincuBrowser: true,
-          desktopEngine: 'wincu', effectiveDesktopEngine: 'wincu', officialCuaAvailable: true, wincuDesktop: true, officialDesktop: false,
+          enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true,
+          desktopEngine: 'dshcw', effectiveDesktopEngine: 'dshcw', officialCuaAvailable: true, dshcwDesktop: true, officialDesktop: false,
         });
         const ChatControls = window.__components.ChatControls;
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-rem-off', useProjection: emptyProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.wcu-composer-label')?.textContent === '操控已关闭'");
-    await evalJs("document.querySelector('[data-wincu-composer-toggle]').click()");
-    await waitFor("document.querySelector('.wcu-composer-off-note')?.textContent?.includes('CUWin · 仅浏览器')");
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === '操控已关闭'");
+    await evalJs("document.querySelector('[data-dshcw-composer-toggle]').click()");
+    await waitFor("document.querySelector('.dshcw-composer-off-note')?.textContent?.includes('DshControlPcWin · 仅浏览器')");
     await evalJs(`
       (() => {
         const emptyProj = () => ({
           computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true,
           overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null,
-          enabled: true, savedWincuDesktop: true, savedWincuBrowser: true,
-          desktopEngine: 'wincu', effectiveDesktopEngine: 'wincu', officialCuaAvailable: true, wincuDesktop: true, officialDesktop: false,
+          enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true,
+          desktopEngine: 'dshcw', effectiveDesktopEngine: 'dshcw', officialCuaAvailable: true, dshcwDesktop: true, officialDesktop: false,
         });
         const ChatControls = window.__components.ChatControls;
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-rem-browser', useProjection: emptyProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.wcu-composer-label')?.textContent === 'CUWin · 仅浏览器'");
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'DshControlPcWin · 仅浏览器'");
     await evalJs(`
       (() => {
         const emptyProj = () => ({
           computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true,
           overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null,
-          enabled: true, savedWincuDesktop: true, savedWincuBrowser: true,
-          desktopEngine: 'wincu', effectiveDesktopEngine: 'wincu', officialCuaAvailable: true, wincuDesktop: true, officialDesktop: false,
+          enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true,
+          desktopEngine: 'dshcw', effectiveDesktopEngine: 'dshcw', officialCuaAvailable: true, dshcwDesktop: true, officialDesktop: false,
         });
         const ChatControls = window.__components.ChatControls;
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-rem-official', useProjection: emptyProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.wcu-composer-label')?.textContent === 'DSH 官方'");
-    // R9 P1-5: slash command /wincu {"controlEnabled":true} updating proj.overrideControlEnabled=true on remembered-OFF chat immediately flips pill ON!
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'DSH 官方'");
+    // R9 P1-5: slash command /dshcw {"controlEnabled":true} updating proj.overrideControlEnabled=true on remembered-OFF chat immediately flips pill ON!
     await evalJs(`
       (() => {
         const emptyProj = () => ({
           computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true,
           overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null, overrideControlEnabled: null,
-          enabled: true, savedWincuDesktop: true, savedWincuBrowser: true,
-          desktopEngine: 'wincu', effectiveDesktopEngine: 'wincu', officialCuaAvailable: true, wincuDesktop: true, officialDesktop: false,
+          enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true,
+          desktopEngine: 'dshcw', effectiveDesktopEngine: 'dshcw', officialCuaAvailable: true, dshcwDesktop: true, officialDesktop: false,
         });
         const ChatControls = window.__components.ChatControls;
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-rem-off', useProjection: emptyProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.wcu-composer-label')?.textContent === '操控已关闭'");
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === '操控已关闭'");
     await evalJs(`
       (() => {
         const enabledBySlashProj = () => ({
           computerUse: false, browser: true, globalComputerUse: true, globalBrowser: true,
           overrideComputerUse: null, overrideBrowser: null, overrideDesktopEngine: null, overrideControlEnabled: true,
-          enabled: true, savedWincuDesktop: true, savedWincuBrowser: true,
-          desktopEngine: 'wincu', effectiveDesktopEngine: 'wincu', officialCuaAvailable: true, wincuDesktop: true, officialDesktop: false,
+          enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: true,
+          desktopEngine: 'dshcw', effectiveDesktopEngine: 'dshcw', officialCuaAvailable: true, dshcwDesktop: true, officialDesktop: false,
         });
         const ChatControls = window.__components.ChatControls;
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-rem-off', useProjection: enabledBySlashProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.wcu-composer-label')?.textContent === 'CUWin · 仅浏览器'");
-    // R9 P1-4: Under chatDefault='off', an older chat with partial override { computerUse: null, browser: false } still fetches defaultComputerUse=true and displays CUWin · 仅桌面!
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'DshControlPcWin · 仅浏览器'");
+    // R9 P1-4: Under chatDefault='off', an older chat with partial override { computerUse: null, browser: false } still fetches defaultComputerUse=true and displays DshControlPcWin · 仅桌面!
     await evalJs(`
       (() => {
         window.__sessionToolsMock['sess-old-partial'] = {
           computerUse: true, browser: false, globalComputerUse: true, globalBrowser: true,
           overrideComputerUse: null, overrideBrowser: false, overrideDesktopEngine: null, overrideControlEnabled: null,
-          defaultComputerUse: true, defaultBrowser: true, defaultDesktopEngine: 'wincu', defaultControlEnabled: true,
-          enabled: true, savedWincuDesktop: true, savedWincuBrowser: false, desktopEngine: 'wincu', effectiveDesktopEngine: 'wincu',
-          officialCuaAvailable: false, wincuDesktop: true, officialDesktop: false,
+          defaultComputerUse: true, defaultBrowser: true, defaultDesktopEngine: 'dshcw', defaultControlEnabled: true,
+          enabled: true, savedDshcwDesktop: true, savedDshcwBrowser: false, desktopEngine: 'dshcw', effectiveDesktopEngine: 'dshcw',
+          officialCuaAvailable: false, dshcwDesktop: true, officialDesktop: false,
         };
         window.snapshot = { ...window.snapshot, revision: window.snapshot.revision + 1, value: { ...window.snapshot.value, chatDefault: 'off', chatDefaultSince: Date.now() } };
         for (const l of window.listeners) l(window.snapshot);
         const partialOldProj = () => ({
           computerUse: false, browser: false, globalComputerUse: true, globalBrowser: true,
           overrideComputerUse: null, overrideBrowser: false, overrideDesktopEngine: null, overrideControlEnabled: null,
-          enabled: false, savedWincuDesktop: false, savedWincuBrowser: false,
-          desktopEngine: 'wincu', effectiveDesktopEngine: 'none', officialCuaAvailable: false, wincuDesktop: false, officialDesktop: false,
+          enabled: false, savedDshcwDesktop: false, savedDshcwBrowser: false,
+          desktopEngine: 'dshcw', effectiveDesktopEngine: 'none', officialCuaAvailable: false, dshcwDesktop: false, officialDesktop: false,
         });
         const ChatControls = window.__components.ChatControls;
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-old-partial', useProjection: partialOldProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.wcu-composer-label')?.textContent === 'CUWin · 仅桌面'");
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'DshControlPcWin · 仅桌面'");
     // Restore chatDefault='on' for subsequent suites
     await evalJs(`
       (() => {
@@ -1080,45 +1080,45 @@ function electronRunner() {
             ended: true,
             reason: 'completed',
             calls: [
-              { id: 'c1', name: 'mcp__wincu__windows_computer_use_snapshot', args: {}, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'c1', content: [{ type: 'text', text: '{"ok":true}' }] } },
-              { id: 'c2', name: 'mcp__wincu__windows_computer_use_click', args: { x: 10, y: 20 }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'c2', content: [{ type: 'text', text: '{"ok":true}' }] } },
+              { id: 'c1', name: 'mcp__dshcw__dsh_control_windows_snapshot', args: {}, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'c1', content: [{ type: 'text', text: '{"ok":true}' }] } },
+              { id: 'c2', name: 'mcp__dshcw__dsh_control_windows_click', args: { x: 10, y: 20 }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'c2', content: [{ type: 'text', text: '{"ok":true}' }] } },
             ],
           },
         };
         window.extraRoot.render(window.__React.createElement(SeriesRow, { node: seriesNode, t: window.tZh, openFile: p => window.__openedFiles.push(p) }));
       })();
     `);
-    await waitFor("document.querySelector('[data-wincu-turn-report=\"idle\"]')");
-    assert.equal(await evalJs("document.querySelector('.wcu-activity-state').textContent"), '已完成 · 2 步操作', 'SeriesRow summary state text preserved');
-    assert.equal(await evalJs("document.querySelectorAll('[data-wincu-series] li').length"), 2, 'SeriesRow <li> count strictly equals calls.length');
-    assert.equal(await evalJs("document.querySelector('[data-wincu-series]').open"), false, 'SeriesRow starts collapsed');
-    await evalJs("document.querySelector('[data-wincu-turn-report]').click()");
-    await waitFor("document.querySelector('[data-wincu-turn-report-status=\"saved\"]')");
-    const reportBannerVisible = await evalJs("(() => { const b = document.querySelector('[data-wincu-turn-report-status=\"saved\"]'); const d = document.querySelector('[data-wincu-series]'); return Boolean(b && !d.open && !d.contains(b) && b.getBoundingClientRect().height > 0); })()");
+    await waitFor("document.querySelector('[data-dshcw-turn-report=\"idle\"]')");
+    assert.equal(await evalJs("document.querySelector('.dshcw-activity-state').textContent"), '已完成 · 2 步操作', 'SeriesRow summary state text preserved');
+    assert.equal(await evalJs("document.querySelectorAll('[data-dshcw-series] li').length"), 2, 'SeriesRow <li> count strictly equals calls.length');
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-series]').open"), false, 'SeriesRow starts collapsed');
+    await evalJs("document.querySelector('[data-dshcw-turn-report]').click()");
+    await waitFor("document.querySelector('[data-dshcw-turn-report-status=\"saved\"]')");
+    const reportBannerVisible = await evalJs("(() => { const b = document.querySelector('[data-dshcw-turn-report-status=\"saved\"]'); const d = document.querySelector('[data-dshcw-series]'); return Boolean(b && !d.open && !d.contains(b) && b.getBoundingClientRect().height > 0); })()");
     assert.equal(reportBannerVisible, true, 'Turn report saved banner must stay visible outside collapsed <details>');
-    await evalJs("document.querySelector('[data-wincu-turn-report-open]').click()");
+    await evalJs("document.querySelector('[data-dshcw-turn-report-open]').click()");
     assert.equal(await evalJs("window.__openedFiles[0]"), 'C:/Users/me/Downloads/dsh-turn-report-20261212.html');
 
     // Also verify Save as Workflow on collapsed SeriesRow without Settings panel mounted
     await evalJs("window.root.render(null)");
-    await waitFor("!document.querySelector('[data-wincu-learned]')");
-    await evalJs("document.querySelector('[data-wincu-save-workflow]').click()");
-    await waitFor("document.querySelector('[data-wincu-save-workflow-status=\"saved\"]')");
-    const wfBannerVisible = await evalJs("(() => { const b = document.querySelector('[data-wincu-save-workflow-status=\"saved\"]'); const d = document.querySelector('[data-wincu-series]'); return Boolean(b && !d.open && !d.contains(b) && b.getBoundingClientRect().height > 0); })()");
+    await waitFor("!document.querySelector('[data-dshcw-learned]')");
+    await evalJs("document.querySelector('[data-dshcw-save-workflow]').click()");
+    await waitFor("document.querySelector('[data-dshcw-save-workflow-status=\"saved\"]')");
+    const wfBannerVisible = await evalJs("(() => { const b = document.querySelector('[data-dshcw-save-workflow-status=\"saved\"]'); const d = document.querySelector('[data-dshcw-series]'); return Boolean(b && !d.open && !d.contains(b) && b.getBoundingClientRect().height > 0); })()");
     assert.equal(wfBannerVisible, true, 'Workflow draft saved banner must stay visible outside collapsed <details>');
-    await evalJs("document.querySelector('[data-wincu-save-workflow-open]').click()");
-    await waitFor("document.querySelector('[data-wincu-turn-draft-dialog]') && !document.querySelector('[data-wincu-turn-draft-promote]')?.disabled");
-    await evalJs("document.querySelector('[data-wincu-turn-draft-promote]').click()");
-    await waitFor("document.querySelector('[data-wincu-save-workflow-status=\"promoted\"]')");
+    await evalJs("document.querySelector('[data-dshcw-save-workflow-open]').click()");
+    await waitFor("document.querySelector('[data-dshcw-turn-draft-dialog]') && !document.querySelector('[data-dshcw-turn-draft-promote]')?.disabled");
+    await evalJs("document.querySelector('[data-dshcw-turn-draft-promote]').click()");
+    await waitFor("document.querySelector('[data-dshcw-save-workflow-status=\"promoted\"]')");
 
     // =========================================================================
     // Suite 8: Optional DSH-better-sidebar adapter render & clean disposal
     // =========================================================================
     const sidebarInfo = await evalJs("({ count: window.sidebarTabs.length, id: window.sidebarTabs[0]?.id })");
-    assert.equal(sidebarInfo.count, 1, 'betterSidebar registers wincu-monitor tab when host supports it');
-    assert.equal(sidebarInfo.id, 'wincu-monitor');
+    assert.equal(sidebarInfo.count, 1, 'betterSidebar registers dshcw-monitor tab when host supports it');
+    assert.equal(sidebarInfo.id, 'dshcw-monitor');
     await evalJs("window.extraRoot.render(window.sidebarTabs[0].render())");
-    await waitFor("document.querySelector('[data-wincu-sidebar-pane]') && document.querySelector('[data-wincu-sidebar-idle]')");
+    await waitFor("document.querySelector('[data-dshcw-sidebar-pane]') && document.querySelector('[data-dshcw-sidebar-idle]')");
     await evalJs("for (const c of window.effects.splice(0)) c();");
     assert.equal(await evalJs("window.sidebarDisposed"), 1, 'betterSidebar disposer runs cleanly on unmount');
 
@@ -1128,7 +1128,7 @@ function electronRunner() {
         'settings-slim-and-6-sections',
         'doctor-4-layers',
         'handoff-dock-portal-and-taskcard',
-        'wincu-command-row',
+        'dshcw-command-row',
         'composer-toggle-quick-menu',
         'learned-workbench-valuesRef-import-recipes-notes',
         'series-row-turn-report',
@@ -1149,11 +1149,11 @@ try {
   const env = {
     ...process.env,
     ELECTRON_NO_ATTACH_CONSOLE: '1',
-    WCU_V7_TEST_ROOT: root,
-    WCU_REPO_ROOT: REPO_ROOT,
-    WCU_REACT_ENTRY: fileURLToPath(import.meta.resolve('react')),
-    WCU_REACT_DOM_BASE: fileURLToPath(import.meta.resolve('react-dom')),
-    WCU_REACT_DOM_CLIENT: fileURLToPath(import.meta.resolve('react-dom/client')),
+    DSHCW_V7_TEST_ROOT: root,
+    DSHCW_REPO_ROOT: REPO_ROOT,
+    DSHCW_REACT_ENTRY: fileURLToPath(import.meta.resolve('react')),
+    DSHCW_REACT_DOM_BASE: fileURLToPath(import.meta.resolve('react-dom')),
+    DSHCW_REACT_DOM_CLIENT: fileURLToPath(import.meta.resolve('react-dom/client')),
   };
   delete env.ELECTRON_RUN_AS_NODE;
   const result = spawnSync(electron, [runnerPath], {

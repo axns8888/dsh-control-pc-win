@@ -21,7 +21,7 @@ import {
   validateTargetTextParam
 } from '../mcp/workflow-healing.mjs';
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-sel-heal-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-sel-heal-'));
 
 try {
   // -------------------------------------------------------------------------

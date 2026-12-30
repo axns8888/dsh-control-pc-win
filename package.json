@@ -1,20 +1,20 @@
 {
-  "name": "dsh-computer-use-win",
-  "version": "0.7.3",
-  "description": "Windows desktop & browser Computer Use MCP server for DeepSeek Harness (DSH) and other Windows AI clients (Antigravity, Cursor, OpenClaw, WorkBuddy, TRAE, etc.): UIA tree, screenshots, OCR, browser extension 0.2.1, local Web settings, and opt-in wcu-install CLI.",
+  "name": "dsh-control-windows",
+  "version": "0.1.0",
+  "description": "Windows desktop & browser Computer Use MCP server for DeepSeek Harness (DSH) and other Windows AI clients (Antigravity, Cursor, OpenClaw, WorkBuddy, TRAE, etc.): UIA tree, screenshots, OCR, browser extension 0.2.1, local Web settings, and opt-in dshcw-install CLI.",
   "type": "module",
   "bin": {
-    "wcu-mcp": "mcp/server.mjs",
-    "wcu-settings": "mcp/settings-web.mjs",
-    "wcu-install": "bin/wcu-install.mjs"
+    "dshcw-mcp": "mcp/server.mjs",
+    "dshcw-settings": "mcp/settings-web.mjs",
+    "dshcw-install": "bin/dshcw-install.mjs"
   },
   "main": "mcp/dsh-plugin.mjs",
   "files": [
-    "bin/wcu-install.mjs",
+    "bin/dshcw-install.mjs",
     "harness/install-harness.mjs",
     "harness/templates/antigravity-plugin-rules-default.md",
     "harness/templates/antigravity-plugin-rules-prefer-external.md",
-    "harness/templates/antigravity-wincu-skill.md",
+    "harness/templates/antigravity-dshcw-skill.md",
     "mcp/acl-hint.mjs",
     "mcp/activity.mjs",
     "mcp/artifact-bridge.mjs",
@@ -30,9 +30,11 @@
     "mcp/browser-extension-install.mjs",
     "mcp/browser-firefox-extension.mjs",
     "mcp/browser-frames.mjs",
+    "mcp/browser-viewport.mjs",
     "mcp/browser-hit.mjs",
     "mcp/browser-loop-guard.mjs",
     "mcp/browser-outline.mjs",
+    "mcp/browser-viewport.mjs",
     "mcp/browser-pipe.mjs",
     "mcp/browser-profile-lock.mjs",
     "mcp/browser-row-identity.mjs",
@@ -166,10 +168,10 @@
     "scripts/check-extension-storage.ps1",
     "scripts/init-extension-storage.ps1",
     "scripts/harden-named-pipe.ps1",
-    "scripts/native/wcu-clipboard-netfx.dll",
-    "scripts/native/wcu-native-netfx.dll",
-    "scripts/native/wcu-ocr-netfx.dll",
-    "scripts/native/wcu-takeover-netfx.dll",
+    "scripts/native/dshcw-clipboard-netfx.dll",
+    "scripts/native/dshcw-native-netfx.dll",
+    "scripts/native/dshcw-ocr-netfx.dll",
+    "scripts/native/dshcw-takeover-netfx.dll",
     "scripts/native/manifest.json",
     "cordis.patch.yml",
     "README.md",
@@ -193,11 +195,11 @@
     "dataDirsVersion": 2,
     "dataDirs": [
       {
-        "id": "wcu-experience",
+        "id": "dshcw-experience",
         "root": "dshHome",
-        "path": "dsh-computer-use-win/experience",
+        "path": "dsh-control-windows/experience",
         "env": [
-          "WCU_EXPERIENCE_DIR"
+          "DSHCW_EXPERIENCE_DIR"
         ],
         "role": "config",
         "required": false,
@@ -222,11 +224,11 @@
         ]
       },
       {
-        "id": "wcu-workflows",
+        "id": "dshcw-workflows",
         "root": "dshHome",
-        "path": "dsh-computer-use-win/test-cases",
+        "path": "dsh-control-windows/test-cases",
         "env": [
-          "WCU_TEST_CASE_DIR"
+          "DSHCW_TEST_CASE_DIR"
         ],
         "role": "config",
         "required": false,
@@ -285,15 +287,15 @@
     "uia",
     "desktop-automation"
   ],
-  "author": "Yu-tao-Li",
+  "author": "axns6666",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Yu-tao-Li/dsh-computer-use-win.git"
+    "url": "git+https://github.com/axns8888/dsh-control-windows.git"
   },
   "bugs": {
-    "url": "https://github.com/Yu-tao-Li/dsh-computer-use-win/issues"
+    "url": "https://github.com/axns8888/dsh-control-windows/issues"
   },
-  "homepage": "https://github.com/Yu-tao-Li/dsh-computer-use-win#readme",
+  "homepage": "https://github.com/axns8888/dsh-control-windows#readme",
   "engines": {
     "node": ">=22",
     "dsh": ">=0.1.0-0"

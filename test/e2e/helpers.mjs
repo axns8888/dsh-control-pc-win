@@ -13,7 +13,7 @@ const execFileAsync = promisify(execFile);
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 export const BASE_TMPDIR = os.tmpdir();
-export const DEFAULT_DSH_MODULES = process.env.WCU_DSH_MODULES || 'C:\\Users\\Administrator\\.dsh\\profiles\\node_modules';
+export const DEFAULT_DSH_MODULES = process.env.DSHCW_DSH_MODULES || 'C:\\Users\\Administrator\\.dsh\\profiles\\node_modules';
 export const POWERSHELL_EXE = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
 
 const IGNORE_FILE_LOG_FILTER = source => {
@@ -24,7 +24,7 @@ const IGNORE_FILE_LOG_FILTER = source => {
 export function resolveDshModules(required = false) {
   const dir = path.resolve(DEFAULT_DSH_MODULES);
   if (existsSync(path.join(dir, '@deepseek-ai', 'cordis', 'package.json'))) return dir;
-  if (required) throw new Error(`DSH node_modules not found at ${dir}; set WCU_DSH_MODULES`);
+  if (required) throw new Error(`DSH node_modules not found at ${dir}; set DSHCW_DSH_MODULES`);
   return null;
 }
 
@@ -38,11 +38,11 @@ $acl.SetAccessRuleProtection($true,$false)
 foreach($owner in @($sid,[Security.Principal.SecurityIdentifier]::new('S-1-5-18'))) {
   $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($owner,'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
 }
-[IO.Directory]::SetAccessControl($env:WCU_PRIVATE_TEMP,$acl)
+[IO.Directory]::SetAccessControl($env:DSHCW_PRIVATE_TEMP,$acl)
 `;
   execFileSync(POWERSHELL_EXE, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', command], {
     windowsHide: true,
-    env: { ...process.env, WCU_PRIVATE_TEMP: directory },
+    env: { ...process.env, DSHCW_PRIVATE_TEMP: directory },
   });
 }
 
@@ -114,9 +114,9 @@ export class McpTestClient {
     const env = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_INDICATOR: '0',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_INDICATOR: '0',
       ...(options.env || {}),
     };
     this.child = spawn(command, args, {
@@ -203,7 +203,7 @@ export class McpTestClient {
     });
   }
 
-  async init(clientInfo = { name: 'wcu-e2e-client', version: '1.0.0' }) {
+  async init(clientInfo = { name: 'dshcw-e2e-client', version: '1.0.0' }) {
     const result = await this.request('initialize', {
       protocolVersion: '2025-06-18',
       capabilities: {},
@@ -233,7 +233,7 @@ export class McpTestClient {
 }
 
 export async function createFakeUiaRoot({ slowMs = 0, customScript = null } = {}) {
-  const root = await mkdtemp(path.join(BASE_TMPDIR, 'wcu-e2e-fakeuia-'));
+  const root = await mkdtemp(path.join(BASE_TMPDIR, 'dshcw-e2e-fakeuia-'));
   await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true, filter: IGNORE_FILE_LOG_FILTER });
   await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
   await cp(path.join(REPO_ROOT, 'docs'), path.join(root, 'docs'), { recursive: true, filter: IGNORE_FILE_LOG_FILTER }).catch(() => {});
@@ -243,23 +243,23 @@ export async function createFakeUiaRoot({ slowMs = 0, customScript = null } = {}
   const pngBase64 = createSamplePngBuffer().toString('base64');
 
   const uiaScript = customScript ?? `param([switch]$Persistent)
-[IO.File]::AppendAllText($env:WCU_FAKE_SPAWN_LOG, ("spawn:" + $PID + [char]10))
+[IO.File]::AppendAllText($env:DSHCW_FAKE_SPAWN_LOG, ("spawn:" + $PID + [char]10))
 [Console]::WriteLine((@{type='ready';protocol=1;pid=$PID}|ConvertTo-Json -Compress))
 while($null -ne ($line=[Console]::In.ReadLine())) {
-  if ($env:WCU_FAKE_LOG) { [IO.File]::AppendAllText($env:WCU_FAKE_LOG, $line + [char]10) }
+  if ($env:DSHCW_FAKE_LOG) { [IO.File]::AppendAllText($env:DSHCW_FAKE_LOG, $line + [char]10) }
   $r = $line | ConvertFrom-Json
-  if ($env:WCU_FAKE_SLOW_MS -and [int]$env:WCU_FAKE_SLOW_MS -gt 0 -and $r.action -ne 'input_state') {
-    Start-Sleep -Milliseconds ([int]$env:WCU_FAKE_SLOW_MS)
+  if ($env:DSHCW_FAKE_SLOW_MS -and [int]$env:DSHCW_FAKE_SLOW_MS -gt 0 -and $r.action -ne 'input_state') {
+    Start-Sleep -Milliseconds ([int]$env:DSHCW_FAKE_SLOW_MS)
   }
   if ($r.action -eq 'input_state') {
-    [Console]::WriteLine((@{id=$r.id;ok=$true;action='input_state';held=($env:WCU_FAKE_HELD -eq '1');fullscreen=($env:WCU_FAKE_FULLSCREEN -eq '1');notification=5;foreground=[long]($(if($env:WCU_FAKE_FOREGROUND){$env:WCU_FAKE_FOREGROUND}else{'1'}))} | ConvertTo-Json -Compress))
+    [Console]::WriteLine((@{id=$r.id;ok=$true;action='input_state';held=($env:DSHCW_FAKE_HELD -eq '1');fullscreen=($env:DSHCW_FAKE_FULLSCREEN -eq '1');notification=5;foreground=[long]($(if($env:DSHCW_FAKE_FOREGROUND){$env:DSHCW_FAKE_FOREGROUND}else{'1'}))} | ConvertTo-Json -Compress))
     continue
   }
   if ($r.action -eq 'screenshot') {
     [Console]::WriteLine((@{id=$r.id;ok=$true;action='screenshot';screenshot=@{mimeType='image/png';base64='${pngBase64}';width=1;height=1;dpiScale=1;imageScale=1}} | ConvertTo-Json -Depth 10 -Compress))
     continue
   }
-  [Console]::WriteLine((@{id=$r.id;ok=$true;action=$r.action;verification='sent';windows=@();approved=$r.args._wcuLaunchApproved} | ConvertTo-Json -Depth 20 -Compress))
+  [Console]::WriteLine((@{id=$r.id;ok=$true;action=$r.action;verification='sent';windows=@();approved=$r.args._dshcwLaunchApproved} | ConvertTo-Json -Depth 20 -Compress))
 }
 `;
   await writeFile(path.join(root, 'scripts/windows-uia.ps1'), uiaScript, 'utf8');
@@ -295,21 +295,21 @@ export async function withFakeUiaSession(optsOrEnv, fn) {
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_BROWSER_LANE: 'off',
-      WCU_INDICATOR: '0',
-      WCU_FAKE_LOG: fake.logFile,
-      WCU_FAKE_SPAWN_LOG: fake.spawnLogFile,
-      WCU_FAKE_HELD: '0',
-      WCU_FAKE_FULLSCREEN: '0',
-      WCU_FAKE_FOREGROUND: '1',
-      WCU_FAKE_SLOW_MS: String(slowMs || 0),
-      WCU_SETTINGS_JSON: undefined,
-      WCU_WORK_MODE: undefined,
-      WCU_TOOL_MODE: undefined,
-      WCU_ENABLED_TOOLS: undefined,
-      WCU_COMPUTER_USE_ENABLED: undefined,
-      WCU_BROWSER_ENABLED: undefined,
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_INDICATOR: '0',
+      DSHCW_FAKE_LOG: fake.logFile,
+      DSHCW_FAKE_SPAWN_LOG: fake.spawnLogFile,
+      DSHCW_FAKE_HELD: '0',
+      DSHCW_FAKE_FULLSCREEN: '0',
+      DSHCW_FAKE_FOREGROUND: '1',
+      DSHCW_FAKE_SLOW_MS: String(slowMs || 0),
+      DSHCW_SETTINGS_JSON: undefined,
+      DSHCW_WORK_MODE: undefined,
+      DSHCW_TOOL_MODE: undefined,
+      DSHCW_ENABLED_TOOLS: undefined,
+      DSHCW_COMPUTER_USE_ENABLED: undefined,
+      DSHCW_BROWSER_ENABLED: undefined,
       ...env,
     },
   });
@@ -345,7 +345,7 @@ export async function createHttpTestServer(handler) {
       return {
         host: `127.0.0.1:${address.port}`,
         origin: baseUrl,
-        'x-wcu-request': '1',
+        'x-dshcw-request': '1',
         'sec-fetch-site': 'same-origin',
         connection: 'close',
         ...extra,
@@ -399,7 +399,7 @@ export async function createDshHostFixture({
   // in settings (off by default; while it is off every conversation follows
   // the settings). A test of that paused state passes showChatControls: false.
   initialConfig = { showChatControls: true, ...initialConfig };
-  const root = await mkdtemp(path.join(BASE_TMPDIR, 'wcu-e2e-dsh-'));
+  const root = await mkdtemp(path.join(BASE_TMPDIR, 'dshcw-e2e-dsh-'));
   const pluginRoot = path.join(root, 'plugin');
   const peers = path.join(pluginRoot, 'node_modules', '@deepseek-ai');
   await mkdir(peers, { recursive: true });
@@ -424,7 +424,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   $r = $line | ConvertFrom-Json
   if ($r.action -eq 'input_state') { [Console]::WriteLine((@{id=$r.id;ok=$true;action='input_state';held=$false;fullscreen=$false;notification=5;foreground=1}|ConvertTo-Json -Compress)); continue }
   if ($r.action -eq 'screenshot') { [Console]::WriteLine((@{id=$r.id;ok=$true;action='screenshot';screenshot=@{mimeType='image/png';base64='${pngBase64}';width=1;height=1;dpiScale=1;imageScale=1}}|ConvertTo-Json -Depth 6 -Compress)); continue }
-  [Console]::WriteLine((@{id=$r.id;ok=$true;action=$r.action;windows=@();approved=$r.args._wcuLaunchApproved}|ConvertTo-Json -Depth 12 -Compress))
+  [Console]::WriteLine((@{id=$r.id;ok=$true;action=$r.action;windows=@();approved=$r.args._dshcwLaunchApproved}|ConvertTo-Json -Depth 12 -Compress))
 }
 `, 'utf8');
 
@@ -432,18 +432,18 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     TEMP: process.env.TEMP,
     TMP: process.env.TMP,
     NODE_ENV: process.env.NODE_ENV,
-    WCU_TEST_NO_TAKEOVER: process.env.WCU_TEST_NO_TAKEOVER,
-    WCU_INDICATOR: process.env.WCU_INDICATOR,
-    WCU_BROWSER_HEADLESS: process.env.WCU_BROWSER_HEADLESS,
-    WCU_BROWSER_VISIBLE: process.env.WCU_BROWSER_VISIBLE,
+    DSHCW_TEST_NO_TAKEOVER: process.env.DSHCW_TEST_NO_TAKEOVER,
+    DSHCW_INDICATOR: process.env.DSHCW_INDICATOR,
+    DSHCW_BROWSER_HEADLESS: process.env.DSHCW_BROWSER_HEADLESS,
+    DSHCW_BROWSER_VISIBLE: process.env.DSHCW_BROWSER_VISIBLE,
   };
   process.env.TEMP = root;
   process.env.TMP = root;
   process.env.NODE_ENV = 'test';
-  process.env.WCU_TEST_NO_TAKEOVER = '1';
-  process.env.WCU_INDICATOR = '0';
-  process.env.WCU_BROWSER_HEADLESS = '1';
-  process.env.WCU_BROWSER_VISIBLE = '0';
+  process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+  process.env.DSHCW_INDICATOR = '0';
+  process.env.DSHCW_BROWSER_HEADLESS = '1';
+  process.env.DSHCW_BROWSER_VISIBLE = '0';
 
   let ctx;
   const restoreEnv = () => {
@@ -460,7 +460,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     load('@deepseek-ai/cosmokit'),
   ]);
   ctx = new Context();
-  ctx.provide('profileContext', { home: root, dir: root, name: 'wcu-e2e-host' });
+  ctx.provide('profileContext', { home: root, dir: root, name: 'dshcw-e2e-host' });
 
   let systemPrompt = null;
   if (useLegacy) {
@@ -546,7 +546,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   const dshSettingsMod = await load('@deepseek-ai/dsh-settings').catch(() => ({}));
   if (useLegacy || typeof dshSettingsMod.SettingsForms !== 'function') {
     const { default: FileSettings } = await load('@deepseek-ai/dsh-settings-file');
-    await writeFile(settingsFile, JSON.stringify({ 'windows-computer-use': initialConfig }));
+    await writeFile(settingsFile, JSON.stringify({ 'dsh-control-windows': initialConfig }));
     await ctx.plugin(FileSettings, { path: settingsFile, watch: false });
     settingsService = ctx.settings;
   } else {
@@ -582,7 +582,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   let disposeParitySection = () => {};
   if (systemPrompt && withSystemPromptSection) {
     disposeParitySection = systemPrompt.section({
-      name: 'mcp:wincu',
+      name: 'mcp:dshcw',
       order: 60,
       text: 'Windows Computer Use MCP instructions parity section.',
     });
@@ -596,7 +596,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   const fiber = ctx.plugin(adapter, initialConfig);
   settingsEntry = {
     id: 1,
-    options: { id: 'mcp-dsh-computer-use-win', name: 'dsh-computer-use-win/mcp/dsh-plugin.mjs', config: editorRaw },
+    options: { id: 'mcp-dsh-control-windows', name: 'dsh-control-windows/mcp/dsh-plugin.mjs', config: editorRaw },
     fiber: keepsWrapper ? fiber : fiber.ctx.fiber,
   };
 
@@ -627,7 +627,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   };
 
   const executeTool = async (agent, shortName, args = {}) => {
-    const name = shortName.startsWith('mcp__wincu__') ? shortName : `mcp__wincu__windows_computer_use_${shortName}`;
+    const name = shortName.startsWith('mcp__dshcw__') ? shortName : `mcp__dshcw__dsh_control_windows_${shortName}`;
     const callId = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const signal = new AbortController().signal;
     if (typeof tools.setExecutor === 'function') {
@@ -657,13 +657,13 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     dispatchLog,
     createAgentSession,
     executeTool,
-    wincuToolNames: (scope) => tools.schemas(scope).map(t => t.name).filter(n => n.startsWith('mcp__wincu__')).sort(),
+    dshcwToolNames: (scope) => tools.schemas(scope).map(t => t.name).filter(n => n.startsWith('mcp__dshcw__')).sort(),
     trustedHeaders(extra = {}) {
       const p = webServerPort ?? webServer?.port;
       return {
         host: `127.0.0.1:${p}`,
         origin: `http://127.0.0.1:${p}`,
-        'x-wcu-request': '1',
+        'x-dshcw-request': '1',
         'sec-fetch-site': 'same-origin',
         connection: 'close',
         ...extra,
@@ -700,16 +700,16 @@ export async function runElectronUiScenario(scenario, payload = {}) {
   const electronExe = require('electron');
   const reactEntry = require.resolve('react');
   const reactDomEntry = require.resolve('react-dom/client');
-  return await withTempDir('wcu-e2e-ui-', async root => {
+  return await withTempDir('dshcw-e2e-ui-', async root => {
     const env = {
       ...process.env,
       ELECTRON_NO_ATTACH_CONSOLE: '1',
-      WCU_E2E_UI_ROOT: root,
-      WCU_E2E_SCENARIO: scenario,
-      WCU_E2E_PAYLOAD: JSON.stringify(payload),
-      WCU_REACT_ENTRY: reactEntry,
-      WCU_REACT_DOM_ENTRY: reactDomEntry,
-      WCU_REPO_ROOT: REPO_ROOT,
+      DSHCW_E2E_UI_ROOT: root,
+      DSHCW_E2E_SCENARIO: scenario,
+      DSHCW_E2E_PAYLOAD: JSON.stringify(payload),
+      DSHCW_REACT_ENTRY: reactEntry,
+      DSHCW_REACT_DOM_ENTRY: reactDomEntry,
+      DSHCW_REPO_ROOT: REPO_ROOT,
     };
     delete env.ELECTRON_RUN_AS_NODE;
     const harnessPath = path.join(import.meta.dirname, 'electron-ui-harness.cjs');
@@ -756,7 +756,7 @@ using System.Text;
 using System.Threading;
 using System.Xml;
 
-public static class WcuWsbTestShim {
+public static class DshcwWsbTestShim {
   private static string JsonString(string s) {
     if (s == null) return "null";
     var sb = new StringBuilder(s.Length + 8);
@@ -781,7 +781,7 @@ public static class WcuWsbTestShim {
   }
 
   public static int Main(string[] args) {
-    string mode = Environment.GetEnvironmentVariable("WCU_E2E_WSB_SHIM_MODE") ?? "guest";
+    string mode = Environment.GetEnvironmentVariable("DSHCW_E2E_WSB_SHIM_MODE") ?? "guest";
     if (mode == "timeout") {
       Thread.Sleep(15000);
       return 0;
@@ -790,7 +790,7 @@ public static class WcuWsbTestShim {
       return 2;
     }
     string wsbXml = File.ReadAllText(args[0], Encoding.UTF8);
-    string xmlTraceFile = Environment.GetEnvironmentVariable("WCU_E2E_WSB_XML_FILE");
+    string xmlTraceFile = Environment.GetEnvironmentVariable("DSHCW_E2E_WSB_XML_FILE");
     if (!string.IsNullOrEmpty(xmlTraceFile)) {
       File.WriteAllText(xmlTraceFile, wsbXml, Encoding.UTF8);
     }
@@ -802,10 +802,10 @@ public static class WcuWsbTestShim {
       string sandbox = node["SandboxFolder"] != null ? node["SandboxFolder"].InnerText : "";
       if (!string.IsNullOrEmpty(sandbox)) maps[sandbox] = host;
     }
-    string workerHost = maps.ContainsKey(@"C:\WincuWorker") ? maps[@"C:\WincuWorker"] : "";
-    string relayHost = maps.ContainsKey(@"C:\WincuRelay") ? maps[@"C:\WincuRelay"] : "";
+    string workerHost = maps.ContainsKey(@"C:\DshcwWorker") ? maps[@"C:\DshcwWorker"] : "";
+    string relayHost = maps.ContainsKey(@"C:\DshcwRelay") ? maps[@"C:\DshcwRelay"] : "";
     if (mode == "failed") {
-      string reason = Environment.GetEnvironmentVariable("WCU_E2E_WSB_FAIL_REASON") ?? "WCU_WSB_TEST_GUEST_FAILED: simulated guest error";
+      string reason = Environment.GetEnvironmentVariable("DSHCW_E2E_WSB_FAIL_REASON") ?? "DSHCW_WSB_TEST_GUEST_FAILED: simulated guest error";
       File.WriteAllText(Path.Combine(relayHost, "failed"), reason, new UTF8Encoding(false));
       Thread.Sleep(300);
       return 1;
@@ -823,7 +823,7 @@ public static class WcuWsbTestShim {
       proc.WaitForExit();
       exitCode = proc.ExitCode;
     }
-    string traceFile = Environment.GetEnvironmentVariable("WCU_E2E_WSB_TRACE_FILE");
+    string traceFile = Environment.GetEnvironmentVariable("DSHCW_E2E_WSB_TRACE_FILE");
     if (!string.IsNullOrEmpty(traceFile)) {
       string readyPath = Path.Combine(relayHost, "ready");
       string outPath = Path.Combine(relayHost, "out.ndjson");

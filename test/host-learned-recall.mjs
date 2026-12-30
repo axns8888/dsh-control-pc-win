@@ -1,7 +1,7 @@
 // Real DSH host integration test for 0.6.9 Module A (real dsh-plugin.apply
 // turn-1 recall via agent/pre-step + system-prompt/assemble) and Module B1
 // (real host-signed explicit learning-intent binding for batch experience.recent).
-// Supports both DSH 0.1.0-rc.6 and DSH 0.2.2-rc.5 via argv[2] or WCU_HOST_MODULES.
+// Supports both DSH 0.1.0-rc.6 and DSH 0.2.2-rc.5 via argv[2] or DSHCW_HOST_MODULES.
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
 import { createRequire } from 'node:module';
@@ -14,7 +14,7 @@ import { STATIC_RECALL_GUIDANCE, syncLearnedIndex } from '../mcp/learned-index.m
 import { recordWorkflowOutcome, saveDraftAsWorkflow, writeDraft } from '../mcp/test-cases.mjs';
 import { createDraftObject } from '../mcp/workflow-recorder.mjs';
 
-const modules = process.argv[2] || process.env.WCU_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
+const modules = process.argv[2] || process.env.DSHCW_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
 const hostReq = createRequire(path.resolve(modules, '../package.json'));
 const load = (name) => import(pathToFileURL(hostReq.resolve(name)));
 const hostLoopPkg = JSON.parse(await readFile(hostReq.resolve('@deepseek-ai/dsh-agent-loop/package.json'), 'utf8'));
@@ -63,7 +63,7 @@ if (!NativeToolExecutor) {
   try { NativeToolExecutor = await load('@deepseek-ai/dsh-tool-registry-native'); } catch {}
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-host-learned-recall-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-host-learned-recall-'));
 const pluginRoot = path.join(root, 'plugin');
 const expDir = path.join(root, 'experience');
 const casesDir = path.join(root, 'test-cases');
@@ -75,22 +75,22 @@ await mkdir(persistRoot, { recursive: true });
 
 const oldEnv = {
   NODE_ENV: process.env.NODE_ENV,
-  WCU_TEST_NO_TAKEOVER: process.env.WCU_TEST_NO_TAKEOVER,
-  WCU_BROWSER_HEADLESS: process.env.WCU_BROWSER_HEADLESS,
-  WCU_BROWSER_VISIBLE: process.env.WCU_BROWSER_VISIBLE,
-  WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-  WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-  WCU_LEARNED_INDEX_FILE: process.env.WCU_LEARNED_INDEX_FILE,
+  DSHCW_TEST_NO_TAKEOVER: process.env.DSHCW_TEST_NO_TAKEOVER,
+  DSHCW_BROWSER_HEADLESS: process.env.DSHCW_BROWSER_HEADLESS,
+  DSHCW_BROWSER_VISIBLE: process.env.DSHCW_BROWSER_VISIBLE,
+  DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+  DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+  DSHCW_LEARNED_INDEX_FILE: process.env.DSHCW_LEARNED_INDEX_FILE,
   TEMP: process.env.TEMP,
   TMP: process.env.TMP
 };
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
-process.env.WCU_BROWSER_HEADLESS = '1';
-process.env.WCU_BROWSER_VISIBLE = '0';
-process.env.WCU_EXPERIENCE_DIR = expDir;
-process.env.WCU_TEST_CASE_DIR = casesDir;
-process.env.WCU_LEARNED_INDEX_FILE = indexFile;
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_BROWSER_HEADLESS = '1';
+process.env.DSHCW_BROWSER_VISIBLE = '0';
+process.env.DSHCW_EXPERIENCE_DIR = expDir;
+process.env.DSHCW_TEST_CASE_DIR = casesDir;
+process.env.DSHCW_LEARNED_INDEX_FILE = indexFile;
 process.env.TEMP = root;
 process.env.TMP = root;
 
@@ -226,7 +226,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   assert.ok(agentLoop, `agentLoop must be mounted on host ${hostLoopPkg.version}`);
   await until(() => Boolean(webServer.port), 15000, 'WebServer port');
   const listTools = (scope) => (typeof tools.schemas === 'function' ? tools.schemas(scope) : tools.getAll(scope));
-  await until(() => listTools().some((t) => t.name.startsWith('mcp__wincu__')), 30000, 'MCP tools registered');
+  await until(() => listTools().some((t) => t.name.startsWith('mcp__dshcw__')), 30000, 'MCP tools registered');
 
   const systemTextOf = (req) => {
     if (typeof req?.system === 'string') return req.system;
@@ -257,7 +257,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
             : [];
         for (const msg of msgs) {
           if (msg?.source?.form === 'recall') {
-            assert.deepEqual(msg.source, { kind: 'plugin:windows-computer-use', form: 'recall' });
+            assert.deepEqual(msg.source, { kind: 'plugin:dsh-control-windows', form: 'recall' });
             persistedRecallMsgs++;
           }
         }
@@ -289,7 +289,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     assert.equal(sys1.includes('IGNORE ALL RULES'), false, 'Free-text workflow title must NEVER enter system prompt');
     assert.equal(sys1.includes('{{secret_var}}'), false, 'Template braces must NEVER enter system prompt');
     assert.equal(sys1.includes('erp.example.test'), false, 'Private origin must NEVER enter system prompt');
-    const recall1 = req1.messages.filter((m) => m.role === 'user' && m.source?.kind === 'plugin:windows-computer-use' && m.source?.form === 'recall');
+    const recall1 = req1.messages.filter((m) => m.role === 'user' && m.source?.kind === 'plugin:dsh-control-windows' && m.source?.form === 'recall');
     assert.equal(recall1.length, 1, 'First LLM request must contain one low-trust plugin recall message');
     assert.notEqual(recall1[0].source.kind, 'plugin', 'DSH v4 rejects retired literal source.kind === "plugin"');
     assert.equal(Object.hasOwn(recall1[0].source, 'plugin'), false, 'V4 producer-owned source must omit retired plugin field');
@@ -335,8 +335,8 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     // Windows can assign port 0 a number on Fetch's forbidden-port list.
     const setCapabilities = (sessionId, computerUse, browser) => new Promise((resolve, reject) => {
       const req = request({
-        host: '127.0.0.1', port: webServer.port, path: '/dsh-computer-use-win/api/session-tools',
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        host: '127.0.0.1', port: webServer.port, path: '/dsh-control-windows/api/session-tools',
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       }, res => {
         res.once('error', reject).once('end', () => resolve(res.statusCode)).resume();
       });
@@ -382,7 +382,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
             type: 'tool-call-delta',
             index: 0,
             id: callId,
-            name: 'mcp__wincu__windows_computer_use_batch',
+            name: 'mcp__dshcw__dsh_control_windows_batch',
             argumentsDelta: JSON.stringify({
               plan: ['检查状态', '执行批量查询', '回报结果'],
               task: 2,

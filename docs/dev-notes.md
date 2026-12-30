@@ -9,7 +9,7 @@
 - DSH 一切皆插件，但"注册新工具"需要写 Cordis 插件（注册进 `ctx.tools`、
   处理审批与权限钩子、打包成 `dsh.bundle`）。MCP 是更薄的边界：
   官方 `dsh-mcp-client` 会把任意 MCP server 的工具**原样注册**成
-  `mcp__<serverName>__<工具名>`（serverName 我们在 patch 里取 `wincu`）。
+  `mcp__<serverName>__<工具名>`（serverName 我们在 patch 里取 `dshcw`）。
 - 好处：后端独立进程、独立语言、可单独测试（`--self-test`），坏了不影响 DSH 启动
   （`failOnStartupError: false`）。
 - 代价：MCP 工具没有 DSH 原生的审批/风险分级钩子，所以安全机制做在 server 内部
@@ -83,9 +83,9 @@ computer use 在 Windows 上最阴险的失败都是**静默的**——返回 ok
 | [trycua/cua](https://github.com/trycua/cua)（Cua Driver，ex-MS 团队） | Rust | 分层输入分发（UIA pattern→PostMessage 后台→SendInput 前台，显式报 `background_unavailable`）；PrintWindow→屏幕区域回退截图链 + 黑帧检测；DWM extended frame bounds 去阴影边 | ✅ 截图链、extended frame bounds、诚实报错、后台 dispatch |
 | [Harusame64/desktop-touch-mcp](https://github.com/Harusame64/desktop-touch-mcp) | TS+Rust | **常驻 COM 线程**消除 PowerShell 进程启动（366ms→2.2ms）；坐标 homing（窗口移动补偿）；鼠标贴左上角 500ms 急停；Win+R/X/L 组合键黑名单；窗口身份校验 | ✅ **persistent 后端**、homing、急停 failsafe、Win 键黑名单（全部实测通过） |
 | [SSCanine/iris-mcp](https://github.com/SSCanine/iris-mcp) | Python | 三后端路由（Win32/UIA/OCR）覆盖 UIA 盲区应用（Tk/自绘 Qt/游戏）；**SendInput 替代废弃的 mouse_event**；Per-Monitor V2 DPI；像素级 miss distance 实测 bench | ✅ SendInput、显式 Per-Monitor V2 DPI、bench 方法论、OCR 回退 |
-| [wangneal/PeekabooWin](https://github.com/wangneal/PeekabooWin) | Python | UIA 稀疏时 `find_element` **自动降级 OCR**（结果带 `source: ocr_fallback` 标记）；`wait_for_window`/`wait_for_element` 服务端轮询；`move_window`/`close_window`（WM_CLOSE）；环境变量配置体系 | ✅ find 稀疏提示、OCR 回退、wait_for、move_window/close_window、WCU_* 环境变量 |
+| [wangneal/PeekabooWin](https://github.com/wangneal/PeekabooWin) | Python | UIA 稀疏时 `find_element` **自动降级 OCR**（结果带 `source: ocr_fallback` 标记）；`wait_for_window`/`wait_for_element` 服务端轮询；`move_window`/`close_window`（WM_CLOSE）；环境变量配置体系 | ✅ find 稀疏提示、OCR 回退、wait_for、move_window/close_window、DSHCW_* 环境变量 |
 | [doucej/uia-x](https://github.com/doucej/uia-x) | Python | 跨平台统一工具面（Win UIA/Linux AT-SPI/macOS AX）；语义动作优先（`uia_invoke`/`uia_set_value` 先于 `mouse_click`） | ✅ 语义优先的 dispatch:auto（元素点击先走 UIA pattern）；跨平台未做 |
-| [cgissing/windows-computer-use](https://github.com/cgissing/windows-computer-use) | PS+MJS | 本项目**直接上游**（MIT）：引擎核心、MCP server 骨架、docs/wiki | ✅ 衍生基础，详见 [THIRD_PARTY.md](../THIRD_PARTY.md) |
+| [cgissing/dsh-control-windows](https://github.com/cgissing/windows-computer-use) | PS+MJS | 本项目**直接上游**（MIT）：引擎核心、MCP server 骨架、docs/wiki | ✅ 衍生基础，详见 [THIRD_PARTY.md](../THIRD_PARTY.md) |
 
 ## 性能数据（本机实测，persistent 后端）
 
@@ -140,7 +140,7 @@ computer use 在 Windows 上最阴险的失败都是**静默的**——返回 ok
 
 逐节点缓存配合惰性 TreeWalker 保留节点/深度上限；RuntimeId 用 GetCachedPropertyValue(RuntimeIdProperty)，full 的 value/patterns 同样缓存。新增时间预算、部分树诊断、WM_NULL 响应探测、激活失败 warning 和 element_info 详细度参数。回归覆盖确定性 Provider、实际 WinForms/Chromium 及人为阻塞后的恢复。新评论脚本的异步 stdout/stderr 读取修复有效，但 A/B 每节点耗时分母不同，不能直接引用 7.7 倍加速；API 调用计数也不等同于直接测得的 COM 往返次数。原报告的网易云特定版本尚待复测。
 
-可运行 npm test；独立实机夹具命令为 node test/uia-chromium-smoke.mjs <结果目录> 与 node test/uia-native-smoke.mjs <结果目录>。Chromium 基线比较可指定 WCU_BASELINE_ROOT 为旧版本 checkout，使用相同 raw/full 或 raw/compact、节点与深度参数，并交换运行顺序。
+可运行 npm test；独立实机夹具命令为 node test/uia-chromium-smoke.mjs <结果目录> 与 node test/uia-native-smoke.mjs <结果目录>。Chromium 基线比较可指定 DSHCW_BASELINE_ROOT 为旧版本 checkout，使用相同 raw/full 或 raw/compact、节点与深度参数，并交换运行顺序。
 
 ## 2026-10-14：0.3.0 观察与动作验证
 
@@ -212,7 +212,7 @@ Windows 回归由专用输入夹具和测试事件验证停止、取消与收尾
 - 每个线程有自己的焦点：窗口在后台时，GetGUIThreadInfo 仍能读到它线程里的焦点窗口；从没激活过的窗口，焦点是 0。WinForms 在自己的线程里调用 Focus() 会设好线程焦点，窗口不会到前台。后台打字就靠这一点找到要写入的输入框。
 - 跨进程发 EM_GETSEL（wParam、lParam 都是 0）给 WinForms 输入框，只返回了选区起点：光标在第 13 个字符后时返回 13，不是打包的起点和终点。后台打字的核对因此不读选区，改为比较文本长度，或者读回的值里包含刚写入的文字。
 - WindowFromPoint 会跳过分层且鼠标穿透的窗口（DSH 自己的提示层），所以落点检查不受提示层影响。
-- 读屏、读控件树和后台元素操作走安静租约，不启动接管助手。需要真实输入的一步，后端在发出任何输入之前报 WCU_NEEDS_INPUT，服务再带提示重跑这一步。宿主按同一个 isQuietCall 判断这一轮要不要亮提示，所以一轮里只有读屏和后台操作时不亮。
+- 读屏、读控件树和后台元素操作走安静租约，不启动接管助手。需要真实输入的一步，后端在发出任何输入之前报 DSHCW_NEEDS_INPUT，服务再带提示重跑这一步。宿主按同一个 isQuietCall 判断这一轮要不要亮提示，所以一轮里只有读屏和后台操作时不亮。
 
 测试：less-takeover-contract 用假 API 覆盖借用、归还和各种保留前台的情况；uia-native-smoke 在第三块屏的 WinForms 夹具上验证 BM_CLICK、EM_REPLACESEL、后台 type_text、WM_VSCROLL 和跟随观察，夹具全程不到前台。带上宿主轮次标识的直接探针确认：同一轮里不指定窗口的 wait_for 和控件树读取跟着 DSH 刚操作的窗口，下一轮回到前台窗口。
 
@@ -229,7 +229,7 @@ Windows 回归由专用输入夹具和测试事件验证停止、取消与收尾
 - Edge 做专用浏览器时，标签页在 `Target.createBrowserContext` 建的隔离上下文里，窗口工具栏不显示账户头像，蓝色窗口框和标签图标正常，窗口不抢前台。临时配置在磁盘上仍被 Edge 自动登录了微软账户，浏览器关闭后随配置一起删除。
 
 做法：
-- `browserApp` 决定专用浏览器用哪个程序；默认浏览器不是 Edge 或 Chrome 时，按 Chrome、Edge 的顺序找。选 `custom` 时用 `browserPath` 填的程序（经 `WCU_BROWSER_EXE` 传给服务端）：带 Firefox 应用 ID 的按 Firefox 系启动，其余按 Chromium 系启动；路径为空时按 `default`。设置页的“检查”走 `mcp/browser-check.mjs`。
+- `browserApp` 决定专用浏览器用哪个程序；默认浏览器不是 Edge 或 Chrome 时，按 Chrome、Edge 的顺序找。选 `custom` 时用 `browserPath` 填的程序（经 `DSHCW_BROWSER_EXE` 传给服务端）：带 Firefox 应用 ID 的按 Firefox 系启动，其余按 Chromium 系启动；路径为空时按 `default`。设置页的“检查”走 `mcp/browser-check.mjs`。
 - `browserSignIn` 打开后，`new-tab` 才去连用户正在用的那个浏览器（只看稳定版的用户数据目录），在它的默认上下文里后台开标签页。只有这些标签页加 DSH 图标和小箭头，用户原来的标签页不注入任何脚本。连接最多等 30 秒，等不到或被拒绝时，标签页改在专用浏览器里打开，结果带 `signedIn: false` 和 `signInNote`，说明原因和开启方法；之后一分钟内不再重试，直接退回。
 - 连上后不主动断开，免得每个任务都要用户再允许一次；代价是连接期间浏览器一直显示受自动测试软件控制的提示。
 - 关闭时插件完全不连用户的浏览器，即使它开着远程调试。原来“发现所有浏览器的 DevToolsActivePort 就连”的实验路径（Chrome、Edge、Brave、Chromium 各渠道）去掉了。
@@ -247,7 +247,7 @@ Windows 回归由专用输入夹具和测试事件验证停止、取消与收尾
 - Edge 会把新配置自动登录到 Windows 的微软账户，带上约 19 个微软网站的 Cookie。在配置里预先写 `signin.allowed: false` 没有用（Edge 启动后改回 true），换成非默认的配置目录（`--profile-directory`）也一样。
 
 做法：
-- `browserSignIn` 打开后，专用浏览器用 `agent-browser\kept-<edge|chrome>` 这个保留的配置，标签页放在配置自己的上下文里，不再建隔离上下文。插件不再连用户自己的浏览器，`WCU_BROWSER_CONSENT_MS`、`signedIn`、`signInNote` 都去掉了。
+- `browserSignIn` 打开后，专用浏览器用 `agent-browser\kept-<edge|chrome>` 这个保留的配置，标签页放在配置自己的上下文里，不再建隔离上下文。插件不再连用户自己的浏览器，`DSHCW_BROWSER_CONSENT_MS`、`signedIn`、`signInNote` 都去掉了。
 - 服务因输入关闭而结束时，先 `Browser.close`，最多等 3 秒再收尾。查出一个旧问题：浏览器正常关闭时会先断开调试连接，lane 一收到断开就立刻结束浏览器进程，所以空闲关闭和服务结束都来不及写 Cookie。现在断开后先等 3 秒，浏览器还在才结束它。
 - 保留的配置里还有 DSH 浏览器在跑时（另一个服务的，或服务结束时没关掉的），接上它，不再启动第二个：第二次启动只会把窗口交给已有的浏览器然后退出。`dsh-server-pid` 记下负责关闭它的服务；那个服务还活着时，后来的服务只共用、不关闭。连不上的端口文件先删掉。
 - 路由说明：遇到登录页时，请用户在 DSH 浏览器窗口（蓝框）里自己登录一次，不代填密码和验证码；“显示浏览器窗口”关着时先请用户打开。带登录时发送、发帖、购买、删除、改账户设置前先问用户。
@@ -310,5 +310,5 @@ README 的 45.3→64.9、步骤减少 53% 是八模型、相对 GUI+batch 的完
 
 ## 2026-12-01：运行中被删掉的控制目录（#115）、新对话默认关（#116）
 
-- #115：`%TEMP%\dsh-wcu-control-*` 在 DSH 运行时被清理工具删掉后，服务进程 `syncInner` 每次轮询都读 `settings.json`，读不到就抛错，后面的活动、浮窗和进度同步整段跳过，`presentationError` 每 10 秒记一条。DSH 侧只在设置变化时写 `settings.json`，空闲时不写活动文件，所以目录不会自己回来。现在：缺文件时服务沿用上次读到的内容，只在 stderr 记一次缺失、一次恢复；`atomicJson` 写临时文件遇到 ENOENT 当场建目录再写；适配器每 2 秒 `readdirSync` 一次控制目录，把自己写的 `settings.json`、`host-ports.json`、`activity.json`、`background-desktop.json` 和 `.pipe-owner` 补回（`host-ports.json` 写回最后一次的内容）；服务自己写的 `state.json` 由服务补回，`user-tabs.json` 在下次同步标签页时补回，Hyper-V / 沙盒中继在主机侧副本缺失时重写。批准账本（`approval-grants.json`）不自己建目录：目录缺失时照旧 `WCU_APPROVAL_STATE_UNAVAILABLE`，等适配器写回 `settings.json` 时目录一起回来。`test/control-dir-recovery.mjs` 在改前代码上两处都失败；`host-settings-integration` 在真实宿主（0.2.1-rc.2）运行中删目录，约 2 秒恢复。
+- #115：`%TEMP%\dsh-dshcw-control-*` 在 DSH 运行时被清理工具删掉后，服务进程 `syncInner` 每次轮询都读 `settings.json`，读不到就抛错，后面的活动、浮窗和进度同步整段跳过，`presentationError` 每 10 秒记一条。DSH 侧只在设置变化时写 `settings.json`，空闲时不写活动文件，所以目录不会自己回来。现在：缺文件时服务沿用上次读到的内容，只在 stderr 记一次缺失、一次恢复；`atomicJson` 写临时文件遇到 ENOENT 当场建目录再写；适配器每 2 秒 `readdirSync` 一次控制目录，把自己写的 `settings.json`、`host-ports.json`、`activity.json`、`background-desktop.json` 和 `.pipe-owner` 补回（`host-ports.json` 写回最后一次的内容）；服务自己写的 `state.json` 由服务补回，`user-tabs.json` 在下次同步标签页时补回，Hyper-V / 沙盒中继在主机侧副本缺失时重写。批准账本（`approval-grants.json`）不自己建目录：目录缺失时照旧 `DSHCW_APPROVAL_STATE_UNAVAILABLE`，等适配器写回 `settings.json` 时目录一起回来。`test/control-dir-recovery.mjs` 在改前代码上两处都失败；`host-settings-integration` 在真实宿主（0.2.1-rc.2）运行中删目录，约 2 秒恢复。
 - #116：DSH 会话头里有 `createdAt`；子智能体的头里有 `parentSession` 和 `origin: "subagent"`，分叉出来的会话有 `parentSession`（`dsh-session` 的 `create` / `fork`）。适配器据此算“没在本对话选过时用什么”：有父会话就跟父会话当前的状态，否则看设置，`chatDefault: off` 且会话在 `chatDefaultSince` 之后建的才默认关。0.6.5 里子智能体的会话没有自己的选择，一律算开，父对话关掉操控管不到它，这次一并改了。会话投影的 `view(state)` 只拿得到状态本身（`dsh-session-projection` 里 `wire.view(state)`），算不出按会话而定的默认值，所以“默认关”时输入框旁的开关另外请求 `GET /session-tools`，用返回的 `defaultComputerUse` / `defaultBrowser`。按 `dsh-client-ui-conversation` 0.2.1-rc.2 的代码，新对话页（hero）在能输入时已经有 `sessionId`（没有会话时输入框是禁用的），`conversation.input.left` 照常渲染，所以发第一句话之前就能点开。定时提醒（`dsh-schedule`）绑定在建它的会话上，不会新建会话，所以“默认关”只影响之后新建的对话，旧对话里的提醒不受影响。

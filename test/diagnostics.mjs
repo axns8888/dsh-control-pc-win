@@ -26,11 +26,11 @@ const sensitiveLogs = [
   JSON.stringify({ headers: [{ name: 'Proxy-Authorization', value: 'fixture-private-header-object' }] }),
   JSON.stringify({ password: ['fixture-private-multiline'] }, null, 2),
   'Authorization: Basic fold\r\n  fixture-private-header-folded',
-  String.raw`wincu: {"message":"Read D:\u005cPrivate folder\u005cfixture-private-path.txt"}`,
-  String.raw`wincu: {"message":"Read D:\/Private folder\/fixture-private-slash.txt"}`,
+  String.raw`dshcw: {"message":"Read D:\u005cPrivate folder\u005cfixture-private-path.txt"}`,
+  String.raw`dshcw: {"message":"Read D:\/Private folder\/fixture-private-slash.txt"}`,
   JSON.stringify({ token: 'fixture-private-bare-token' }),
   JSON.stringify({ auth: { idToken: 'fixture-private-id-token', csrftoken: 'fixture-private-csrf' } }),
-  'wincu: request failed for key sk-fixture-private-0123456789abcdef',
+  'dshcw: request failed for key sk-fixture-private-0123456789abcdef',
 ];
 for (const line of sensitiveLogs) assert.doesNotMatch(redact(line), /fixture-private/);
 // Counts and ordinary words that merely contain "token" or "sk-" stay readable.
@@ -56,12 +56,12 @@ assert.equal(handlers.length, 1);
 const execute = (name, args, result, error) => handlers[0]({ name, arguments: args }, async () => { if (error) throw error; return result; });
 assert.deepEqual(await execute('bash', {}, { ok: 1 }), { ok: 1 });
 assert.equal(log.list().length, 0, 'Other tools are not recorded');
-await execute('mcp__wincu__windows_computer_use_click', { elementId: 'uia:rt:1' }, { isError: true, content: [{ type: 'text', text: 'Error: denied at C:\\Users\\Alice\\file' }] });
-await assert.rejects(execute('windows_computer_use_type_text', { text: 'hello' }, null, new Error('COMPUTER_USE_STOPPED by Alice')));
+await execute('mcp__dshcw__dsh_control_windows_click', { elementId: 'uia:rt:1' }, { isError: true, content: [{ type: 'text', text: 'Error: denied at C:\\Users\\Alice\\file' }] });
+await assert.rejects(execute('dsh_control_windows_type_text', { text: 'hello' }, null, new Error('COMPUTER_USE_STOPPED by Alice')));
 let [first, second] = log.list();
 assert.deepEqual([first.tool, first.ok, first.error, first.args], ['click', false, 'Error: denied at <path>', { elementId: 'uia:rt:1' }]);
 assert.deepEqual([second.tool, second.ok, second.error, second.args], ['type_text', false, 'COMPUTER_USE_STOPPED by <user>', { text: '<5 chars>' }]);
-for (let i = 0; i < 31; i++) await execute('windows_computer_use_screenshot', {}, { content: [] });
+for (let i = 0; i < 31; i++) await execute('dsh_control_windows_screenshot', {}, { content: [] });
 assert.equal(log.list().length, 30, 'Only the last thirty calls stay');
 assert.ok(log.list().every(call => call.tool === 'screenshot' && call.ok && Number.isFinite(call.ms)));
 
@@ -86,18 +86,18 @@ assert.deepEqual(headings.map(heading => text.indexOf(heading)).every((at, i, al
 assert.ok(text.split('\n').includes('t  find  5 ms  error: a | b second line  {"query":"<3 chars>"}'), 'One call per line');
 assert.ok(!/```|^#|^\|/m.test(text), 'No Markdown fences, headings or tables');
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-diagnostics-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-diagnostics-'));
 try {
   // The export writes one .txt file (BOM, CRLF) and redacts it as a whole.
   const out = path.join(root, 'Downloads');
-  const env = { ...process.env, WCU_APPROVAL_SECRET: 'approval-secret-abcdef', __COMPAT_LAYER: 'RunAsInvoker' };
+  const env = { ...process.env, DSHCW_APPROVAL_SECRET: 'approval-secret-abcdef', __COMPAT_LAYER: 'RunAsInvoker' };
   const result = await exportDiagnostics({
     bridge: { state: 'reconnecting', configuredToolCount: 26, registeredToolCount: 0, lastError: JSON.stringify({ Authorization: ['fixture-private-bridge'] }), peerMismatches: [{ name: 'dsh-tools', expected: '0.2.2-rc.5', actual: '0.2.2-rc.3' }] },
     version: '0.6.1', settings: { ...facts.settings, indicatorText: 'DSH 正在控制电脑', unknownField: 'private' }, calls: log.list().slice(-2), host: 'DSH Desktop', mcpClient: facts.mcpClient, dshLocale: 'zh-CN',
     installSpec: `file:${os.homedir()}\\x.tgz`, env, outDir: out, at: new Date(2026, 10, 18, 2, 3, 4),
-    selfTest: { ok: true, backend: { powershell: '5.1', error: 'Read failed: D:\\Private project\\record.txt' } }, facts: { system: { windows: facts.windows, powershell: '5.1', screens: facts.screens, desktopVersions: ['2.0.18'] }, browsers: facts.browsers, logs: [`dsh.log: windows-computer-use ready at ${os.homedir()}\\a approval-secret-abcdef`, 'wincu: Cookie: first=fixture-private-a; second=fixture-private-b', ...sensitiveLogs], crashes: [{ name: 'crash-2026-11-18T01-59-00-000Z-host.log', source: 'host', phase: 'running', app: 'DeepSeek Harness 0.2.2-rc.5', error: [`Error: dsh desktop host exited with 1: wincu failed at ${path.join(os.homedir(), 'a')} approval-secret-abcdef`], host: ['TypeError: boom'], plugin: [] }] },
+    selfTest: { ok: true, backend: { powershell: '5.1', error: 'Read failed: D:\\Private project\\record.txt' } }, facts: { system: { windows: facts.windows, powershell: '5.1', screens: facts.screens, desktopVersions: ['2.0.18'] }, browsers: facts.browsers, logs: [`dsh.log: dsh-control-windows ready at ${os.homedir()}\\a approval-secret-abcdef`, 'dshcw: Cookie: first=fixture-private-a; second=fixture-private-b', ...sensitiveLogs], crashes: [{ name: 'crash-2026-11-18T01-59-00-000Z-host.log', source: 'host', phase: 'running', app: 'DeepSeek Harness 0.2.2-rc.5', error: [`Error: dsh desktop host exited with 1: dshcw failed at ${path.join(os.homedir(), 'a')} approval-secret-abcdef`], host: ['TypeError: boom'], plugin: [] }] },
   });
-  assert.equal(result.fileName, 'wincu-diagnostics-20261118-020304.txt');
+  assert.equal(result.fileName, 'dshcw-diagnostics-20261118-020304.txt');
   assert.equal(path.dirname(result.file), out);
   const saved = await readFile(result.file, 'utf8');
   assert.equal(saved.charCodeAt(0), 0xfeff, 'A BOM, so Notepad reads the Chinese right');
@@ -112,7 +112,7 @@ try {
   assert.ok(saved.includes('0.6.1 (local)'));
   assert.match(saved, /Host MCP registration[\s\S]+"state": "reconnecting"[\s\S]+"registeredToolCount": 0[\s\S]+"dsh-tools"[\s\S]+Self-test/);
   assert.ok(!saved.includes('unknownField') && !saved.includes('x.tgz'));
-  assert.ok(saved.includes('crash-2026-11-18T01-59-00-000Z-host.log: source host, phase running, app DeepSeek Harness 0.2.2-rc.5\r\n  error: Error: dsh desktop host exited with 1: wincu failed at <path>'), 'A crash report, redacted like the log lines');
+  assert.ok(saved.includes('crash-2026-11-18T01-59-00-000Z-host.log: source host, phase running, app DeepSeek Harness 0.2.2-rc.5\r\n  error: Error: dsh desktop host exited with 1: dshcw failed at <path>'), 'A crash report, redacted like the log lines');
   assert.ok(saved.includes('\r\n  host: TypeError: boom\r\n'));
 
   const concurrent = await Promise.all([1, 2].map(() => exportDiagnostics({
@@ -121,7 +121,7 @@ try {
     saveAs: () => assert.fail('An existing file should not open Save As'),
   })));
   assert.deepEqual(concurrent.map(report => report.fileName).sort(), [
-    'wincu-diagnostics-20261118-020304-2.txt', 'wincu-diagnostics-20261118-020304-3.txt',
+    'dshcw-diagnostics-20261118-020304-2.txt', 'dshcw-diagnostics-20261118-020304-3.txt',
   ]);
   assert.equal(await readFile(result.file, 'utf8'), saved);
 
@@ -142,20 +142,20 @@ try {
   } else assert.deepEqual([shown, runs], [{ folderOpened: false, issueOpened: false }, []]);
 
   // The profile that lists the plugin is found from pnpm's nested folder.
-  const profile = path.join(root, 'profile'), nested = path.join(profile, 'node_modules', '.pnpm', 'dsh-computer-use-win@file+x', 'node_modules', 'dsh-computer-use-win');
+  const profile = path.join(root, 'profile'), nested = path.join(profile, 'node_modules', '.pnpm', 'dsh-control-windows@file+x', 'node_modules', 'dsh-control-windows');
   await mkdir(nested, { recursive: true });
-  await writeFile(path.join(profile, 'package.json'), JSON.stringify({ dependencies: { 'dsh-computer-use-win': '0.6.1' } }));
-  await writeFile(path.join(nested, 'package.json'), JSON.stringify({ name: 'dsh-computer-use-win' }));
+  await writeFile(path.join(profile, 'package.json'), JSON.stringify({ dependencies: { 'dsh-control-windows': '0.6.1' } }));
+  await writeFile(path.join(nested, 'package.json'), JSON.stringify({ name: 'dsh-control-windows' }));
   assert.equal(readInstallSpec(nested), '0.6.1');
 
   // DSH log lines: only the plugin's, newest files last, a line DSH wrote to
   // both its main and its error log only once.
   const logs = path.join(root, 'logs');
   await mkdir(logs);
-  await writeFile(path.join(logs, 'dsh-2026-11-18.error.log'), 'windows-computer-use MCP server 0.6.1 ready\n');
+  await writeFile(path.join(logs, 'dsh-2026-11-18.error.log'), 'dsh-control-windows MCP server 0.6.1 ready\n');
   await new Promise(resolve => setTimeout(resolve, 20));
-  await writeFile(path.join(logs, 'dsh-2026-11-18.log'), 'other line\nwindows-computer-use MCP server 0.6.1 ready\nwincu: second\nanother\n');
-  assert.deepEqual(pluginLogLines([logs]), ['logs/dsh-2026-11-18.error.log: windows-computer-use MCP server 0.6.1 ready', 'logs/dsh-2026-11-18.log: wincu: second']);
+  await writeFile(path.join(logs, 'dsh-2026-11-18.log'), 'other line\ndsh-control-windows MCP server 0.6.1 ready\ndshcw: second\nanother\n');
+  assert.deepEqual(pluginLogLines([logs]), ['logs/dsh-2026-11-18.error.log: dsh-control-windows MCP server 0.6.1 ready', 'logs/dsh-2026-11-18.log: dshcw: second']);
 
   // DSH 0.2 keeps crash reports in its own logs folder (#123): the newest
   // three valid regular files, newest first, each with structured header fields,
@@ -175,8 +175,8 @@ try {
     '--- error ---', ...error, '',
     '--- host diagnostic (as reported by the Host process) ---', 'TypeError: boom\x07\x1b[31m',
     ...Array.from({ length: 8 }, (_, i) => `    at hostFrame${i} (internal:1:1)`),
-    '    at refresh (file:///C:/Users/Alice/.dsh/profiles/desktop/node_modules/dsh-computer-use-win/mcp/activity.mjs:9:1)', '',
-    '--- renderer console (error level, oldest first) ---', 'private page text', 'wincu: private customer invoice #998811', 'WCU_SECRET_USER_NOTE from page', '',
+    '    at refresh (file:///C:/Users/Alice/.dsh/profiles/desktop/node_modules/dsh-control-windows/mcp/activity.mjs:9:1)', '',
+    '--- renderer console (error level, oldest first) ---', 'private page text', 'dshcw: private customer invoice #998811', 'DSHCW_SECRET_USER_NOTE from page', '',
   ].join('\r\n');
   const crashNames = ['crash-2026-12-01T10-00-00-000Z-host.log', 'crash-2026-12-02T10-00-00-000Z-main.log', 'crash-2026-12-03T10-00-00-000Z-host.log', 'crash-2026-12-04T10-00-00-000Z-renderer.log'];
   const crashError = ['TypeError: fetch failed', '    at async forwardWebRequest (node:internal/deps/undici:1:1)', '  [cause]: Error: read ECONNRESET', ...Array.from({ length: 10 }, (_, i) => `    at frame${i}`)];
@@ -187,7 +187,7 @@ try {
   const outsideSecret = path.join(root, 'outside-secret.log');
   await writeFile(outsideSecret, 'source: host\nphase: running\n--- error ---\nOUTSIDE_SYMLINK_LEAK\n');
   try { await symlink(outsideSecret, path.join(crashDir, 'crash-2026-12-06T10-00-00-000Z-host.log'), 'file'); } catch { /* unprivileged Windows without Dev Mode */ }
-  await writeFile(path.join(crashDir, 'crash-notes.log'), 'dsh-computer-use-win: a log that is not a crash report\n');
+  await writeFile(path.join(crashDir, 'crash-notes.log'), 'dsh-control-windows: a log that is not a crash report\n');
   await writeFile(path.join(crashDir, 'update-cleanup.jsonl'), '{"event":"update-cache-cleanup-failed"}\n');
   const env02 = { APPDATA: appData, DSH_HOME: path.join(root, 'no-dsh-home') };
   assert.deepEqual(dshLogDirs(env02), [crashDir], 'The DSH 0.2 logs folder');
@@ -206,16 +206,16 @@ try {
     name: 'crash-2026-12-02T10-00-00-000Z-main.log', source: 'main', phase: 'running', app: 'DeepSeek Harness 0.2.2-rc.5',
     error: crashError.slice(0, 8),
     host: ['TypeError: boom', ...Array.from({ length: 7 }, (_, i) => `    at hostFrame${i} (internal:1:1)`)],
-    plugin: ['    at refresh (file:///C:/Users/Alice/.dsh/profiles/desktop/node_modules/dsh-computer-use-win/mcp/activity.mjs:9:1)'],
+    plugin: ['    at refresh (file:///C:/Users/Alice/.dsh/profiles/desktop/node_modules/dsh-control-windows/mcp/activity.mjs:9:1)'],
   });
-  assert.deepEqual(pluginLogLines([crashDir]), ['logs/crash-notes.log: dsh-computer-use-win: a log that is not a crash report']);
+  assert.deepEqual(pluginLogLines([crashDir]), ['logs/crash-notes.log: dsh-control-windows: a log that is not a crash report']);
   const crashExport = await exportDiagnostics({ version: '0.6.9', env: env02, outDir: out, at: new Date(2026, 11, 10, 1, 2, 3), selfTest: { ok: true }, facts: { system: {}, browsers: {} } });
   const crashText = await readFile(crashExport.file, 'utf8');
   const logsAt = crashText.indexOf('Plugin lines in the DSH log (1) =='), crashesAt = crashText.indexOf('Recent DSH crash reports (3) ==');
   assert.ok(logsAt > 0 && crashesAt > logsAt, 'Crash reports follow the plugin log lines');
   assert.ok(crashText.includes('crash-2026-12-02T10-00-00-000Z-main.log: source main, phase running, app DeepSeek Harness 0.2.2-rc.5\r\n  error: TypeError: fetch failed\r\n'));
   assert.ok(crashText.includes('  error:   [cause]: Error: read ECONNRESET\r\n') && crashText.includes('  plugin:     at refresh (<url>\r\n'));
-  assert.ok(!/private page text|998811|WCU_SECRET_USER_NOTE|OUTSIDE_SYMLINK_LEAK|Alice|frame9|\x07|\x1b|\[31m/.test(crashText), 'Renderer console (even with plugin markers), symlinks, paths, control chars, ANSI escapes, and extra frames stay out');
+  assert.ok(!/private page text|998811|DSHCW_SECRET_USER_NOTE|OUTSIDE_SYMLINK_LEAK|Alice|frame9|\x07|\x1b|\[31m/.test(crashText), 'Renderer console (even with plugin markers), symlinks, paths, control chars, ANSI escapes, and extra frames stay out');
 
   // Settings in the file: no button tokens, and a tool list only for a custom preset.
   const second = await exportDiagnostics({ version: '0.6.1', settings: { toolPreset: 'full', enabledTools: ['click'], previewToken: 5, progressPreviewToken: 6 }, env, outDir: out, at: new Date(2026, 10, 18, 2, 3, 5), selfTest: { ok: true }, facts: { system: {}, browsers: {}, logs: [], crashes: [] } });
@@ -233,7 +233,7 @@ try {
   let shownSaveAs = 0;
   const savedAs = await exportDiagnostics({ ...fallbackOptions, saveAs: async ({ fileName, contents, dshLocale }) => {
     shownSaveAs++;
-    assert.match(fileName, /^wincu-diagnostics-.*\.txt$/);
+    assert.match(fileName, /^dshcw-diagnostics-.*\.txt$/);
     assert.equal(dshLocale, 'zh-CN');
     await writeFile(chosenFile, contents, 'utf8');
     return chosenFile;
@@ -337,7 +337,7 @@ try {
     listener: {
       state: 'error',
       reason: 'storage_untrusted',
-      message: 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-111-222-333-1001 [local group SID] (ReadAndExecute, Synchronize). See README [WCU-ACL].',
+      message: 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-111-222-333-1001 [local group SID] (ReadAndExecute, Synchronize). See README [DSHCW-ACL].',
     },
   });
   assert.equal(injectedDiag.aclRuleHint, undefined, 'Non-allowlisted principal/rights injection must be rejected');
@@ -389,27 +389,27 @@ try {
 }
 
 // The route answers only the DSH page itself.
-const page = { host: '127.0.0.1:43120', origin: 'http://127.0.0.1:43120', 'x-wcu-request': '1', 'sec-fetch-site': 'same-origin' };
+const page = { host: '127.0.0.1:43120', origin: 'http://127.0.0.1:43120', 'x-dshcw-request': '1', 'sec-fetch-site': 'same-origin' };
 assert.equal(trustedRequest({ headers: page }), true);
-assert.equal(trustedRequest({ headers: { ...page, 'x-wcu-request': undefined } }), false, 'Our header is required');
+assert.equal(trustedRequest({ headers: { ...page, 'x-dshcw-request': undefined } }), false, 'Our header is required');
 assert.equal(trustedRequest({ headers: { ...page, 'sec-fetch-site': 'cross-site' } }), false);
 assert.equal(trustedRequest({ headers: { ...page, origin: 'https://evil.example' } }), false);
 assert.equal(trustedRequest({ headers: { ...page, host: 'evil.example' } }), false, 'DNS rebinding');
-assert.equal(trustedRequest({ headers: { 'x-wcu-request': '1' } }), true, 'A proxy that strips Host and Origin');
-assert.equal(trustedRequest({ headers: { host:'LOCALHOST:80',origin:'http://localhost','x-wcu-request':'1' } }), true);
-assert.equal(trustedRequest({ headers: { origin:'http://localhost','x-wcu-request':'1' } }), false);
+assert.equal(trustedRequest({ headers: { 'x-dshcw-request': '1' } }), true, 'A proxy that strips Host and Origin');
+assert.equal(trustedRequest({ headers: { host:'LOCALHOST:80',origin:'http://localhost','x-dshcw-request':'1' } }), true);
+assert.equal(trustedRequest({ headers: { origin:'http://localhost','x-dshcw-request':'1' } }), false);
 
 const response = () => { const r = { status: 0, headers: {}, body: '' }; r.writeHead = (status, headers) => { r.status = status; r.headers = headers ?? {}; }; r.end = body => { r.body = body ?? ''; }; return r; };
 let collected = 0, opened = [];
-const handler = createDiagnosticsHandler({ collect: async () => { collected++; await new Promise(resolve => setTimeout(resolve, 30)); return { file: 'C:/x/wincu.txt', fileName: 'wincu.txt' }; }, open: result => { opened.push(result.fileName); return { folderOpened: true, issueOpened: true }; } });
+const handler = createDiagnosticsHandler({ collect: async () => { collected++; await new Promise(resolve => setTimeout(resolve, 30)); return { file: 'C:/x/dshcw.txt', fileName: 'dshcw.txt' }; }, open: result => { opened.push(result.fileName); return { folderOpened: true, issueOpened: true }; } });
 let r = response(); await handler({ method: 'GET', headers: page }, r); assert.equal(r.status, 405);
-r = response(); await handler({ method: 'POST', headers: { ...page, 'x-wcu-request': undefined } }, r); assert.equal(r.status, 403); assert.equal(collected, 0);
+r = response(); await handler({ method: 'POST', headers: { ...page, 'x-dshcw-request': undefined } }, r); assert.equal(r.status, 403); assert.equal(collected, 0);
 const [a, b] = [response(), response()];
 await Promise.all([handler({ method: 'POST', headers: page }, a), handler({ method: 'POST', headers: page }, b)]);
 assert.deepEqual([a.status, b.status].sort(), [200, 409], 'One export at a time');
 const ok = JSON.parse([a, b].find(x => x.status === 200).body);
-assert.deepEqual(ok, { ok: true, fileName: 'wincu.txt', filePath: 'C:/x/wincu.txt', folderOpened: true, issueOpened: true });
-assert.deepEqual(opened, ['wincu.txt']);
+assert.deepEqual(ok, { ok: true, fileName: 'dshcw.txt', filePath: 'C:/x/dshcw.txt', folderOpened: true, issueOpened: true });
+assert.deepEqual(opened, ['dshcw.txt']);
 const failing = createDiagnosticsHandler({ collect: async () => { throw new Error('disk full at C:\\Users\\Alice'); }, open: ({ file }) => { assert.equal(file, undefined); return { folderOpened: false, issueOpened: true }; } });
 r = response(); await failing({ method: 'POST', headers: page }, r);
 assert.equal(r.status, 500); assert.deepEqual(JSON.parse(r.body), { ok: false, folderOpened: false, issueOpened: true });

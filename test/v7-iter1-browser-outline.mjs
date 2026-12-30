@@ -285,7 +285,7 @@ test('Fix 3a: under tight focusQuery + maxBytes budgets, in-viewport <main> prim
   const h1Line = built.allLines.find(l => l.id === 't1:11');
   assert.equal(h1Line?.level, 1, 'buildOutline should preserve heading level=1 metadata');
 
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter1-h1-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter1-h1-'));
   try {
     // Tight budget: room for header + meta + <main> + h1 + short focus button, NOT enough for all 3 offscreen <pre> blocks
     const maxBytes = 1250;
@@ -376,7 +376,7 @@ test('Fix 3b: empty status live-region stubs are demoted out of P0 while non-emp
   assert.equal(built.allLines.find(l => l.id === 't1:210')?.inDialog, true, 'named status must stay inDialog=true');
   assert.equal(built.allLines.find(l => l.id === 't1:211')?.inDialog, true, 'status with child text must stay inDialog=true');
 
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter1-status-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter1-status-'));
   try {
     // Tight line budget (maxLines=7): 1 omitted placeholder + 3 non-empty status lines + 3 main/h1/button lines = 7.
     // If the 7 empty status stubs were still in P0 they would consume the entire budget and evict main/h1/button.

@@ -1,4 +1,4 @@
-// Verifiable local usage-history evidence for CUWin (dsh-computer-use-win).
+// Verifiable local usage-history evidence for DshControlPcWin (dsh-control-windows).
 // Only concrete artifacts produced by prior real usage count as evidence; a
 // fresh install (even with built-in public recipes) strictly reports false.
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { pluginDataRoot } from './data-paths.mjs';
 
 export const USAGE_HISTORY_FILENAME = 'usage-history.json';
 const MAX_JSON_BYTES = 256 * 1024;
-const REPORT_FILE_RE = /^wincu-report-\d{8}-\d{6}(?:-\d+)?\.html$/i;
+const REPORT_FILE_RE = /^dshcw-report-\d{8}-\d{6}(?:-\d+)?\.html$/i;
 
 function safeReadJson(filePath) {
   try {
@@ -55,7 +55,7 @@ function hasNonBuiltinLearnedEntries(root) {
   return false;
 }
 
-export function detectPriorCuwinUsage({ dataRoot, env = process.env } = {}) {
+export function detectPriorDshControlPcWinUsage({ dataRoot, env = process.env } = {}) {
   let root = dataRoot;
   if (!root) {
     try { root = pluginDataRoot(env); } catch { return { hasEvidence: false, reasons: [], firstToolUseAt: null }; }
@@ -102,7 +102,7 @@ export function detectPriorCuwinUsage({ dataRoot, env = process.env } = {}) {
   };
 }
 
-export function recordCuwinToolUse({ dataRoot, env = process.env, at = Date.now() } = {}) {
+export function recordDshControlPcWinToolUse({ dataRoot, env = process.env, at = Date.now() } = {}) {
   let root = dataRoot;
   if (!root) {
     try { root = pluginDataRoot(env); } catch { return false; }

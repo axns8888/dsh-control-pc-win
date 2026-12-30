@@ -47,7 +47,7 @@ const stripComments = (src) =>
   src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'])\/\/.*$/gm, '$1');
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w10-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w10-'));
 const results = {};
 
 try {
@@ -352,35 +352,35 @@ try {
     }
 
     // Verify actionLabel + isBrowserCall(args) classification
-    assert.equal(actionLabel('windows_computer_use_health', {}, 'zh'), OVERLAY_STRINGS.zh.labels.health[0]);
-    assert.equal(actionLabel('windows_computer_use_tools', {}, 'en'), OVERLAY_STRINGS.en.labels.tools[0]);
+    assert.equal(actionLabel('dsh_control_windows_health', {}, 'zh'), OVERLAY_STRINGS.zh.labels.health[0]);
+    assert.equal(actionLabel('dsh_control_windows_tools', {}, 'en'), OVERLAY_STRINGS.en.labels.tools[0]);
     assert.equal(
-      actionLabel('windows_computer_use_click', { elementId: 't1:5' }, 'zh'),
+      actionLabel('dsh_control_windows_click', { elementId: 't1:5' }, 'zh'),
       OVERLAY_STRINGS.zh.labels.click[0],
       'elementId t1:5 without browserTab must map to browser-page label',
     );
     assert.equal(
-      actionLabel('windows_computer_use_click', { browserTab: 'desktop', x: 10, y: 20 }, 'zh'),
+      actionLabel('dsh_control_windows_click', { browserTab: 'desktop', x: 10, y: 20 }, 'zh'),
       OVERLAY_STRINGS.zh.labels.click[1],
       'browserTab="desktop" must map to desktop-window label',
     );
     assert.ok(
-      actionLabel('windows_computer_use_batch', { steps: [{ action: 'expect', arguments: { browserTab: 't1' } }] }, 'zh').includes(OVERLAY_STRINGS.zh.labels.expect[0]),
+      actionLabel('dsh_control_windows_batch', { steps: [{ action: 'expect', arguments: { browserTab: 't1' } }] }, 'zh').includes(OVERLAY_STRINGS.zh.labels.expect[0]),
     );
     assert.ok(
-      actionLabel('windows_computer_use_batch', { steps: [{ action: 'expect', target: { window: 'Notepad' } }] }, 'zh').includes(OVERLAY_STRINGS.zh.labels.expect[1]),
+      actionLabel('dsh_control_windows_batch', { steps: [{ action: 'expect', target: { window: 'Notepad' } }] }, 'zh').includes(OVERLAY_STRINGS.zh.labels.expect[1]),
     );
     assert.ok(
-      actionLabel('windows_computer_use_batch', { steps: [{ action: 'scroll_until', containerElementId: 't2:8' }] }, 'en').includes(OVERLAY_STRINGS.en.labels.scroll_until[0]),
+      actionLabel('dsh_control_windows_batch', { steps: [{ action: 'scroll_until', containerElementId: 't2:8' }] }, 'en').includes(OVERLAY_STRINGS.en.labels.scroll_until[0]),
     );
     assert.ok(
-      actionLabel('windows_computer_use_batch', { steps: [{ action: 'scroll_until', direction: 'down' }] }, 'en').includes(OVERLAY_STRINGS.en.labels.scroll_until[1]),
+      actionLabel('dsh_control_windows_batch', { steps: [{ action: 'scroll_until', direction: 'down' }] }, 'en').includes(OVERLAY_STRINGS.en.labels.scroll_until[1]),
     );
     assert.ok(
-      actionLabel('windows_computer_use_batch', { steps: [{ action: 'backtrack' }] }, 'zh').includes(OVERLAY_STRINGS.zh.labels.backtrack[0]),
+      actionLabel('dsh_control_windows_batch', { steps: [{ action: 'backtrack' }] }, 'zh').includes(OVERLAY_STRINGS.zh.labels.backtrack[0]),
     );
     assert.ok(
-      actionLabel('windows_computer_use_batch', { steps: [{ action: 'bridge_wait_dialog' }] }, 'en').includes(OVERLAY_STRINGS.en.labels.bridge_wait_dialog[0]),
+      actionLabel('dsh_control_windows_batch', { steps: [{ action: 'bridge_wait_dialog' }] }, 'en').includes(OVERLAY_STRINGS.en.labels.bridge_wait_dialog[0]),
     );
 
     // 2c. activity.mjs: isBrowserCall + stale brief clearing + background-first anti-flash
@@ -404,13 +404,13 @@ try {
     try {
       // Background-first tools with elementId (or quiet auto type_text / explicit background desktop) keep indicator=false
       for (const [toolName, args] of [
-        ['mcp__wincu__windows_computer_use_scroll', { elementId: 'e12', delta: -3 }],
-        ['mcp__wincu__windows_computer_use_scroll', { x: 100, y: 100, delta: -3, desktop: 'background' }],
-        ['mcp__wincu__windows_computer_use_type_text', { text: 'hello' }],
-        ['mcp__wincu__windows_computer_use_invoke', { elementId: 'e12' }],
-        ['mcp__wincu__windows_computer_use_set_value', { elementId: 'e12', value: 'abc' }],
-        ['mcp__wincu__windows_computer_use_click', { x: 10, y: 10, desktop: 'background' }],
-        ['mcp__wincu__windows_computer_use_click', { elementId: 't1:5' }],
+        ['mcp__dshcw__dsh_control_windows_scroll', { elementId: 'e12', delta: -3 }],
+        ['mcp__dshcw__dsh_control_windows_scroll', { x: 100, y: 100, delta: -3, desktop: 'background' }],
+        ['mcp__dshcw__dsh_control_windows_type_text', { text: 'hello' }],
+        ['mcp__dshcw__dsh_control_windows_invoke', { elementId: 'e12' }],
+        ['mcp__dshcw__dsh_control_windows_set_value', { elementId: 'e12', value: 'abc' }],
+        ['mcp__dshcw__dsh_control_windows_click', { x: 10, y: 10, desktop: 'background' }],
+        ['mcp__dshcw__dsh_control_windows_click', { elementId: 't1:5' }],
       ]) {
         await handlers['tools/execute'](
           { name: toolName, arguments: args, agent, signal: new AbortController().signal },
@@ -422,15 +422,15 @@ try {
 
       // Real foreground coordinate scroll / elementId-less BACKGROUND_FIRST calls MUST arm foreground indicator=true
       for (const [toolName, args] of [
-        ['mcp__wincu__windows_computer_use_scroll', { x: 500, y: 300, deltaY: -3 }],
-        ['mcp__wincu__windows_computer_use_invoke', {}],
-        ['mcp__wincu__windows_computer_use_set_value', { value: 'abc' }],
-        ['mcp__wincu__windows_computer_use_set_value', { elementId: 'e12', value: 'abc', commit: 'enter' }],
-        ['mcp__wincu__windows_computer_use_type_text', { text: 'hello', method: 'clipboard' }],
+        ['mcp__dshcw__dsh_control_windows_scroll', { x: 500, y: 300, deltaY: -3 }],
+        ['mcp__dshcw__dsh_control_windows_invoke', {}],
+        ['mcp__dshcw__dsh_control_windows_set_value', { value: 'abc' }],
+        ['mcp__dshcw__dsh_control_windows_set_value', { elementId: 'e12', value: 'abc', commit: 'enter' }],
+        ['mcp__dshcw__dsh_control_windows_type_text', { text: 'hello', method: 'clipboard' }],
       ]) {
         // Reset desktop flag via browser lane first so each foreground call proves it flips indicator false -> true
         await handlers['tools/execute'](
-          { name: 'mcp__wincu__windows_computer_use_click', arguments: { elementId: 't1:5' }, agent, signal: new AbortController().signal },
+          { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { elementId: 't1:5' }, agent, signal: new AbortController().signal },
           async () => ({ ok: true }),
         );
         assert.equal((await readAct()).indicator, false);
@@ -443,7 +443,7 @@ try {
       }
       // Reset to browser lane before hyperv check
       await handlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { elementId: 't1:5' }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { elementId: 't1:5' }, agent, signal: new AbortController().signal },
         async () => ({ ok: true }),
       );
       assert.equal((await readAct()).indicator, false);
@@ -451,7 +451,7 @@ try {
       // desktopTarget='hyperv' keeps coordinate clicks quiet too
       currentSettings = { ...currentSettings, desktopTarget: 'hyperv' };
       await handlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { x: 40, y: 40 }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { x: 40, y: 40 }, agent, signal: new AbortController().signal },
         async () => ({ ok: true }),
       );
       assert.equal((await readAct()).indicator, false, 'hyperv desktopTarget must never flash host indicator');
@@ -459,7 +459,7 @@ try {
       // Foreground coordinate click on background desktopTarget DOES turn on indicator...
       currentSettings = { ...currentSettings, desktopTarget: 'background' };
       await handlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { x: 50, y: 60 }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { x: 50, y: 60 }, agent, signal: new AbortController().signal },
         async () => ({ ok: true }),
       );
       const afterFg = await readAct();
@@ -469,7 +469,7 @@ try {
       // ...and switching back to browser lane immediately clears indicator (anti-flash)
       let duringBrowserSnap = null;
       await handlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { elementId: 't1:9' }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { elementId: 't1:9' }, agent, signal: new AbortController().signal },
         async () => {
           duringBrowserSnap = await readAct();
           return { ok: true };
@@ -493,14 +493,14 @@ try {
 
       // Non-plan action brief also clears on error action completion
       await handlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { elementId: 't1:10' }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { elementId: 't1:10' }, agent, signal: new AbortController().signal },
         async () => ({ isError: true, content: [{ type: 'text', text: 'Error: BROWSER_TIMEOUT' }] }),
       );
       assert.equal((await readAct()).progress.brief, '', 'Action brief must clear after failed action');
 
       // Non-plan action brief clears on step/start transition
       await handlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { x: 12, y: 14 }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { x: 12, y: 14 }, agent, signal: new AbortController().signal },
         async () => ({ ok: true }),
       );
       assert.ok((await readAct()).progress.brief.length > 0);
@@ -509,7 +509,7 @@ try {
 
       // Active plan task brief MUST persist across thinking & waiting
       await handlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_batch', arguments: { plan: ['Export monthly report', 'Verify totals', 'Archive'], task: 1, steps: [{ action: 'wait', ms: 1 }] }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_batch', arguments: { plan: ['Export monthly report', 'Verify totals', 'Archive'], task: 1, steps: [{ action: 'wait', ms: 1 }] }, agent, signal: new AbortController().signal },
         async () => ({ ok: true }),
       );
       assert.equal((await readAct()).progress.brief, 'Export monthly report');
@@ -630,7 +630,7 @@ try {
       'E_FAIL',
       '0x80004005',
       'BROWSER_TIMEOUT',
-      'WCU_VISUAL_STALE',
+      'DSHCW_VISUAL_STALE',
       'BROWSER_DIALOG_OPEN',
       'BROWSER_ELEMENT_STALE',
       'CLIPBOARD_LEASE_LOST',
@@ -640,7 +640,7 @@ try {
     ];
     const errorSteps = sampleErrorCodes.map((code, idx) => ({
       index: idx + 1,
-      tool: 'windows_computer_use_click',
+      tool: 'dsh_control_windows_click',
       ok: false,
       status: 'error',
       errorCode: code === '0x80004005' ? undefined : code,
@@ -650,7 +650,7 @@ try {
     // Negative test: SAVE_FAILED must NOT falsely trigger E_FAIL hint
     errorSteps.push({
       index: errorSteps.length + 1,
-      tool: 'windows_computer_use_click',
+      tool: 'dsh_control_windows_click',
       ok: false,
       status: 'error',
       errorCode: 'SAVE_FAILED',
@@ -661,7 +661,7 @@ try {
     errorSteps.push(
       {
         index: errorSteps.length + 1,
-        tool: 'windows_computer_use_batch',
+        tool: 'dsh_control_windows_batch',
         ok: false,
         status: 'error',
         error: 'Error: {"code":"BROWSER_TIMEOUT","step":3,"detail":"locator timed out"}',
@@ -670,7 +670,7 @@ try {
       },
       {
         index: errorSteps.length + 2,
-        tool: 'windows_computer_use_click',
+        tool: 'dsh_control_windows_click',
         ok: false,
         v7: {
           status: 'unconfirmed',
@@ -690,7 +690,7 @@ try {
     errorSteps.push(
       {
         index: errorSteps.length + 1,
-        tool: 'windows_computer_use_launch_app',
+        tool: 'dsh_control_windows_launch_app',
         ok: true,
         status: 'ok',
         args: { path: 'C:\\Windows\\System32\\notepad.exe' },
@@ -698,7 +698,7 @@ try {
       },
       {
         index: errorSteps.length + 2,
-        tool: 'windows_computer_use_launch_app',
+        tool: 'dsh_control_windows_launch_app',
         ok: true,
         status: 'ok',
         args: { path: 'C:\\Windows\\System32\\calc.exe' },
@@ -706,7 +706,7 @@ try {
       },
       {
         index: errorSteps.length + 3,
-        tool: 'windows_computer_use_launch_app',
+        tool: 'dsh_control_windows_launch_app',
         ok: true,
         status: 'ok',
         args: { path: 'C:\\Users\\Alice\\CustomApps\\InvoiceHelper.exe' },
@@ -714,7 +714,7 @@ try {
       },
       {
         index: errorSteps.length + 4,
-        tool: 'windows_computer_use_launch_app',
+        tool: 'dsh_control_windows_launch_app',
         ok: true,
         status: 'ok',
         args: { target: 'C:\\Users\\alice\\Desktop\\Confidential_Salary_2026.pdf' },
@@ -722,7 +722,7 @@ try {
       },
       {
         index: errorSteps.length + 5,
-        tool: 'windows_computer_use_launch_app',
+        tool: 'dsh_control_windows_launch_app',
         ok: true,
         status: 'ok',
         args: { target: 'C:\\Users\\alice\\Desktop\\Confidential_Salary_2026.pdf' },
@@ -731,7 +731,7 @@ try {
       },
       {
         index: errorSteps.length + 6,
-        tool: 'windows_computer_use_launch_app',
+        tool: 'dsh_control_windows_launch_app',
         ok: true,
         status: 'ok',
         args: { target: 'C:\\Users\\alice\\Desktop\\notepad.pdf' },
@@ -739,7 +739,7 @@ try {
       },
       {
         index: errorSteps.length + 7,
-        tool: 'windows_computer_use_launch_app',
+        tool: 'dsh_control_windows_launch_app',
         ok: true,
         status: 'ok',
         args: { target: '<path>' },
@@ -851,36 +851,36 @@ try {
     const styleBlockMatch = zhHtml.match(/<style>([\s\S]*?)<\/style>/);
     assert.ok(styleBlockMatch, 'Rendered report must embed <style>');
     const embeddedCss = styleBlockMatch[1];
-    assert.ok(embeddedCss.includes('#wcu-theme-light:checked~.wcu-page{'), 'Missing dark->light checked rule');
+    assert.ok(embeddedCss.includes('#dshcw-theme-light:checked~.dshcw-page{'), 'Missing dark->light checked rule');
     assert.ok(
-      /@media \(prefers-color-scheme:light\)\{[^}]*#wcu-theme-light:checked~\.wcu-page\{/.test(embeddedCss),
+      /@media \(prefers-color-scheme:light\)\{[^}]*#dshcw-theme-light:checked~\.dshcw-page\{/.test(embeddedCss),
       'Missing light->dark checked override inside @media (prefers-color-scheme:light)',
     );
-    assert.ok(embeddedCss.includes('body:has(#wcu-theme-light:checked)'), 'Missing body background sync for theme toggle');
-    assert.ok(zhHtml.includes('wcu-theme-to-light') && zhHtml.includes('浅色视图'));
-    assert.ok(zhHtml.includes('wcu-theme-to-dark') && zhHtml.includes('深色视图'));
+    assert.ok(embeddedCss.includes('body:has(#dshcw-theme-light:checked)'), 'Missing body background sync for theme toggle');
+    assert.ok(zhHtml.includes('dshcw-theme-to-light') && zhHtml.includes('浅色视图'));
+    assert.ok(zhHtml.includes('dshcw-theme-to-dark') && zhHtml.includes('深色视图'));
     assert.ok(enHtml.includes('Light view') && enHtml.includes('Dark view'));
 
     // 3e. Filter pills with (0) count hidden by default while keeping backward-compatible <label> text
     const okOnlyHtml = generateOfflineTurnReportHtml({
       sessionId: 'sess-zero-pills',
       turn: 1,
-      steps: [{ index: 1, tool: 'windows_computer_use_snapshot', ok: true, status: 'ok', durationMs: 30 }],
+      steps: [{ index: 1, tool: 'dsh_control_windows_snapshot', ok: true, status: 'ok', durationMs: 30 }],
     }, { locale: 'zh' });
-    assert.ok(okOnlyHtml.includes('<input class="wcu-filter-input" type="radio" name="wcu-filter" id="wcu-f-all" checked>'));
-    assert.ok(!okOnlyHtml.includes('id="wcu-f-observed" data-zero="true"'), 'Non-zero observed pill must NOT have data-zero');
-    assert.ok(okOnlyHtml.includes('id="wcu-f-sent" data-zero="true"'), 'Zero sent pill must have data-zero="true"');
-    assert.ok(okOnlyHtml.includes('id="wcu-f-unconfirmed" data-zero="true"'), 'Zero unconfirmed pill must have data-zero="true"');
-    assert.ok(okOnlyHtml.includes('id="wcu-f-blocked" data-zero="true"'), 'Zero blocked pill must have data-zero="true"');
-    assert.ok(okOnlyHtml.includes('id="wcu-f-privacy" data-zero="true"'), 'Zero privacy pill must have data-zero="true"');
-    assert.ok(okOnlyHtml.includes('id="wcu-l-bridge" data-zero="true"'), 'Zero bridge lane pill must have data-zero="true"');
-    assert.ok(okOnlyHtml.includes('<label for="wcu-f-blocked">已阻断 (0)</label>'), 'Literal label preserved for existing contract');
+    assert.ok(okOnlyHtml.includes('<input class="dshcw-filter-input" type="radio" name="dshcw-filter" id="dshcw-f-all" checked>'));
+    assert.ok(!okOnlyHtml.includes('id="dshcw-f-observed" data-zero="true"'), 'Non-zero observed pill must NOT have data-zero');
+    assert.ok(okOnlyHtml.includes('id="dshcw-f-sent" data-zero="true"'), 'Zero sent pill must have data-zero="true"');
+    assert.ok(okOnlyHtml.includes('id="dshcw-f-unconfirmed" data-zero="true"'), 'Zero unconfirmed pill must have data-zero="true"');
+    assert.ok(okOnlyHtml.includes('id="dshcw-f-blocked" data-zero="true"'), 'Zero blocked pill must have data-zero="true"');
+    assert.ok(okOnlyHtml.includes('id="dshcw-f-privacy" data-zero="true"'), 'Zero privacy pill must have data-zero="true"');
+    assert.ok(okOnlyHtml.includes('id="dshcw-l-bridge" data-zero="true"'), 'Zero bridge lane pill must have data-zero="true"');
+    assert.ok(okOnlyHtml.includes('<label for="dshcw-f-blocked">已阻断 (0)</label>'), 'Literal label preserved for existing contract');
     assert.ok(
-      embeddedCss.includes('#wcu-f-blocked[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-filters label[for="wcu-f-blocked"]'),
+      embeddedCss.includes('#dshcw-f-blocked[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-blocked"]'),
       'Zero-count status filter pill hiding CSS rule must exist',
     );
     assert.ok(
-      embeddedCss.includes('#wcu-l-bridge[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-bridge"]{display:none}'),
+      embeddedCss.includes('#dshcw-l-bridge[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-bridge"]{display:none}'),
       'Zero-count lane filter pill hiding CSS rule must exist',
     );
 
@@ -899,11 +899,11 @@ try {
   // =========================================================================
   {
     const mainSrc = await readRepo('client/src/main.js');
-    assert.equal(mainSrc.includes('__WCU_BUILD_PRESETS_MODULE__'), false, '__WCU_BUILD_PRESETS_MODULE__ must be removed');
-    assert.equal(mainSrc.includes('data-wincu-presets'), false, 'data-wincu-presets must be removed');
-    assert.equal(mainSrc.includes('data-wincu-density'), false, 'data-wincu-density must be removed');
-    assert.equal(mainSrc.includes('cuwinLogo'), false, 'cuwinLogo must be removed');
-    assert.equal(mainSrc.includes('[data-wincu-native] .wcu-title-row{order:-1}'), false, '[data-wincu-native] .wcu-title-row{order:-1} must be removed');
+    assert.equal(mainSrc.includes('__DSHCW_BUILD_PRESETS_MODULE__'), false, '__DSHCW_BUILD_PRESETS_MODULE__ must be removed');
+    assert.equal(mainSrc.includes('data-dshcw-presets'), false, 'data-dshcw-presets must be removed');
+    assert.equal(mainSrc.includes('data-dshcw-density'), false, 'data-dshcw-density must be removed');
+    assert.equal(mainSrc.includes('dshcwLogo'), false, 'dshcwLogo must be removed');
+    assert.equal(mainSrc.includes('[data-dshcw-native] .dshcw-title-row{order:-1}'), false, '[data-dshcw-native] .dshcw-title-row{order:-1} must be removed');
 
     // Verify dryRun builds compact client without touching mcp/client.js on disk
     const existingClientBefore = await readRepo('mcp/client.js');
@@ -955,8 +955,8 @@ try {
       URL,
       URLSearchParams,
       fetch: async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) }),
-      __wcuEnableTestHooks: true,
-      __wcuUpdateDelayMs: -1,
+      __dshcwEnableTestHooks: true,
+      __dshcwUpdateDelayMs: -1,
       window: {
         __ModuleLoader__: { load: (entry) => { definition = entry; } },
       },
@@ -1002,7 +1002,7 @@ try {
       },
     };
     plugin.apply(ctx);
-    const hooks = sandbox.__wcuTestHooks;
+    const hooks = sandbox.__dshcwTestHooks;
     assert.ok(hooks && typeof hooks.DoctorPanel === 'function', 'DoctorPanel hook must be exposed');
 
     // 4a. Test openProgress button disabled state in real SettingsCard render
@@ -1020,13 +1020,13 @@ try {
           resetSettings: async () => {},
           userKeys: () => [],
           as: 'section',
-          idPrefix: 'wincu-test',
+          idPrefix: 'dshcw-test',
         }),
       );
     };
     const extractOpenProgressTag = (html) => {
-      const m = html.match(/<button[^>]*data-wincu-open-progress[^>]*>/);
-      assert.ok(m, 'Missing [data-wincu-open-progress] button');
+      const m = html.match(/<button[^>]*data-dshcw-open-progress[^>]*>/);
+      assert.ok(m, 'Missing [data-dshcw-open-progress] button');
       return m[0];
     };
     const btnBothOn = extractOpenProgressTag(
@@ -1046,13 +1046,13 @@ try {
 
     // 4b. Verify rendered SettingsCard omits removed presets, density toggle, and title logo
     const defaultCardHtml = renderCardWithSettings({});
-    assert.equal(defaultCardHtml.includes('data-wincu-presets'), false, 'Rendered SettingsCard must not include data-wincu-presets');
-    assert.equal(defaultCardHtml.includes('data-wincu-density'), false, 'Rendered SettingsCard must not include data-wincu-density');
+    assert.equal(defaultCardHtml.includes('data-dshcw-presets'), false, 'Rendered SettingsCard must not include data-dshcw-presets');
+    assert.equal(defaultCardHtml.includes('data-dshcw-density'), false, 'Rendered SettingsCard must not include data-dshcw-density');
     assert.equal(defaultCardHtml.includes('data-density='), false, 'Rendered SettingsCard must not emit data-density attribute');
-    const titlePrefixMatch = defaultCardHtml.match(/<div class="wcu-title-row">([\s\S]*?)<span class="wcu-version"/);
-    assert.ok(titlePrefixMatch, 'Rendered SettingsCard must include .wcu-title-row with .wcu-version');
-    assert.equal(titlePrefixMatch[1].includes('<svg'), false, 'Rendered .wcu-title-row heading must not include a title logo SVG');
-    assert.equal(titlePrefixMatch[1].includes('<img'), false, 'Rendered .wcu-title-row heading must not include a title logo image');
+    const titlePrefixMatch = defaultCardHtml.match(/<div class="dshcw-title-row">([\s\S]*?)<span class="dshcw-version"/);
+    assert.ok(titlePrefixMatch, 'Rendered SettingsCard must include .dshcw-title-row with .dshcw-version');
+    assert.equal(titlePrefixMatch[1].includes('<svg'), false, 'Rendered .dshcw-title-row heading must not include a title logo SVG');
+    assert.equal(titlePrefixMatch[1].includes('<img'), false, 'Rendered .dshcw-title-row heading must not include a title logo image');
 
     // 4c. Test DoctorPanel detail collapse on healthy idle report & visible warning on real disconnected extension
     const idleDoctorReport = await runFourLayerDoctor(
@@ -1070,9 +1070,9 @@ try {
     const compactIdleMarkup = renderToStaticMarkup(
       React.createElement(hooks.DoctorPanel, { t: tFn, compact: true, initialReport: idleDoctorReport }),
     );
-    assert.ok(compactIdleMarkup.includes('data-wincu-doctor="ok"'), 'Compact idle DoctorPanel must have overall ok');
+    assert.ok(compactIdleMarkup.includes('data-dshcw-doctor="ok"'), 'Compact idle DoctorPanel must have overall ok');
     assert.equal(
-      (compactIdleMarkup.match(/data-wincu-doctor-layer="[^"]+" data-status="ok"/g) || []).length,
+      (compactIdleMarkup.match(/data-dshcw-doctor-layer="[^"]+" data-status="ok"/g) || []).length,
       4,
       'All 4 idle healthy layers must render calm data-status="ok" badges',
     );
@@ -1113,18 +1113,18 @@ try {
         effect: () => () => {},
         inject: () => {},
       });
-      return sb2.__wcuTestHooks.DoctorPanel({ t: tFn, compact: false, initialReport: null, connectionState });
+      return sb2.__dshcwTestHooks.DoctorPanel({ t: tFn, compact: false, initialReport: null, connectionState });
     };
     const idleHtml = renderToStaticMarkup(loadDoctorWithPreseededReport(idleDoctorReport));
-    assert.match(idleHtml, /data-wincu-check-bar/);
-    assert.match(idleHtml, /class="wcu-state-dot" data-state="idle"/);
+    assert.match(idleHtml, /data-dshcw-check-bar/);
+    assert.match(idleHtml, /class="dshcw-state-dot" data-state="idle"/);
     for (const [connection, state] of Object.entries({ ok: 'done', checking: 'ongoing', idle: 'idle', error: 'error' })) {
       const bar = renderToStaticMarkup(loadDoctorWithPreseededReport(idleDoctorReport, connection));
       assert.ok(bar.includes(`data-host-dot="${state}"`), `DSH state dot for ${connection}`);
-      assert.doesNotMatch(bar, /wcu-state-dot/);
+      assert.doesNotMatch(bar, /dshcw-state-dot/);
     }
-    assert.match(idleHtml, /data-wincu-doctor-recheck/);
-    assert.doesNotMatch(idleHtml, /data-wincu-doctor-layer/);
+    assert.match(idleHtml, /data-dshcw-doctor-recheck/);
+    assert.doesNotMatch(idleHtml, /data-dshcw-doctor-layer/);
 
     // Enabled personal browser extension disconnected with 0 tabs MUST stay visible (never auto-hide real EXT_NOT_CONNECTED!)
     const disconnectedExtDoctorReport = await runFourLayerDoctor(
@@ -1139,8 +1139,8 @@ try {
     const discShownEl = loadDoctorWithPreseededReport(disconnectedExtDoctorReport);
     assert.notEqual(discShownEl, null, 'Settings DoctorPanel must stay visible when enabled extension is disconnected');
     const discShownHtml = renderToStaticMarkup(discShownEl);
-    assert.ok(discShownHtml.includes('data-wincu-doctor="warn"'));
-    assert.ok(discShownHtml.includes('data-wincu-doctor-layer="extension_connection" data-status="warn"'));
+    assert.ok(discShownHtml.includes('data-dshcw-doctor="warn"'));
+    assert.ok(discShownHtml.includes('data-dshcw-doctor-layer="extension_connection" data-status="warn"'));
 
     // status === 'error' MUST override healthy === true in DoctorPanel isDoctorLayerIssue
     const errorHealthyConflictEl = loadDoctorWithPreseededReport({
@@ -1155,7 +1155,7 @@ try {
     });
     assert.notEqual(errorHealthyConflictEl, null, 'DoctorPanel must never hide a layer with status="error" even if healthy=true');
     const errConflictHtml = renderToStaticMarkup(errorHealthyConflictEl);
-    assert.ok(errConflictHtml.includes('data-wincu-doctor-layer="extension_pipe" data-status="error"'));
+    assert.ok(errConflictHtml.includes('data-dshcw-doctor-layer="extension_pipe" data-status="error"'));
 
     results.clientAndBuild = {
       passed: true,

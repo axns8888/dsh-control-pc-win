@@ -14,8 +14,8 @@ import { createUpdateReadyHandler, probeReplaceable } from '../mcp/update-guard.
 import { McpTestClient } from './mcp-test-client.mjs';
 
 const checkout = fileURLToPath(new URL('../', import.meta.url));
-const temp = mkdtempSync(path.join(os.tmpdir(), 'wcu-update-guard-'));
-const plugin = (name = 'dsh-computer-use-win') => {
+const temp = mkdtempSync(path.join(os.tmpdir(), 'dshcw-update-guard-'));
+const plugin = (name = 'dsh-control-windows') => {
   const root = path.join(mkdtempSync(path.join(temp, 'profile-')), 'node_modules', name);
   mkdirSync(path.join(root, 'scripts'), { recursive: true });
   writeFileSync(path.join(root, 'package.json'), '{}');
@@ -37,7 +37,7 @@ check(JSON.stringify(await probeReplaceable(linked, { rename: () => { renamed++;
 // The way back is retried until it works.
 const moves = [];
 let refusals = 2, warned = 0;
-const flaky = (from, to) => { moves.push([from, to]); if (from.includes('.wcu-update-check-') && refusals-- > 0) throw Object.assign(new Error('busy'), { code: 'EBUSY' }); renameSync(from, to); };
+const flaky = (from, to) => { moves.push([from, to]); if (from.includes('.dshcw-update-check-') && refusals-- > 0) throw Object.assign(new Error('busy'), { code: 'EBUSY' }); renameSync(from, to); };
 const retried = plugin();
 check((await probeReplaceable(retried, { rename: flaky, wait: async () => {}, logger: { warn: () => warned++ } })).ready === true && intact(retried) && moves.length === 4 && warned === 1, 'a refused way back is retried, and logged once');
 // A refusal going away leaves everything where it was.
@@ -64,7 +64,7 @@ if (process.platform === 'win32') {
 }
 
 // The route: this plugin's header, POST only, the probe's answer as JSON.
-const answer = async (handler, { method = 'POST', headers = { host: '127.0.0.1:5140', 'x-wcu-request': '1' } } = {}) => {
+const answer = async (handler, { method = 'POST', headers = { host: '127.0.0.1:5140', 'x-dshcw-request': '1' } } = {}) => {
   const response = { status: 0, body: '', writeHead(status) { this.status = status; }, end(body) { this.body = body; } };
   await handler({ method, headers }, response);
   return { status: response.status, data: response.body ? JSON.parse(response.body) : null };
@@ -90,7 +90,7 @@ check(afterwards.status === 200 && afterwards.data.ready === true && probed === 
 // and the stop listener up. Neither may hold its folder.
 let live = { skipped: 'Windows only' };
 if (process.platform === 'win32') {
-  const installed = path.join(temp, 'live-profile', 'node_modules', 'dsh-computer-use-win');
+  const installed = path.join(temp, 'live-profile', 'node_modules', 'dsh-control-windows');
   for (const file of JSON.parse(readFileSync(path.join(checkout, 'package.json'), 'utf8')).files.concat('package.json')) {
     mkdirSync(path.dirname(path.join(installed, file)), { recursive: true });
     cpSync(path.join(checkout, file), path.join(installed, file));
@@ -98,14 +98,14 @@ if (process.platform === 'win32') {
   const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
   const client = new McpTestClient(process.execPath, [path.join(installed, 'mcp', 'server.mjs')], {
     cwd: temp,
-    env: { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_LANE: 'off', WCU_INDICATOR: '0', WINDOWS_CU_POWERSHELL: powershell },
+    env: { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_LANE: 'off', DSHCW_INDICATOR: '0', WINDOWS_CU_POWERSHELL: powershell },
   });
   const { TakeoverControl } = await import(pathToFileURL(path.join(installed, 'mcp', 'takeover.mjs')).href);
   const control = new TakeoverControl({ powershell, stateFile: path.join(temp, 'takeover-state.json'), testMode: true });
   control.disabledForTest = false;
   try {
     await client.init();
-    const listed = await client.call('windows_computer_use_list_windows', {});
+    const listed = await client.call('dsh_control_windows_list_windows', {});
     assert.ok(!listed.isError, 'the installed copy answers: ' + JSON.stringify(listed.content?.[0]?.text ?? '').slice(0, 300));
     await control.command('status');
     const { probeReplaceable: probeInstalled } = await import(pathToFileURL(path.join(installed, 'mcp', 'update-guard.mjs')).href);

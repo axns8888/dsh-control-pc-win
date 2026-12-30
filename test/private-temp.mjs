@@ -13,9 +13,9 @@ $acl.SetAccessRuleProtection($true,$false)
 foreach($owner in @($sid,[Security.Principal.SecurityIdentifier]::new('S-1-5-18'))) {
   $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($owner,'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
 }
-[IO.Directory]::SetAccessControl($env:WCU_PRIVATE_TEMP,$acl)
+[IO.Directory]::SetAccessControl($env:DSHCW_PRIVATE_TEMP,$acl)
 `;
   execFileSync(powershell,['-NoProfile','-NonInteractive','-Command',command],{
-    windowsHide:true,env:{...process.env,WCU_PRIVATE_TEMP:directory},
+    windowsHide:true,env:{...process.env,DSHCW_PRIVATE_TEMP:directory},
   });
 }

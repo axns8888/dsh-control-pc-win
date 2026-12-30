@@ -605,7 +605,7 @@ const summary = {};
 // ============================================================================
 const skipPs = process.argv.includes('--skip-ps');
 if (!skipPs) {
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-issue165-coords-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-issue165-coords-'));
 try {
   // Check UTF-8 BOM
   const rawUia = readFileSync(uiaPath);
@@ -808,7 +808,7 @@ foreach ($case in @(
 
 # 4.4 Capture-Screenshot end-to-end: whole window scaled (0.5x), clip+zoom (2x) + gridLabels:false,
 #     negative multi-monitor window + passwordRects, and grid='coords'+gridCell rejection
-__WCU_CORE_REFS__
+__DSHCW_CORE_REFS__
 Add-Type -ReferencedAssemblies (Get-HelperReferences) -TypeDefinition @'
 using System;
 using System.Drawing;
@@ -949,7 +949,7 @@ try {
 } | ConvertTo-Json -Compress
 `;
 
-  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
   const res = spawnSync(
     powershell,
     ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', harnessPath, '-UiaPath', uiaPath],
@@ -1144,8 +1144,8 @@ try {
   //     - Dual-engine (Chrome + Firefox) P2 transform-aware password masking:
   //       open shadow DOM, plain srcdoc iframe, scale(2) iframe, and rotate(15deg) iframe.
   const offlineArg = process.argv.includes('--offline');
-  const laneDisabled = process.env.WCU_BROWSER_LANE === 'off';
-  const bidiOffline = offlineArg || laneDisabled || process.env.WCU_BIDI_OFFLINE === '1';
+  const laneDisabled = process.env.DSHCW_BROWSER_LANE === 'off';
+  const bidiOffline = offlineArg || laneDisabled || process.env.DSHCW_BIDI_OFFLINE === '1';
   const gecko = bidiOffline ? null : await discoverGecko(process.env);
   const wantChromeLive = !offlineArg && !laneDisabled;
 
@@ -1379,12 +1379,12 @@ try {
 
   try {
     if (gecko) {
-      const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-issue165-bidi-'));
+      const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-issue165-bidi-'));
       const traceLines = [];
       let recordShotTrace = false;
       const liveLane = new BidiBrowserLane({
         executable: gecko,
-        env: { ...process.env, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_PROFILE: tempRoot },
+        env: { ...process.env, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_PROFILE: tempRoot },
         trace: (kind, data) => { if (recordShotTrace) traceLines.push(JSON.stringify(data)); },
       });
       try {
@@ -1511,17 +1511,17 @@ try {
 
     // 5c. Live Headless Chromium E2E: shadow DOM, srcdoc iframe, scale(2) iframe, and rotated(15deg) iframe password masking
     if (wantChromeLive) {
-      const chromeRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-issue165-chrome-'));
+      const chromeRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-issue165-chrome-'));
       const chromeEnv = {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_BROWSER_SIGNIN: '0',
-        WCU_BROWSER_PROFILE: path.join(chromeRoot, 'agent-lane'),
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_BROWSER_SIGNIN: '0',
+        DSHCW_BROWSER_PROFILE: path.join(chromeRoot, 'agent-lane'),
       };
-      delete chromeEnv.WCU_BROWSER_BIDI_URL;
-      if (String(chromeEnv.WCU_BROWSER_APP || '').toLowerCase() === 'firefox') {
-        chromeEnv.WCU_BROWSER_APP = 'chrome';
+      delete chromeEnv.DSHCW_BROWSER_BIDI_URL;
+      if (String(chromeEnv.DSHCW_BROWSER_APP || '').toLowerCase() === 'firefox') {
+        chromeEnv.DSHCW_BROWSER_APP = 'chrome';
       }
       const chromeLane = new BrowserLane({ env: chromeEnv });
       const chromeExe = chromeLane.agentExecutable();

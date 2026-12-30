@@ -20,6 +20,7 @@ import {pluginDataRoot} from './data-paths.mjs';
 import {classifyStorageSecurityError} from './acl-hint.mjs';
 import { linuxPath } from './takeover.mjs';
 import { assertBrowserUrl, assertUpload, canonicalizeBrowserUrl, canonicalFileUrl, isBlockedRuntimeRequestUrl, isPrivacyCurtainEnabled, sanitizePublicDownloadUrl, browserChildEnv as browserEnv } from './policy.mjs';
+import { parseViewportRequest, viewportUnspecifiedResult, selectMatchingReuseTab, applyViewportToTab, finalizeViewportAfterNavigation, ViewportApplyError } from './browser-viewport.mjs';
 // Browser lane: Chromium pages over the Chrome DevTools Protocol (CDP).
 // A page is read as an accessibility outline whose element ids act inside the
 // page itself, so a tab can be read and operated in the background: no desktop
@@ -706,7 +707,7 @@ function fastProbeLocalPid(pid, pidNs, opts = {}) {
   }
 }
 function fastCanSweepProfileDir(meta, opts = {}) {
-  if (!meta || typeof meta !== 'object' || meta.marker !== 'wcu-agent-profile') return false;
+  if (!meta || typeof meta !== 'object' || meta.marker !== 'dshcw-agent-profile') return false;
   const currentNs = opts?.currentNs ?? fastCurrentPidNamespace(opts);
   if (!meta.ns || meta.ns !== currentNs) return false;
   const hasUid = opts?.uid !== undefined || typeof process.getuid === 'function';
@@ -732,16 +733,16 @@ function fastResolveWslAgentDir(env = process.env, opts = {}) {
   if (loaded) return loaded.resolveWslAgentDir(env, opts);
   const uid = opts.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 0);
   const candidates = [];
-  if (env.WCU_BROWSER_PROFILE) candidates.push(env.WCU_BROWSER_PROFILE);
+  if (env.DSHCW_BROWSER_PROFILE) candidates.push(env.DSHCW_BROWSER_PROFILE);
   if (opts.pluginDataRoot) candidates.push(path.posix.join(opts.pluginDataRoot, 'agent-browser'));
   const xdg = String(env.XDG_RUNTIME_DIR ?? '').trim();
-  if (xdg) candidates.push(path.posix.join(xdg, 'wincu-browser'));
-  candidates.push(path.posix.join(String(opts.tmpdir ?? os.tmpdir()), `wincu-browser-${uid}`));
-  candidates.push(`/tmp/wincu-browser-${uid}`);
+  if (xdg) candidates.push(path.posix.join(xdg, 'dshcw-browser'));
+  candidates.push(path.posix.join(String(opts.tmpdir ?? os.tmpdir()), `dshcw-browser-${uid}`));
+  candidates.push(`/tmp/dshcw-browser-${uid}`);
   for (const cand of candidates) {
     if (cand && !fastIsDrvFsPath(cand)) return cand;
   }
-  return `/tmp/wincu-browser-${uid}`;
+  return `/tmp/dshcw-browser-${uid}`;
 }
 function fastFindLinuxBrowserExecutable(env = process.env, opts = {}) {
   const loaded = lazyBrowserWsl.getLoaded();
@@ -759,7 +760,7 @@ function fastFindLinuxBrowserExecutable(env = process.env, opts = {}) {
       return true;
     } catch { return false; }
   };
-  const override = String(env.WCU_BROWSER_EXE || env.WCU_BROWSER_PATH || '').trim();
+  const override = String(env.DSHCW_BROWSER_EXE || env.DSHCW_BROWSER_PATH || '').trim();
   if (override) return isValid(override) ? { key: 'custom', name: path.posix.basename(override), path: override } : null;
   const groups = {
     chrome: { key: 'chrome', name: 'Google Chrome', paths: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/opt/google/chrome/google-chrome'] },
@@ -1262,7 +1263,7 @@ const SHUTDOWN_CLOSE_MS = 10000;
 const OWNER_FILE = 'dsh-server-pid';
 const HOST_META_FILE = 'dsh-host-meta.json';
 const LEASE_PREFIX = 'dsh-client-';
-const SHARED_HISTORY_FILE = '.wcu-signin-shared-history.json';
+const SHARED_HISTORY_FILE = '.dshcw-signin-shared-history.json';
 // A process that runs under a Windows compatibility layer passes
 // __COMPAT_LAYER on to every process it starts, and Edge relaunches itself
 // without the layer: the first process exits 0 about 50 ms after the start,
@@ -1380,7 +1381,7 @@ async function hostKeptProfile(configFile) {
   finally { try { rmSync(configFile, { force: true }); } catch { } }
   const { executablePath, executableName, args, profile, readyFile, siteGuard = null } = config;
   const signinPolicy = siteGuard ? await lazySigninPolicy.load() : null;
-  const pipeName = `dsh-wcu-cdp-${randomBytes(16).toString('hex')}`;
+  const pipeName = `dsh-dshcw-cdp-${randomBytes(16).toString('hex')}`;
   const pipePath = `\\\\.\\pipe\\${pipeName}`;
   const browserGuid = randomUUID();
   const browserRoute = `/devtools/browser/${browserGuid}`;
@@ -3339,7 +3340,7 @@ export function selectLocatedTargets(matches, { match = 'one', nth, totalCount }
 
 export function isTransientLocateError(error) {
   const msg = String(error?.message ?? '');
-  if (/^(?:WCU_|COMPUTER_USE_CANCELLED|BROWSER_INTERNAL_PAGE|BROWSER_BIDI_UNSUPPORTED|BROWSER_LOCATOR_UNSUPPORTED|BROWSER_LOCATE_PROBE_INCOMPLETE|BROWSER_ELEMENT_COVERED|BROWSER_DIALOG_OPEN|BROWSER_TAB_CLOSED|BROWSER_TAB_NOT_FOUND|BROWSER_TAB_CRASHED|BROWSER_LANE_UNAVAILABLE|INVALID_ARGUMENTS)\b/.test(msg)) return false;
+  if (/^(?:DSHCW_|COMPUTER_USE_CANCELLED|BROWSER_INTERNAL_PAGE|BROWSER_BIDI_UNSUPPORTED|BROWSER_LOCATOR_UNSUPPORTED|BROWSER_LOCATE_PROBE_INCOMPLETE|BROWSER_ELEMENT_COVERED|BROWSER_DIALOG_OPEN|BROWSER_TAB_CLOSED|BROWSER_TAB_NOT_FOUND|BROWSER_TAB_CRASHED|BROWSER_LANE_UNAVAILABLE|INVALID_ARGUMENTS)\b/.test(msg)) return false;
   return /(?:Cannot find context|Execution context was destroyed|Inspected target navigated or closed|Frame with the given id was not found|No frame for given id|Cannot find default execution context|Node with given id does not belong to the document|Document changed|frame was detached|Navigation interrupted)/i.test(msg);
 }
 
@@ -9641,7 +9642,7 @@ const PICK_ROW_AT_INDEX_FN = `function (targetIdx) {
   return nodes[targetIdx] || null;
 }`;
 const MAX_BORROW_TABS = 20;
-const BUSINESS_CLOSE_ERROR_RE = /^(?:USER_TAB_CLOSE_FORBIDDEN|TAB_APPROVAL_REQUIRED|TAB_LEASED_BY_OTHER_SESSION|TAB_READ_ONLY_BORROW|USER_CANCELED_LOCKED|PRIVACY_CURTAIN_ACTIVE|RECORDING_ACTIVE|WCU_|COMPUTER_USE_|HIGH_RISK_)/;
+const BUSINESS_CLOSE_ERROR_RE = /^(?:USER_TAB_CLOSE_FORBIDDEN|TAB_APPROVAL_REQUIRED|TAB_LEASED_BY_OTHER_SESSION|TAB_READ_ONLY_BORROW|USER_CANCELED_LOCKED|PRIVACY_CURTAIN_ACTIVE|RECORDING_ACTIVE|DSHCW_|COMPUTER_USE_|HIGH_RISK_)/;
 const TARGET_GONE_ERROR_RE = /(?:No target with given id|Target closed|Session with given id not found|Session closed|Inspected target navigated or closed|The tab connection ended|WebSocket is not open|socket closed)/i;
 function isBenignTargetGoneOnClose(error) {
   const msg = String(error?.message ?? error ?? '');
@@ -9682,21 +9683,21 @@ export class BrowserLane {
     this._storageCheckTimeoutMs = Number.isFinite(storageCheckTimeoutMs) && storageCheckTimeoutMs > 0 ? storageCheckTimeoutMs : 10000;
     this._storageCheckChild = null;
     this.wslOpts = { env, ...(wsl && typeof wsl === 'object' ? wsl : {}) };
-    this.enableBrokerMux = enableBrokerMux !== undefined ? Boolean(enableBrokerMux) : env.WCU_EXTENSION_BROKER_MUX !== '0';
+    this.enableBrokerMux = enableBrokerMux !== undefined ? Boolean(enableBrokerMux) : env.DSHCW_EXTENSION_BROKER_MUX !== '0';
     this.inWsl = fastIsWslEnv(this.wslOpts);
     this.pidNs = fastCurrentPidNamespace(this.wslOpts, this.inWsl);
-    this.disabled = env.WCU_BROWSER_LANE === 'off';
-    this.app = env.WCU_BROWSER_APP === 'firefox' || Object.hasOwn(APPS, env.WCU_BROWSER_APP ?? '') ? env.WCU_BROWSER_APP : 'default';
-    this.keepSignIns = env.WCU_BROWSER_SIGNIN === '1';
-    this.signInMode = this.keepSignIns && env.WCU_BROWSER_SIGNIN_MODE === 'allowlist' ? 'allowlist' : 'all';
-    this.signInMatch = env.WCU_BROWSER_SIGNIN_MATCH === 'exact' ? 'exact' : 'subdomains';
-    this.signInIsolation = this.signInMode === 'allowlist' && env.WCU_BROWSER_SIGNIN_ISOLATION === 'shared' ? 'shared' : 'isolated';
-    this.signInSites = this.signInMode === 'allowlist' ? fastParseSignInSitesEnv(env.WCU_BROWSER_SIGNIN_SITES) : [];
-    this.attachUser = env.WCU_BROWSER_ATTACH_USER === '1';
+    this.disabled = env.DSHCW_BROWSER_LANE === 'off';
+    this.app = env.DSHCW_BROWSER_APP === 'firefox' || Object.hasOwn(APPS, env.DSHCW_BROWSER_APP ?? '') ? env.DSHCW_BROWSER_APP : 'default';
+    this.keepSignIns = env.DSHCW_BROWSER_SIGNIN === '1';
+    this.signInMode = this.keepSignIns && env.DSHCW_BROWSER_SIGNIN_MODE === 'allowlist' ? 'allowlist' : 'all';
+    this.signInMatch = env.DSHCW_BROWSER_SIGNIN_MATCH === 'exact' ? 'exact' : 'subdomains';
+    this.signInIsolation = this.signInMode === 'allowlist' && env.DSHCW_BROWSER_SIGNIN_ISOLATION === 'shared' ? 'shared' : 'isolated';
+    this.signInSites = this.signInMode === 'allowlist' ? fastParseSignInSitesEnv(env.DSHCW_BROWSER_SIGNIN_SITES) : [];
+    this.attachUser = env.DSHCW_BROWSER_ATTACH_USER === '1';
     this.attachAttempts = new Map(); this.attachRequests = new Set();
     this.agentDir = this.inWsl
-      ? fastResolveWslAgentDir(env, { ...this.wslOpts, pluginDataRoot: env.WCU_BROWSER_PROFILE ? undefined : pluginDataRoot(env) })
-      : (env.WCU_BROWSER_PROFILE || path.join(pluginDataRoot(env), 'agent-browser'));
+      ? fastResolveWslAgentDir(env, { ...this.wslOpts, pluginDataRoot: env.DSHCW_BROWSER_PROFILE ? undefined : pluginDataRoot(env) })
+      : (env.DSHCW_BROWSER_PROFILE || path.join(pluginDataRoot(env), 'agent-browser'));
     this.browsers = new Map(); // ws url -> browser record
     this.firefoxExtBrowsers = new Map(); // browser key -> FirefoxExtensionBrowser (transport: 'webext')
     this._heldProfileLocks = new Set();
@@ -9757,7 +9758,7 @@ export class BrowserLane {
     this.loopGuard = createLoopGuard({ warnThreshold: 2, breakThreshold: 2 });
     this.turnTraceBuffer = [];
     this._fetchPolicySnapshots = new Map();
-    if (env.WCU_BROWSER_EXTENSION_PIPE && !this.disabled) this.extensionReady = this.serveExtension();
+    if (env.DSHCW_BROWSER_EXTENSION_PIPE && !this.disabled) this.extensionReady = this.serveExtension();
   }
 
   getTurnTrace({ sessionId, limit } = {}) {
@@ -9907,7 +9908,7 @@ export class BrowserLane {
       this.turnTraceBuffer.splice(0, this.turnTraceBuffer.length - TURN_TRACE_MAX);
     }
 
-    const controlDir = this.env?.WCU_CONTROL_DIR || process.env.WCU_CONTROL_DIR;
+    const controlDir = this.env?.DSHCW_CONTROL_DIR || process.env.DSHCW_CONTROL_DIR;
     if (controlDir) {
       try {
         fastAppendTurnTraceEntry(record, { controlDir, maxLines: TURN_TRACE_MAX });
@@ -10135,7 +10136,7 @@ export class BrowserLane {
       tab.browser?.source === 'user'
       && !tab.opened
       && !tab.userTabApproved
-      && (this.env.WCU_APPROVAL_SECRET || this.env.WCU_USER_TABS_FILE)
+      && (this.env.DSHCW_APPROVAL_SECRET || this.env.DSHCW_USER_TABS_FILE)
     ) {
       return { ok: false, focused: false, suppressed: false, reason: 'tab_not_authorized', tabKey: tab.key };
     }
@@ -10706,20 +10707,20 @@ export class BrowserLane {
     this.bidiReady ??= (async () => {
       // Keep Chromium-only deployments and test fixtures independent of the
       // optional Gecko module. Probe the engine ID before dynamically importing.
-      const customGecko = isGeckoExecutable(this.env.WCU_BROWSER_EXE);
-      if (!this.env.WCU_BROWSER_BIDI_URL && this.env.WCU_BROWSER_EXE && !customGecko) return null;
+      const customGecko = isGeckoExecutable(this.env.DSHCW_BROWSER_EXE);
+      if (!this.env.DSHCW_BROWSER_BIDI_URL && this.env.DSHCW_BROWSER_EXE && !customGecko) return null;
       // The experimental lane is opt-in: a Firefox OS default keeps the
       // visible Chromium browser rather than switching to headless Gecko.
-      if (!this.env.WCU_BROWSER_BIDI_URL && !customGecko && this.app !== 'firefox') return null;
+      if (!this.env.DSHCW_BROWSER_BIDI_URL && !customGecko && this.app !== 'firefox') return null;
       await this.resolveApp();
       const { BidiBrowserLane, geckoApplication, discoverGecko } = await import('./browser-bidi.mjs');
-      if (this.env.WCU_BROWSER_BIDI_URL) {
+      if (this.env.DSHCW_BROWSER_BIDI_URL) {
         this.bidi = new BidiBrowserLane({ env: this.env });
         this.bidi.seriesActive = () => this.seriesActive();
         this.bidi.onVerifiedDownload = record => this.onVerifiedDownload?.(record);
         return this.bidi;
       }
-      const custom = geckoApplication(this.env.WCU_BROWSER_EXE);
+      const custom = geckoApplication(this.env.DSHCW_BROWSER_EXE);
       // The Windows default browser goes first when it is a Firefox-family one,
       // so a fork such as Vantage wins over a plain Firefox installed beside it.
       const progId = custom ? undefined : await this.resolveProgId();
@@ -10745,7 +10746,7 @@ export class BrowserLane {
     this.extensionListener = { state: 'starting', at: new Date().toISOString() };
     this.extensionLastHandshakeError = null;
     this.extensionStateChanged();
-    const storageRootToVerify = this.env.WCU_BROWSER_EXTENSION_STORAGE_ROOT;
+    const storageRootToVerify = this.env.DSHCW_BROWSER_EXTENSION_STORAGE_ROOT;
     if (storageRootToVerify && process.platform === 'win32') {
       const checkScript = this._storageCheckScript || fileURLToPath(new URL('../scripts/check-extension-storage.ps1', import.meta.url));
       const psExe = path.win32.join(process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -10770,7 +10771,7 @@ export class BrowserLane {
       });
       if (this._closing || aclCheck.cancelled) return;
       if (!aclCheck.ok) {
-        const classified = aclCheck.classified || { kind: 'check_failed', errorCode: 'WCU_STORAGE_CHECK_ERROR', ruleHint: null };
+        const classified = aclCheck.classified || { kind: 'check_failed', errorCode: 'DSHCW_STORAGE_CHECK_ERROR', ruleHint: null };
         const reason = classified.kind === 'acl_violation'
           ? 'storage_untrusted'
           : (classified.kind === 'reparse_point' ? 'storage_reparse_point' : 'storage_check_failed');
@@ -10787,8 +10788,8 @@ export class BrowserLane {
     }
     if (this._closing) return;
     this.extensionServer = serveExtension({
-      pipe: this.env.WCU_BROWSER_EXTENSION_PIPE,
-      secretFile: this.env.WCU_BROWSER_EXTENSION_SECRET_FILE,
+      pipe: this.env.DSHCW_BROWSER_EXTENSION_PIPE,
+      secretFile: this.env.DSHCW_BROWSER_EXTENSION_SECRET_FILE,
       hostIdentity: this.hostIdentity,
       enableBrokerMux: this.enableBrokerMux,
       onStatus: status => {
@@ -10986,15 +10987,15 @@ export class BrowserLane {
       ...this.liveFirefoxExtBrowsers(),
     ];
     try {
-      if (this.env.WCU_BROWSER_EXTENSION_STATE_FILE) {
-        writeJsonAtomic(this.env.WCU_BROWSER_EXTENSION_STATE_FILE, {
+      if (this.env.DSHCW_BROWSER_EXTENSION_STATE_FILE) {
+        writeJsonAtomic(this.env.DSHCW_BROWSER_EXTENSION_STATE_FILE, {
           browsers: live.map(browser => ({ id: browser.key, app: browser.app, product: browser.product, extensionVersion: browser.extensionVersion, ...(browser.extensionUpdatePending ? { updatePending: true } : {}) })),
           ...(this.extensionListener ? { listener: this.extensionListener } : {}),
           ...(this.extensionLastHandshakeError ? { lastHandshakeError: this.extensionLastHandshakeError } : {}),
         });
       }
     } catch { }
-    const seenFile = this.env.WCU_BROWSER_EXTENSION_SEEN_FILE;
+    const seenFile = this.env.DSHCW_BROWSER_EXTENSION_SEEN_FILE;
     if (!connected || !seenFile) return;
     let seen = {};
     try { seen = JSON.parse(readFileSync(seenFile, 'utf8')); } catch { }
@@ -11019,9 +11020,9 @@ export class BrowserLane {
     await tab.browser.cdp.send('Target.detachFromTarget', { sessionId }, undefined, 3000).catch(() => { });
   }
 
-  // Only a browser connected on purpose, through WCU_BROWSER_CDP_URL.
+  // Only a browser connected on purpose, through DSHCW_BROWSER_CDP_URL.
   candidates() {
-    const configured = this.env.WCU_BROWSER_CDP_URL;
+    const configured = this.env.DSHCW_BROWSER_CDP_URL;
     return configured ? [{ url: configured, name: 'Configured browser', source: 'configured' }] : [];
   }
 
@@ -11034,7 +11035,7 @@ export class BrowserLane {
 
   async extraProfileDirs(app) {
     if (this.inWsl) return [];
-    const customExe = this.env.WCU_BROWSER_EXE;
+    const customExe = this.env.DSHCW_BROWSER_EXE;
     const settings = customExe ? { browserApp: 'custom', browserPath: customExe } : null;
     const { portableProfileDirsFor } = await lazyExtensionInstall.load();
     return portableProfileDirsFor(app, { settings, env: this.env });
@@ -11046,13 +11047,13 @@ export class BrowserLane {
   // debugging on (the browser then writes DevToolsActivePort), the Windows
   // default browser first when no browser was selected. The DSH browser choice is independent.
   async userCandidate() {
-    if (!this.attachUser || this.disabled || this.env.WCU_BROWSER_CDP_URL) return null;
+    if (!this.attachUser || this.disabled || this.env.DSHCW_BROWSER_CDP_URL) return null;
     if (this.inWsl) {
       const { discoverWindowsUserBrowser } = await lazyBrowserWsl.load();
       const { candidate, networkingMode, networkingConfirmed, networkingUnknown } = await discoverWindowsUserBrowser({
         ...this.wslOpts,
         env: this.env,
-        selectedApp: this.env.WCU_BROWSER_ATTACH_APP,
+        selectedApp: this.env.DSHCW_BROWSER_ATTACH_APP,
         defaultApp: await this.userDefaultApp(),
       });
       this._wslNetworkingMode = networkingMode;
@@ -11083,7 +11084,7 @@ export class BrowserLane {
         'Chromium/User Data',
       ],
     };
-    const selected = this.env.WCU_BROWSER_ATTACH_APP;
+    const selected = this.env.DSHCW_BROWSER_ATTACH_APP;
     const choices = selected === 'edge' || selected === 'chrome' ? [selected] : [await this.userDefaultApp(), 'chrome', 'edge', 'brave', 'chromium'];
     const baseAppData = this.env.LOCALAPPDATA || localAppData;
     for (const app of new Set(choices)) {
@@ -11142,8 +11143,8 @@ export class BrowserLane {
   // A plain new-tab fell back to the separate browser. Check the connection
   // record first, then browser preferences for a newly installed extension.
   async localFallbackNote() {
-    if (!this.env.WCU_BROWSER_EXTENSION_PIPE) return {};
-    const seenFile = this.env.WCU_BROWSER_EXTENSION_SEEN_FILE;
+    if (!this.env.DSHCW_BROWSER_EXTENSION_PIPE) return {};
+    const seenFile = this.env.DSHCW_BROWSER_EXTENSION_SEEN_FILE;
     if (seenFile) {
       try {
         if (Object.keys(JSON.parse(readFileSync(seenFile, 'utf8'))).length) return { note: LOCAL_FALLBACK_NOTE };
@@ -11191,7 +11192,7 @@ export class BrowserLane {
     const attempt = { url: candidate.url, status: 'waitingForPermission' };
     this._setBoundedMap(this.attachAttempts, key, attempt, 64);
     try {
-      const timeout = Math.max(100, Math.min(60000, Number(this.env.WCU_BROWSER_ATTACH_TIMEOUT_MS) || 30000));
+      const timeout = Math.max(100, Math.min(60000, Number(this.env.DSHCW_BROWSER_ATTACH_TIMEOUT_MS) || 30000));
       const browser = await this.connect({ ...candidate, request }, timeout);
       if (request.cancelled) { browser.cdp.close(); fail('COMPUTER_USE_CANCELLED', 'cancelled while connecting'); }
       attempt.status = 'connected';
@@ -11311,8 +11312,8 @@ export class BrowserLane {
       if (raw && typeof raw === 'object') prevMeta = raw;
     } catch { }
     const hasExistingChromiumData = existsSync(path.join(profile, 'Default'));
-    // Display metadata (.wcu-signin-site.json) is non-authoritative and may lag behind
-    // authoritative history (.wcu-signin-shared-history.json); it can supplement known
+    // Display metadata (.dshcw-signin-site.json) is non-authoritative and may lag behind
+    // authoritative history (.dshcw-signin-shared-history.json); it can supplement known
     // sites, but NEVER clear unknownHistory when authoritative history is missing/corrupt.
     const unknownHistory = Boolean(historyDoc?.unknownHistory)
       || Boolean(prevMeta?.unknownHistory)
@@ -11377,7 +11378,7 @@ export class BrowserLane {
 
   agentExecutable(app = this.resolvedApp) {
     if (this.inWsl) return fastFindLinuxBrowserExecutable(this.env, { ...this.wslOpts, app });
-    if (this.env.WCU_BROWSER_EXE) return { key: 'custom', name: path.basename(this.env.WCU_BROWSER_EXE, '.exe'), path: this.env.WCU_BROWSER_EXE };
+    if (this.env.DSHCW_BROWSER_EXE) return { key: 'custom', name: path.basename(this.env.DSHCW_BROWSER_EXE, '.exe'), path: this.env.DSHCW_BROWSER_EXE };
     const roots = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, localAppData].filter(Boolean);
     for (const key of new Set([app, ...FALLBACK_APPS].filter(key => Object.hasOwn(APPS, key)))) for (const root of roots) {
       const file = path.join(root, APPS[key].exe);
@@ -11506,12 +11507,12 @@ export class BrowserLane {
     if (!pending) {
       pending = (async () => {
         if (this.inWsl && (slot.kept || (this.keepSignIns && this.signInMode === 'all'))) {
-          fail('BROWSER_KEPT_PROFILE_UNSUPPORTED_IN_WSL', 'Persistent kept-profile sign-ins (browserSignIn) are not supported in WSL yet; disable "Keep sign-ins" (WCU_BROWSER_SIGNIN=0) to use a temporary Linux browser session.');
+          fail('BROWSER_KEPT_PROFILE_UNSUPPORTED_IN_WSL', 'Persistent kept-profile sign-ins (browserSignIn) are not supported in WSL yet; disable "Keep sign-ins" (DSHCW_BROWSER_SIGNIN=0) to use a temporary Linux browser session.');
         }
         if (this.inWsl) await lazyBrowserWsl.load().catch(() => {});
         if (this.signInMode === 'allowlist') {
           const sp = await lazySigninPolicy.load().catch(() => null);
-          if (sp) this.signInSites = sp.parseSignInSitesEnv(this.env.WCU_BROWSER_SIGNIN_SITES);
+          if (sp) this.signInSites = sp.parseSignInSitesEnv(this.env.DSHCW_BROWSER_SIGNIN_SITES);
         }
         await this.resolveApp();
         const executable = this.agentExecutable();
@@ -11581,17 +11582,17 @@ export class BrowserLane {
     const sharedAllowlist = Boolean(slot?.sharedAllowlist);
     const slotKey = slot?.slotKey || (keepProfile ? (sharedAllowlist ? 'allowlist-shared' : site ? `site:${site}` : 'kept-all') : 'ephemeral');
     if (this.inWsl && (keepProfile || (this.keepSignIns && this.signInMode === 'all'))) {
-      fail('BROWSER_KEPT_PROFILE_UNSUPPORTED_IN_WSL', 'Persistent kept-profile sign-ins (browserSignIn) are not supported in WSL yet; disable "Keep sign-ins" (WCU_BROWSER_SIGNIN=0) to use a temporary Linux browser session.');
+      fail('BROWSER_KEPT_PROFILE_UNSUPPORTED_IN_WSL', 'Persistent kept-profile sign-ins (browserSignIn) are not supported in WSL yet; disable "Keep sign-ins" (DSHCW_BROWSER_SIGNIN=0) to use a temporary Linux browser session.');
     }
-    const headless = this.env.WCU_BROWSER_HEADLESS === '1';
+    const headless = this.env.DSHCW_BROWSER_HEADLESS === '1';
     const wslMod = this.inWsl ? await lazyBrowserWsl.load() : null;
     if (this.inWsl && !headless) wslMod.assertWslDisplay(this.env, this.wslOpts);
     await this.resolveApp();
     const executable = this.agentExecutable();
     if (!executable) {
       fail('BROWSER_LANE_UNAVAILABLE', this.inWsl
-        ? 'Google Chrome, Chromium, or Microsoft Edge for Linux is needed for the agent browser in WSL; none was found. Set WCU_BROWSER_EXE to a Linux Chromium executable.'
-        : 'Google Chrome or Microsoft Edge is needed for the agent browser; neither was found. Set WCU_BROWSER_EXE to a Chromium browser executable.');
+        ? 'Google Chrome, Chromium, or Microsoft Edge for Linux is needed for the agent browser in WSL; none was found. Set DSHCW_BROWSER_EXE to a Linux Chromium executable.'
+        : 'Google Chrome or Microsoft Edge is needed for the agent browser; neither was found. Set DSHCW_BROWSER_EXE to a Chromium browser executable.');
     }
     if (this.inWsl && (/\.exe$/i.test(executable.path) || wslMod.isDrvFsPath(executable.path, this.wslOpts))) {
       fail('BROWSER_LANE_UNAVAILABLE', 'WSL agent browser must be a native Linux Chromium executable (not a Windows .exe or DrvFs path).');
@@ -11599,8 +11600,8 @@ export class BrowserLane {
     if (this.inWsl) {
       const profileOverride = wslMod.isDrvFsPath(this.agentDir, this.wslOpts) ? '' : this.agentDir;
       this.agentDir = wslMod.resolveWslAgentDir(
-        { ...this.env, WCU_BROWSER_PROFILE: profileOverride },
-        { ...this.wslOpts, pluginDataRoot: this.env.WCU_BROWSER_PROFILE ? undefined : pluginDataRoot(this.env), ensureDir: true }
+        { ...this.env, DSHCW_BROWSER_PROFILE: profileOverride },
+        { ...this.wslOpts, pluginDataRoot: this.env.DSHCW_BROWSER_PROFILE ? undefined : pluginDataRoot(this.env), ensureDir: true }
       );
     } else {
       mkdirSync(this.agentDir, { recursive: true });
@@ -11613,7 +11614,7 @@ export class BrowserLane {
       const owner = /^profile-(\d+)-/.exec(entry)?.[1];
       if (!entry.startsWith('profile-')) continue;
       const dir = path.join(this.agentDir, entry);
-      const metaPath = path.join(dir, '.wcu-profile-meta.json');
+      const metaPath = path.join(dir, '.dshcw-profile-meta.json');
       if (this.inWsl) {
         const lstat = this.wslOpts.lstatSync ?? lstatSync;
         try {
@@ -11671,13 +11672,13 @@ export class BrowserLane {
         try { (this.wslOpts.chmodSync ?? chmodSync)(profile, 0o700); } catch { }
       }
       profileMeta = {
-        marker: 'wcu-agent-profile',
+        marker: 'dshcw-agent-profile',
         uid: this.wslOpts.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 0),
         pid: process.pid,
         ns: this.pidNs,
         createdAt: Date.now(),
       };
-      try { writeJsonAtomic(path.join(profile, '.wcu-profile-meta.json'), profileMeta); } catch { }
+      try { writeJsonAtomic(path.join(profile, '.dshcw-profile-meta.json'), profileMeta); } catch { }
     }
     // Temporary browsers belong to this server. Kept browsers and their cleanup
     // watcher are detached so another active MCP client can retain them.
@@ -11699,7 +11700,7 @@ export class BrowserLane {
       '--mute-audio',
       '--window-size=1280,900',
       ...(keepProfile ? ['--restore-last-session', '--hide-crash-restore-bubble'] : []),
-      ...(this.env.WCU_TEST_WINDOW_X ? [`--window-position=${Number(this.env.WCU_TEST_WINDOW_X)},80`] : []),
+      ...(this.env.DSHCW_TEST_WINDOW_X ? [`--window-position=${Number(this.env.DSHCW_TEST_WINDOW_X)},80`] : []),
       ...(headless ? ['--headless=new', 'about:blank'] : [AGENT_THEME, '--no-startup-window']),
     ], ['CalculateNativeWinOcclusion']);
     const launchArgs = this.inWsl
@@ -11811,7 +11812,7 @@ export class BrowserLane {
     child.unref();
     if (profileMeta && Number.isInteger(child.pid) && child.pid > 0) {
       profileMeta.browserPid = child.pid;
-      try { writeJsonAtomic(path.join(profile, '.wcu-profile-meta.json'), profileMeta); } catch { }
+      try { writeJsonAtomic(path.join(profile, '.dshcw-profile-meta.json'), profileMeta); } catch { }
     }
     const processEnd = Promise.withResolvers();
     const url = `pipe://${process.pid}/${child.pid}`;
@@ -11820,9 +11821,9 @@ export class BrowserLane {
     child.once('exit', (code, signal) => {
       this.agentChildren.delete(child);
       if (this.agentChild === child) this.agentChild = null;
-      if (profileMeta && existsSync(path.join(profile, '.wcu-profile-meta.json'))) {
+      if (profileMeta && existsSync(path.join(profile, '.dshcw-profile-meta.json'))) {
         profileMeta.browserExited = true;
-        try { writeJsonAtomic(path.join(profile, '.wcu-profile-meta.json'), profileMeta); } catch { }
+        try { writeJsonAtomic(path.join(profile, '.dshcw-profile-meta.json'), profileMeta); } catch { }
       }
       processEnd.resolve({ ...(code !== null ? { exitCode: code } : {}), ...(signal ? { signal } : {}) });
       if (browser && !browser.evicted && !browser.relinquished) {
@@ -11851,7 +11852,7 @@ export class BrowserLane {
       }
       if (profileMeta && Number.isInteger(browser.pid) && browser.pid > 0 && browser.pid !== profileMeta.browserPid) {
         profileMeta.browserPid = browser.pid;
-        try { writeJsonAtomic(path.join(profile, '.wcu-profile-meta.json'), profileMeta); } catch { }
+        try { writeJsonAtomic(path.join(profile, '.dshcw-profile-meta.json'), profileMeta); } catch { }
       }
     } catch (error) {
       // DevTools may close before Node delivers the child exit. Briefly
@@ -11878,7 +11879,7 @@ export class BrowserLane {
       void this.closeIdleAgent().catch(error => process.stderr.write('Browser idle cleanup failed: ' + error.message + '\n'));
     }, 60000);
     this.idleTimer.unref?.();
-    browser.downloadDir = this.env.WCU_BROWSER_DOWNLOADS || path.join(pluginDataRoot(this.env), 'downloads');
+    browser.downloadDir = this.env.DSHCW_BROWSER_DOWNLOADS || path.join(pluginDataRoot(this.env), 'downloads');
     try {
       mkdirSync(browser.downloadDir, { recursive: true });
     } catch (error) {
@@ -11969,7 +11970,7 @@ export class BrowserLane {
     };
     // One Chromium profile cannot run with two visibility modes. Reusing a
     // headless browser for a visible request silently hides the login window.
-    if (browser.headless !== (this.env.WCU_BROWSER_HEADLESS === '1')) {
+    if (browser.headless !== (this.env.DSHCW_BROWSER_HEADLESS === '1')) {
       const clients = otherClients(browser);
       if (clients.length) {
         browser.cdp.close(); this.browsers.delete(url);
@@ -13095,15 +13096,15 @@ export class BrowserLane {
   }
 
   _writeUserTabsSync({ closing = false } = {}) {
-    if (!this.env.WCU_USER_TABS_FILE) return;
+    if (!this.env.DSHCW_USER_TABS_FILE) return;
     const tabs = this._buildUserTabsSnapshot({ closing });
-    const shardDir = `${this.env.WCU_USER_TABS_FILE}.d`;
+    const shardDir = `${this.env.DSHCW_USER_TABS_FILE}.d`;
     const shardFile = path.join(shardDir, `${this.userTabsOwnerId}.json`);
     const hasOwnTabs = Object.keys(tabs).length > 0;
     const ownJson = JSON.stringify(tabs);
     // Written again when a temp-file cleanup deleted it (#115); without it
     // the host would treat every tab as not yet approved.
-    if (!closing && this._lastUserTabsJson === ownJson && (hasOwnTabs ? existsSync(shardFile) : !existsSync(shardFile)) && existsSync(this.env.WCU_USER_TABS_FILE)) return;
+    if (!closing && this._lastUserTabsJson === ownJson && (hasOwnTabs ? existsSync(shardFile) : !existsSync(shardFile)) && existsSync(this.env.DSHCW_USER_TABS_FILE)) return;
     try {
       if (hasOwnTabs) {
         mkdirSync(shardDir, { recursive: true, mode: 0o700 });
@@ -13135,20 +13136,20 @@ export class BrowserLane {
         shards.sort((a, b) => Number(a.updatedAt ?? 0) - Number(b.updatedAt ?? 0));
         for (const shard of shards) Object.assign(merged, shard.tabs);
       }
-      writeJsonAtomic(this.env.WCU_USER_TABS_FILE, { sharded: true, tabs: merged });
+      writeJsonAtomic(this.env.DSHCW_USER_TABS_FILE, { sharded: true, tabs: merged });
     } catch { }
   }
 
   _flushUserTabsAsync() {
-    if (!this.env.WCU_USER_TABS_FILE || this._closing) return Promise.resolve();
+    if (!this.env.DSHCW_USER_TABS_FILE || this._closing) return Promise.resolve();
     const run = async () => {
-      if (!this.env.WCU_USER_TABS_FILE || this._closing) return;
+      if (!this.env.DSHCW_USER_TABS_FILE || this._closing) return;
       const tabs = this._buildUserTabsSnapshot({ closing: false });
-      const shardDir = `${this.env.WCU_USER_TABS_FILE}.d`;
+      const shardDir = `${this.env.DSHCW_USER_TABS_FILE}.d`;
       const shardFile = path.join(shardDir, `${this.userTabsOwnerId}.json`);
       const hasOwnTabs = Object.keys(tabs).length > 0;
       const ownJson = JSON.stringify(tabs);
-      if (this._lastUserTabsJson === ownJson && (hasOwnTabs ? existsSync(shardFile) : !existsSync(shardFile)) && existsSync(this.env.WCU_USER_TABS_FILE)) return;
+      if (this._lastUserTabsJson === ownJson && (hasOwnTabs ? existsSync(shardFile) : !existsSync(shardFile)) && existsSync(this.env.DSHCW_USER_TABS_FILE)) return;
       try {
         if (hasOwnTabs) {
           await fsMkdir(shardDir, { recursive: true, mode: 0o700 });
@@ -13182,7 +13183,7 @@ export class BrowserLane {
           for (const shard of shards) Object.assign(merged, shard.tabs);
         }
         if (this._closing) return;
-        await writeJsonAtomicAsync(this.env.WCU_USER_TABS_FILE, { sharded: true, tabs: merged });
+        await writeJsonAtomicAsync(this.env.DSHCW_USER_TABS_FILE, { sharded: true, tabs: merged });
       } catch { }
     };
     this._userTabsWriteQueue = (this._userTabsWriteQueue ?? Promise.resolve()).then(run, run);
@@ -13190,7 +13191,7 @@ export class BrowserLane {
   }
 
   async syncUserTabsAsync() {
-    if (!this.env.WCU_USER_TABS_FILE) return;
+    if (!this.env.DSHCW_USER_TABS_FILE) return;
     if (this._syncUserTabsTimer) {
       clearTimeout(this._syncUserTabsTimer);
       this._syncUserTabsTimer = null;
@@ -13199,7 +13200,7 @@ export class BrowserLane {
   }
 
   syncUserTabs({ closing = false, immediate = false } = {}) {
-    if (!this.env.WCU_USER_TABS_FILE) return;
+    if (!this.env.DSHCW_USER_TABS_FILE) return;
     if (closing) {
       if (this._syncUserTabsTimer) {
         clearTimeout(this._syncUserTabsTimer);
@@ -13270,7 +13271,7 @@ export class BrowserLane {
   }
 
   expectedDownloadDirFor(browser) {
-    return browser?.downloadDir || this.env.WCU_BROWSER_DOWNLOADS || path.join(os.homedir(), 'Downloads');
+    return browser?.downloadDir || this.env.DSHCW_BROWSER_DOWNLOADS || path.join(os.homedir(), 'Downloads');
   }
 
   getTaskDownloads(filter = {}) {
@@ -14844,9 +14845,9 @@ export class BrowserLane {
   }
 
   getFetchPolicySnapshot(browser) {
-    const hostPorts = String(this.env.WCU_HOST_PORTS ?? '');
-    const hostPortFile = String(this.env.WCU_HOST_PORT_FILE ?? '');
-    const fileRoots = String(this.env.WCU_ALLOWED_FILE_ROOTS ?? '');
+    const hostPorts = String(this.env.DSHCW_HOST_PORTS ?? '');
+    const hostPortFile = String(this.env.DSHCW_HOST_PORT_FILE ?? '');
+    const fileRoots = String(this.env.DSHCW_ALLOWED_FILE_ROOTS ?? '');
     const confined = this.hasAllowlistConfinement(browser);
     const allowedSite = browser?.allowedSite ?? '';
     const allowlistShared = Boolean(browser?.allowlistShared);
@@ -14905,7 +14906,7 @@ export class BrowserLane {
         ({ blocked, reason } = isBlockedRuntimeRequestUrl(reqUrl, this.env, { isNavigation, approvedFileUrl: tab.approvedFileUrl, checkFileRoots: true }));
       } catch {
         blocked = true;
-        reason = 'WCU_POLICY_DENIED: invalid request URL.';
+        reason = 'DSHCW_POLICY_DENIED: invalid request URL.';
       }
       if (!blocked && policySnap.confined) {
         if (isDocument) {
@@ -14934,7 +14935,7 @@ export class BrowserLane {
     if (blocked && isNavigation && isMainFrame && reason) {
       tab.lastBlockedReason = reason;
     } else if (blocked && isNavigation && isMainFrame) {
-      tab.lastBlockedReason = 'WCU_POLICY_DENIED: request URL is blocked.';
+      tab.lastBlockedReason = 'DSHCW_POLICY_DENIED: request URL is blocked.';
     }
     if (!blocked && reqUrl && params?.requestId && (!params?.resourceType || isDocument)) {
       const fScope = `${sessionId || ''}:${params.frameId || ''}:`;
@@ -15157,7 +15158,7 @@ export class BrowserLane {
         } catch { sensitive = true; }
       }
       if (sensitive) {
-        node._wcuSensitive = true;
+        node._dshcwSensitive = true;
         const raw = String(node.value.value ?? '');
         const safe = formatLegacyRedactedPlaceholder(raw, { isLegacyExtension });
         node.value = { ...node.value, value: safe };
@@ -18326,6 +18327,7 @@ export class BrowserLane {
 
   async openTab(browserKey, value, request, call, options = {}) {
     const url = this.normalizeUrl(value, request);
+    const viewportTarget = parseViewportRequest(options.viewport);
     let tab = null;
     let routeKey = browserKey;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -18333,19 +18335,31 @@ export class BrowserLane {
       const browser = await this.newTabBrowser(routeKey, request, url);
       browser.usedAt = Date.now();
       const canAutoRecover = attempt === 0 && browser.source === 'agent' && (!routeKey || routeKey === DSH_BROWSER);
+      const reusable = viewportTarget?.mode === 'reuse_matching'
+        ? await selectMatchingReuseTab(this, browser, viewportTarget, extractSessionAndTurn(request).sessionId, null)
+        : null;
+      const dedicatedViewportWindow = Boolean(viewportTarget && !reusable);
       let createdTab = null;
       try {
         const firstVisibleWindow = browser.source === 'agent' && !browser.headless && ![...this.tabs.values()].some(item => item.browser === browser && !item.closed);
-        const { targetId } = await browser.cdp.send('Target.createTarget', { url: 'about:blank', background: true, ...(firstVisibleWindow ? { newWindow: true } : {}), ...(browser.contextId ? { browserContextId: browser.contextId } : {}) });
+        const { targetId } = await browser.cdp.send('Target.createTarget', { url: 'about:blank', background: true, ...((firstVisibleWindow || dedicatedViewportWindow) ? { newWindow: true } : {}), ...(browser.contextId ? { browserContextId: browser.contextId } : {}) });
         browser.activeTargetId = null;
         createdTab = this.tabFor(browser, { targetId, title: '', url: 'about:blank' });
         createdTab.approvedFileUrl = /^file:/i.test(url) ? canonicalFileUrl(url) : undefined;
         createdTab.opened = true;
         await this.session(createdTab);
+        if (viewportTarget) {
+          const vpResult = await applyViewportToTab(this, createdTab, viewportTarget, { reused: Boolean(reusable), reuseWindowId: reusable?.windowId });
+          createdTab._viewportResult = vpResult;
+          if (vpResult.status !== 'applied_verified') throw new ViewportApplyError(vpResult);
+        }
         tab = createdTab;
         break;
       } catch (error) {
         if (createdTab) {
+          if (error instanceof ViewportApplyError) {
+            await createdTab.browser.cdp.send('Target.closeTarget', { targetId: createdTab.targetId }, undefined, 2000).catch(() => {});
+          }
           this.tabs.delete(createdTab.key);
           this.deleteBrowserTarget(createdTab.browser, createdTab.targetId, createdTab);
           if (createdTab.sessionId) this.deleteBrowserSession(createdTab.browser, createdTab.sessionId, createdTab);
@@ -19118,7 +19132,7 @@ export class BrowserLane {
   }
 
   async runPage(action, args, request, call = { tabs: new Set() }) {
-    if (this.disabled) fail('BROWSER_LANE_UNAVAILABLE', 'the browser lane is turned off (WCU_BROWSER_LANE=off)');
+    if (this.disabled) fail('BROWSER_LANE_UNAVAILABLE', 'the browser lane is turned off (DSHCW_BROWSER_LANE=off)');
     const conflict = ['windowTitle', 'processId', 'nativeWindowHandle'].filter(key => args[key] !== undefined);
     if (conflict.length) fail('INVALID_ARGUMENTS', `browserTab and page element ids target a page; drop ${conflict.join(', ')}`);
     const coordinates=args.x!==undefined||args.y!==undefined;
@@ -19142,10 +19156,21 @@ export class BrowserLane {
     const opener = typeof args.elementId === 'string' ? NEW_TAB.exec(args.elementId) : null;
     if (opener) {
       if (action !== 'set_value') fail('INVALID_ARGUMENTS', `${args.elementId} opens a tab only through set_value with a web address`);
+      const viewportTarget = parseViewportRequest(args.viewport);
       const frozenTrace = extractSessionAndTurn(request);
       const frozenEffectSid = extractEffectSessionId(request);
       const requestedBrowser = opener[1] === 'agent' ? DSH_BROWSER : opener[1];
-      const tab = await this.openTab(requestedBrowser, args.value, request, call, { navActionId: args.navActionId });
+      let tab;
+      try {
+        tab = await this.openTab(requestedBrowser, args.value, request, call, { navActionId: args.navActionId, viewport: viewportTarget });
+      } catch (error) {
+        if (error instanceof ViewportApplyError) {
+          return { meta: { ok: false, action, channel: 'browser', viewport: error.viewportResult, verification: 'failed', verificationNote: error.viewportResult.reason } };
+        }
+        throw error;
+      }
+      let viewportResult = viewportTarget ? tab._viewportResult : viewportUnspecifiedResult();
+      const viewportMeta = () => ({ viewport: viewportResult });
       if (frozenTrace.sessionId) {
         tab.ownerSessionId ??= frozenTrace.sessionId;
         tab.lastSessionId = frozenTrace.sessionId;
@@ -19155,12 +19180,12 @@ export class BrowserLane {
       if (tab.dialog) {
         this.emitBrowserEffect({ sessionId: frozenEffectSid, tab, action: 'navigate', targetKey: 'new-tab', url: tab.url || args.value, docVersion: tab.documentVersion ?? tab.document ?? '', outlineHash: tab.last?.outlineHash ?? '', hadEffect: true });
         const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'unconfirmed', reason: 'dialog_opened' });
-        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, dialog: tab.dialog, verification: 'sent', verificationNote: DIALOG_NOTE, v7 } };
+        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...viewportMeta(), dialog: tab.dialog, verification: 'sent', verificationNote: DIALOG_NOTE, v7 } };
       }
       if (tab.navigatingTo) {
         this.emitBrowserEffect({ sessionId: frozenEffectSid, tab, action: 'navigate', targetKey: 'new-tab', url: tab.url || args.value, docVersion: tab.documentVersion ?? tab.document ?? '', outlineHash: tab.last?.outlineHash ?? '', hadEffect: true });
         const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'pending', reason: 'still_navigating' });
-        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...this.slowNavigation(tab), v7 } };
+        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...viewportMeta(), ...this.slowNavigation(tab), v7 } };
       }
       if (this._downloadVerifyTasks.size > 0) await Promise.race([this.flushDownloadVerifications(), sleep(500)]);
       const navDownloadInfo = tab._lastNavDownload;
@@ -19183,7 +19208,7 @@ export class BrowserLane {
       if (isNavDownload && tab.closed) {
         this.emitBrowserEffect({ sessionId: frozenEffectSid, tab, action: 'navigate', targetKey: 'new-tab', url: args.value, docVersion: tab.documentVersion ?? tab.document ?? '', outlineHash: '', hadEffect: true });
         const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'confirmed', reason: 'download_started' });
-        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...downloadMeta, tabClosed: true, v7 } };
+        return { meta: { ok: true, action, channel: 'browser', opened: this.describeTab(tab), background: true, ...fallback, ...viewportMeta(), ...downloadMeta, tabClosed: true, v7 } };
       }
       const rawNewTabObserveAfter = typeof args.observeAfter === 'string' ? args.observeAfter.trim().toLowerCase() : '';
       const newTabObserveAfter = ['none', 'delta', 'outline'].includes(rawNewTabObserveAfter) ? rawNewTabObserveAfter : '';
@@ -19223,6 +19248,7 @@ export class BrowserLane {
             observeAfter: 'none',
             postOutlineSkipped: true,
             ...fallback,
+            ...viewportMeta(),
             ...downloadMeta,
             v7,
           },
@@ -19269,7 +19295,13 @@ export class BrowserLane {
       });
       const v7 = buildMetaV7({ backend: this.backendOf(tab), dispatch: 'sent', outcome: 'confirmed', ...(isNavDownload ? { reason: 'download_started' } : {}), coverage: outline.coverage, ...(tab.webMcp?.detected ? { webMcp: tab.webMcp } : {}) });
       attachSecurityV7(v7, outline.sanitizedInvisibleCount, outline.sanitizedInvisibleCategories);
-      return this.page({ ok: true, action, opened: { id: tab.key, browser: tab.browser.key }, background: true, ...(newTabObserveAfter ? { observeAfter: newTabObserveAfter } : {}), ...fallback, ...downloadMeta, v7 }, outline.budgetedText ?? `${this.header(tab)}\n${render(outline.lines)}`, outline, tab);
+      if (viewportTarget) {
+        viewportResult = await finalizeViewportAfterNavigation(this, tab, viewportTarget, viewportResult);
+        if (viewportResult.status !== 'applied_verified') {
+          return { meta: { ok: false, action, channel: 'browser', opened: { id: tab.key, browser: tab.browser.key }, viewport: viewportResult, verification: 'failed', verificationNote: viewportResult.reason, v7 } };
+        }
+      }
+      return this.page({ ok: true, action, opened: { id: tab.key, browser: tab.browser.key }, background: true, ...(newTabObserveAfter ? { observeAfter: newTabObserveAfter } : {}), ...fallback, ...viewportMeta(), ...downloadMeta, v7 }, outline.budgetedText ?? `${this.header(tab)}\n${render(outline.lines)}`, outline, tab);
     }
     const tabKey = match?.[1] ?? fromDragMatch?.[1] ?? toDragMatch?.[1] ?? args.browserTab;
     if (match && args.browserTab && args.browserTab !== match[1]) {
@@ -19295,13 +19327,13 @@ export class BrowserLane {
       tab.ownerSessionId ??= reqTrace.sessionId;
       tab.lastSessionId = reqTrace.sessionId;
     }
-    if (tab.browser.source === 'user' && !tab.opened && !tab.userTabApproved && (this.env.WCU_APPROVAL_SECRET || this.env.WCU_USER_TABS_FILE)) {
+    if (tab.browser.source === 'user' && !tab.opened && !tab.userTabApproved && (this.env.DSHCW_APPROVAL_SECRET || this.env.DSHCW_USER_TABS_FILE)) {
       if (request?.policyApproved === true || request?.approvalGrants?.userTabs?.has(tab.key)) {
         tab.userTabApproved = true;
         await this.syncUserTabsAsync();
         await this.updateIndicator(tab).catch(() => { });
       } else {
-        throw new Error('WCU_APPROVAL_REQUIRED: accessing this existing browser tab requires approval.');
+        throw new Error('DSHCW_APPROVAL_REQUIRED: accessing this existing browser tab requires approval.');
       }
     }
     const skipGuardForRecovery = /:address$/.test(args.elementId ?? '')
@@ -19566,7 +19598,7 @@ export class BrowserLane {
           if (args.gridCell !== undefined && String(args.gridCell).trim()) fail('INVALID_ARGUMENTS', 'elementId cannot be combined with gridCell');
           await this.frames.validate(tab, node);
         }
-        await this.frames.refresh(tab, request).catch(error => { if (/^(?:WCU_|BROWSER_FRAME_LIMIT)/.test(error?.message ?? '')) throw error; });
+        await this.frames.refresh(tab, request).catch(error => { if (/^(?:DSHCW_|BROWSER_FRAME_LIMIT)/.test(error?.message ?? '')) throw error; });
         await this.checkLocation(tab, request);
         const shot = await this.screenshot(tab, args.maxWidth, {
           ...(node !== null ? { elementNode: node, elementId: args.elementId } : {}),
@@ -20357,7 +20389,7 @@ export class BrowserLane {
             };
             const uploadCheck = assertUpload(rawFiles, uploadOpts);
             if (this.inWsl && (!Array.isArray(uploadCheck?.browserPaths) || uploadCheck.browserPaths.length !== rawFiles.length)) {
-              fail('WCU_POLICY_DENIED', 'upload targets could not be resolved for the target browser filesystem.');
+              fail('DSHCW_POLICY_DENIED', 'upload targets could not be resolved for the target browser filesystem.');
             }
             const browserFiles = uploadCheck?.browserPaths ?? rawFiles;
             let dropPt = null;
@@ -21470,7 +21502,7 @@ export class BrowserLane {
             };
             const uploadCheck = assertUpload(files, uploadOpts);
             if (this.inWsl && (!Array.isArray(uploadCheck?.browserPaths) || uploadCheck.browserPaths.length !== files.length)) {
-              fail('WCU_POLICY_DENIED', 'upload targets could not be resolved for the target browser filesystem.');
+              fail('DSHCW_POLICY_DENIED', 'upload targets could not be resolved for the target browser filesystem.');
             }
             if (args.expectRow !== undefined) {
               await this.assertExpectedRow(tab, node, objectId, args.expectRow, args.elementId, request, 'pre_write');
@@ -22657,8 +22689,8 @@ export class BrowserLane {
     }
     const rawObserveAfterEarly = typeof args.observeAfter === 'string' ? args.observeAfter.trim().toLowerCase() : '';
     if (
-      (!request?.batchSuppressObservation || request?._wcuCollectStepSettle === true)
-      && (rawObserveAfterEarly !== 'none' || request?._wcuCollectStepSettle === true)
+      (!request?.batchSuppressObservation || request?._dshcwCollectStepSettle === true)
+      && (rawObserveAfterEarly !== 'none' || request?._dshcwCollectStepSettle === true)
       && tab.loading
       && tab.loadSeq !== since
       && !tab.closed
@@ -22718,7 +22750,7 @@ export class BrowserLane {
       return { meta: attachCompatPreActionMeta({ ok: true, action, channel: 'browser', tab: this.describeTab(tab), target, ...detail, dialog: tab.dialog, verification: 'sent', verificationNote: [DIALOG_NOTE, ...notes].join(' '), v7 }) };
     }
     if (request?.batchSuppressObservation) {
-      await this.frames.refresh(tab, request).catch(error => { if (/^(?:WCU_|BROWSER_FRAME_LIMIT)/.test(error?.message ?? '')) throw error; });
+      await this.frames.refresh(tab, request).catch(error => { if (/^(?:DSHCW_|BROWSER_FRAME_LIMIT)/.test(error?.message ?? '')) throw error; });
       await this.checkLocation(tab, request, undefined, { sameDoc, piggybackedHref });
       let batchAfterHash = tab.last?.outlineHash ?? '';
       let batchObservationSuppressed = false;
@@ -22759,7 +22791,7 @@ export class BrowserLane {
             this.remember(tab, confirmOutline);
             batchAfterHash = tab.last?.outlineHash ?? batchAfterHash;
           } catch (error) {
-            if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED|BROWSER_FRAME_LIMIT)/.test(error?.message ?? '')) throw error;
+            if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED|BROWSER_FRAME_LIMIT)/.test(error?.message ?? '')) throw error;
             batchObservationSuppressed = true;
           }
         }
@@ -24477,15 +24509,15 @@ export class BrowserLane {
     };
     const hasExplicitBudget = Boolean(
       probeOptions?.probeBudget != null
-      || this.env?.WCU_LOCATE_PROBE_BUDGET
-      || process.env.WCU_LOCATE_PROBE_BUDGET,
+      || this.env?.DSHCW_LOCATE_PROBE_BUDGET
+      || process.env.DSHCW_LOCATE_PROBE_BUDGET,
     );
     const maxBudget = parsePosInt(
-      probeOptions?.probeBudget ?? this.env?.WCU_LOCATE_PROBE_BUDGET ?? process.env.WCU_LOCATE_PROBE_BUDGET,
+      probeOptions?.probeBudget ?? this.env?.DSHCW_LOCATE_PROBE_BUDGET ?? process.env.DSHCW_LOCATE_PROBE_BUDGET,
       128,
     );
     const probeDeadlineMs = parsePosInt(
-      probeOptions?.probeDeadlineMs ?? this.env?.WCU_LOCATE_PROBE_DEADLINE_MS ?? process.env.WCU_LOCATE_PROBE_DEADLINE_MS,
+      probeOptions?.probeDeadlineMs ?? this.env?.DSHCW_LOCATE_PROBE_DEADLINE_MS ?? process.env.DSHCW_LOCATE_PROBE_DEADLINE_MS,
       3500,
     );
     const probeDeadlineAt = Math.min(deadlineAt, Date.now() + probeDeadlineMs);
@@ -25233,7 +25265,7 @@ export class BrowserLane {
       if (!n || !n.backendDOMNodeId) return false;
       const r = n.role?.value ?? '';
       if (!['textbox', 'searchbox', 'combobox', 'spinbutton'].includes(r)) return false;
-      return property(n, 'protected') !== true && n._wcuSensitive !== true && n.dshRedacted !== true;
+      return property(n, 'protected') !== true && n._dshcwSensitive !== true && n.dshRedacted !== true;
     }).slice(0, 24);
     if (editableHitsToCheck.length) {
       await mapWithConcurrency(editableHitsToCheck, REDACT_CONCURRENCY, async hit => {
@@ -25290,7 +25322,7 @@ export class BrowserLane {
       const isSensitiveHit = isProtected
         || isPasswordNamed
         || domSens?.sensitive === true
-        || node._wcuSensitive === true
+        || node._dshcwSensitive === true
         || node.dshRedacted === true
         || /^\[redacted(?:; length=\d+)?\]/.test(value)
         || (['textbox', 'searchbox', 'combobox'].includes(role) && TRACE_SENSITIVE_META_RE.test(name));
@@ -26752,7 +26784,7 @@ export class BrowserLane {
     if (this.inWsl) await lazyBrowserWsl.load().catch(() => {});
     if (this.signInMode === 'allowlist') {
       const sp = await lazySigninPolicy.load().catch(() => null);
-      if (sp) this.signInSites = sp.parseSignInSitesEnv(this.env.WCU_BROWSER_SIGNIN_SITES);
+      if (sp) this.signInSites = sp.parseSignInSitesEnv(this.env.DSHCW_BROWSER_SIGNIN_SITES);
     }
     await this.resolveApp();
     const executable = this.agentExecutable();
@@ -26761,10 +26793,10 @@ export class BrowserLane {
     const natUnreachable = Boolean(this.inWsl && (attachCandidate?.natUnreachable || (this._wslNetworkingConfirmed && this._wslNetworkingMode === 'nat')));
     const networkingUnknown = Boolean(this.inWsl && !natUnreachable && (attachCandidate?.networkingUnknown || this._wslNetworkingUnknown));
     const now = Date.now();
-    const defaultDownloadDir = this.env.WCU_BROWSER_DOWNLOADS || path.join(pluginDataRoot(this.env), 'downloads');
+    const defaultDownloadDir = this.env.DSHCW_BROWSER_DOWNLOADS || path.join(pluginDataRoot(this.env), 'downloads');
     const activeAgentBrowser = [...this.browsers.values()].find(b => b.source === 'agent' && b.status === 'connected' && !b.cdp?.closed && !b.evicted && b.downloadDir);
     const downloadDir = activeAgentBrowser?.downloadDir || defaultDownloadDir;
-    return { enabled: !this.disabled, visible: this.env.WCU_BROWSER_HEADLESS !== '1', app: this.app, ...(this.resolvedApp !== undefined ? { resolvedApp: this.resolvedApp } : {}), keepSignIns: this.keepSignIns, ...(this.keepSignIns ? { signInMode: this.signInMode, ...(this.signInMode === 'allowlist' ? { signInMatch: this.signInMatch, signInIsolation: this.signInIsolation, signInSites: this.signInSites } : {}) } : {}), ...(this.inWsl && this.keepSignIns ? { keptProfileUnsupportedInWsl: true } : {}), agent: this.agentStartup(),
+    return { enabled: !this.disabled, visible: this.env.DSHCW_BROWSER_HEADLESS !== '1', app: this.app, ...(this.resolvedApp !== undefined ? { resolvedApp: this.resolvedApp } : {}), keepSignIns: this.keepSignIns, ...(this.keepSignIns ? { signInMode: this.signInMode, ...(this.signInMode === 'allowlist' ? { signInMatch: this.signInMatch, signInIsolation: this.signInIsolation, signInSites: this.signInSites } : {}) } : {}), ...(this.inWsl && this.keepSignIns ? { keptProfileUnsupportedInWsl: true } : {}), agent: this.agentStartup(),
       agentBrowser: executable?.path ?? null, agentProfile: this.agentDir, downloadDir, ...(!this.inWsl && this.keepSignIns && this.signInMode === 'all' && executable ? { keptProfile: this.keptDir(executable) } : {}), ...(!this.inWsl && this.keepSignIns && this.signInMode === 'allowlist' && executable ? (this.signInIsolation === 'shared' ? { keptAllowlistProfile: this.keptDir(executable, null, { sharedAllowlist: true }) } : { keptSiteProfiles: Object.fromEntries(this.signInSites.map(site => [site, this.keptDir(executable, site)])) }) : {}),
       endpoints: [...this.candidates(),...(attachCandidate?[attachCandidate]:[])].map(candidate => ({ name: candidate.name, source: candidate.source })),
       ...(this.attachUser ? { attachUser: natUnreachable

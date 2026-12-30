@@ -67,7 +67,7 @@ if (process.argv.includes('--pack')) {
   if (lock?.version !== pkgVersion || (lockRootVersion !== undefined && lockRootVersion !== pkgVersion)) {
     throw new Error(`Version mismatch: package.json is ${pkgVersion} but package-lock.json has version=${lock?.version}, packages[""].version=${lockRootVersion}.`);
   }
-  const expectedBins = ['wcu-install', 'wcu-mcp', 'wcu-settings'];
+  const expectedBins = ['dshcw-install', 'dshcw-mcp', 'dshcw-settings'];
   const actualBins = Object.keys(pkg.bin || {}).sort();
   if (JSON.stringify(actualBins) !== JSON.stringify(expectedBins)) {
     throw new Error(`Main package.json bin must be exactly ${expectedBins.join(', ')}, got: ${actualBins.join(', ')}`);
@@ -77,8 +77,8 @@ if (process.argv.includes('--pack')) {
     throw new Error(`package-lock.json packages[""].bin (${lockBins.join(', ')}) does not match package.json bin (${expectedBins.join(', ')}).`);
   }
   for (const depField of ['dependencies', 'optionalDependencies', 'bundledDependencies', 'bundleDependencies', 'peerDependencies']) {
-    if (pkg[depField] && Object.hasOwn(pkg[depField], 'dsh-computer-use-win-harnesses')) {
-      throw new Error(`package.json must not reference deprecated package dsh-computer-use-win-harnesses in "${depField}".`);
+    if (pkg[depField] && Object.hasOwn(pkg[depField], 'dsh-control-windows-harnesses')) {
+      throw new Error(`package.json must not reference deprecated package dsh-control-windows-harnesses in "${depField}".`);
     }
   }
 
@@ -153,7 +153,7 @@ if (process.argv.includes('--pack')) {
     // models that worked on a release on purpose.
     if (/fable5p2/i.test(content)) throw new Error(`Internal codename leaked in ${rel}`);
     if (localPathLeakRe.test(content)) throw new Error(`Local path leaked in ${rel}`);
-    if (/dsh-computer-use-win-harnesses/i.test(content)) throw new Error(`Deprecated second npm package name leaked in ${rel}`);
+    if (/dsh-control-windows-harnesses/i.test(content)) throw new Error(`Deprecated second npm package name leaked in ${rel}`);
   }
   packAudit = {
     checked: true,

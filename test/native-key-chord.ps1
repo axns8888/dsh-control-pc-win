@@ -3,9 +3,9 @@ $ErrorActionPreference='Stop'
 $tokens=$null;$errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot '../scripts/windows-uia.ps1'),[ref]$tokens,[ref]$errors)
 if($errors.Count){throw 'Backend source does not parse'}
-$definition=$ast.Find({param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:WcuCs'},$true)
+$definition=$ast.Find({param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:DshcwCs'},$true)
 Invoke-Expression $definition.Extent.Text
-Add-Type -TypeDefinition $script:WcuCs
+Add-Type -TypeDefinition $script:DshcwCs
 function Check {param($Condition,$Message) if(-not $Condition){throw $Message}}
 $packet=[WindowsComputerUseNative]::KeyChordPacket(@('ctrl','a'),0)
 Check ($packet.Count -eq 4) 'Ctrl+A packet length'
@@ -26,7 +26,7 @@ Check $refused 'Unexpected user-held modifier must reject input'
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-public static class WcuKeyboardLayoutTest {
+public static class DshcwKeyboardLayoutTest {
   [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint idThread);
   [DllImport("user32.dll")] public static extern int GetKeyboardLayoutList(int nBuff, [Out] IntPtr[] lpList);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadKeyboardLayout(string pwszKLID, uint Flags);
@@ -35,18 +35,18 @@ public static class WcuKeyboardLayoutTest {
   [DllImport("user32.dll")] public static extern short VkKeyScanW(char ch);
 }
 "@
-$origHkl = [WcuKeyboardLayoutTest]::GetKeyboardLayout(0)
-$countBefore = [WcuKeyboardLayoutTest]::GetKeyboardLayoutList(0, $null)
+$origHkl = [DshcwKeyboardLayoutTest]::GetKeyboardLayout(0)
+$countBefore = [DshcwKeyboardLayoutTest]::GetKeyboardLayoutList(0, $null)
 $beforeList = New-Object IntPtr[] $countBefore
-if ($countBefore -gt 0) { [void][WcuKeyboardLayoutTest]::GetKeyboardLayoutList($countBefore, $beforeList) }
-$ruHkl = [WcuKeyboardLayoutTest]::LoadKeyboardLayout('00000419', 0x00000080) # KLF_NOTELLSHELL
+if ($countBefore -gt 0) { [void][DshcwKeyboardLayoutTest]::GetKeyboardLayoutList($countBefore, $beforeList) }
+$ruHkl = [DshcwKeyboardLayoutTest]::LoadKeyboardLayout('00000419', 0x00000080) # KLF_NOTELLSHELL
 Check ($ruHkl -ne [IntPtr]::Zero) 'LoadKeyboardLayout(00000419) must succeed for ru-RU regression test'
 $wasLoaded = $false
 foreach ($h in $beforeList) { if ($h -eq $ruHkl) { $wasLoaded = $true; break } }
 try {
-  $prev = [WcuKeyboardLayoutTest]::ActivateKeyboardLayout($ruHkl, 0)
+  $prev = [DshcwKeyboardLayoutTest]::ActivateKeyboardLayout($ruHkl, 0)
   Check ($prev -ne [IntPtr]::Zero) 'ActivateKeyboardLayout(ru-RU) must succeed'
-  Check ([WcuKeyboardLayoutTest]::VkKeyScanW([char]'a') -eq -1) 'Sanity check: VkKeyScanW(a) must be -1 under ru-RU'
+  Check ([DshcwKeyboardLayoutTest]::VkKeyScanW([char]'a') -eq -1) 'Sanity check: VkKeyScanW(a) must be -1 under ru-RU'
   $ruCases = @(
     @{ keys = @('ctrl','a'); expect = '17,65,65,17' },
     @{ keys = @('ctrl','c'); expect = '17,67,67,17' },
@@ -65,8 +65,8 @@ try {
   try { [void][WindowsComputerUseNative]::KeyChordPacket(@([string][char]0x00E9), 0) } catch { $badNonAscii = $_.Exception.Message -match 'cannot be mapped' }
   Check $badNonAscii 'Unmappable non-ASCII key must still fail clearly under ru-RU'
 } finally {
-  if ($origHkl -ne [IntPtr]::Zero) { [void][WcuKeyboardLayoutTest]::ActivateKeyboardLayout($origHkl, 0) }
-  if (-not $wasLoaded -and $ruHkl -ne [IntPtr]::Zero) { [void][WcuKeyboardLayoutTest]::UnloadKeyboardLayout($ruHkl) }
+  if ($origHkl -ne [IntPtr]::Zero) { [void][DshcwKeyboardLayoutTest]::ActivateKeyboardLayout($origHkl, 0) }
+  if (-not $wasLoaded -and $ruHkl -ne [IntPtr]::Zero) { [void][DshcwKeyboardLayoutTest]::UnloadKeyboardLayout($ruHkl) }
 }
 
 Write-Output 'PASS tagged chord packets, ordering, balanced releases, named keys, ru-RU layout chords, and user-held modifier preservation; no physical input'

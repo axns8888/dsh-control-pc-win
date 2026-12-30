@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { McpTestClient } from './mcp-test-client.mjs';
 
-const dir = await mkdtemp(path.join(os.tmpdir(), 'wcu-test-cases-'));
+const dir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-test-cases-'));
 let variant = 'original',
   clicks = 0,
   outcome = 'Settings saved';
@@ -37,20 +37,20 @@ const launch = (extraEnv = {}) =>
   new McpTestClient(process.execPath, [path.resolve(import.meta.dirname, '../mcp/server.mjs')], {
     env: {
       ...process.env,
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_TEST_CASE_DIR: path.join(dir, 'cases'),
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_COMPUTER_USE_ENABLED: '0',
-      WCU_BROWSER_ENABLED: '1',
-      WCU_BROWSER_APP: 'chrome',
-      WCU_BROWSER_PROFILE: path.join(dir, 'browser'),
-      WCU_TOOL_MODE: 'full',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_TEST_CASE_DIR: path.join(dir, 'cases'),
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_COMPUTER_USE_ENABLED: '0',
+      DSHCW_BROWSER_ENABLED: '1',
+      DSHCW_BROWSER_APP: 'chrome',
+      DSHCW_BROWSER_PROFILE: path.join(dir, 'browser'),
+      DSHCW_TOOL_MODE: 'full',
       ...extraEnv
     }
   });
 let client = launch();
 async function invoke(name, args = {}, failure = false) {
-  const result = await client.call('windows_computer_use_' + name, args);
+  const result = await client.call('dsh_control_windows_' + name, args);
   const message = result.content[0].text;
   assert.equal(!!result.isError, failure, message);
   return JSON.parse(message);
@@ -154,7 +154,7 @@ try {
   assert.equal((await run(await openPage(url + '-other'), true)).reason, 'targetChanged');
   assert.equal(clicks, 3);
   client.close();
-  client = launch({ WCU_ENABLED_TOOLS: JSON.stringify(['batch', 'find', 'set_value', 'tools']) });
+  client = launch({ DSHCW_ENABLED_TOOLS: JSON.stringify(['batch', 'find', 'set_value', 'tools']) });
   await client.init();
   const denied = await run(await openPage(), true);
   assert.match(denied.reason, /TOOL_DISABLED_IN_SETTINGS/);

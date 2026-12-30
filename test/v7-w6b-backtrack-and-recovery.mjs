@@ -430,9 +430,9 @@ test('CrossLaneLoopGuard emits backtrackCandidates & deadEndEdges on L1, L2, and
 // ============================================================================
 
 test('lookupDiagnosticHint returns <=140-char hints, inherits parent desktop notes, applies SAGE gate, and returns null when irrelevant', async () => {
-  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6b-diag-hint-'));
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6b-diag-hint-'));
   const expDir = path.join(tempDir, 'experience');
-  const testEnv = { ...process.env, WCU_EXPERIENCE_DIR: expDir };
+  const testEnv = { ...process.env, DSHCW_EXPERIENCE_DIR: expDir };
 
   try {
     // Seed parent WPS notes (win:wps) & sub-app WPS Writer notes (win:wps#wpswriter)
@@ -447,7 +447,7 @@ test('lookupDiagnosticHint returns <=140-char hints, inherits parent desktop not
     await saveNote(
       { key: 'win:wps#wpswriter', label: 'WPS 文字', kind: 'window' },
       {
-        text: 'When window is minimized, restore WPS Writer from taskbar before retrying WCU_VISUAL_STALE click.',
+        text: 'When window is minimized, restore WPS Writer from taskbar before retrying DSHCW_VISUAL_STALE click.',
         source: 'auto',
       },
       testEnv,
@@ -499,7 +499,7 @@ test('lookupDiagnosticHint returns <=140-char hints, inherits parent desktop not
     //    AND SAGE gate skips the contradictory "When modal is closed" note because modalOpen: true!
     const modalHint = await lookupDiagnosticHint({
       app: 'win:wps#wpswriter',
-      errorCode: 'WCU_TARGET_MODAL_BLOCKED',
+      errorCode: 'DSHCW_TARGET_MODAL_BLOCKED',
       action: 'click',
       dataDir: expDir,
       observedContext: { modalOpen: true, modalDepth: 1 },
@@ -514,7 +514,7 @@ test('lookupDiagnosticHint returns <=140-char hints, inherits parent desktop not
     // 2. SAGE Precondition Gate: "window is minimized" note is SKIPPED when observedContext proves window is NOT minimized!
     const staleSkipped = await lookupDiagnosticHint({
       app: 'win:wps#wpswriter',
-      errorCode: 'WCU_VISUAL_STALE',
+      errorCode: 'DSHCW_VISUAL_STALE',
       action: 'click',
       dataDir: expDir,
       observedContext: { windowMinimized: false, windowState: 'normal' },
@@ -524,7 +524,7 @@ test('lookupDiagnosticHint returns <=140-char hints, inherits parent desktop not
     // Same query when window IS minimized -> prior passes SAGE gate!
     const staleMatched = await lookupDiagnosticHint({
       app: 'win:wps#wpswriter',
-      errorCode: 'WCU_VISUAL_STALE',
+      errorCode: 'DSHCW_VISUAL_STALE',
       action: 'click',
       dataDir: expDir,
       observedContext: { windowMinimized: true },
@@ -586,7 +586,7 @@ test('lookupDiagnosticHint returns <=140-char hints, inherits parent desktop not
 
     const onSuccessFlag = await lookupDiagnosticHint({
       app: 'win:wps#wpswriter',
-      errorCode: 'WCU_TARGET_MODAL_BLOCKED',
+      errorCode: 'DSHCW_TARGET_MODAL_BLOCKED',
       action: 'click',
       dataDir: expDir,
       observedContext: { ok: true },
@@ -605,13 +605,13 @@ test('lookupDiagnosticHint returns <=140-char hints, inherits parent desktop not
 // 4. Structured Error Classification (browser-errors.mjs) & Bounded Checkpoints (browser-diagnostics.mjs)
 // ============================================================================
 
-test('browser-errors.mjs classifies BACKTRACK_IRREVERSIBLE_BARRIER, WCU_TAINT_ESCALATION_APPROVAL, and TRANSITION_MISMATCH cleanly', () => {
+test('browser-errors.mjs classifies BACKTRACK_IRREVERSIBLE_BARRIER, DSHCW_TAINT_ESCALATION_APPROVAL, and TRANSITION_MISMATCH cleanly', () => {
   assert.equal(STRUCTURED_RECOVERY_CODES.BACKTRACK_IRREVERSIBLE_BARRIER, 'BACKTRACK_IRREVERSIBLE_BARRIER');
-  assert.equal(STRUCTURED_RECOVERY_CODES.WCU_TAINT_ESCALATION_APPROVAL, 'WCU_TAINT_ESCALATION_APPROVAL');
+  assert.equal(STRUCTURED_RECOVERY_CODES.DSHCW_TAINT_ESCALATION_APPROVAL, 'DSHCW_TAINT_ESCALATION_APPROVAL');
   assert.equal(STRUCTURED_RECOVERY_CODES.TRANSITION_MISMATCH, 'TRANSITION_MISMATCH');
 
   assert.equal(isPreDispatchErrorCode('BACKTRACK_IRREVERSIBLE_BARRIER'), true);
-  assert.equal(isPreDispatchErrorCode('WCU_TAINT_ESCALATION_APPROVAL'), true);
+  assert.equal(isPreDispatchErrorCode('DSHCW_TAINT_ESCALATION_APPROVAL'), true);
   assert.equal(isPreDispatchErrorCode('TRANSITION_MISMATCH'), false);
 
   const barrier = classifyStructuredError('BACKTRACK_IRREVERSIBLE_BARRIER', { barrierAction: 'post_submit' });
@@ -623,7 +623,7 @@ test('browser-errors.mjs classifies BACKTRACK_IRREVERSIBLE_BARRIER, WCU_TAINT_ES
   assert.ok(barrier.recoveryHint.includes('post_submit'));
   assert.ok(barrier.recoveryHint.length <= 140);
 
-  const taint = classifyStructuredError('WCU_TAINT_ESCALATION_APPROVAL');
+  const taint = classifyStructuredError('DSHCW_TAINT_ESCALATION_APPROVAL');
   assert.equal(taint.category, 'approval_required');
   assert.equal(taint.dispatch, 'not_sent');
   assert.equal(taint.outcome, 'rejected');
@@ -640,7 +640,7 @@ test('browser-errors.mjs classifies BACKTRACK_IRREVERSIBLE_BARRIER, WCU_TAINT_ES
   assert.ok(mismatch.recoveryHint.length > 0 && mismatch.recoveryHint.length <= 140);
 
   // BrowserActionError & serializeErrorWithV7 carry concise recoveryHint & strict v7 invariants
-  const errObj = new BrowserActionError('WCU_TAINT_ESCALATION_APPROVAL', 'blocked tainted send');
+  const errObj = new BrowserActionError('DSHCW_TAINT_ESCALATION_APPROVAL', 'blocked tainted send');
   assert.equal(errObj.v7.dispatch, 'not_sent');
   assert.equal(errObj.v7.outcome, 'rejected');
   assert.equal(errObj.retryable, false);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {mkdtemp,readdir,stat,writeFile} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import {once} from 'node:events';import {spawn} from 'node:child_process';import {TakeoverControl} from '../mcp/takeover.mjs';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-takeover-restart-')),holdFile=path.join(root,'hold-event.ps1');
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-takeover-restart-')),holdFile=path.join(root,'hold-event.ps1');
 await writeFile(holdFile,`param([string]$CancelEvent)\n$event=[Threading.EventWaitHandle]::OpenExisting($CancelEvent)\n[Console]::WriteLine('held')\n[void][Console]::ReadLine()\n$event.Dispose()\n`);
 const powershell=process.env.WINDOWS_CU_POWERSHELL||'powershell.exe';
 const core=path.basename(powershell).toLowerCase().startsWith('pwsh');
@@ -7,7 +7,7 @@ process.env.TEMP=root;process.env.TMP=root;
 const control=new TakeoverControl({powershell,testMode:true,helperIdleMs:150,config:{indicatorEnabled:false,cursorIndicatorEnabled:false}});control.disabledForTest=false;let holder;
 try{
  await control.command('status');
- const files=(await readdir(root)).filter(name=>/^wcu-takeover-core-clr.*\.dll$/.test(name));
+ const files=(await readdir(root)).filter(name=>/^dshcw-takeover-core-clr.*\.dll$/.test(name));
  assert.equal(files.length,core?1:0);
  const cached=core?path.join(root,files[0]):null;
  const cachedAt=cached?(await stat(cached)).mtimeMs:null;
@@ -119,7 +119,7 @@ if(core){
   try{
     const status=await fallback.command('status');
     assert.equal(status.ok,true,'The helper starts without a usable cache');
-    assert.deepEqual((await readdir(shared)).filter(name=>name.startsWith('wcu-')),[],'Nothing is cached in a shared TEMP');
+    assert.deepEqual((await readdir(shared)).filter(name=>name.startsWith('dshcw-')),[],'Nothing is cached in a shared TEMP');
   }finally{await fallback.close();process.env.TEMP=root;process.env.TMP=root;}
   console.log('PASS the PowerShell 7 helper starts when TEMP cannot hold a private cache');
 }

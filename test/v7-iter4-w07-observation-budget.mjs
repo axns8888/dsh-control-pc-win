@@ -649,14 +649,14 @@ await runTest('formatCausalBehaviorLine produces deterministic bounded <=140-cha
 
   // Tool prefix normalization + array key chord + error + file basename
   const lineKeyArr = formatCausalBehaviorLine({
-    tool: 'mcp__wincu__windows_computer_use_keypress',
+    tool: 'mcp__dshcw__dsh_control_windows_keypress',
     keys: ['Ctrl', 'Shift', 'S'],
     osDialog: { title: 'Save As' },
   });
   assert.equal(lineKeyArr, 'keypress Ctrl+Shift+S -> dialog="Save As"');
 
   const lineErr = formatCausalBehaviorLine({
-    tool: 'windows_computer_use_click',
+    tool: 'dsh_control_windows_click',
     args: { name: 'Submit Order' },
     ok: false,
     errorCode: 'ELEMENT_STALE',

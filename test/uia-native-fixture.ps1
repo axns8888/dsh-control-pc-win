@@ -19,11 +19,11 @@ public class InactiveFixtureForm : System.Windows.Forms.Form {
 [Console]::WriteLine('{"phase":"form-type-compiled"}')
 [void][InactiveFixtureForm]::SetProcessDpiAwarenessContext([IntPtr](-4))
 $form=New-Object InactiveFixtureForm
-$form.Text='WCU issue18 isolated native fixture'
+$form.Text='DSHCW issue18 isolated native fixture'
 $form.Width=500;$form.Height=300
-if ($env:WCU_TEST_WINDOW_X) {
+if ($env:DSHCW_TEST_WINDOW_X) {
   $form.StartPosition=[System.Windows.Forms.FormStartPosition]::Manual
-  $form.Location=New-Object System.Drawing.Point ([int]$env:WCU_TEST_WINDOW_X),80
+  $form.Location=New-Object System.Drawing.Point ([int]$env:DSHCW_TEST_WINDOW_X),80
 }
 $edit=New-Object System.Windows.Forms.TextBox
 $edit.Name='fixture-edit';$edit.Text='native needle';$edit.Width=200;$edit.Top=40;$edit.Left=20

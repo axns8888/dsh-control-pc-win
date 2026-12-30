@@ -1,27 +1,27 @@
 {
     "schemaVersion":  1,
-    "version":  "0.7.3",
+    "version":  "0.1.0",
     "runtime":  "netfx-clr4",
     "helpers":  {
                     "native":  {
-                                   "file":  "wcu-native-netfx.dll",
-                                   "sourceHash":  "f914568d76adb955",
-                                   "sha256":  "c332c9820e9477c2dc5a43eeb19d7f933624c0ac3f3306a7beb5b868ca89d868"
+                                   "file":  "dshcw-native-netfx.dll",
+                                   "sourceHash":  "20ba49dc440ba86b",
+                                   "sha256":  "ec0ead5887f92e21b621484c245e21ff0e8a7c2ef035ce157fe2fbd19d8f44a4"
                                },
                     "ocr":  {
-                                "file":  "wcu-ocr-netfx.dll",
+                                "file":  "dshcw-ocr-netfx.dll",
                                 "sourceHash":  "a24bff59bbd7d2e7",
-                                "sha256":  "8936602fd8355a66a773b95d00f71d9899770dd63abb70f0ea1b3dc9c3279f94"
+                                "sha256":  "6e5e4d18642237eb87b20b9c48ed35c171ad166da17ad69383c7d5b702b1f2e9"
                             },
                     "clipboard":  {
-                                      "file":  "wcu-clipboard-netfx.dll",
-                                      "sourceHash":  "9f38ed4abf6a9bc7",
-                                      "sha256":  "4b7ff63f6b379bac275ca7ba1677f5f08f7028ab9d7049a21898c4cd5006e643"
+                                      "file":  "dshcw-clipboard-netfx.dll",
+                                      "sourceHash":  "12ad40d3c621e463",
+                                      "sha256":  "f3a65a5868ba685961ed62997a3ff9942a6e7946e1b4df744d59407d0e56e819"
                                   },
                     "takeover":  {
-                                     "file":  "wcu-takeover-netfx.dll",
-                                     "sourceHash":  "392e4031be9e3b14",
-                                     "sha256":  "7fd2edaeb6f912fb60c5495cffedbf84722d5fdd9d10291d0bca6e922868d377"
+                                     "file":  "dshcw-takeover-netfx.dll",
+                                     "sourceHash":  "30622a6c265d660b",
+                                     "sha256":  "cae46c510d587342d88c731415f81d57416b71620802ca7fdd269f307d44ba54"
                                  }
                 }
 }

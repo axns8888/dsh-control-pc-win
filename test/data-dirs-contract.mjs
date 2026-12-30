@@ -68,13 +68,13 @@ for (const area of dsh.dataDirs) {
 }
 
 const byId = new Map(dsh.dataDirs.map((a) => [a.id, a]));
-const expArea = byId.get('wcu-experience');
-const wfArea = byId.get('wcu-workflows');
+const expArea = byId.get('dshcw-experience');
+const wfArea = byId.get('dshcw-workflows');
 assert.ok(expArea && wfArea);
 
 // Never declare sensitive/runtime/cache directories anywhere in dsh.dataDirs.
 const declaredSerialized = JSON.stringify(dsh.dataDirs).toLowerCase();
-for (const forbiddenDir of ['agent-browser', 'browser-extension', 'downloads', 'reports', 'recipes', 'wcu_data_dir']) {
+for (const forbiddenDir of ['agent-browser', 'browser-extension', 'downloads', 'reports', 'recipes', 'dshcw_data_dir']) {
   assert.equal(declaredSerialized.includes(forbiddenDir), false, `dsh.dataDirs must never claim or reference ${forbiddenDir}`);
 }
 
@@ -137,7 +137,7 @@ for (const allowed of [
   'apps/web-ops.lock.example.org-0123456789abcdef.json',
   'apps/web-demo.damaged-test.example.org-0123456789abcdef.json',
 ]) {
-  assert.equal(areaCollectsFile(expArea, allowed), true, `wcu-experience must include ${allowed}`);
+  assert.equal(areaCollectsFile(expArea, allowed), true, `dshcw-experience must include ${allowed}`);
 }
 for (const rejected of [
   'calls.jsonl',
@@ -155,7 +155,7 @@ for (const rejected of [
   'apps/other-file.json',
   'credentials.json',
 ]) {
-  assert.equal(areaCollectsFile(expArea, rejected), false, `wcu-experience must exclude ${rejected}`);
+  assert.equal(areaCollectsFile(expArea, rejected), false, `dshcw-experience must exclude ${rejected}`);
 }
 
 const sampleSha = createHash('sha256').update('Open report').digest('hex');
@@ -175,20 +175,20 @@ for (const rejected of [
   'README.md',
   'secrets.env',
 ]) {
-  assert.equal(areaCollectsFile(wfArea, rejected), false, `wcu-workflows must exclude ${rejected}`);
+  assert.equal(areaCollectsFile(wfArea, rejected), false, `dshcw-workflows must exclude ${rejected}`);
 }
 
 // --- 3. Real-disk alignment & end-to-end migration round-trip ---
-const root = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wcu-data-dirs-')));
+const root = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'dshcw-data-dirs-')));
 makePrivateTemp(root);
 const prevEnv = {
   DSH_HOME: process.env.DSH_HOME,
   USERPROFILE: process.env.USERPROFILE,
   LOCALAPPDATA: process.env.LOCALAPPDATA,
-  WCU_DATA_DIR: process.env.WCU_DATA_DIR,
-  WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-  WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-  WCU_DSH_HOST: process.env.WCU_DSH_HOST,
+  DSHCW_DATA_DIR: process.env.DSHCW_DATA_DIR,
+  DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+  DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+  DSHCW_DSH_HOST: process.env.DSHCW_DSH_HOST,
 };
 
 function walkRelFiles(dir, prefix = '') {
@@ -215,11 +215,11 @@ try {
     USERPROFILE: srcHome,
     LOCALAPPDATA: path.join(srcHome, 'AppData', 'Local'),
     DSH_HOME: srcDsh,
-    WCU_DSH_HOST: '1',
+    DSHCW_DSH_HOST: '1',
   };
-  delete srcEnv.WCU_DATA_DIR;
-  delete srcEnv.WCU_EXPERIENCE_DIR;
-  delete srcEnv.WCU_TEST_CASE_DIR;
+  delete srcEnv.DSHCW_DATA_DIR;
+  delete srcEnv.DSHCW_EXPERIENCE_DIR;
+  delete srcEnv.DSHCW_TEST_CASE_DIR;
 
   // Verify declared dshHome paths match runtime resolvers identically.
   assert.equal(path.resolve(experienceDir(srcEnv)), path.resolve(srcDsh, expArea.path));
@@ -235,11 +235,11 @@ try {
     USERPROFILE: srcHome,
     LOCALAPPDATA: path.join(srcHome, 'AppData', 'Local'),
     DSH_HOME: srcDsh,
-    WCU_DSH_HOST: '1',
+    DSHCW_DSH_HOST: '1',
   });
-  delete process.env.WCU_DATA_DIR;
-  delete process.env.WCU_EXPERIENCE_DIR;
-  delete process.env.WCU_TEST_CASE_DIR;
+  delete process.env.DSHCW_DATA_DIR;
+  delete process.env.DSHCW_EXPERIENCE_DIR;
+  delete process.env.DSHCW_TEST_CASE_DIR;
 
   const notepad = appForImage('C:\\Windows\\System32\\Notepad.exe');
   const cnApp = appForImage('C:\\Tools\\测试程序.exe');
@@ -275,7 +275,7 @@ try {
   await saveCase(wfData, false, srcEnv);
 
   // Add ephemeral, lock, telemetry, draft, and privacy files that MUST NOT migrate.
-  const srcPluginRoot = path.join(srcDsh, 'dsh-computer-use-win');
+  const srcPluginRoot = path.join(srcDsh, 'dsh-control-windows');
   writeFileSync(path.join(srcPluginRoot, 'experience', 'calls.jsonl'), '{"kind":"call"}\n');
   writeFileSync(path.join(srcPluginRoot, 'experience', 'traces.jsonl'), '{"outcome":"done"}\n');
   writeFileSync(path.join(srcPluginRoot, 'experience', 'learning-state.json'), '{"lastRun":1}\n');
@@ -319,10 +319,10 @@ try {
     copiedByArea[area.id] = copied;
   }
 
-  assert.equal(copiedByArea['wcu-experience'].length, positiveApps.length, `expected all ${positiveApps.length} note files migrated, got ${JSON.stringify(copiedByArea['wcu-experience'])}`);
-  assert.equal(copiedByArea['wcu-workflows'].length, 1, `expected exactly 1 workflow file migrated, got ${JSON.stringify(copiedByArea['wcu-workflows'])}`);
+  assert.equal(copiedByArea['dshcw-experience'].length, positiveApps.length, `expected all ${positiveApps.length} note files migrated, got ${JSON.stringify(copiedByArea['dshcw-experience'])}`);
+  assert.equal(copiedByArea['dshcw-workflows'].length, 1, `expected exactly 1 workflow file migrated, got ${JSON.stringify(copiedByArea['dshcw-workflows'])}`);
 
-  const dstPluginRoot = path.join(dstDsh, 'dsh-computer-use-win');
+  const dstPluginRoot = path.join(dstDsh, 'dsh-control-windows');
   for (const forbiddenDst of [
     'agent-browser',
     'browser-extension',
@@ -357,13 +357,13 @@ try {
     USERPROFILE: dstHome,
     LOCALAPPDATA: path.join(dstHome, 'AppData', 'Local'),
     DSH_HOME: dstDsh,
-    WCU_DSH_HOST: '1',
+    DSHCW_DSH_HOST: '1',
   };
   Object.assign(process.env, {
     USERPROFILE: dstHome,
     LOCALAPPDATA: path.join(dstHome, 'AppData', 'Local'),
     DSH_HOME: dstDsh,
-    WCU_DSH_HOST: '1',
+    DSHCW_DSH_HOST: '1',
   });
 
   const apps = await listApps(dstEnv);

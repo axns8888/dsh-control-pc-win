@@ -13,7 +13,7 @@ import path from 'node:path';
 import { trustedRequest } from './diagnostics.mjs';
 import { DEFAULT_POWERSHELL, WORK_DIR } from './takeover.mjs';
 
-export const RESTART_ROUTE = '/dsh-computer-use-win/api/restart';
+export const RESTART_ROUTE = '/dsh-control-windows/api/restart';
 // Read before the market replaces this install. The newly installed build
 // may not contain the same helper (or any helper), and the old DSH process
 // still owns the restart route until the application actually quits.
@@ -36,7 +36,7 @@ function restartArguments(helper, executable) {
 export async function startRestart(executable, spawnProcess = spawn) {
   // Explorer can refuse a long inline script. Stage the saved script outside
   // the plugin and remove this copy after the detached helper uses it.
-  const folder = await mkdtemp(path.join(os.tmpdir(), 'wcu-restart-'));
+  const folder = await mkdtemp(path.join(os.tmpdir(), 'dshcw-restart-'));
   const helper = path.join(folder, 'restart-dsh.ps1');
   try {
     await writeFile(helper, `\uFEFFparam([string]$Executable)\ntry {\n& {\n${restartScript}\n} -Executable $Executable\n} finally {\n  Remove-Item -LiteralPath $PSCommandPath -ErrorAction SilentlyContinue\n  Remove-Item -LiteralPath $PSScriptRoot -ErrorAction SilentlyContinue\n}\n`, { flag: 'wx' });
@@ -46,8 +46,8 @@ export async function startRestart(executable, spawnProcess = spawn) {
         '$location = 0; $root = $null; $hwnd = 0; ' +
         '$desktop = $windows.FindWindowSW([ref]$location, [ref]$root, 8, [ref]$hwnd, 1); ' +
         'if ($null -eq $desktop) { exit 3 }; ' +
-        "$desktop.Document.Application.ShellExecute($env:WCU_RESTART_FILE, $env:WCU_RESTART_ARGUMENTS, '', 'open', 0); exit 0"],
-        { cwd: WORK_DIR, windowsHide: true, stdio: 'ignore', env: { ...process.env, WCU_RESTART_FILE: DEFAULT_POWERSHELL, WCU_RESTART_ARGUMENTS: restartArguments(helper, executable) } });
+        "$desktop.Document.Application.ShellExecute($env:DSHCW_RESTART_FILE, $env:DSHCW_RESTART_ARGUMENTS, '', 'open', 0); exit 0"],
+        { cwd: WORK_DIR, windowsHide: true, stdio: 'ignore', env: { ...process.env, DSHCW_RESTART_FILE: DEFAULT_POWERSHELL, DSHCW_RESTART_ARGUMENTS: restartArguments(helper, executable) } });
       child.once('error', reject);
       child.once('close', code => code === 0 ? resolve() : reject(new Error(`Windows did not start the restart helper (${code}).`)));
     });
@@ -68,10 +68,10 @@ export function createRestartHandler({ executable = desktopExecutable(), start =
     if (!trustedRequest(request)) return send(403, { ok: false });
     if (request.method === 'GET') return send(200, { supported: executable !== null });
     if (request.method !== 'POST') return send(405, { ok: false });
-    if (!executable) return send(409, { ok: false, error: 'WCU_RESTART_UNSUPPORTED' });
+    if (!executable) return send(409, { ok: false, error: 'DSHCW_RESTART_UNSUPPORTED' });
     // One restart per host process: a second click while DSH quits is the same request.
     restart ??= Promise.resolve().then(() => start(executable)).then(() => {
-      logger?.info?.('dsh-computer-use-win: restarting DSH Desktop for the plugin update');
+      logger?.info?.('dsh-control-windows: restarting DSH Desktop for the plugin update');
     }).catch(error => {
       restart = undefined;
       throw error;

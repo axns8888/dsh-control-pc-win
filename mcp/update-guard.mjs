@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { trustedRequest } from './diagnostics.mjs';
 
-export const UPDATE_READY_ROUTE = '/dsh-computer-use-win/api/update-ready';
+export const UPDATE_READY_ROUTE = '/dsh-control-windows/api/update-ready';
 export const PLUGIN_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -22,7 +22,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // node_modules) is replaced by an update; a linked checkout is left to its owner.
 export async function probeReplaceable(root = PLUGIN_ROOT, { rename = fs.renameSync, wait = sleep, logger } = {}) {
   if (path.basename(path.dirname(root)).toLowerCase() !== 'node_modules') return { ready: true, checked: false };
-  const aside = `${root}.wcu-update-check-${process.pid}`;
+  const aside = `${root}.dshcw-update-check-${process.pid}`;
   try { rename(root, aside); }
   catch (error) { return { ready: false, checked: true, code: String(error?.code || 'ERROR') }; }
   // Back in the same moment. Something that opened a file in the moved folder
@@ -31,7 +31,7 @@ export async function probeReplaceable(root = PLUGIN_ROOT, { rename = fs.renameS
   for (let attempt = 1; ; attempt++) {
     try { rename(aside, root); return { ready: true, checked: true }; }
     catch (error) {
-      if (attempt === 1) logger?.warn?.('dsh-computer-use-win: the update check is putting the plugin folder back: %s', error?.message ?? error);
+      if (attempt === 1) logger?.warn?.('dsh-control-windows: the update check is putting the plugin folder back: %s', error?.message ?? error);
       if (attempt >= 600) throw error;
       await wait(attempt < 40 ? 25 : 100);
     }
@@ -52,10 +52,10 @@ export function createUpdateReadyHandler({ probe = probeReplaceable, logger, bus
     if (busy()) return send(200, { ok: true, ready: false, checked: false, code: 'OPERATION_BUSY' });
     try {
       const result = await probe(PLUGIN_ROOT, { logger });
-      if (!result.ready) logger?.warn?.('dsh-computer-use-win: an update was not started: something holds the plugin folder open (%s)', result.code);
+      if (!result.ready) logger?.warn?.('dsh-control-windows: an update was not started: something holds the plugin folder open (%s)', result.code);
       send(200, { ok: true, ...result });
     } catch (error) {
-      logger?.error?.('dsh-computer-use-win: the update check could not put the plugin folder back: %s', error?.message ?? error);
+      logger?.error?.('dsh-control-windows: the update check could not put the plugin folder back: %s', error?.message ?? error);
       send(500, { ok: false, error: String(error?.message || error).slice(0, 300) });
     }
   };

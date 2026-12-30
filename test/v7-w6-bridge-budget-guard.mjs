@@ -93,7 +93,7 @@ function collectNodes(root, out = []) {
   return out;
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-w6-bbg-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w6-bbg-'));
 const createdLinks = [];
 
 try {

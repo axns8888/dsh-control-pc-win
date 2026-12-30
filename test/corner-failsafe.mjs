@@ -1,4 +1,4 @@
-// Corner failsafe contract (#143): MCP default enabled, WCU_FAILSAFE* bounded parsing,
+// Corner failsafe contract (#143): MCP default enabled, DSHCW_FAILSAFE* bounded parsing,
 // monotonic C# dwell state machine (fake clock), cursor-read failure safety,
 // physical-foreground vs background exemption, and health failsafe + failsafeDetails.
 import assert from 'node:assert/strict';
@@ -19,7 +19,7 @@ $source = [IO.File]::ReadAllText(${JSON.stringify(uiaScript)}, [Text.Encoding]::
 $tokens = $null; $parseErrors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw 'windows-uia.ps1 failed to parse' }
-$csDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuCs' }, $true)
+$csDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwCs' }, $true)
 if (-not (Import-PackagedHelper -Name native -Source $csDef.Right.Expression.Value)) {
   Add-Type -TypeDefinition $csDef.Right.Expression.Value
 }
@@ -54,20 +54,20 @@ $sMaxFar = [WindowsComputerUseNative]::EvaluateCornerSample($true, [int]::MinVal
 $sMinHit = [WindowsComputerUseNative]::EvaluateCornerSample($true, [int]::MinValue, [int]::MinValue, [int]::MinValue, [int]::MinValue, 12, 0, 1000, [ref]$enteredMin)
 
 # 1b. Bounded env parsing (negative corner, overflow, invalid radius/hold)
-$env:WCU_FAILSAFE = '1'
-$env:WCU_FAILSAFE_CORNER = ' -1920 , -120 '
-$env:WCU_FAILSAFE_RADIUS = '25'
-$env:WCU_FAILSAFE_HOLD_MS = '0'
+$env:DSHCW_FAILSAFE = '1'
+$env:DSHCW_FAILSAFE_CORNER = ' -1920 , -120 '
+$env:DSHCW_FAILSAFE_RADIUS = '25'
+$env:DSHCW_FAILSAFE_HOLD_MS = '0'
 $cfgCustom = Get-CornerFailsafeConfig -AllowCorner:$true
 
-$env:WCU_FAILSAFE_CORNER = '999999999999999,0'
-$env:WCU_FAILSAFE_RADIUS = '999999'
-$env:WCU_FAILSAFE_HOLD_MS = '-5'
+$env:DSHCW_FAILSAFE_CORNER = '999999999999999,0'
+$env:DSHCW_FAILSAFE_RADIUS = '999999'
+$env:DSHCW_FAILSAFE_HOLD_MS = '-5'
 $cfgBounded = Get-CornerFailsafeConfig -AllowCorner:$true
 
-$env:WCU_BACKGROUND_DESKTOP = '1'
+$env:DSHCW_BACKGROUND_DESKTOP = '1'
 $cfgBg = Get-CornerFailsafeConfig -AllowCorner:$true
-Remove-Item Env:WCU_BACKGROUND_DESKTOP -ErrorAction SilentlyContinue
+Remove-Item Env:DSHCW_BACKGROUND_DESKTOP -ErrorAction SilentlyContinue
 
 [ordered]@{
   dwell = @($s1, $e1, $s2, $s3, $s4, $e4, $s5, $s6, $s7, $e7, $sHold0, $sHold0ReadFail, $sMinFar, $sMaxFar, $sMinHit)
@@ -114,7 +114,7 @@ assert.equal(unit.cfgBg.supported, false, 'Hidden background desktop must report
 
 // 2. Source contract checks: Click-At checks corner failsafe BEFORE GlideCursor; server.mjs does not hardcode false
 const serverSrc = readFileSync(path.join(root, 'mcp', 'server.mjs'), 'utf8');
-assert.doesNotMatch(serverSrc, /_wcuCornerFailsafe:\s*false\b/, 'server.mjs must not hardcode _wcuCornerFailsafe: false');
+assert.doesNotMatch(serverSrc, /_dshcwCornerFailsafe:\s*false\b/, 'server.mjs must not hardcode _dshcwCornerFailsafe: false');
 const uiaSrc = readFileSync(uiaScript, 'utf8');
 const clickAtMatch = /function Click-At \{([\s\S]*?)^}/m.exec(uiaSrc);
 assert.ok(clickAtMatch, 'Click-At function found');
@@ -125,14 +125,14 @@ assert.ok(
   'Click-At must check Test-Failsafe -Corner BEFORE calling GlideCursor',
 );
 
-// 3. Live MCP health tests: default enabled, WCU_FAILSAFE=0 disabled, custom env reflected
+// 3. Live MCP health tests: default enabled, DSHCW_FAILSAFE=0 disabled, custom env reflected
 async function queryHealth(extraEnv = {}) {
-  const env = { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_LANE: 'off', ...extraEnv };
-  if (!('WCU_FAILSAFE' in extraEnv)) delete env.WCU_FAILSAFE;
+  const env = { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_LANE: 'off', ...extraEnv };
+  if (!('DSHCW_FAILSAFE' in extraEnv)) delete env.DSHCW_FAILSAFE;
   const client = new McpTestClient(process.execPath, [path.join(root, 'mcp', 'server.mjs')], { env });
   try {
     await client.init();
-    const res = await client.call('windows_computer_use_health', {});
+    const res = await client.call('dsh_control_windows_health', {});
     assert.notEqual(res.isError, true, JSON.stringify(res));
     return JSON.parse(res.content[0].text);
   } finally {
@@ -151,12 +151,12 @@ assert.equal(hDefault.failsafeDetails?.radius, 12);
 assert.equal(hDefault.failsafeDetails?.holdMs, 500);
 assert.equal(hDefault.failsafeDetails?.scope, 'foreground-physical-input');
 
-const hOff = await queryHealth({ WCU_FAILSAFE: '0' });
-assert.equal(hOff.failsafe, false, 'WCU_FAILSAFE=0 must disable corner failsafe');
+const hOff = await queryHealth({ DSHCW_FAILSAFE: '0' });
+assert.equal(hOff.failsafe, false, 'DSHCW_FAILSAFE=0 must disable corner failsafe');
 assert.equal(hOff.failsafeDetails?.enabled, false);
 assert.equal(hOff.failsafeDetails?.active, false);
 
-const hCustom = await queryHealth({ WCU_FAILSAFE: '1', WCU_FAILSAFE_CORNER: '-50,-40', WCU_FAILSAFE_RADIUS: '20', WCU_FAILSAFE_HOLD_MS: '250' });
+const hCustom = await queryHealth({ DSHCW_FAILSAFE: '1', DSHCW_FAILSAFE_CORNER: '-50,-40', DSHCW_FAILSAFE_RADIUS: '20', DSHCW_FAILSAFE_HOLD_MS: '250' });
 assert.equal(hCustom.failsafe, true);
 assert.deepEqual(hCustom.failsafeDetails?.corner, { x: -50, y: -40 });
 assert.equal(hCustom.failsafeDetails?.radius, 20);

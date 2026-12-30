@@ -88,9 +88,9 @@ async function runMcpStdioSmoke(unpackedPkg, serverTempDir, expectedVersion, exp
       TEMP: serverTempDir,
       TMP: serverTempDir,
       NODE_ENV: 'test',
-      WCU_CONTROL_DIR: controlDir,
-      WCU_INDICATOR: '0',
-      WCU_TEST_NO_TAKEOVER: '1',
+      DSHCW_CONTROL_DIR: controlDir,
+      DSHCW_INDICATOR: '0',
+      DSHCW_TEST_NO_TAKEOVER: '1',
     },
   });
 
@@ -161,10 +161,10 @@ async function runMcpStdioSmoke(unpackedPkg, serverTempDir, expectedVersion, exp
     const initResp = await request(1, 'initialize', {
       protocolVersion: '2024-11-05',
       capabilities: {},
-      clientInfo: { name: 'wcu-tarball-unpack-smoke', version: '1.0.0' },
+      clientInfo: { name: 'dshcw-tarball-unpack-smoke', version: '1.0.0' },
     });
     assert.equal(initResp.error, undefined, `initialize returned error: ${JSON.stringify(initResp.error)}`);
-    assert.equal(initResp.result?.serverInfo?.name, 'windows-computer-use');
+    assert.equal(initResp.result?.serverInfo?.name, 'dsh-control-windows');
     assert.equal(
       initResp.result?.serverInfo?.version,
       expectedVersion,
@@ -182,7 +182,7 @@ async function runMcpStdioSmoke(unpackedPkg, serverTempDir, expectedVersion, exp
     assert.equal(tools.length, 26, `Expected 26 MCP tools, got ${tools.length}`);
 
     const actualNames = tools.map((t) => t.name).sort();
-    const expectedFullNames = expectedToolNames.map((n) => `windows_computer_use_${n}`).sort();
+    const expectedFullNames = expectedToolNames.map((n) => `dsh_control_windows_${n}`).sort();
     assert.deepEqual(actualNames, expectedFullNames, 'tools/list names must match unpacked catalog.mjs TOOL_NAMES');
 
     for (const tool of tools) {
@@ -192,7 +192,7 @@ async function runMcpStdioSmoke(unpackedPkg, serverTempDir, expectedVersion, exp
 
     // Exercise one zero-side-effect tool call from the unpacked server to verify live dispatch.
     const waitResp = await request(3, 'tools/call', {
-      name: 'windows_computer_use_wait',
+      name: 'dsh_control_windows_wait',
       arguments: { milliseconds: 1 },
     });
     assert.equal(waitResp.error, undefined, `tools/call(wait) returned JSON-RPC error: ${JSON.stringify(waitResp.error)}`);
@@ -215,7 +215,7 @@ async function runMcpStdioSmoke(unpackedPkg, serverTempDir, expectedVersion, exp
     }
     assert.equal(exited.code, 0, `Unpacked MCP server exited with code ${exited.code}. stderr:\n${stderrLog}`);
     assert.ok(
-      stderrLog.includes(`windows-computer-use MCP server ${expectedVersion} ready`),
+      stderrLog.includes(`dsh-control-windows MCP server ${expectedVersion} ready`),
       `Expected ready banner in stderr, got: ${stderrLog}`,
     );
 
@@ -241,7 +241,7 @@ async function runMcpStdioSmoke(unpackedPkg, serverTempDir, expectedVersion, exp
   }
 }
 
-const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-w5-tarball-smoke-'));
+const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w5-tarball-smoke-'));
 const packDir = path.join(tmpRoot, 'pack');
 const unpackDir = path.join(tmpRoot, 'unpacked');
 const unpackedPkg = path.join(unpackDir, 'package');
@@ -298,7 +298,7 @@ try {
   assert.ok(existsSync(path.join(unpackedPkg, 'package.json')), 'Unpacked package/package.json missing');
 
   const unpackedPkgJson = JSON.parse(readFileSync(path.join(unpackedPkg, 'package.json'), 'utf8'));
-  assert.equal(unpackedPkgJson.name, 'dsh-computer-use-win');
+  assert.equal(unpackedPkgJson.name, 'dsh-control-windows');
   assert.equal(unpackedPkgJson.version, repoPkg.version);
   console.log(`PASS step 1: packed & unpacked ${expectedTarballName} (${tarballBuf.length} bytes)`);
 
@@ -341,10 +341,10 @@ try {
 
   // 2d. All 4 precompiled native DLLs + manifest.json with PE header & SHA-256 verification
   const expectedDlls = [
-    'scripts/native/wcu-clipboard-netfx.dll',
-    'scripts/native/wcu-native-netfx.dll',
-    'scripts/native/wcu-ocr-netfx.dll',
-    'scripts/native/wcu-takeover-netfx.dll',
+    'scripts/native/dshcw-clipboard-netfx.dll',
+    'scripts/native/dshcw-native-netfx.dll',
+    'scripts/native/dshcw-ocr-netfx.dll',
+    'scripts/native/dshcw-takeover-netfx.dll',
   ];
   assert.ok(unpackedSet.has('scripts/native/manifest.json'), 'scripts/native/manifest.json missing');
   const nativeManifest = JSON.parse(readFileSync(path.join(unpackedPkg, 'scripts/native/manifest.json'), 'utf8'));

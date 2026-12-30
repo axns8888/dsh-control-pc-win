@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {McpTestClient} from './mcp-test-client.mjs';
-const prefix='windows_computer_use_';
-const env={...process.env,WCU_TOOL_MODE:'lazy',WCU_TEST_NO_TAKEOVER:'1',WCU_INDICATOR:'0'};
-delete env.WCU_ENABLED_TOOLS;
+const prefix='dsh_control_windows_';
+const env={...process.env,DSHCW_TOOL_MODE:'lazy',DSHCW_TEST_NO_TAKEOVER:'1',DSHCW_INDICATOR:'0'};
+delete env.DSHCW_ENABLED_TOOLS;
 const client=new McpTestClient(process.execPath,[fileURLToPath(new URL('../mcp/server.mjs',import.meta.url))],{env});
 try{
  const info=await client.init();

@@ -28,7 +28,7 @@ public static class WindowsComputerUseNative {
 }
 public class FixtureElement {public static int FocusCalls;public void SetFocus(){FocusCalls++;}}
 '@
-$env:WCU_CANCEL_EVENT='fixture-cancellation';$env:WCU_FAILSAFE='0'
+$env:DSHCW_CANCEL_EVENT='fixture-cancellation';$env:DSHCW_FAILSAFE='0'
 function Start-Sleep {param([int]$Milliseconds) if($script:CancelDuringPress -and $Milliseconds -eq 60){[WindowsComputerUseNative]::Cancelled=$true}}
 function Has-WindowTarget {param($InputObject) return $false}
 function Assert-TargetIsForeground {param($InputObject)}

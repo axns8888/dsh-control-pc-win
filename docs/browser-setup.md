@@ -1,6 +1,6 @@
 # 浏览器怎么找、起不来怎么办
 
-这份说明对应设置页 **网页与浏览器 → DSH 专用浏览器 → 浏览器**：插件用哪个浏览器、便携版怎么用，以及浏览器起不来时各是什么原因、怎么处理。如需连接已登录的个人 Firefox 142+，请从 `0.7.1` 起优先在设置页「本地浏览器」安装 **Computer Use Win 浏览器连接扩展 `0.2.1`**（已在 [Firefox 附加组件商店（Mozilla AMO）](https://addons.mozilla.org/firefox/addon/computer-use-win/) 上线，亦支持下载 Mozilla 签名 [`.xpi`](https://addons.mozilla.org/firefox/downloads/file/5472261/computer_use_win-0.2.1.xpi) 离线持久安装；未签名 ZIP 与 `about:debugging` 仅限临时调试，重启后失效；`0.7.3` 起即使官方 Firefox 安装在 `D:\Firefox` 等非默认盘符目录，设置页「本地浏览器」也能通过只读注册表自动识别，`#246`/`#247`）；下方「Firefox 系」专用浏览器（WebDriver BiDi 后台实验通道）的能力范围见 [Firefox 系浏览器](browser-bidi.md)。
+这份说明对应设置页 **网页与浏览器 → DSH 专用浏览器 → 浏览器**：插件用哪个浏览器、便携版怎么用，以及浏览器起不来时各是什么原因、怎么处理。如需连接已登录的个人 Firefox 142+，请从 `0.7.1` 起优先在设置页「本地浏览器」安装 **dsh-control-windows 浏览器连接扩展 `0.2.1`**（已在 [Firefox 附加组件商店（Mozilla AMO）](https://addons.mozilla.org/firefox/addon/computer-use-win/) 上线，亦支持下载 Mozilla 签名 [`.xpi`](https://addons.mozilla.org/firefox/downloads/file/5472261/computer_use_win-0.2.1.xpi) 离线持久安装；未签名 ZIP 与 `about:debugging` 仅限临时调试，重启后失效；`0.7.3` 起即使官方 Firefox 安装在 `D:\Firefox` 等非默认盘符目录，设置页「本地浏览器」也能通过只读注册表自动识别，`#246`/`#247`）；下方「Firefox 系」专用浏览器（WebDriver BiDi 后台实验通道）的能力范围见 [Firefox 系浏览器](browser-bidi.md)。
 
 「本地浏览器」下的「安装到」只切换扩展安装说明。「调试浏览器」用于远程调试连接。下表的「默认」只决定 DSH 启动哪个专用浏览器。
 
@@ -17,7 +17,7 @@
 
 便携版（比如冰鼬的便携包）没在 Windows 注册表里登记，选“Firefox”找不到它，要选 **自定义** 填路径。填的是浏览器程序本身（.exe）的完整路径，例如 `D:\Iceweasel\App\Iceweasel.exe`。从资源管理器“复制文件地址”带出来的引号会自动去掉。
 
-不用设置页时，也可以在 DSH 的环境里设 `WCU_BROWSER_EXE` 指向这个程序，效果相同。设置页选了“自定义”并填了路径时，用设置页的路径。
+不用设置页时，也可以在 DSH 的环境里设 `DSHCW_BROWSER_EXE` 指向这个程序，效果相同。设置页选了“自定义”并填了路径时，用设置页的路径。
 
 Firefox 可见启动时会抢走前台窗口，操作期间也一直占着，所以插件自动启动的 Firefox 系浏览器仍只在后台运行。需要显示窗口或手动登录时，请选 Chrome 或 Edge。
 

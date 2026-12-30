@@ -61,11 +61,11 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 // localhost is another site than 127.0.0.1, so Chrome gives it another renderer.
 await new Promise(resolve => otherServer.listen({ port: 0, host: '::', ipv6Only: false }, resolve));
 const site = `http://127.0.0.1:${server.address().port}`, otherSite = `http://localhost:${otherServer.address().port}`;
-const profiles = await mkdtemp(path.join(os.tmpdir(), 'wcu-browser-lane-'));
+const profiles = await mkdtemp(path.join(os.tmpdir(), 'dshcw-browser-lane-'));
 const foreground = () => Number(spawnSync('powershell.exe', ['-NoProfile', '-Command',
   "Add-Type -Name Fg -Namespace W -MemberDefinition '[DllImport(\"user32.dll\")] public static extern System.IntPtr GetForegroundWindow();'; [W.Fg]::GetForegroundWindow().ToInt64()"], { encoding: 'utf8', windowsHide: true }).stdout.trim());
-const prefix = 'windows_computer_use_', steps = [];
-const client = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], { env: { ...process.env, WCU_BROWSER_PROFILE: profiles, WCU_ALLOWED_UPLOAD_ROOTS: profiles, WCU_TAINT_USER_SCOPE: `Test navigation between ${site} and ${otherSite}` } });
+const prefix = 'dsh_control_windows_', steps = [];
+const client = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], { env: { ...process.env, DSHCW_BROWSER_PROFILE: profiles, DSHCW_ALLOWED_UPLOAD_ROOTS: profiles, DSHCW_TAINT_USER_SCOPE: `Test navigation between ${site} and ${otherSite}` } });
 async function call(tool, args, { error } = {}) {
   const started = performance.now();
   const response = await client.call(prefix + tool, args);
@@ -255,7 +255,7 @@ assert.equal(survivors, 0, 'The agent browser exits with the MCP server');
 // browser's own state, and new-tab of that browser opens there in the background.
 const executable = ['Google/Chrome/Application/chrome.exe', 'Microsoft/Edge/Application/msedge.exe']
   .flatMap(relative => [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).map(root => path.join(root, relative))).find(existsSync);
-const userProfile = await mkdtemp(path.join(os.tmpdir(), 'wcu-browser-user-'));
+const userProfile = await mkdtemp(path.join(os.tmpdir(), 'dshcw-browser-user-'));
 const userBrowser = spawn(executable, ['--remote-debugging-port=0', `--user-data-dir=${userProfile}`, '--no-first-run', '--headless=new', '--disable-sync', 'about:blank'], { stdio: 'ignore', windowsHide: true });
 // Use the endpoint only once the browser answers on it. A failed lane
 // connection backs off for a minute, so a port file read half written, or a
@@ -267,7 +267,7 @@ for (let i = 0; i < 300 && !endpoint; i++) {
   if (port) endpoint = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(5000) }).then(response => response.ok ? `http://127.0.0.1:${port}` : null, () => null);
 }
 assert.ok(endpoint, 'The connected browser opened its DevTools endpoint');
-const connected = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], { env: { ...process.env, WCU_BROWSER_CDP_URL: endpoint, WCU_BROWSER_PROFILE: profiles } });
+const connected = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], { env: { ...process.env, DSHCW_BROWSER_CDP_URL: endpoint, DSHCW_BROWSER_PROFILE: profiles } });
 try {
   await connected.init();
   // list_windows waits 1.5 s for the connection, then reports it as waiting.

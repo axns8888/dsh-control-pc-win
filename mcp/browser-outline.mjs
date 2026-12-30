@@ -47,7 +47,7 @@ const DUPLICATE_HINT_ROLES = new Set([
 ]);
 const LIST_SHELL_ROLES = new Set(['listitem', 'list']);
 const SHORT_NUMERIC_LABEL_RE = /^\d{1,2}$/;
-const BACKEND_NODE_ID_SYM = Symbol('wcuBackendDOMNodeId');
+const BACKEND_NODE_ID_SYM = Symbol('dshcwBackendDOMNodeId');
 const SIBLING_ORDINAL_CONTAINER_ROLES = new Set(['toolbar', 'row', 'menubar', 'tablist']);
 const NON_INERT_OVERLAY_CONTAINER_ROLES = new Set([
   'generic', 'group', 'region', 'dialog', 'alertdialog', 'form', 'Section', 'article', 'none', 'presentation', 'main', 'complementary', 'menu', 'listbox',

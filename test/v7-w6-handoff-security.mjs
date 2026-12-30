@@ -56,7 +56,7 @@ async function startServer(handler) {
   };
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-handoff-security-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-handoff-security-'));
 const results = {};
 
 try {
@@ -301,7 +301,7 @@ try {
       // 2a. Bare unauthenticated HTTP { op: 'stop' } MUST NOT drop global privacy curtain!
       const bareHttpStop = await fetch(`${unboundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'stop' }),
       });
       assert.equal(bareHttpStop.status, 403, 'Bare HTTP stop must be rejected with 403');
@@ -313,7 +313,7 @@ try {
       // 2b. HTTP spoofing source: 'native_overlay' without handoffId/sessionId MUST be rejected!
       const spoofOverlayHttp = await fetch(`${unboundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'stop', source: 'native_overlay' }),
       });
       assert.equal(spoofOverlayHttp.status, 403, 'HTTP spoofing native_overlay stop must be rejected');
@@ -333,7 +333,7 @@ try {
 
       const crossHttp = await fetch(`${unboundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'stop',
           handoffId: rec.handoffId,
@@ -347,7 +347,7 @@ try {
       // 2d. Server-bound other session (resolveSessionId -> sess-attacker) cannot stop even with exact handoffId!
       const boundCrossStop = await fetch(`${otherBoundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'stop',
           handoffId: rec.handoffId,
@@ -360,7 +360,7 @@ try {
       // 2e. resolveSessionId returning null MUST fail closed (never fall back to forged body.sessionId!).
       const nullBoundStop = await fetch(`${nullBoundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'stop',
           handoffId: rec.handoffId,
@@ -373,7 +373,7 @@ try {
 
       // Also verify resolveSessionId returning null does NOT leak victim handoff via GET or ?sessionId= spoofing!
       const nullBoundGet = await fetch(`${nullBoundSrv.baseUrl}${HANDOFF_ROUTE}?sessionId=sess-victim`, {
-        headers: { 'x-wcu-request': '1' },
+        headers: { 'x-dshcw-request': '1' },
       });
       assert.equal(nullBoundGet.status, 200);
       const nullSnap = await nullBoundGet.json();
@@ -426,7 +426,7 @@ try {
       // 2i. Idle state: bare unauthenticated HTTP { op: 'stop' } must NOT invoke global onStopTurn(null)!
       const idleHttpStop = await fetch(`${unboundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'stop' }),
       });
       assert.equal(idleHttpStop.status, 403);
@@ -458,7 +458,7 @@ try {
       // Open SSE stream to capture all broadcasts.
       const sseRawChunks = [];
       const sseReq = http.get(`${srv.baseUrl}${HANDOFF_STREAM_ROUTE}`, {
-        headers: { 'x-wcu-request': '1', accept: 'text/event-stream' },
+        headers: { 'x-dshcw-request': '1', accept: 'text/event-stream' },
       });
       const sseRes = await new Promise((resolve, reject) => {
         sseReq.once('response', resolve);
@@ -486,7 +486,7 @@ try {
       assert.equal(approved.ok, true);
       assert.equal(approved.applied, true);
       const token = approved.approvalToken;
-      assert.ok(typeof token === 'string' && token.startsWith('wcu_apv_'));
+      assert.ok(typeof token === 'string' && token.startsWith('dshcw_apv_'));
       assert.equal(approved.hasApprovalToken, true);
       assert.match(String(approved.approvalTokenDigest), /^sha256:[0-9a-f]{16}$/);
       assert.equal(approved.handoff.approvalToken, undefined, 'result.handoff must NOT expose plaintext approvalToken');
@@ -499,7 +499,7 @@ try {
       // Verify zero plaintext on disk (handoff.json).
       const diskRaw = await readFile(path.join(dir, 'handoff.json'), 'utf8');
       assert.equal(diskRaw.includes(token), false, 'handoff.json must NEVER contain plaintext approvalToken');
-      assert.equal(diskRaw.includes('wcu_apv_'), false, 'handoff.json must NEVER contain any wcu_apv_ secret');
+      assert.equal(diskRaw.includes('dshcw_apv_'), false, 'handoff.json must NEVER contain any dshcw_apv_ secret');
       const diskJson = JSON.parse(diskRaw);
       assert.equal(diskJson.current.hasApprovalToken, true);
       assert.equal(diskJson.current.approvalTokenDigest, approved.approvalTokenDigest);
@@ -509,7 +509,7 @@ try {
       const snapStr = JSON.stringify(store.getSnapshot());
       assert.equal(snapStr.includes(token), false, 'getSnapshot() must NEVER expose plaintext approvalToken');
 
-      const getRes = await fetch(`${srv.baseUrl}${HANDOFF_ROUTE}`, { headers: { 'x-wcu-request': '1' } });
+      const getRes = await fetch(`${srv.baseUrl}${HANDOFF_ROUTE}`, { headers: { 'x-dshcw-request': '1' } });
       const getText = await getRes.text();
       assert.equal(getText.includes(token), false, 'GET /api/handoff must NEVER expose plaintext approvalToken');
       const getJson = JSON.parse(getText);
@@ -520,7 +520,7 @@ try {
       await waitUntil(() => sseRawChunks.join('').includes(approved.approvalTokenDigest), 'SSE approve_once broadcast');
       const allSseText = sseRawChunks.join('');
       assert.equal(allSseText.includes(token), false, 'SSE stream must NEVER expose plaintext approvalToken');
-      assert.equal(allSseText.includes('wcu_apv_'), false, 'SSE stream must NEVER leak any wcu_apv_ secret');
+      assert.equal(allSseText.includes('dshcw_apv_'), false, 'SSE stream must NEVER leak any dshcw_apv_ secret');
       sseReq.destroy();
 
       // Single-use memory consumption verification:
@@ -560,7 +560,7 @@ try {
       });
       const httpApproveRes = await fetch(`${srv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'approve_once',
           handoffId: recHttp.handoffId,
@@ -571,7 +571,7 @@ try {
       });
       assert.equal(httpApproveRes.status, 200);
       const httpApproveText = await httpApproveRes.text();
-      assert.equal(httpApproveText.includes('wcu_apv_'), false, 'HTTP POST approve_once response must NEVER contain plaintext token');
+      assert.equal(httpApproveText.includes('dshcw_apv_'), false, 'HTTP POST approve_once response must NEVER contain plaintext token');
       const httpApproveJson = JSON.parse(httpApproveText);
       assert.equal(httpApproveJson.hasApprovalToken, true);
       assert.equal(httpApproveJson.approvalToken, undefined);
@@ -624,7 +624,7 @@ try {
     // Legacy handoff.json containing plaintext approvalToken is scrubbed immediately on store startup.
     const legacyDir = path.join(root, 'red-09-legacy-scrub');
     await mkdir(legacyDir, { recursive: true });
-    const legacySecret = 'wcu_apv_0123456789abcdef0123456789abcdef';
+    const legacySecret = 'dshcw_apv_0123456789abcdef0123456789abcdef';
     await writeFile(
       path.join(legacyDir, 'handoff.json'),
       JSON.stringify({
@@ -687,7 +687,7 @@ try {
       // 4a. Non-browser local script forging source: "chat_card" complete WITHOUT resolveSessionId -> 403!
       const forgedComplete = await fetch(`${prodUnboundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'complete',
           handoffId: rec.handoffId,
@@ -707,7 +707,7 @@ try {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
-            'x-wcu-request': '1',
+            'x-dshcw-request': '1',
             origin: prodUnboundSrv.baseUrl,
             'sec-fetch-site': 'same-origin',
           },
@@ -727,7 +727,7 @@ try {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'x-wcu-request': '1',
+          'x-dshcw-request': '1',
           origin: prodUnboundSrv.baseUrl,
           'sec-fetch-site': 'same-origin',
         },
@@ -746,7 +746,7 @@ try {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'x-wcu-request': '1',
+          'x-dshcw-request': '1',
           origin: prodUnboundSrv.baseUrl,
           'sec-fetch-site': 'same-origin',
         },
@@ -775,7 +775,7 @@ try {
       const rec2 = store.requestHandoff({ sessionId: 'sess-test-ctx', reason: 'high_risk_confirm' });
       const explicitTestCtx = await fetch(`${testAllowUnboundSrv.baseUrl}${HANDOFF_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'complete',
           handoffId: rec2.handoffId,

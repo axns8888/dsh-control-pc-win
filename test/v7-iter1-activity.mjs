@@ -21,7 +21,7 @@ import {
   parseToolResultMetadata,
 } from '../mcp/activity.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-iter1-activity-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-iter1-activity-'));
 const results = {};
 
 function makeActivityHarness(fileName) {
@@ -39,7 +39,7 @@ function makeActivityHarness(fileName) {
   const runStep = (agent, name, args, payload, { isError = false } = {}) =>
     handlers['tools/execute'](
       {
-        name: `mcp__wincu__windows_computer_use_${name}`,
+        name: `mcp__dshcw__dsh_control_windows_${name}`,
         arguments: args,
         agent,
         signal: new AbortController().signal,

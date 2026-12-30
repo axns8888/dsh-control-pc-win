@@ -15,7 +15,7 @@ export const OS_DIALOG_KINDS = Object.freeze([
 ]);
 
 export const BROWSER_OS_DIALOG_OPEN_CODE = 'BROWSER_OS_DIALOG_OPEN';
-export const NATIVE_DIALOG_PATH_DENIED_CODE = 'WCU_NATIVE_DIALOG_PATH_DENIED';
+export const NATIVE_DIALOG_PATH_DENIED_CODE = 'DSHCW_NATIVE_DIALOG_PATH_DENIED';
 export const DEFAULT_MODAL_RELAY_TTL_MS = 120000;
 export const WPS_CLOUD_TO_LOCAL_GUIDANCE =
   'WPS Save As defaults to WPS Cloud; click localSwitchControl (本地文件/此电脑/浏览) to switch to local storage before setting a local file path.';
@@ -1763,7 +1763,7 @@ export function classifySaveDialogButton(control, dialogClassification = null) {
 }
 
 export function classifySaveDialogAction({ action, args = {}, control = null, dialogClassification = null } = {}) {
-  const act = cleanText(action).replace(/^(?:mcp__[^_]+__|web:)?windows_computer_use_/, '').toLowerCase();
+  const act = cleanText(action).replace(/^(?:mcp__[^_]+__|web:)?dsh_control_windows_/, '').toLowerCase();
   const safeArgs = args && typeof args === 'object' ? args : {};
   const dialogKind = cleanText(dialogClassification?.kind ?? dialogClassification?.dialogKind ?? '').toLowerCase();
 

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { checkBrowser, chromiumApplication, createBrowserCheckHandler, probeChromium, BROWSER_CHECK_ROUTE } from '../mcp/browser-check.mjs';
 import { GECKO_APP_ID, launchGecko } from '../mcp/browser-bidi.mjs';
 
-const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-browser-check-'));
+const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-browser-check-'));
 try {
   const gecko = path.join(root, 'Iceweasel', 'App'), geckoExe = path.join(gecko, 'Iceweasel.exe');
   mkdirSync(gecko, { recursive: true }); writeFileSync(geckoExe, 'fixture');
@@ -68,7 +68,7 @@ try {
   } });
   const server = createServer((request, response) => void handler(request, response));
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const url = `http://127.0.0.1:${server.address().port}${BROWSER_CHECK_ROUTE}`, headers = { 'x-wcu-request': '1' };
+  const url = `http://127.0.0.1:${server.address().port}${BROWSER_CHECK_ROUTE}`, headers = { 'x-dshcw-request': '1' };
   try {
     assert.equal((await fetch(url)).status, 403);
     assert.deepEqual(await (await fetch(url, { headers })).json(), { ok: true, path: geckoExe, exists: true, engine: 'gecko', name: 'Firefox', version: '161.0' });

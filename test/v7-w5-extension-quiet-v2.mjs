@@ -439,7 +439,7 @@ const metrics = {};
   const { port } = server.address();
   const fixtureOrigin = `http://127.0.0.1:${port}`;
   const fixtureUrl = `${fixtureOrigin}/quiet-v2`;
-  const profileDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-quiet-v2-'));
+  const profileDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-quiet-v2-'));
 
   const browserProc = spawn(
     browserBin,

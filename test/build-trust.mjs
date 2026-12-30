@@ -10,7 +10,7 @@ import {randomUUID} from 'node:crypto';
 import {McpTestClient} from './mcp-test-client.mjs';
 import {setTimeout as wait} from 'node:timers/promises';
 if (process.platform !== 'win32') process.exit(0);
-const base = mkdtempSync(path.join(realpathSync.native(process.env.USERPROFILE),'wcu-build-test-'));
+const base = mkdtempSync(path.join(realpathSync.native(process.env.USERPROFILE),'dshcw-build-test-'));
 try {
   const root = path.join(base,'build');
   const sibling = root+'-other';
@@ -31,11 +31,11 @@ try {
   }});
   async function invoke(op,expected=200,headers={}) {
     let data;
-    await trust.handle({method:op?'POST':'GET',headers:{'x-wcu-request':'1','x-wcu-build':op,...headers}},
+    await trust.handle({method:op?'POST':'GET',headers:{'x-dshcw-request':'1','x-dshcw-build':op,...headers}},
       {writeHead(status){assert.equal(status,expected)},end(body){data=JSON.parse(body)}});
-    return headers['x-wcu-build']==='status'?data:data.rules;
+    return headers['x-dshcw-build']==='status'?data:data.rules;
   }
-  const status=()=>invoke(undefined,200,{'x-wcu-build':'status'});
+  const status=()=>invoke(undefined,200,{'x-dshcw-build':'status'});
   assert.deepEqual(await invoke(),[]);
   assert.deepEqual(await status(),{active:false});
   await invoke(root,400);
@@ -111,22 +111,22 @@ try {
   const ctx={on(name,fn){handlers[name]=fn},get(name){return name==='approval'?{effectivePolicy:()=>policy}:{resolve:()=>({mode})}}};
   const runtime={buildTrust:trust,approvalSecret,locale:'en'};
   installHostPolicy(ctx,runtime);
-  const name='mcp__wincu__windows_computer_use_launch_app';
+  const name='mcp__dshcw__dsh_control_windows_launch_app';
   const make=(file=target)=>({name,arguments:{target:file},agent:{session:{id:'test-build'}}});
   const pre=exec=>handlers['tools/pre-execute'](exec,async()=>({kind:'allow'}));
-  const issue=exec=>handlers['tools/execute'](exec,async()=>exec.arguments._wcuApproval);
+  const issue=exec=>handlers['tools/execute'](exec,async()=>exec.arguments._dshcwApproval);
   const during=make();
   await pre(during);
   onPick=async()=>{
     assert.equal((await pre(make())).kind,'deny');
-    await assert.rejects(issue(during),/WCU_BUSY/);
+    await assert.rejects(issue(during),/DSHCW_BUSY/);
     busy=true;
   };
   await invoke('tree',409);
   busy=false;onPick=null;
   assert.equal((await invoke())[0].id,rule.id);
   const forged=make();
-  forged.arguments._wcuBuildGrant=granted;
+  forged.arguments._dshcwBuildGrant=granted;
   assert.equal((await pre(forged)).kind,'deny');
   runtime.usesGuestLoopback=()=>true;
   assert.notEqual((await pre(make())).kind,'allow');
@@ -144,7 +144,7 @@ try {
     assert.equal(decision.kind,'allow',JSON.stringify(decision));
     const token=await issue(exec);
     assert.equal(consumeGrantSnapshot(token,name,{target:file},approvalSecret,new Map(),Date.now(),undefined,
-      {env:{...process.env,WCU_DOWNLOADS_DIR:root}}).ok,false);
+      {env:{...process.env,DSHCW_DOWNLOADS_DIR:root}}).ok,false);
     const used=new Map();
     const consume=(p,now)=>consumeGrantSnapshot(token,name,{target:p},approvalSecret,used,now);
     assert.equal(consume(adjacent).ok,false);
@@ -176,7 +176,7 @@ try {
   const pending=make();
   await pre(pending);
   await invoke(rule.id);
-  await assert.rejects(issue(pending),/WCU_APPROVAL_REQUIRED/);
+  await assert.rejects(issue(pending),/DSHCW_APPROVAL_REQUIRED/);
   assert.match((await pre(make())).reason,/never.*(No trusted|尚未授权)/);
   assert.equal(trust.match({target}),null);
   await invoke('tree');
@@ -184,14 +184,14 @@ try {
   await pre(changed);
   renameSync(target,target+'.old');
   copyFileSync(second,target);
-  await assert.rejects(issue(changed),/WCU_APPROVAL_REQUIRED/);
+  await assert.rejects(issue(changed),/DSHCW_APPROVAL_REQUIRED/);
   const run=(file,g,expiry=Date.now()+15000)=>{
-    const fn='$ErrorActionPreference="Stop"; [void][Reflection.Assembly]::LoadFrom((Resolve-Path scripts/native/wcu-native-netfx.dll).Path); try { [WindowsComputerUseNative]::StartTrustedBuild($env:BT_EXE,$env:BT_DIR,$env:BT_ROOT,$env:BT_FILE,$true,[long]$env:BT_EXP,$false) } catch { $_.Exception.GetBaseException().Message }';
+    const fn='$ErrorActionPreference="Stop"; [void][Reflection.Assembly]::LoadFrom((Resolve-Path scripts/native/dshcw-native-netfx.dll).Path); try { [WindowsComputerUseNative]::StartTrustedBuild($env:BT_EXE,$env:BT_DIR,$env:BT_ROOT,$env:BT_FILE,$true,[long]$env:BT_EXP,$false) } catch { $_.Exception.GetBaseException().Message }';
     return execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',fn],{encoding:'utf8',windowsHide:true,
       env:{...process.env,BT_EXE:file,BT_DIR:g.root,BT_ROOT:g.rootId,BT_FILE:g.fileId,BT_EXP:String(expiry)}}).trim();
   };
-  assert.match(run(target,granted),/WCU_APPROVAL_REQUIRED/);
-  assert.match(run(target,trust.match({target}),0),/WCU_APPROVAL_REQUIRED/);
+  assert.match(run(target,granted),/DSHCW_APPROVAL_REQUIRED/);
+  assert.match(run(target,trust.match({target}),0),/DSHCW_APPROVAL_REQUIRED/);
   const result=run(target,trust.match({target}));
   if(result.includes('non-elevated DSH')) console.log('Elevated runner: denial verified, no positive native launch.');
   else {
@@ -200,9 +200,9 @@ try {
     assert.ok(existsSync(path.join(path.dirname(target),'marker.txt')));
     // End-to-end, second run directory: approval, ledger, worker and real process.
     const client=new McpTestClient(process.execPath,['mcp/server.mjs'],{env:{
-      ...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'1',WCU_INDICATOR:'0',
-      DSH_HOME:base,WCU_STATE_FILE:path.join(base,'state.json'),WCU_APPROVAL_SECRET:approvalSecret,
-      WCU_APPROVAL_LEDGER:path.join(base,'approvals.json'),BT_EXE:'must-not-propagate'
+      ...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'1',DSHCW_INDICATOR:'0',
+      DSH_HOME:base,DSHCW_STATE_FILE:path.join(base,'state.json'),DSHCW_APPROVAL_SECRET:approvalSecret,
+      DSHCW_APPROVAL_LEDGER:path.join(base,'approvals.json'),BT_EXE:'must-not-propagate'
     }});
     try {
       await client.init();
@@ -210,13 +210,13 @@ try {
       Object.assign(exec.arguments,{desktop:'current',waitMs:0});
       assert.equal((await pre(exec)).kind,'allow');
       const token=await issue(exec);
-      const launch=await client.call('windows_computer_use_launch_app',{...exec.arguments,_wcuApproval:token});
+      const launch=await client.call('dsh_control_windows_launch_app',{...exec.arguments,_dshcwApproval:token});
       assert.notEqual(launch.isError,true,JSON.stringify(launch));
       assert.equal(JSON.parse(launch.content[0].text).launchMethod,'trusted-build');
       const marker=path.join(path.dirname(second),'marker.txt');
       for(let i=0;i<60 && !existsSync(marker);i++)await wait(50);
       assert.ok(existsSync(marker));
-      assert.equal((await client.call('windows_computer_use_launch_app',{...exec.arguments,_wcuApproval:token})).isError,true);
+      assert.equal((await client.call('dsh_control_windows_launch_app',{...exec.arguments,_dshcwApproval:token})).isError,true);
     } finally {
       // A marker proves the write, not that the worker released the fixture.
       if (client.child.exitCode === null && client.child.signalCode === null) {

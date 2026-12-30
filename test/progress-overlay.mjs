@@ -6,7 +6,7 @@ import { installActivity } from '../mcp/activity.mjs';
 import { TakeoverControl, atomicJson } from '../mcp/takeover.mjs';
 import { DEFAULT_SETTINGS } from '../mcp/settings.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-progress-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-progress-'));
 const activityFile = path.join(root, 'activity.json'), configFile = path.join(root, 'settings.json');
 const handlers = {}, disposers = [];
 const ctx = { on: (name, fn) => { handlers[name] = fn; }, effect: fn => disposers.push(fn()), logger: { error: error => { throw error; } } };
@@ -37,7 +37,7 @@ try {
     primaryWidth:1280,primaryHeight:700,overlayWidth:1600,overlayHeight:720,position:'bottom-right'});
   assert.deepEqual(smallPrimary.resting,[0,0,1280,700],'Wide presets stay inside a smaller primary instead of spilling onto the left display');
   assert.deepEqual(smallPrimary.reserved,smallPrimary.resting);
-  await handlers['tools/execute']({ name: 'mcp__wincu__windows_computer_use_wait', arguments: { milliseconds: 1 }, agent }, async () => true);
+  await handlers['tools/execute']({ name: 'mcp__dshcw__dsh_control_windows_wait', arguments: { milliseconds: 1 }, agent }, async () => true);
   event('step/start', { step: 3 });
   event('assistant/chunk', { step: 3, chunk: { type: 'reasoning-delta', text: 'Fixture reasoning: inspecting the result.' } });
   event('assistant/chunk', { step: 3, chunk: { type: 'text-delta', text: 'Fixture reply.' } });
@@ -112,7 +112,7 @@ try {
   // Starting a new turn shows the overlay again automatically, even before linger expires.
   event('turn/end', {});
   const turn8={session,phase:{kind:'running',turn:8}};
-  await handlers['tools/execute']({ name: 'mcp__wincu__windows_computer_use_wait', arguments: { milliseconds: 1 }, agent: turn8 }, async () => true);
+  await handlers['tools/execute']({ name: 'mcp__dshcw__dsh_control_windows_wait', arguments: { milliseconds: 1 }, agent: turn8 }, async () => true);
   handlers['session/event'](session,{type:'step/start',data:{turn:8,step:1}});
   handlers['session/event'](session,{type:'assistant/chunk',data:{turn:8,step:1,chunk:{type:'text-delta',text:'Fixture reply.'}}});
   status=await wait(value=>value.progressVisible&&value.progressContent.includes('Fixture reply.'));

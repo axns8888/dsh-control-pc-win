@@ -8,8 +8,8 @@ globalThis.dshRecordStore = (() => {
   const STORE_TASKS = 'tasks';
   const STORE_INDEX = 'index';
   const STORE_META = 'meta';
-  const LEGACY_INDEX_KEY = 'wcuTaskIndex';
-  const LEGACY_TASK_PREFIX = 'wcuTask:';
+  const LEGACY_INDEX_KEY = 'dshcwTaskIndex';
+  const LEGACY_TASK_PREFIX = 'dshcwTask:';
   const LEGACY_MIGRATED = 'legacyMigrated';
   const limits = {
     maxRecords: 1024,

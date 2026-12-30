@@ -584,7 +584,7 @@ function auditPs1Source(fileName, source) {
 // Main Execution
 // ============================================================================
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-qa-multimon-acl-noflash-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-qa-multimon-acl-noflash-'));
 const summary = {
   passed: false,
   suite1_multimonNegativeAndDpi: {},
@@ -761,30 +761,30 @@ try {
   //     Convert-Rect / Get-DisplayCoordinateSummary (windows-uia.ps1) + live persistent move_window
   const cscExe = locateCsc();
   {
-    const takeoverDll = path.join(root, 'wcu-takeover-qa.dll');
+    const takeoverDll = path.join(root, 'dshcw-takeover-qa.dll');
     compileCSharp(cscExe, takeoverCsPath, takeoverDll, {
       target: 'library',
       references: ['System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Web.Extensions.dll', 'System.Core.dll'],
       warnAsError: true,
     });
 
-    // Extract real $script:WcuCs C# block from scripts/windows-uia.ps1 and compile into isolated temp DLL.
+    // Extract real $script:DshcwCs C# block from scripts/windows-uia.ps1 and compile into isolated temp DLL.
     const uiaSource = await readFile(uiaScriptPath, 'utf8');
-    const csStartMarker = "$script:WcuCs = @'\n";
-    const csStartMarkerCrlf = "$script:WcuCs = @'\r\n";
+    const csStartMarker = "$script:DshcwCs = @'\n";
+    const csStartMarkerCrlf = "$script:DshcwCs = @'\r\n";
     let csStartIdx = uiaSource.indexOf(csStartMarkerCrlf);
     let markerLen = csStartMarkerCrlf.length;
     if (csStartIdx < 0) {
       csStartIdx = uiaSource.indexOf(csStartMarker);
       markerLen = csStartMarker.length;
     }
-    assert.ok(csStartIdx >= 0, 'Could not locate $script:WcuCs block in scripts/windows-uia.ps1');
+    assert.ok(csStartIdx >= 0, 'Could not locate $script:DshcwCs block in scripts/windows-uia.ps1');
     const csBodyStart = csStartIdx + markerLen;
     const csEndMatch = /\r?\n'@\r?\n/.exec(uiaSource.slice(csBodyStart));
-    assert.ok(csEndMatch, 'Could not locate closing here-string for $script:WcuCs');
+    assert.ok(csEndMatch, 'Could not locate closing here-string for $script:DshcwCs');
     const uiaCsSource = uiaSource.slice(csBodyStart, csBodyStart + csEndMatch.index);
-    const uiaCsPath = path.join(root, 'wcu-uia-native-extracted.cs');
-    const uiaDll = path.join(root, 'wcu-uia-native-qa.dll');
+    const uiaCsPath = path.join(root, 'dshcw-uia-native-extracted.cs');
+    const uiaDll = path.join(root, 'dshcw-uia-native-qa.dll');
     await writeFile(uiaCsPath, uiaCsSource, 'utf8');
     compileCSharp(cscExe, uiaCsPath, uiaDll, {
       target: 'library',
@@ -1047,7 +1047,7 @@ public class W5QaNoActivateForm : Form {
 '@
 [void][W5QaNoActivateForm]::SetProcessDpiAwarenessContext([IntPtr](-4))
 $form = New-Object W5QaNoActivateForm
-$form.Text = 'WCU QA Clamp Fixture'
+$form.Text = 'DSHCW QA Clamp Fixture'
 $form.Width = 501; $form.Height = 363
 $form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
 $form.Location = New-Object System.Drawing.Point 140, 120
@@ -1067,9 +1067,9 @@ $timer.Dispose(); $form.Dispose()
     const liveEnv = buildPs51Env(process.env, {
       TEMP: liveDir,
       TMP: liveDir,
-      WCU_CONTROL_DIR: path.join(liveDir, 'control'),
-      WCU_INDICATOR: '0',
-      WCU_TEST_NO_TAKEOVER: '1',
+      DSHCW_CONTROL_DIR: path.join(liveDir, 'control'),
+      DSHCW_INDICATOR: '0',
+      DSHCW_TEST_NO_TAKEOVER: '1',
     });
     const fixtureProc = spawn(
       powershell,
@@ -1194,7 +1194,7 @@ $timer.Dispose(); $form.Dispose()
         turnId: 'turn-1',
         steps: [
           {
-            tool: 'windows_computer_use_click',
+            tool: 'dsh_control_windows_click',
             lane: 'desktop',
             ok: true,
             viewport: { x: -1920, y: -1080, width: 1920, height: 1080 },
@@ -1228,7 +1228,7 @@ $timer.Dispose(); $form.Dispose()
       const psScript = `
 $ErrorActionPreference = 'Stop'
 $currentSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$acl = Get-Acl -LiteralPath $env:WCU_ACL_TARGET
+$acl = Get-Acl -LiteralPath $env:DSHCW_ACL_TARGET
 $rules = @($acl.Access | ForEach-Object {
   $sidObj = $null
   try { $sidObj = $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]) } catch {}
@@ -1257,7 +1257,7 @@ $rules = @($acl.Access | ForEach-Object {
       const { stdout } = await execFileAsync(
         powershell,
         ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', psScript],
-        { env: buildPs51Env(process.env, { WCU_ACL_TARGET: targetPath }), timeout: 20000 }
+        { env: buildPs51Env(process.env, { DSHCW_ACL_TARGET: targetPath }), timeout: 20000 }
       );
       return JSON.parse(stdout.trim());
     };
@@ -1332,9 +1332,9 @@ $rules = @($acl.Access | ForEach-Object {
         '-WindowStyle',
         'Hidden',
         '-Command',
-        "$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:WCU_ACL_TARGET; $users=[Security.Principal.SecurityIdentifier]::new('S-1-5-32-545'); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($users,'Modify','ContainerInherit,ObjectInherit','None','Allow')); Set-Acl -LiteralPath $env:WCU_ACL_TARGET -AclObject $acl",
+        "$ErrorActionPreference='Stop'; $acl=Get-Acl -LiteralPath $env:DSHCW_ACL_TARGET; $users=[Security.Principal.SecurityIdentifier]::new('S-1-5-32-545'); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($users,'Modify','ContainerInherit,ObjectInherit','None','Allow')); Set-Acl -LiteralPath $env:DSHCW_ACL_TARGET -AclObject $acl",
       ],
-      { env: buildPs51Env(process.env, { WCU_ACL_TARGET: taintedDir }), timeout: 20000 }
+      { env: buildPs51Env(process.env, { DSHCW_ACL_TARGET: taintedDir }), timeout: 20000 }
     );
     const taintedBefore = await inspectAcl(taintedDir);
     assert.ok(
@@ -1725,10 +1725,10 @@ public static class ConsoleFlashMonitor {
       const selfTestEnv = buildPs51Env(process.env, {
         TEMP: dynDir,
         TMP: dynDir,
-        WCU_CONTROL_DIR: path.join(dynDir, 'control'),
-        WCU_INDICATOR: '0',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_BROWSER_LANE: 'off',
+        DSHCW_CONTROL_DIR: path.join(dynDir, 'control'),
+        DSHCW_INDICATOR: '0',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_BROWSER_LANE: 'off',
       });
 
       const [probeValid, probeBadPe, probeMissing, selfTestRes] = await Promise.all([

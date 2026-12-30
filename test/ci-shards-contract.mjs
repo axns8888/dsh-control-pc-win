@@ -18,9 +18,9 @@ const hostSuite = 'v7-w5-dsh-plugin-hub';
 
 function runList(overrides = {}) {
   const env = { ...process.env };
-  delete env.WCU_TEST_SUITES;
-  delete env.WCU_TEST_SHARD;
-  delete env.WCU_HOST_SUITE;
+  delete env.DSHCW_TEST_SUITES;
+  delete env.DSHCW_TEST_SHARD;
+  delete env.DSHCW_HOST_SUITE;
   delete env.WINDOWS_CU_POWERSHELL;
   for (const [key, value] of Object.entries(overrides)) {
     if (value === undefined) delete env[key];
@@ -63,25 +63,25 @@ for (const badCount of [0, -1, 1.5, syntheticSuites.length + 1]) {
 // 2. Full run-tests.mjs --list partition invariants for both Windows shells.
 const fullByShell = {};
 for (const shell of ['powershell.exe', 'pwsh.exe']) {
-  const fullRes = runList({ WINDOWS_CU_POWERSHELL: shell, WCU_TEST_SHARD: '1/1', WCU_HOST_SUITE: hostSuite });
+  const fullRes = runList({ WINDOWS_CU_POWERSHELL: shell, DSHCW_TEST_SHARD: '1/1', DSHCW_HOST_SUITE: hostSuite });
   assert.equal(fullRes.status, 0, `${shell} 1/1 --list failed: ${fullRes.stderr}`);
   const fullTasks = JSON.parse(fullRes.stdout);
   assert.ok(Array.isArray(fullTasks) && fullTasks.length > 0, `${shell} 1/1 task list must be non-empty`);
   assert.equal(new Set(fullTasks).size, fullTasks.length, `${shell} 1/1 contains duplicate task names`);
-  assert.equal(fullTasks.includes(hostSuite), false, `${shell} 1/1 must exclude WCU_HOST_SUITE`);
+  assert.equal(fullTasks.includes(hostSuite), false, `${shell} 1/1 must exclude DSHCW_HOST_SUITE`);
   fullByShell[shell] = new Set(fullTasks);
 
   const seen = new Set();
   const shardSizes = [];
   for (let i = 1; i <= 8; i++) {
-    const res = runList({ WINDOWS_CU_POWERSHELL: shell, WCU_TEST_SHARD: `${i}/8`, WCU_HOST_SUITE: hostSuite });
+    const res = runList({ WINDOWS_CU_POWERSHELL: shell, DSHCW_TEST_SHARD: `${i}/8`, DSHCW_HOST_SUITE: hostSuite });
     assert.equal(res.status, 0, `${shell} ${i}/8 --list failed: ${res.stderr}`);
     const shardTasks = JSON.parse(res.stdout);
     assert.ok(Array.isArray(shardTasks) && shardTasks.length > 0, `${shell} ${i}/8 must be non-empty`);
     shardSizes.push(shardTasks.length);
     for (const task of shardTasks) {
       assert.equal(seen.has(task), false, `${shell} duplicate task across shards: ${task}`);
-      assert.notEqual(task, hostSuite, `${shell} ${i}/8 must not include WCU_HOST_SUITE`);
+      assert.notEqual(task, hostSuite, `${shell} ${i}/8 must not include DSHCW_HOST_SUITE`);
       seen.add(task);
     }
   }
@@ -94,12 +94,12 @@ assert.deepEqual([...fullByShell['powershell.exe']].sort(), [...fullByShell['pws
 
 // 3. Invalid shard / selection rejection.
 for (const badEnv of [
-  { WCU_TEST_SHARD: '0/8' },
-  { WCU_TEST_SHARD: '9/8' },
-  { WCU_TEST_SHARD: 'abc' },
-  { WCU_TEST_SHARD: '1/8', WCU_TEST_SUITES: 'source-encoding' },
-  { WCU_TEST_SUITES: 'nonexistent-suite-name-xyz' },
-  { WCU_TEST_SHARD: '1/8', WCU_HOST_SUITE: 'nonexistent-host-suite-xyz' },
+  { DSHCW_TEST_SHARD: '0/8' },
+  { DSHCW_TEST_SHARD: '9/8' },
+  { DSHCW_TEST_SHARD: 'abc' },
+  { DSHCW_TEST_SHARD: '1/8', DSHCW_TEST_SUITES: 'source-encoding' },
+  { DSHCW_TEST_SUITES: 'nonexistent-suite-name-xyz' },
+  { DSHCW_TEST_SHARD: '1/8', DSHCW_HOST_SUITE: 'nonexistent-host-suite-xyz' },
 ]) {
   const res = runList(badEnv);
   assert.notEqual(res.status, 0, `Expected non-zero exit for ${JSON.stringify(badEnv)}`);

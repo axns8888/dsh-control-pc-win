@@ -47,9 +47,9 @@ wire.receive(Buffer.alloc(101,65));assert.equal(wire.closed,true,'Oversized unte
   assert.deepEqual(seen[0], { method: 'Target.setDiscoverTargets', timeoutMs: 20000 });
   await lane.shutdown();
 }
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-browser-private-')),results=[];
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-browser-private-')),results=[];
 for(const app of ['edge','chrome']){
-  const lane=new BrowserLane({env:{...process.env,WCU_BROWSER_APP:app,WCU_BROWSER_PROFILE:path.join(root,app),WCU_BROWSER_HEADLESS:'1',WCU_BROWSER_SIGNIN:'0'}});
+  const lane=new BrowserLane({env:{...process.env,DSHCW_BROWSER_APP:app,DSHCW_BROWSER_PROFILE:path.join(root,app),DSHCW_BROWSER_HEADLESS:'1',DSHCW_BROWSER_SIGNIN:'0'}});
   try{
     const result=await lane.run('set_value',{elementId:'new-tab',value:'data:text/html,<title>Private transport fixture</title><button>Pipe button</button>'},{});
     assert.match(result.text,/Pipe button/);

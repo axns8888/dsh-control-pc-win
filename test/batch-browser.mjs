@@ -72,10 +72,10 @@ const site = http.createServer((request, response) => {
   response.end(request.url.startsWith('/destination') ? '<!doctype html><title>Destination</title><h1>Destination</h1>' : page);
 });
 await new Promise(resolve => site.listen(0, '127.0.0.1', resolve));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-batch-browser-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-batch-browser-'));
 await mkdir(path.join(root, 'local'));
-const client = new McpTestClient(process.execPath, [fileURLToPath(new URL('../mcp/server.mjs', import.meta.url))], { env: { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_HEADLESS: '1', WCU_IMAGE_MODE: 'file', LOCALAPPDATA: path.join(root, 'local'), WCU_BROWSER_PROFILE: path.join(root, 'agent') } });
-const call = (name, args = {}) => client.call('windows_computer_use_' + name, args);
+const client = new McpTestClient(process.execPath, [fileURLToPath(new URL('../mcp/server.mjs', import.meta.url))], { env: { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_HEADLESS: '1', DSHCW_IMAGE_MODE: 'file', LOCALAPPDATA: path.join(root, 'local'), DSHCW_BROWSER_PROFILE: path.join(root, 'agent') } });
+const call = (name, args = {}) => client.call('dsh_control_windows_' + name, args);
 const data = result => JSON.parse(result.content[0].text);
 const good = result => { assert.equal(result.isError, undefined, JSON.stringify(result)); return data(result); };
 const open = async () => good(await call('set_value', { elementId: 'new-tab', value: `http://127.0.0.1:${site.address().port}/` })).opened.id;
@@ -84,7 +84,7 @@ const ref = async (tab, query, controlType) => { const rows = await find(tab, qu
 const reports = [], stops = [];
 try {
   await client.init();
-  const definitions=new Map((await client.request('tools/list')).tools.map(tool=>[tool.name.replace('windows_computer_use_',''),tool.inputSchema]));
+  const definitions=new Map((await client.request('tools/list')).tools.map(tool=>[tool.name.replace('dsh_control_windows_',''),tool.inputSchema]));
   for (const workload of ['form','music']) {
     for (const mode of ['single','batch']) {
       const tab = await open();

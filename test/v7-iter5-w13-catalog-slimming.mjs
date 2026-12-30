@@ -80,15 +80,15 @@ import {
 import { McpTestClient } from './mcp-test-client.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_BROWSER_HEADLESS = '1';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
-process.env.WCU_INDICATOR = '0';
-process.env.WCU_BIDI_OFFLINE = '1';
+process.env.DSHCW_BROWSER_HEADLESS = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_INDICATOR = '0';
+process.env.DSHCW_BIDI_OFFLINE = '1';
 
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MCP_DIR = path.join(REPO_ROOT, 'mcp');
 const SERVER_PATH = path.join(MCP_DIR, 'server.mjs');
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 const stripDescriptions = value => Array.isArray(value)
   ? value.map(stripDescriptions)
@@ -560,14 +560,14 @@ const results = {};
     const env = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_INDICATOR: '0',
-      WCU_BIDI_OFFLINE: '1',
-      WCU_BROWSER_LANE: 'off',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_INDICATOR: '0',
+      DSHCW_BIDI_OFFLINE: '1',
+      DSHCW_BROWSER_LANE: 'off',
       ...extraEnv,
     };
-    delete env.WCU_ENABLED_TOOLS;
+    delete env.DSHCW_ENABLED_TOOLS;
     const client = new McpTestClient(process.execPath, [path.resolve(SERVER_PATH)], { env });
     try {
       const init = await client.init();
@@ -583,7 +583,7 @@ const results = {};
   let desktopOnlyBytes = 0;
   let browserOnlyBytes = 0;
 
-  await withServer({ WCU_TOOL_MODE: 'full', WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '1' }, async (client, init) => {
+  await withServer({ DSHCW_TOOL_MODE: 'full', DSHCW_COMPUTER_USE_ENABLED: '1', DSHCW_BROWSER_ENABLED: '1' }, async (client, init) => {
     const { tools } = await client.request('tools/list');
     assert.equal(tools.length, 26);
     const json = JSON.stringify({ tools });
@@ -599,19 +599,19 @@ const results = {};
     assert.ok(toolsDef.inputSchema.properties.operation.enum.includes('print_to_pdf'));
   });
 
-  await withServer({ WCU_TOOL_MODE: 'lite', WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '1' }, async client => {
+  await withServer({ DSHCW_TOOL_MODE: 'lite', DSHCW_COMPUTER_USE_ENABLED: '1', DSHCW_BROWSER_ENABLED: '1' }, async client => {
     const { tools } = await client.request('tools/list');
     assert.equal(tools.length, 12);
     liteChars = JSON.stringify({ tools }).length;
     assert.ok(liteChars < 25000, `lite prefix must stay < 25000 chars, got ${liteChars}`);
   });
 
-  await withServer({ WCU_TOOL_MODE: 'lazy', WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '1' }, async client => {
+  await withServer({ DSHCW_TOOL_MODE: 'lazy', DSHCW_COMPUTER_USE_ENABLED: '1', DSHCW_BROWSER_ENABLED: '1' }, async client => {
     const { tools } = await client.request('tools/list');
     assert.deepEqual(tools.map(t => t.name), [`${PFX}tools`]);
   });
 
-  await withServer({ WCU_TOOL_MODE: 'full', WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '0' }, async (client, init) => {
+  await withServer({ DSHCW_TOOL_MODE: 'full', DSHCW_COMPUTER_USE_ENABLED: '1', DSHCW_BROWSER_ENABLED: '0' }, async (client, init) => {
     const { tools } = await client.request('tools/list');
     assert.equal(tools.length, 26);
     const json = JSON.stringify({ tools });
@@ -651,7 +651,7 @@ const results = {};
     }
   });
 
-  await withServer({ WCU_TOOL_MODE: 'full', WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '1' }, async client => {
+  await withServer({ DSHCW_TOOL_MODE: 'full', DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '1' }, async client => {
     const { tools } = await client.request('tools/list');
     assert.equal(tools.length, 23);
     browserOnlyBytes = Buffer.byteLength(JSON.stringify({ tools }), 'utf8');
@@ -665,7 +665,7 @@ const results = {};
     assert.equal(toolsDef.inputSchema.properties.operation.enum.includes('register_artifact'), false);
   });
 
-  await withServer({ WCU_TOOL_MODE: 'full', WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '0' }, async client => {
+  await withServer({ DSHCW_TOOL_MODE: 'full', DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '0' }, async client => {
     const { tools } = await client.request('tools/list');
     assert.deepEqual(tools.map(t => t.name), [`${PFX}tools`]);
     const ops = tools[0].inputSchema.properties.operation.enum;

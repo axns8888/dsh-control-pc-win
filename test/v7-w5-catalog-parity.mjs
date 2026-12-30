@@ -49,7 +49,7 @@ import { sessionToolDefinitions } from '../mcp/session-tools.mjs';
 import { McpTestClient } from './mcp-test-client.mjs';
 
 const SERVER_PATH = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 // Mirror of server.mjs validateArguments rules for schema contract checks.
 function validateAgainstSchema(schema, value, location = 'arguments') {
@@ -378,9 +378,9 @@ for (const [name, desc] of Object.entries(WAVE5_DESKTOP_ONLY_CONCISE_DESCRIPTION
 // 6. Session-Tools & Live MCP Stdio Contract Verification
 // ============================================================================
 const sessionSampleTools = [
-  { name: `mcp__wincu__${PFX}screenshot`, parameters: w5ScreenshotSchema },
-  { name: `mcp__wincu__${PFX}move_window`, parameters: w5MoveWindowSchema },
-  { name: `mcp__wincu__${PFX}accessibility_tree`, parameters: applyWave5ToolSchema(baseTreeSchema, 'accessibility_tree') },
+  { name: `mcp__dshcw__${PFX}screenshot`, parameters: w5ScreenshotSchema },
+  { name: `mcp__dshcw__${PFX}move_window`, parameters: w5MoveWindowSchema },
+  { name: `mcp__dshcw__${PFX}accessibility_tree`, parameters: applyWave5ToolSchema(baseTreeSchema, 'accessibility_tree') },
 ];
 
 const sessionDesktopOnly = sessionToolDefinitions(sessionSampleTools, { computerUse: true, browser: false });
@@ -399,8 +399,8 @@ assert.equal(sessShotBrowser.parameters.properties.clipSpace, undefined);
 assert.equal(sessShotBrowser.parameters.properties.scope, undefined);
 
 const withServer = async (extraEnv, fn) => {
-  const env = { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', ...extraEnv };
-  delete env.WCU_ENABLED_TOOLS;
+  const env = { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', ...extraEnv };
+  delete env.DSHCW_ENABLED_TOOLS;
   const client = new McpTestClient(process.execPath, [path.resolve(SERVER_PATH)], { env });
   try {
     await client.init();
@@ -411,7 +411,7 @@ const withServer = async (extraEnv, fn) => {
 };
 
 // Live desktop-only server: screenshot MUST retain clip & zoom immediately via pruneToolSchemaForComponents
-await withServer({ WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '0', WCU_TOOL_MODE: 'full' }, async client => {
+await withServer({ DSHCW_COMPUTER_USE_ENABLED: '1', DSHCW_BROWSER_ENABLED: '0', DSHCW_TOOL_MODE: 'full' }, async client => {
   const listed = (await client.request('tools/list')).tools;
   assert.equal(listed.length, 26);
   const shot = listed.find(t => t.name === `${PFX}screenshot`);
@@ -446,7 +446,7 @@ await withServer({ WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '0', WCU_
 });
 
 // Live browser-only server: screenshot retains clip & zoom and hides desktop-only tools
-await withServer({ WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '1', WCU_TOOL_MODE: 'full' }, async client => {
+await withServer({ DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '1', DSHCW_TOOL_MODE: 'full' }, async client => {
   const listed = (await client.request('tools/list')).tools;
   assert.equal(listed.length, 23);
   const shot = listed.find(t => t.name === `${PFX}screenshot`);
@@ -457,11 +457,11 @@ await withServer({ WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '1', WCU_
 });
 
 // Live lazy & lite tool count redlines
-await withServer({ WCU_TOOL_MODE: 'lazy' }, async client => {
+await withServer({ DSHCW_TOOL_MODE: 'lazy' }, async client => {
   const listed = (await client.request('tools/list')).tools;
   assert.deepEqual(listed.map(t => t.name), [`${PFX}tools`]);
 });
-await withServer({ WCU_TOOL_MODE: 'lite' }, async client => {
+await withServer({ DSHCW_TOOL_MODE: 'lite' }, async client => {
   const listed = (await client.request('tools/list')).tools;
   assert.equal(listed.length, 12);
 });

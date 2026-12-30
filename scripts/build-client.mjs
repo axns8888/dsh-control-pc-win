@@ -20,7 +20,7 @@ export async function buildClient({check=false,dryRun=false}={}) {
   const desktopOnlyToolNames=TOOL_CATALOG.filter(tool=>tool.desktopOnly).map(tool=>tool.name);
   const data={PLUGIN_VERSION:pkg.version,allToolNames:TOOL_NAMES,liteToolNames:LITE_TOOL_NAMES,desktopOnlyToolNames,toolGroups:groups,defaults:CLIENT_DEFAULT_SETTINGS,settingRules:Object.fromEntries(Object.entries(SETTINGS_SCHEMA).map(([key,{type,min,max,maxLength,maxItems}])=>[key,{type,min,max,maxLength,maxItems}])),dictionaries,defaultIndicatorTexts:[...DEFAULT_INDICATOR_TEXT_LIST],pslData:PUBLIC_SUFFIX_DATA,harnessCatalog:HARNESS_CATALOG};
   let source=(await readFile(new URL('client/src/main.js',root),'utf8')).replace(/\r\n?/g,'\n');
-  source=source.replace(/__WCU_BUILD_([A-Za-z_]+)__/g,(_,key)=>{
+  source=source.replace(/__DSHCW_BUILD_([A-Za-z_]+)__/g,(_,key)=>{
     if(!(key in data))throw new Error('Unknown build placeholder: '+key);
     // Escape HTML-sensitive characters even though this is an external script.
     return JSON.stringify(data[key]).replaceAll('<','\\u003c').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');

@@ -1100,13 +1100,13 @@ function createSwHarness({ localStorageArea, sessionStorageArea, initialTabs, ma
 // 8. host.mjs real subprocess: state:waiting deduplication + browserPid passthrough
 // ============================================================================
 {
-  const tmpDir = await mkdtemp(join(tmpdir(), 'wcu-w6-host-'));
+  const tmpDir = await mkdtemp(join(tmpdir(), 'dshcw-w6-host-'));
   try {
     const secretFile = join(tmpDir, 'secret');
     await writeFile(secretFile, randomBytes(32));
     await writeFile(join(tmpDir, 'host.mjs'), hostSrc);
     await writeFile(join(tmpDir, 'host-config.json'), JSON.stringify({
-      pipe: `\\\\.\\pipe\\wcu-w6-nonexistent-${randomBytes(6).toString('hex')}`,
+      pipe: `\\\\.\\pipe\\dshcw-w6-nonexistent-${randomBytes(6).toString('hex')}`,
       secretFile,
       extensionDir: EXT_DIR,
     }));

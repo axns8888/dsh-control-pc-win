@@ -26,7 +26,7 @@ console.log('PASS 4096 independent namespaces, minimum 64 bits and correct backe
 // A cold health request must resolve the requested/default browser before
 // reporting its executable/profile, without starting or connecting a browser.
 for (const app of ['edge', 'chrome', 'default']) {
-  const lane = new BrowserLane({env:{WCU_BROWSER_APP:app,WCU_BROWSER_SIGNIN:'1'}});
+  const lane = new BrowserLane({env:{DSHCW_BROWSER_APP:app,DSHCW_BROWSER_SIGNIN:'1'}});
   let resolved=false;
   if(app==='default')lane.resolveApp=async()=>{await Promise.resolve();resolved=true;return lane.resolvedApp='edge';};
   const actualExecutable=lane.agentExecutable.bind(lane);
@@ -64,7 +64,7 @@ const cdp = {
     return {};
   }
 };
-const lane = new BrowserLane({ env: { WCU_BROWSER_APP: 'chrome' } });
+const lane = new BrowserLane({ env: { DSHCW_BROWSER_APP: 'chrome' } });
 try {
   const browser = { key: 'bfixture', name: 'fixture (user)', source: 'user', cdp };
   const own = lane.tabFor(browser, { targetId: 'OWN', title: 'fixture', url: SECRET_FULL });

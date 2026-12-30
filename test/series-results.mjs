@@ -25,12 +25,12 @@ const slots={
 };
 plugin.apply({effect:fn=>fn(),slots,locale:{register:()=>()=>{},bind:()=>key=>key},
   inject:(names,fn)=>{if(names.includes('uiConversation'))fn({slots,uiConversation:{events:{register:definition=>{definitions.push(definition);return ()=>{};}}}});}});
-const series=definitions.find(definition=>definition.kind==='wincu-series');
-assert.ok(series,'client.js registers the wincu-series Definition');
-const tool=name=>'mcp__wincu__windows_computer_use_'+name;
-const StepRow=views.get('tool.call.toolview:'+tool('wait')),SeriesRow=views.get('conversation.chat.node:wincu-series');
+const series=definitions.find(definition=>definition.kind==='dshcw-series');
+assert.ok(series,'client.js registers the dshcw-series Definition');
+const tool=name=>'mcp__dshcw__dsh_control_windows_'+name;
+const StepRow=views.get('tool.call.toolview:'+tool('wait')),SeriesRow=views.get('conversation.chat.node:dshcw-series');
 assert.ok(StepRow&&SeriesRow,'client.js registers the step and series rows');
-const t=key=>key,state=html=>/class="wcu-activity-state">([^<]*)</.exec(html)?.[1];
+const t=key=>key,state=html=>/class="dshcw-activity-state">([^<]*)</.exec(html)?.[1];
 
 const hosts={
   // DSH 0.1.7 – 0.2.2
@@ -80,8 +80,8 @@ for(const [host,make] of Object.entries(hosts)){
 // Step rows. DSH 0.2 passes phase and a node holding the result message; DSH
 // 0.1.5 passes the node alone (kind, call.argsRaw, content, isError).
 // The row itself is a hidden marker now (the task card shows the work); it
-// still reads both result shapes into data-wincu-status.
-const step=props=>{const html=renderToStaticMarkup(React.createElement(StepRow,{toolName:tool('wait'),t,...props}));assert.match(html,/^<span hidden="" data-wincu-hide-call="true"/);return {completed:'completed',failed:'failedAction',stopped:'stoppedAction',working:'working'}[/data-wincu-status="([a-z]+)"/.exec(html)?.[1]];};
+// still reads both result shapes into data-dshcw-status.
+const step=props=>{const html=renderToStaticMarkup(React.createElement(StepRow,{toolName:tool('wait'),t,...props}));assert.match(html,/^<span hidden="" data-dshcw-hide-call="true"/);return {completed:'completed',failed:'failedAction',stopped:'stoppedAction',working:'working'}[/data-dshcw-status="([a-z]+)"/.exec(html)?.[1]];};
 assert.equal(step({phase:'result',block:{kind:'result',call:{name:tool('wait'),arguments:{milliseconds:2500}},message:hosts['0.2']('c1',ok)}}),'completed');
 assert.equal(step({phase:'result',block:{kind:'result',call:{name:tool('wait'),arguments:{}},message:hosts['0.2']('c1',failed,true)}}),'failedAction');
 assert.equal(step({phase:'start',block:{callId:'c1',name:tool('wait'),arguments:{}}}),'working');
@@ -92,15 +92,15 @@ assert.equal(step({block:{callId:'c1',name:tool('wait'),argsRaw:'{"milliseconds"
   const make=hosts['0.2'];
   const screenshot=(path,delivery='file')=>text({ok:true,screenshot:{delivery,path}});
   const calls=turn(make,[
-    ['desktop','screenshot',{},screenshot('C:/Temp/windows-computer-use-8bcbbaa342d24415a5a8bea27f88fce3.png')],
-    ['browser','snapshot',{},screenshot('C:/Temp/dsh-wcu-browser-screenshots/35078ac9-c823-4405-89c1-cfb93d95ebd2.png')],
-    ['guest','screenshot',{},screenshot('/tmp/dsh-wcu-isolated-screenshots/35078ac9-c823-4405-89c1-cfb93d95ebd2.png')],
+    ['desktop','screenshot',{},screenshot('C:/Temp/dsh-control-windows-8bcbbaa342d24415a5a8bea27f88fce3.png')],
+    ['browser','snapshot',{},screenshot('C:/Temp/dsh-dshcw-browser-screenshots/35078ac9-c823-4405-89c1-cfb93d95ebd2.png')],
+    ['guest','screenshot',{},screenshot('/tmp/dsh-dshcw-isolated-screenshots/35078ac9-c823-4405-89c1-cfb93d95ebd2.png')],
     ['unrelated','screenshot',{},screenshot('C:/work/report.png')],
-    ['network','screenshot',{},screenshot('//server/share/windows-computer-use-8bcbbaa342d24415a5a8bea27f88fce3.png')],
-    ['inline','screenshot',{},screenshot('C:/Temp/windows-computer-use-8bcbbaa342d24415a5a8bea27f88fce3.png','inline')],
+    ['network','screenshot',{},screenshot('//server/share/dsh-control-windows-8bcbbaa342d24415a5a8bea27f88fce3.png')],
+    ['inline','screenshot',{},screenshot('C:/Temp/dsh-control-windows-8bcbbaa342d24415a5a8bea27f88fce3.png','inline')],
   ]);
   const render=openFile=>renderToStaticMarkup(React.createElement(SeriesRow,{node:{data:calls},openFile,t}));
-  assert.equal([...render(()=>{}).matchAll(/data-wincu-series-screenshot/g)].length,3,'Use the DSH file viewer for each generated screenshot, without a link to unrelated files');
-  assert.doesNotMatch(render(),/data-wincu-series-screenshot/,'A host without a file viewer shows no broken button');
+  assert.equal([...render(()=>{}).matchAll(/data-dshcw-series-screenshot/g)].length,3,'Use the DSH file viewer for each generated screenshot, without a link to unrelated files');
+  assert.doesNotMatch(render(),/data-dshcw-series-screenshot/,'A host without a file viewer shows no broken button');
 }
 console.log('PASS series and step rows read DSH 0.2 and DSH 0.1.5 tool results: completed, failed, stopped and unanswered steps');

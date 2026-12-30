@@ -162,14 +162,14 @@ Assert-Equal (Invoke-Action 'drag' $inputArgs).points 2
 # Run the shipped coordinate actions with DSH covering the initial point and
 # returning during the glide, between clicks, or during a drag/scroll pause.
 $native=[WindowsComputerUseNative]
-$hostBefore=$env:WCU_HOST_UI_PID
+$hostBefore=$env:DSHCW_HOST_UI_PID
 try {
-  $env:WCU_HOST_UI_PID='9'
+  $env:DSHCW_HOST_UI_PID='9'
   foreach ($action in @('click','double_click','scroll','drag','targeted drag')) {
     $native::Reset()
     $native::Hit=9
     $native::CoverDuringInput=$true
-    $arguments=@{_wcuHostCompact=$true;path=@(@{x=10;y=20},@{x=30;y=40},@{x=50;y=60})}
+    $arguments=@{_dshcwHostCompact=$true;path=@(@{x=10;y=20},@{x=30;y=40},@{x=50;y=60})}
     if ($action -eq 'targeted drag') { $arguments.windowTitle='Drag source' }
     $verb=if ($action -eq 'targeted drag') {'drag'} else {$action}
     $result=Invoke-Action $verb $arguments
@@ -185,7 +185,7 @@ try {
       }
     }
   }
-} finally { $env:WCU_HOST_UI_PID=$hostBefore; $native::Reset() }
+} finally { $env:DSHCW_HOST_UI_PID=$hostBefore; $native::Reset() }
 
 $longPath=@(1..150 | ForEach-Object { @{x=10*$_;y=20} })
 Assert-Equal (Invoke-Action 'drag' @{path=$longPath}).points 150
@@ -222,13 +222,13 @@ function Get-PointFromArgs {param($InputObject) return @{x=1;y=2;elementId='uia:
 function Invoke-ElementPattern {param($Element) return $null}
 function Get-ElementWindow {param($Element) return 42}
 function Resolve-TargetHwnd {param($InputObject) throw 'Unexpected foreground fallback'}
-function Assert-InputAllowed {param($What) if($script:WcuQuiet){throw 'WCU_NEEDS_INPUT'}}
+function Assert-InputAllowed {param($What) if($script:DshcwQuiet){throw 'DSHCW_NEEDS_INPUT'}}
 function Post-BackgroundClick {param($Hwnd,$X,$Y,$Button,$Count) $script:PostedHwnd=$Hwnd;return $true}
 function Click-At {param($X,$Y,$Button,$Count) $script:RealClicks++}
-$script:RealClicks=0;$script:PostedHwnd=0;$script:WcuQuiet=$true
-Expect-Error {Invoke-Action 'click' ([pscustomobject]@{elementId='uia:fixture';_wcuQuiet=$true})} 'WCU_NEEDS_INPUT'
+$script:RealClicks=0;$script:PostedHwnd=0;$script:DshcwQuiet=$true
+Expect-Error {Invoke-Action 'click' ([pscustomobject]@{elementId='uia:fixture';_dshcwQuiet=$true})} 'DSHCW_NEEDS_INPUT'
 Assert-Equal $script:RealClicks 0;Assert-Equal $script:PostedHwnd 0
-$script:WcuQuiet=$false
+$script:DshcwQuiet=$false
 $native::Hit=42
 Assert-Equal (Invoke-Action 'click' ([pscustomobject]@{elementId='uia:fixture'})).method 'sendinput'
 Assert-Equal $script:RealClicks 1

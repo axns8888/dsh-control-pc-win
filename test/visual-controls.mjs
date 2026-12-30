@@ -13,7 +13,7 @@ import {McpTestClient} from './mcp-test-client.mjs';
 
 if (process.platform === 'win32') {
   const originalLocal = process.env.LOCALAPPDATA;
-  const scratch = await mkdtemp(path.join(os.tmpdir(), 'wcu-vision-python-'));
+  const scratch = await mkdtemp(path.join(os.tmpdir(), 'dshcw-vision-python-'));
   try {
     process.env.LOCALAPPDATA = scratch;
     assert.equal(new LocalVisualParser().python, 'python');
@@ -125,21 +125,21 @@ assert.deepEqual(animated._visualGuard.region, initial._visualGuard.region, 'Out
 assert.ok(animated._visualGuard.region.width < 80);
 assert.equal(animated._visualGuard.region.left + animated._visualGuard.region.width, 80, 'Outward margin is clipped to the captured window edge');
 liveRaw.screenshot.base64 = renderPng(230, 205);
-await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /WCU_VISUAL_STALE/, 'Same box with altered pixels is stale');
+await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /DSHCW_VISUAL_STALE/, 'Same box with altered pixels is stale');
 liveRaw.screenshot.base64 = renderPng(230, 50);
 for (const flag of ['occludedPossible', 'minimized', 'windowCaptureFailed']) {
   liveRaw.screenshot[flag] = true;
-  await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /WCU_VISUAL_STALE/);
+  await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /DSHCW_VISUAL_STALE/);
   delete liveRaw.screenshot[flag];
 }
 liveRaw.screenshot.imageScale = 1;
-await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /WCU_VISUAL_STALE/);
+await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /DSHCW_VISUAL_STALE/);
 liveRaw.screenshot.imageScale = 0.5;
 liveRaw.windowObservation.processId++;
-await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /WCU_VISUAL_STALE/);
+await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /DSHCW_VISUAL_STALE/);
 liveRaw.windowObservation.processId--;
 for (const frame of dynamic.frames.values()) frame.expires = Date.now() - 1;
-await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /WCU_VISUAL_STALE/);
+await assert.rejects(dynamic.resolve('click', { elementId: liveId }), /DSHCW_VISUAL_STALE/);
 
 // Issue #132: visualFallbackMode ("auto" | "explicit") schema, restart key, and MCP server behavior.
 assert.equal(DEFAULT_SETTINGS.visualFallbackMode, 'auto');
@@ -163,9 +163,9 @@ assert.equal(
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_BROWSER_LANE: 'off',
-      WCU_SETTINGS_JSON: JSON.stringify({
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_SETTINGS_JSON: JSON.stringify({
         computerUseEnabled: true,
         browserEnabled: false,
         visualControlsEnabled: true,
@@ -179,9 +179,9 @@ assert.equal(
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_BROWSER_LANE: 'off',
-      WCU_SETTINGS_JSON: JSON.stringify({
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_SETTINGS_JSON: JSON.stringify({
         computerUseEnabled: true,
         browserEnabled: false,
         visualControlsEnabled: false,
@@ -193,15 +193,15 @@ assert.equal(
   try {
     await explicitClient.init();
     const explicitTools = (await explicitClient.request('tools/list')).tools;
-    const snapSchema = explicitTools.find((t) => t.name === 'windows_computer_use_snapshot')?.inputSchema?.properties;
+    const snapSchema = explicitTools.find((t) => t.name === 'dsh_control_windows_snapshot')?.inputSchema?.properties;
     assert.ok(snapSchema && Object.hasOwn(snapSchema, 'vision'), 'explicit mode must keep vision in tool schema');
     assert.ok(snapSchema && Object.hasOwn(snapSchema, 'visualRegion'), 'explicit mode must keep visualRegion in tool schema');
 
     await disabledClient.init();
     const disabledTools = (await disabledClient.request('tools/list')).tools;
-    const disabledSnapSchema = disabledTools.find((t) => t.name === 'windows_computer_use_snapshot')?.inputSchema?.properties;
+    const disabledSnapSchema = disabledTools.find((t) => t.name === 'dsh_control_windows_snapshot')?.inputSchema?.properties;
     assert.equal(Object.hasOwn(disabledSnapSchema, 'vision'), false, 'disabled visual controls omits vision from tool schema');
-    const disabledErr = await disabledClient.call('windows_computer_use_snapshot', { vision: true });
+    const disabledErr = await disabledClient.call('dsh_control_windows_snapshot', { vision: true });
     assert.equal(disabledErr.isError, true);
     assert.match(disabledErr.content[0].text, /INVALID_ARGUMENTS/);
   } finally {
@@ -216,7 +216,7 @@ assert.equal(
 let explicitZeroSpawnVerified = false;
 if (process.platform === 'win32') {
   const ps = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
-  const spyRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-vis-mode-'));
+  const spyRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-vis-mode-'));
   const formCs = path.join(spyRoot, 'sparse.cs');
   const formExe = path.join(spyRoot, 'sparse.exe');
   const spyCs = path.join(spyRoot, 'spy-py.cs');
@@ -227,7 +227,7 @@ using System.Drawing;
 using System.Windows.Forms;
 class SparseForm : Form {
   SparseForm() {
-    Text = "Wincu Explicit Mode Fixture";
+    Text = "Dshcw Explicit Mode Fixture";
     FormBorderStyle = FormBorderStyle.None;
     ClientSize = new Size(320, 180);
     StartPosition = FormStartPosition.Manual;
@@ -245,7 +245,7 @@ using System;
 using System.IO;
 class SpyPython {
   static void Main() {
-    string countFile = Environment.GetEnvironmentVariable("WCU_SPY_COUNT_FILE");
+    string countFile = Environment.GetEnvironmentVariable("DSHCW_SPY_COUNT_FILE");
     if (!string.IsNullOrEmpty(countFile)) File.AppendAllText(countFile, "spawn\n");
     string line;
     while ((line = Console.ReadLine()) != null) {
@@ -256,11 +256,11 @@ class SpyPython {
   }
 }`);
   execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command',
-    'Add-Type -Path $env:WCU_SRC -OutputAssembly $env:WCU_OUT -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing'],
-    { windowsHide: true, env: { ...process.env, WCU_SRC: formCs, WCU_OUT: formExe } });
+    'Add-Type -Path $env:DSHCW_SRC -OutputAssembly $env:DSHCW_OUT -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing'],
+    { windowsHide: true, env: { ...process.env, DSHCW_SRC: formCs, DSHCW_OUT: formExe } });
   execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command',
-    'Add-Type -Path $env:WCU_SRC -OutputAssembly $env:WCU_OUT -OutputType ConsoleApplication'],
-    { windowsHide: true, env: { ...process.env, WCU_SRC: spyCs, WCU_OUT: spyExe } });
+    'Add-Type -Path $env:DSHCW_SRC -OutputAssembly $env:DSHCW_OUT -OutputType ConsoleApplication'],
+    { windowsHide: true, env: { ...process.env, DSHCW_SRC: spyCs, DSHCW_OUT: spyExe } });
 
   const owner = startBackgroundDesktop();
   const countEvents = async (file) => {
@@ -278,10 +278,10 @@ class SpyPython {
       {
         env: {
           ...process.env,
-          WCU_IMAGE_MODE: 'file',
-          WCU_BROWSER_LANE: 'off',
-          WCU_SPY_COUNT_FILE: spyLogFile,
-          WCU_SETTINGS_JSON: JSON.stringify({
+          DSHCW_IMAGE_MODE: 'file',
+          DSHCW_BROWSER_LANE: 'off',
+          DSHCW_SPY_COUNT_FILE: spyLogFile,
+          DSHCW_SETTINGS_JSON: JSON.stringify({
             computerUseEnabled: true,
             browserEnabled: false,
             visualControlsEnabled: true,
@@ -294,7 +294,7 @@ class SpyPython {
       }
     );
     const call = async (name, args = {}) => {
-      const res = await c.call('windows_computer_use_' + name, args);
+      const res = await c.call('dsh_control_windows_' + name, args);
       assert.equal(Boolean(res.isError), false, res.content[0].text);
       return JSON.parse(res.content[0].text);
     };
@@ -303,7 +303,7 @@ class SpyPython {
       if (launchFixture) await call('launch_app', { target: formExe, workingDirectory: spyRoot });
       let win;
       for (let i = 0; i < 40 && !win; i++) {
-        win = (await call('list_windows')).windows.find((w) => w.name === 'Wincu Explicit Mode Fixture');
+        win = (await call('list_windows')).windows.find((w) => w.name === 'Dshcw Explicit Mode Fixture');
         if (!win) await delay(150);
       }
       assert.ok(win, 'Sparse WinForms fixture window should exist on isolated desktop');

@@ -1,6 +1,6 @@
 # 发版核对单 · vX.Y.Z
 
-按[发布流程](https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/main/PUBLISH.md)填写本版 PR 正文，合并后继续更新。每项附可公开的证据或注明不适用原因，勿粘贴账号、日志全文或私有路径。
+按[发布流程](https://github.com/axns8888/dsh-control-windows/blob/main/PUBLISH.md)填写本版 PR 正文，合并后继续更新。每项附可公开的证据或注明不适用原因，勿粘贴账号、日志全文或私有路径。
 
 - 上版标签 → 本版目标 / 扩展版本 / 试装、预发布或正式版：
 - 发布与回帖负责人 / 独立复核人 / 已获准的操作范围：

@@ -75,10 +75,10 @@ function normalizePidList(input) {
 }
 
 /**
- * Scales a timeout / budget according to WCU_TEST_TIMEOUT_SCALE (>= 1).
+ * Scales a timeout / budget according to DSHCW_TEST_TIMEOUT_SCALE (>= 1).
  */
 export function scaleTimeout(ms, { min = 0, max = Infinity } = {}) {
-  const raw = Number(process.env.WCU_TEST_TIMEOUT_SCALE);
+  const raw = Number(process.env.DSHCW_TEST_TIMEOUT_SCALE);
   const factor = Number.isFinite(raw) && raw >= 1 ? raw : 1;
   const scaled = Math.round(ms * factor);
   return Math.min(max, Math.max(min, scaled));
@@ -173,7 +173,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class WcuWave6Telemetry {
+public static class DshcwWave6Telemetry {
   private const uint TH32CS_SNAPPROCESS = 0x00000002;
   private const uint PROCESS_QUERY_INFORMATION = 0x0400;
   private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
@@ -458,7 +458,7 @@ function buildSamplerBootstrapScript({ oneshot = false, rootPids = [], excludePi
     const exclLiteral = excludePids.length ? `@(${excludePids.join(',')})` : '@()';
     setup.push(
       `$excl = [int[]]@(${excludePids.length ? `${excludePids.join(',')},` : ''}$PID)`,
-      `$json = [WcuWave6Telemetry]::SampleTreeJson([int[]]${rootsLiteral}, $excl, $${includeChildren ? 'true' : 'false'}, [long]${Math.max(0, Math.floor(minStartUnixMs || 0))})`,
+      `$json = [DshcwWave6Telemetry]::SampleTreeJson([int[]]${rootsLiteral}, $excl, $${includeChildren ? 'true' : 'false'}, [long]${Math.max(0, Math.floor(minStartUnixMs || 0))})`,
       '[Console]::WriteLine($json)',
     );
     return setup.join('\n');
@@ -488,7 +488,7 @@ function buildSamplerBootstrapScript({ oneshot = false, rootPids = [], excludePi
     '    if ($req.excludeSampler -ne $false) { $excl = [int[]]@($excl + $PID) }',
     '    $incKids = ($req.includeChildren -ne $false)',
     '    $minStart = if ($null -ne $req.minStartUnixMs) { [long]$req.minStartUnixMs } else { [long]0 }',
-    '    $dataJson = [WcuWave6Telemetry]::SampleTreeJson($roots, $excl, $incKids, $minStart)',
+    '    $dataJson = [DshcwWave6Telemetry]::SampleTreeJson($roots, $excl, $incKids, $minStart)',
     `    [Console]::WriteLine(('{"id":' + $reqId + ',"ok":true,"samplerPid":' + $PID + ',"data":' + $dataJson + '}'))`,
     '  } catch {',
     '    $errObj = @{ id = $reqId; ok = $false; error = [string]$_.Exception.Message } | ConvertTo-Json -Compress',

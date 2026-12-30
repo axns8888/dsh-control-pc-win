@@ -10,9 +10,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { McpTestClient } from './mcp-test-client.mjs';
 
 const source = fileURLToPath(new URL('../', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-startup-error-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-startup-error-'));
 const clients = [];
-const baseEnv = { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_INDICATOR: '0', WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe' };
+const baseEnv = { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_INDICATOR: '0', WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe' };
 const text = result => (result.content || []).map(part => part.text || '').join('\n');
 
 async function server(name, { script, temp } = {}) {
@@ -29,7 +29,7 @@ async function server(name, { script, temp } = {}) {
   try { await client.init(); } catch (error) { throw new Error(`${error.message}\n${client.stderr}`, { cause: error }); }
   return client;
 }
-const health = client => client.request('tools/call', { name: 'windows_computer_use_health', arguments: {} }, 90000);
+const health = client => client.request('tools/call', { name: 'dsh_control_windows_health', arguments: {} }, 90000);
 async function stop(client) {
   client.child.stdin.end();
   for (let i = 0; i < 50 && client.child.exitCode === null; i++) await delay(100);
@@ -38,10 +38,10 @@ async function stop(client) {
 
 try {
   // 1. The backend's own startup line reaches the model, with the exit code.
-  const quoted = await server('startup-line', { script: `[Console]::Error.WriteLine('WCU_BACKEND_STARTUP_FAILED stage=native-load-start: fixture reason (HRESULT 0x80131515)')\nexit 3\n` });
+  const quoted = await server('startup-line', { script: `[Console]::Error.WriteLine('DSHCW_BACKEND_STARTUP_FAILED stage=native-load-start: fixture reason (HRESULT 0x80131515)')\nexit 3\n` });
   let result = await health(quoted);
   assert.equal(result.isError, true, text(result));
-  assert.match(text(result), /Backend process exited \(exit code 3\): WCU_BACKEND_STARTUP_FAILED stage=native-load-start: fixture reason \(HRESULT 0x80131515\)/);
+  assert.match(text(result), /Backend process exited \(exit code 3\): DSHCW_BACKEND_STARTUP_FAILED stage=native-load-start: fixture reason \(HRESULT 0x80131515\)/);
   result = await health(quoted);
   assert.match(text(result), /fixture reason/, 'A respawned backend that fails again is explained again');
   console.log('PASS startup failure line and exit code reach the tool result, on every respawn');
@@ -60,7 +60,7 @@ try {
   const missing = await server('blocked-temp', { temp: blocked });
   result = await health(missing);
   assert.equal(result.isError, true, text(result));
-  assert.match(text(result), /Backend process exited \(exit code 3\): WCU_BACKEND_STARTUP_FAILED stage=native-load-start: /);
+  assert.match(text(result), /Backend process exited \(exit code 3\): DSHCW_BACKEND_STARTUP_FAILED stage=native-load-start: /);
   console.log(`PASS real startup failure explained: ${text(result).slice(0, 220)}`);
 
   // 4. The shipped backend starts from an Internet-zone helper cache (#54).
@@ -69,7 +69,7 @@ try {
   result = await health(client);
   assert.equal(result.isError, undefined, text(result));
   await stop(client);
-  const dlls = (await readdir(cache)).filter(name => /^wcu-native-(?:desktop|core)-clr\d+-[0-9a-f]{16}\.dll$/.test(name));
+  const dlls = (await readdir(cache)).filter(name => /^dshcw-native-(?:desktop|core)-clr\d+-[0-9a-f]{16}\.dll$/.test(name));
   assert.equal(dlls.length, 1, 'The first start caches the native helper');
   for (const name of dlls) await writeFile(path.join(cache, name + ':Zone.Identifier'), '[ZoneTransfer]\r\nZoneId=3\r\n');
   assert.match(await readFile(path.join(cache, dlls[0] + ':Zone.Identifier'), 'utf8'), /ZoneId=3/);
@@ -80,6 +80,6 @@ try {
   console.log('PASS the shipped backend starts from an Internet-zone helper cache');
 } finally {
   await Promise.all(clients.map(stop));
-  assert.equal(path.dirname(root), path.resolve(os.tmpdir())); assert.ok(path.basename(root).startsWith('wcu-startup-error-'));
+  assert.equal(path.dirname(root), path.resolve(os.tmpdir())); assert.ok(path.basename(root).startsWith('dshcw-startup-error-'));
   await rm(root, { recursive: true, force: true });
 }

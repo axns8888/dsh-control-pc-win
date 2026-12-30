@@ -7,7 +7,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { McpTestClient } from './mcp-test-client.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-activation-test-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-activation-test-'));
 await mkdir(path.join(root, 'mcp'));
 await mkdir(path.join(root, 'scripts'));
 await copyExtensionFixture(root);
@@ -26,9 +26,9 @@ param([switch]$Persistent)
 }
 `);
 const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/server.mjs')], {
-  env: { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_INDICATOR: '0', WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe' }
+  env: { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_INDICATOR: '0', WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe' }
 });
-const call = (tool, args = {}) => client.request('tools/call', { name: 'windows_computer_use_' + tool, arguments: args });
+const call = (tool, args = {}) => client.request('tools/call', { name: 'dsh_control_windows_' + tool, arguments: args });
 const exists = file => access(file).then(() => true, () => false);
 
 try {

@@ -942,7 +942,7 @@ function parseSimpleHtmlDocument(html) {
     for (const lang of ['zh', 'en']) {
       const diag = classifyHostDiagnostics({ state: 'off', allowed: true, hostDiag: { stage: 'connect', reason } }, lang);
       assert.equal(diag.category, 'host_forbidden', `${reason} (${lang}) must classify as host_forbidden`);
-      assert.match(diag.advice, /\/wincu doctor/i, `host_forbidden (${lang}) advice must mention /wincu doctor`);
+      assert.match(diag.advice, /\/dshcw doctor/i, `host_forbidden (${lang}) advice must mention /dshcw doctor`);
       assert.doesNotMatch(diag.advice + diag.detail, /管理员|Administrator/i, 'host_forbidden must NOT mislead with admin-elevation restart');
     }
   }

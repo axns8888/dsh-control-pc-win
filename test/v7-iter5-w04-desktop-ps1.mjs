@@ -96,7 +96,7 @@ const summary = {};
   summary.bomAndStaticRedlines = true;
 }
 
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter5-w04-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter5-w04-'));
 try {
   // ==========================================================================
   // 2. PS 5.1 AST + Real csc.exe /warnaserror Compile + Pure Compiled C# Tests
@@ -119,26 +119,26 @@ if ($parseErrors.Count -gt 0) {
   throw "windows-uia.ps1 PS 5.1 AST errors: $msgs"
 }
 
-# 2.2 Compile BOTH $script:WcuCs and $script:WcuOcrCs with /warnaserror into os.tmpdir()
+# 2.2 Compile BOTH $script:DshcwCs and $script:DshcwOcrCs with /warnaserror into os.tmpdir()
 $fw = Get-NetFxFrameworkDir
 $csc = Join-Path $fw 'csc.exe'
-$wcuCsVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuCs' }, $true).Right.Expression.Value
-$wcuOcrVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuOcrCs' }, $true).Right.Expression.Value
+$dshcwCsVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwCs' }, $true).Right.Expression.Value
+$dshcwOcrVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwOcrCs' }, $true).Right.Expression.Value
 
-$nativeCs = Join-Path $ScratchDir 'wcu_native.cs'
-$nativeDll = Join-Path $ScratchDir 'wcu_native.dll'
-[IO.File]::WriteAllText($nativeCs, $wcuCsVal, [Text.Encoding]::UTF8)
+$nativeCs = Join-Path $ScratchDir 'dshcw_native.cs'
+$nativeDll = Join-Path $ScratchDir 'dshcw_native.dll'
+[IO.File]::WriteAllText($nativeCs, $dshcwCsVal, [Text.Encoding]::UTF8)
 $cOut1 = & $csc /nologo /warnaserror /target:library /optimize+ /codepage:65001 "/out:$nativeDll" $nativeCs 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuCs csc /warnaserror failed: " + ($cOut1 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwCs csc /warnaserror failed: " + ($cOut1 -join '; ')) }
 
-$ocrCs = Join-Path $ScratchDir 'wcu_ocr.cs'
-$ocrDll = Join-Path $ScratchDir 'wcu_ocr.dll'
-[IO.File]::WriteAllText($ocrCs, $wcuOcrVal, [Text.Encoding]::UTF8)
+$ocrCs = Join-Path $ScratchDir 'dshcw_ocr.cs'
+$ocrDll = Join-Path $ScratchDir 'dshcw_ocr.dll'
+[IO.File]::WriteAllText($ocrCs, $dshcwOcrVal, [Text.Encoding]::UTF8)
 $wd = Join-Path $env:SystemRoot 'System32\WinMetadata'
 $winmds = @('Windows.Media.winmd','Windows.Storage.winmd','Windows.Graphics.winmd','Windows.Foundation.winmd','Windows.Globalization.winmd') | ForEach-Object { '/r:' + (Join-Path $wd $_) }
 $fRefs = @('System.Runtime.dll','System.dll','System.Runtime.WindowsRuntime.dll') | ForEach-Object { '/r:' + (Join-Path $fw $_) }
 $cOut2 = & $csc (@('/nologo','/warnaserror','/target:library','/optimize+','/codepage:65001',"/out:$ocrDll") + $winmds + $fRefs + @($ocrCs)) 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuOcrCs csc /warnaserror failed: " + ($cOut2 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwOcrCs csc /warnaserror failed: " + ($cOut2 -join '; ')) }
 
 [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($nativeDll))
 if ($PSVersionTable.PSEdition -ne 'Core') {
@@ -273,8 +273,8 @@ Write-Output 'I5_OCR_WINRT_OK'
 
 @{
   astZeroErrors = $true
-  cscWcuCsZeroWarnings = $true
-  cscWcuOcrCsZeroWarnings = $true
+  cscDshcwCsZeroWarnings = $true
+  cscDshcwOcrCsZeroWarnings = $true
   imeConversionBitmask = $true
   busyCursorClassifyAndSpeed = $true
   invokeMethodWithTimeout = $true
@@ -291,10 +291,10 @@ Write-Output 'I5_OCR_WINRT_OK'
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );
@@ -600,7 +600,7 @@ namespace I5Fix.Automation {
   }
 }
 
-public static class WcuClipboardLease {
+public static class DshcwClipboardLease {
   public static int DropCalls = 0, HtmlCalls = 0, DisposeCalls = 0;
   public static void Reset() { DropCalls = 0; HtmlCalls = 0; DisposeCalls = 0; }
   public sealed class Lease : IDisposable {
@@ -760,8 +760,8 @@ $script:ChromiumPages = @{}
 $script:ChromiumWindowStatusCache = @{}
 $script:QtWokenWindows = @{}
 $script:ObservationOwner = @{ nativeWindowHandle = [int64]2000; processId = [uint32]200; className = 'TestWin' }
-$script:WcuLowDisruption = $false
-$script:WcuImageData = $true
+$script:DshcwLowDisruption = $false
+$script:DshcwImageData = $true
 function Test-PrivacyCurtainActive { return $false }
 function Test-IsCredentialWindow { param([long]$Hwnd = 0) return $false }
 function Test-IsPasswordElement { param([object]$Element = $null, [long]$Hwnd = 0) return ($null -ne $Element -and [bool]$Element.Current.IsPassword) }
@@ -780,7 +780,7 @@ function Test-Failsafe { param([switch]$Corner) return $true }
 function Ensure-ClipboardHelperLoaded {}
 function Begin-ClipboardLease {
   param($Text, $RestoreClipboard)
-  return (New-Object WcuClipboardLease+Lease)
+  return (New-Object DshcwClipboardLease+Lease)
 }
 function Get-InputWindowAt { param([int]$X, [int]$Y) return [int64]$script:MockCoverHwnd }
 function Measure-ChromiumRendererOnce { param([IntPtr]$Renderer, [int]$LimitMs = 250, [bool]$NeedContent = $true) return @{ ready = $false; facts = $null } }
@@ -946,25 +946,25 @@ Assert-Eq $drainRes['inputQueue'] 'unconfirmed' 'Timed-out paint drain always ma
 $res.paintSpinAndForegroundFastPath = $true
 
 # ============================================================================
-# T5: Capture-Screenshot skips redundant %TEMP% PNG write ONLY in WCU_IMAGE_MODE=inline & omits coordinateMapping
+# T5: Capture-Screenshot skips redundant %TEMP% PNG write ONLY in DSHCW_IMAGE_MODE=inline & omits coordinateMapping
 # ============================================================================
-$beforeTmpCount = @(Get-ChildItem -Path $env:TEMP -Filter 'windows-computer-use-*.png' -ErrorAction SilentlyContinue).Count
-$prevImgMode = $env:WCU_IMAGE_MODE
+$beforeTmpCount = @(Get-ChildItem -Path $env:TEMP -Filter 'dsh-control-windows-*.png' -ErrorAction SilentlyContinue).Count
+$prevImgMode = $env:DSHCW_IMAGE_MODE
 try {
-  $env:WCU_IMAGE_MODE = 'inline'
+  $env:DSHCW_IMAGE_MODE = 'inline'
   $shotInline = Capture-Screenshot -MaxWidth 640 -IncludeImageData:$true -SkipGuardCheck
   Assert-True (-not $shotInline.Contains('coordinateMapping')) 'Redundant coordinateMapping omitted'
-  Assert-True (-not $shotInline.Contains('path')) 'WCU_IMAGE_MODE=inline skips writing temp PNG file'
+  Assert-True (-not $shotInline.Contains('path')) 'DSHCW_IMAGE_MODE=inline skips writing temp PNG file'
   Assert-True (-not [string]::IsNullOrEmpty([string]$shotInline['base64'])) 'Inline base64 payload present'
-  $afterTmpCount = @(Get-ChildItem -Path $env:TEMP -Filter 'windows-computer-use-*.png' -ErrorAction SilentlyContinue).Count
-  Assert-Eq $afterTmpCount $beforeTmpCount 'ZERO temp PNG files written in WCU_IMAGE_MODE=inline'
+  $afterTmpCount = @(Get-ChildItem -Path $env:TEMP -Filter 'dsh-control-windows-*.png' -ErrorAction SilentlyContinue).Count
+  Assert-Eq $afterTmpCount $beforeTmpCount 'ZERO temp PNG files written in DSHCW_IMAGE_MODE=inline'
 
-  # Unset WCU_IMAGE_MODE preserves legacy $shot.path PNG on disk (window-capture-contract.ps1)
-  $env:WCU_IMAGE_MODE = ''
+  # Unset DSHCW_IMAGE_MODE preserves legacy $shot.path PNG on disk (window-capture-contract.ps1)
+  $env:DSHCW_IMAGE_MODE = ''
   $shotDefault = Capture-Screenshot -MaxWidth 320 -IncludeImageData:$true -SkipGuardCheck
   try {
     Assert-True (-not $shotDefault.Contains('coordinateMapping')) 'Redundant coordinateMapping omitted in default mode'
-    Assert-True ($shotDefault.Contains('path') -and (Test-Path -LiteralPath $shotDefault['path'])) 'Unset WCU_IMAGE_MODE retains readable PNG at $shot.path'
+    Assert-True ($shotDefault.Contains('path') -and (Test-Path -LiteralPath $shotDefault['path'])) 'Unset DSHCW_IMAGE_MODE retains readable PNG at $shot.path'
     Assert-True (-not [string]::IsNullOrEmpty([string]$shotDefault['base64'])) 'Default mode retains inline base64 payload'
   } finally {
     if ($shotDefault.Contains('path') -and (Test-Path -LiteralPath $shotDefault['path'])) {
@@ -972,13 +972,13 @@ try {
     }
   }
 
-  $env:WCU_IMAGE_MODE = 'inline'
+  $env:DSHCW_IMAGE_MODE = 'inline'
   $explicitOut = Join-Path $ScratchDir 'explicit-shot.png'
   $shotExplicit = Capture-Screenshot -MaxWidth 320 -IncludeImageData:$true -OutputPath $explicitOut -SkipGuardCheck
-  Assert-Eq $shotExplicit['path'] $explicitOut 'Explicit OutputPath still writes file even under WCU_IMAGE_MODE=inline'
+  Assert-Eq $shotExplicit['path'] $explicitOut 'Explicit OutputPath still writes file even under DSHCW_IMAGE_MODE=inline'
   Assert-True (Test-Path -LiteralPath $explicitOut) 'Explicit output PNG exists on disk'
 } finally {
-  $env:WCU_IMAGE_MODE = $prevImgMode
+  $env:DSHCW_IMAGE_MODE = $prevImgMode
 }
 $res.screenshotSkipTempAndDedup = $true
 
@@ -1417,10 +1417,10 @@ $res | ConvertTo-Json -Compress
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );
@@ -1493,10 +1493,10 @@ if ($ex.tabs[2].index -ne 2 -or $ex.tabs[2].title -ne 'Projects'  -or $ex.tabs[2
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );

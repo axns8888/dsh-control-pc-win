@@ -29,14 +29,14 @@ import { TakeoverControl } from '../mcp/takeover.mjs';
 import { domElement, domFocused } from '../mcp/browser-bidi-dom.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wcu-priv-host-test-'));
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dshcw-priv-host-test-'));
 
 function makeMockReq({ method = 'POST', url = HANDOFF_ROUTE, body = undefined, headers = {} } = {}) {
   const raw = body === undefined ? '' : JSON.stringify(body);
   const req = {
     method,
     url,
-    headers: { host: '127.0.0.1:43210', origin: 'http://127.0.0.1:43210', 'x-wcu-request': '1', ...headers },
+    headers: { host: '127.0.0.1:43210', origin: 'http://127.0.0.1:43210', 'x-dshcw-request': '1', ...headers },
     async *[Symbol.asyncIterator]() {
       if (raw) yield Buffer.from(raw, 'utf8');
     },
@@ -99,18 +99,18 @@ try {
     'README.en.md top EN must match README.md bottom EN byte-for-byte',
   );
 
-  // 3. #271 DSH host control policy & live hot-toggle via WCU_CONFIG_FILE
+  // 3. #271 DSH host control policy & live hot-toggle via DSHCW_CONFIG_FILE
   const cfgFile = path.join(tmpRoot, 'settings.json');
   const hostPortFile = path.join(tmpRoot, 'host-ports.json');
   fs.writeFileSync(hostPortFile, JSON.stringify({ ports: ['43210'] }), 'utf8');
   fs.writeFileSync(cfgFile, JSON.stringify({ privacyCurtainEnabled: true, allowDshHostControl: false }), 'utf8');
 
   const envWithCfg = {
-    WCU_CONFIG_FILE: cfgFile,
-    WCU_HOST_PORT_FILE: hostPortFile,
-    WCU_HOST_PORTS: '43210',
-    WCU_PRIVACY_CURTAIN_ENABLED: '1',
-    WCU_ALLOW_DSH_HOST_CONTROL: '0',
+    DSHCW_CONFIG_FILE: cfgFile,
+    DSHCW_HOST_PORT_FILE: hostPortFile,
+    DSHCW_HOST_PORTS: '43210',
+    DSHCW_PRIVACY_CURTAIN_ENABLED: '1',
+    DSHCW_ALLOW_DSH_HOST_CONTROL: '0',
   };
 
   assert.equal(isPrivacyCurtainEnabled(envWithCfg), true);
@@ -122,7 +122,7 @@ try {
   assert.match(denyBlock.reason, /Allow controlling the DSH host UI/i);
   assert.throws(() => assertBrowserUrl('http://127.0.0.1:43210/', { env: envWithCfg, approved: true }), /belongs to the DSH host.*Full Access/i);
   assert.throws(() => assembleSafeQueryUrl({ urlTemplate: 'http://127.0.0.1:43210/' }, {}, { env: envWithCfg }), /belongs to the DSH host.*Full Access/i);
-  const navDeny = classifyOperation('windows_computer_use_set_value', { elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }, envWithCfg);
+  const navDeny = classifyOperation('dsh_control_windows_set_value', { elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }, envWithCfg);
   assert.equal(navDeny.kind, 'deny');
   assert.match(navDeny.reason, /Allow controlling the DSH host UI/i);
 
@@ -132,7 +132,7 @@ try {
   assert.equal(isBlockedRuntimeRequestUrl('http://127.0.0.1:43210/settings', envWithCfg, { isNavigation: true }).blocked, false);
   assert.equal(assertBrowserUrl('http://127.0.0.1:43210/', { env: envWithCfg }), 'http://127.0.0.1:43210/');
   assert.doesNotThrow(() => assembleSafeQueryUrl({ urlTemplate: 'http://127.0.0.1:43210/' }, {}, { env: envWithCfg }));
-  const navAllow = classifyOperation('windows_computer_use_set_value', { elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }, envWithCfg);
+  const navAllow = classifyOperation('dsh_control_windows_set_value', { elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }, envWithCfg);
   assert.equal(navAllow.kind, 'allow');
   // Cloud metadata and javascript: MUST STILL be blocked even when allowDshHostControl is true!
   assert.equal(isBlockedRuntimeRequestUrl('http://169.254.169.254/latest/meta-data/', envWithCfg, { isNavigation: true }).blocked, true);
@@ -157,7 +157,7 @@ try {
     },
   );
   const hostDenyRes = await preExecHook(
-    { name: 'windows_computer_use_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }) },
+    { name: 'dsh_control_windows_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }) },
     async () => ({ kind: 'next' }),
   );
   assert.equal(hostDenyRes.kind, 'deny');
@@ -166,25 +166,25 @@ try {
   liveSettings = { privacyCurtainEnabled: true, allowDshHostControl: true };
   fs.writeFileSync(cfgFile, JSON.stringify(liveSettings), 'utf8');
   const hostAllowRes = await preExecHook(
-    { name: 'windows_computer_use_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }) },
+    { name: 'dsh_control_windows_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'http://127.0.0.1:43210/' }) },
     async () => ({ kind: 'next' }),
   );
   assert.equal(hostAllowRes.kind, 'next');
 
   // TakeoverControl suppresses compactWindowWanted when allowDshHostControl is true
-  const prevUiPid = process.env.WCU_HOST_UI_PID;
-  process.env.WCU_HOST_UI_PID = '12345';
+  const prevUiPid = process.env.DSHCW_HOST_UI_PID;
+  process.env.DSHCW_HOST_UI_PID = '12345';
   try {
     const tkBlocked = new TakeoverControl({ config: { compactWindowEnabled: true, allowDshHostControl: false, desktopTarget: 'fast' } });
     assert.equal(tkBlocked.compactWindowWanted, true);
     const tkAllowed = new TakeoverControl({ config: { compactWindowEnabled: true, allowDshHostControl: true, desktopTarget: 'fast' } });
     assert.equal(tkAllowed.compactWindowWanted, false);
   } finally {
-    if (prevUiPid === undefined) delete process.env.WCU_HOST_UI_PID;
-    else process.env.WCU_HOST_UI_PID = prevUiPid;
+    if (prevUiPid === undefined) delete process.env.DSHCW_HOST_UI_PID;
+    else process.env.DSHCW_HOST_UI_PID = prevUiPid;
   }
 
-  // 4. Live hot-toggle privacyCurtainEnabled via WCU_CONFIG_FILE and standalone file
+  // 4. Live hot-toggle privacyCurtainEnabled via DSHCW_CONFIG_FILE and standalone file
   fs.writeFileSync(cfgFile, JSON.stringify({ privacyCurtainEnabled: false, allowDshHostControl: false }), 'utf8');
   assert.equal(isPrivacyCurtainEnabled(envWithCfg), false);
   fs.writeFileSync(cfgFile, JSON.stringify({ privacyCurtainEnabled: true, allowDshHostControl: false }), 'utf8');
@@ -192,7 +192,7 @@ try {
 
   const standaloneFile = path.join(tmpRoot, 'standalone-settings.json');
   fs.writeFileSync(standaloneFile, JSON.stringify({ privacyCurtainEnabled: false }), 'utf8');
-  assert.equal(isPrivacyCurtainEnabled({ WCU_STANDALONE_SETTINGS_FILE: standaloneFile }), false);
+  assert.equal(isPrivacyCurtainEnabled({ DSHCW_STANDALONE_SETTINGS_FILE: standaloneFile }), false);
 
   // BiDi domElement honors allowSensitive option when privacy curtain is disabled, and stays fail-closed by default
   const fakePasswordEl = {
@@ -278,7 +278,7 @@ try {
     // P3-1 + P2-6 regression: UTF-8 BOM in config/standalone file must still hot-read cleanly in policy & workflow-healing
     const bomCfgFile = path.join(tmpRoot, 'bom-settings.json');
     fs.writeFileSync(bomCfgFile, '\uFEFF' + JSON.stringify({ privacyCurtainEnabled: false, allowDshHostControl: true }), 'utf8');
-    const bomEnv = { ...process.env, WCU_CONFIG_FILE: '', WCU_STANDALONE_SETTINGS_FILE: bomCfgFile, WCU_HOST_PORT_FILE: hostPortFile };
+    const bomEnv = { ...process.env, DSHCW_CONFIG_FILE: '', DSHCW_STANDALONE_SETTINGS_FILE: bomCfgFile, DSHCW_HOST_PORT_FILE: hostPortFile };
     assert.equal(isPrivacyCurtainEnabled(bomEnv), false, 'BOM-prefixed config must hot-read privacyCurtainEnabled=false');
     assert.equal(isDshHostControlAllowed(bomEnv), true, 'BOM-prefixed config must hot-read allowDshHostControl=true');
     const bomHealed = assembleSafeQueryUrl({ urlTemplate: 'http://127.0.0.1:43210/api' }, {}, { env: bomEnv });
@@ -296,7 +296,7 @@ try {
     on: (ev, fn) => { if (ev === 'tools/execute') execHook = fn; },
   });
   await execHook(
-    { name: 'windows_computer_use_type_text', arguments: JSON.stringify({ nativeWindowHandle: 394694, text: 'super-secret-value-123' }) },
+    { name: 'dsh_control_windows_type_text', arguments: JSON.stringify({ nativeWindowHandle: 394694, text: 'super-secret-value-123' }) },
     async () => ({
       content: [{
         type: 'text',
@@ -359,7 +359,7 @@ try {
     sessionId: 'sess-1',
     reason: 'secure_desktop',
     privacyCurtain: true,
-    sourceCode: 'WCU_SECURE_DESKTOP_BLOCKED',
+    sourceCode: 'DSHCW_SECURE_DESKTOP_BLOCKED',
   });
   const secRes = makeMockRes();
   await handler(
@@ -530,7 +530,7 @@ Add-Type -AssemblyName UIAutomationTypes
 
 $repoRoot = '${REPO_ROOT.replace(/\\/g, '\\\\')}'
 $uiaPath = Join-Path $repoRoot 'scripts\\windows-uia.ps1'
-$nativeDll = Join-Path $repoRoot 'scripts\\native\\wcu-native-netfx.dll'
+$nativeDll = Join-Path $repoRoot 'scripts\\native\\dshcw-native-netfx.dll'
 if (Test-Path $nativeDll) { Add-Type -Path $nativeDll }
 
 $tokens = $null; $parseErrors = $null
@@ -552,7 +552,7 @@ $script:TakeoverProcessId = 0
 $fnAsts = $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $set.Contains($node.Name) }, $true)
 foreach ($fa in $fnAsts) { Invoke-Expression $fa.Extent.Text }
 
-$env:WCU_CONFIG_FILE = '${psCfg.replace(/\\/g, '\\\\')}'
+$env:DSHCW_CONFIG_FILE = '${psCfg.replace(/\\/g, '\\\\')}'
 
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = 'powershell.exe'
@@ -600,27 +600,27 @@ try {
   $wpfPwdEdit = [PSCustomObject]@{ Current = [PSCustomObject]@{ IsPassword = $false; NativeWindowHandle = 0; ControlType = [System.Windows.Automation.ControlType]::Edit; Name = 'Enter password'; AutomationId = 'passwordInput'; HelpText = ''; LabeledBy = $null } }
   if (-not (Test-IsPasswordElement -Element $wpfPwdEdit)) { throw 'SECURITY_REGRESSION: WPF/Electron Edit "Enter password" not detected' }
 
-  # D. Hot-toggling privacyCurtainEnabled=false in WCU_CONFIG_FILE immediately allows Assert-NotPasswordOrCredentialTarget
-  [IO.File]::WriteAllText($env:WCU_CONFIG_FILE, '{"privacyCurtainEnabled":false,"allowDshHostControl":false}', [Text.Encoding]::UTF8)
+  # D. Hot-toggling privacyCurtainEnabled=false in DSHCW_CONFIG_FILE immediately allows Assert-NotPasswordOrCredentialTarget
+  [IO.File]::WriteAllText($env:DSHCW_CONFIG_FILE, '{"privacyCurtainEnabled":false,"allowDshHostControl":false}', [Text.Encoding]::UTF8)
   $pwdEl = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]([int64]$handles.tbSysPwd))
   Assert-NotPasswordOrCredentialTarget -Element $pwdEl -Hwnd ([int64]$handles.tbSysPwd)
 
   # Hot-toggling back to true resumes blocking immediately
-  [IO.File]::WriteAllText($env:WCU_CONFIG_FILE, '{"privacyCurtainEnabled":true,"allowDshHostControl":false}', [Text.Encoding]::UTF8)
+  [IO.File]::WriteAllText($env:DSHCW_CONFIG_FILE, '{"privacyCurtainEnabled":true,"allowDshHostControl":false}', [Text.Encoding]::UTF8)
   $reblocked = $false
   try { Assert-NotPasswordOrCredentialTarget -Element $pwdEl -Hwnd ([int64]$handles.tbSysPwd) } catch { $reblocked = $_.Exception.Message -match 'DESKTOP_PASSWORD_FIELD_BLOCKED' }
   if (-not $reblocked) { throw 'SECURITY_REGRESSION: re-enabling privacyCurtainEnabled did not resume blocking' }
 
-  # E. #271 Assert-InputProcess: default blocks WCU_HOST_PID & WCU_HOST_EXECUTABLE; allowDshHostControl=true allows them while STILL blocking $PID
-  $env:WCU_HOST_PID = [string]$handles.pid
-  $env:WCU_HOST_EXECUTABLE = (Get-Process -Id $handles.pid).Path
+  # E. #271 Assert-InputProcess: default blocks DSHCW_HOST_PID & DSHCW_HOST_EXECUTABLE; allowDshHostControl=true allows them while STILL blocking $PID
+  $env:DSHCW_HOST_PID = [string]$handles.pid
+  $env:DSHCW_HOST_EXECUTABLE = (Get-Process -Id $handles.pid).Path
   $hostBlockedMsg = ''
   try { Assert-InputProcess -ProcessId ([int]$handles.pid) } catch { $hostBlockedMsg = $_.Exception.Message }
   if ($hostBlockedMsg -notmatch 'HOST_INPUT_DENIED.*Allow controlling the DSH host UI') {
     throw "Expected clear HOST_INPUT_DENIED guidance, got: $hostBlockedMsg"
   }
 
-  [IO.File]::WriteAllText($env:WCU_CONFIG_FILE, '{"privacyCurtainEnabled":true,"allowDshHostControl":true}', [Text.Encoding]::UTF8)
+  [IO.File]::WriteAllText($env:DSHCW_CONFIG_FILE, '{"privacyCurtainEnabled":true,"allowDshHostControl":true}', [Text.Encoding]::UTF8)
   Assert-InputProcess -ProcessId ([int]$handles.pid)
 
   $selfBlocked = $false

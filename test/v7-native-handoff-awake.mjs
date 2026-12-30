@@ -21,7 +21,7 @@ const ES_KEEP_AWAKE = (ES_CONTINUOUS | ES_SYSTEM_REQUIRED) >>> 0;
 const ES_CLEAR = ES_CONTINUOUS >>> 0;
 
 const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-native-handoff-awake-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-native-handoff-awake-'));
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function assertNoButtonOverlap(buttons, bounds) {
@@ -350,8 +350,8 @@ try {
   // 3. SetThreadExecutionState prevent-sleep: true -> false, Esc emergency stop, normal close.
   {
     const traceFile = path.join(root, 'power-trace-normal.jsonl');
-    const prevTraceEnv = process.env.WCU_TEST_POWER_TRACE_FILE;
-    process.env.WCU_TEST_POWER_TRACE_FILE = traceFile;
+    const prevTraceEnv = process.env.DSHCW_TEST_POWER_TRACE_FILE;
+    process.env.DSHCW_TEST_POWER_TRACE_FILE = traceFile;
     const ctrl = new TakeoverControl({
       powershell,
       testMode: true,
@@ -426,16 +426,16 @@ try {
       results.keepAwakeLifecycleAndEsc = true;
     } finally {
       await ctrl.close();
-      if (prevTraceEnv === undefined) delete process.env.WCU_TEST_POWER_TRACE_FILE;
-      else process.env.WCU_TEST_POWER_TRACE_FILE = prevTraceEnv;
+      if (prevTraceEnv === undefined) delete process.env.DSHCW_TEST_POWER_TRACE_FILE;
+      else process.env.DSHCW_TEST_POWER_TRACE_FILE = prevTraceEnv;
     }
   }
 
   // 4. Unhandled exception teardown: Dispose / Host.Run finally MUST release SetThreadExecutionState on the same UI thread!
   {
     const crashTraceFile = path.join(root, 'power-trace-crash.jsonl');
-    const prevTraceEnv = process.env.WCU_TEST_POWER_TRACE_FILE;
-    process.env.WCU_TEST_POWER_TRACE_FILE = crashTraceFile;
+    const prevTraceEnv = process.env.DSHCW_TEST_POWER_TRACE_FILE;
+    process.env.DSHCW_TEST_POWER_TRACE_FILE = crashTraceFile;
     const ctrl = new TakeoverControl({
       powershell,
       testMode: true,
@@ -480,8 +480,8 @@ try {
       results.keepAwakeExceptionCleanup = true;
     } finally {
       await ctrl.close().catch(() => {});
-      if (prevTraceEnv === undefined) delete process.env.WCU_TEST_POWER_TRACE_FILE;
-      else process.env.WCU_TEST_POWER_TRACE_FILE = prevTraceEnv;
+      if (prevTraceEnv === undefined) delete process.env.DSHCW_TEST_POWER_TRACE_FILE;
+      else process.env.DSHCW_TEST_POWER_TRACE_FILE = prevTraceEnv;
     }
   }
 

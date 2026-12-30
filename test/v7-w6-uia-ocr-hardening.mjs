@@ -41,9 +41,9 @@ const results = {};
   assert.doesNotMatch(
     uiaSrc,
     /if\s*\(\s*larger\s*>\s*scale\s*\*\s*1\.2\s*\)\s*\{\s*scale\s*=\s*larger;/,
-    'WcuOcrCs must never overwrite scale before comparing bigRes score against result',
+    'DshcwOcrCs must never overwrite scale before comparing bigRes score against result',
   );
-  assert.match(uiaSrc, /ResolveResultScale\(/, 'WcuOcrCs must route scale adoption through ResolveResultScale');
+  assert.match(uiaSrc, /ResolveResultScale\(/, 'DshcwOcrCs must route scale adoption through ResolveResultScale');
 
   // D-01: IM multiline typing must NEVER send Shift+Enter
   assert.doesNotMatch(
@@ -101,7 +101,7 @@ const results = {};
 // 2. Headless PowerShell AST, Real csc.exe Compilation Check (temp dir only),
 //    and Deterministic Runtime Contract Tests
 // ============================================================================
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-w6-hardening-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w6-hardening-'));
 try {
   const harnessPath = path.join(scratch, 'w6-hardening-harness.ps1');
   const controlDir = path.join(scratch, 'control');
@@ -145,20 +145,20 @@ function Get-AstScriptLiteral([string]$VarName) {
   return [string]$assign.Right.Expression.Value
 }
 
-# 2.2 Compile both embedded C# sources (WcuCs & WcuOcrCs) with real .NET Framework 4.x csc.exe into temp dir
-__WCU_CORE_REFS__
+# 2.2 Compile both embedded C# sources (DshcwCs & DshcwOcrCs) with real .NET Framework 4.x csc.exe into temp dir
+__DSHCW_CORE_REFS__
 $fw = Get-NetFxFrameworkDir
 $csc = Join-Path $fw 'csc.exe'
 if (-not [IO.File]::Exists($csc)) { throw "csc.exe not found at $csc" }
 
-$wcuCs = Get-AstScriptLiteral 'WcuCs'
-$wcuOcrCs = Get-AstScriptLiteral 'WcuOcrCs'
+$dshcwCs = Get-AstScriptLiteral 'DshcwCs'
+$dshcwOcrCs = Get-AstScriptLiteral 'DshcwOcrCs'
 
-$nativeCsFile = Join-Path $CompileDir 'wcu-native.cs'
-$nativeDllFile = Join-Path $CompileDir 'wcu-native.dll'
-[IO.File]::WriteAllText($nativeCsFile, $wcuCs, [Text.Encoding]::UTF8)
+$nativeCsFile = Join-Path $CompileDir 'dshcw-native.cs'
+$nativeDllFile = Join-Path $CompileDir 'dshcw-native.dll'
+[IO.File]::WriteAllText($nativeCsFile, $dshcwCs, [Text.Encoding]::UTF8)
 $nativeOut = & $csc /nologo /warnaserror /codepage:65001 /target:library "/out:$nativeDllFile" "/r:$(Join-Path $fw 'System.dll')" $nativeCsFile 2>&1
-if ($LASTEXITCODE -ne 0) { throw "WcuCs csc.exe failed: $($nativeOut | Out-String)" }
+if ($LASTEXITCODE -ne 0) { throw "DshcwCs csc.exe failed: $($nativeOut | Out-String)" }
 
 $ocrCompiled = $false
 $winmdDir = Join-Path ([Environment]::GetEnvironmentVariable('SystemRoot')) 'System32\WinMetadata'
@@ -166,9 +166,9 @@ $winmds = @('Windows.Media.winmd','Windows.Storage.winmd','Windows.Graphics.winm
 $hasWinmd = $true
 foreach ($w in $winmds) { if (-not [IO.File]::Exists((Join-Path $winmdDir $w))) { $hasWinmd = $false } }
 if ($hasWinmd) {
-  $ocrCsFile = Join-Path $CompileDir 'wcu-ocr.cs'
-  $ocrDllFile = Join-Path $CompileDir 'wcu-ocr.dll'
-  [IO.File]::WriteAllText($ocrCsFile, $wcuOcrCs, [Text.Encoding]::UTF8)
+  $ocrCsFile = Join-Path $CompileDir 'dshcw-ocr.cs'
+  $ocrDllFile = Join-Path $CompileDir 'dshcw-ocr.dll'
+  [IO.File]::WriteAllText($ocrCsFile, $dshcwOcrCs, [Text.Encoding]::UTF8)
   $ocrRefs = @($winmds | ForEach-Object { '/r:' + (Join-Path $winmdDir $_) }) + @(
     ('/r:' + (Join-Path $fw 'System.Runtime.dll')),
     ('/r:' + (Join-Path $fw 'System.dll')),
@@ -176,7 +176,7 @@ if ($hasWinmd) {
   )
   $ocrArgs = @('/nologo','/warnaserror','/codepage:65001','/target:library',"/out:$ocrDllFile") + $ocrRefs + @($ocrCsFile)
   $ocrOut = & $csc @ocrArgs 2>&1
-  if ($LASTEXITCODE -ne 0) { throw "WcuOcrCs csc.exe failed: $($ocrOut | Out-String)" }
+  if ($LASTEXITCODE -ne 0) { throw "DshcwOcrCs csc.exe failed: $($ocrOut | Out-String)" }
   if ($PSVersionTable.PSEdition -eq 'Core') {
     # WinRT .winmd assembly reflection requires .NET Framework 4.x (matching production Read-OcrWithWindowsPowerShell).
     $winPs51 = Get-WindowsPowerShellExe
@@ -199,7 +199,7 @@ Write-Output 'OCR_SCALE_OK'
     [IO.File]::WriteAllText($ocrCheckScript, $ocrCheckCode, [Text.UTF8Encoding]::new($true))
     $ocrCheckOut = & $winPs51 -NoProfile -ExecutionPolicy Bypass -File $ocrCheckScript -OcrDllFile $ocrDllFile 2>&1
     if ($LASTEXITCODE -ne 0 -or ($ocrCheckOut -join '; ') -notmatch 'OCR_SCALE_OK') {
-      throw "WcuOcrCs WinRT 5.1 ResolveResultScale check failed: $($ocrCheckOut | Out-String)"
+      throw "DshcwOcrCs WinRT 5.1 ResolveResultScale check failed: $($ocrCheckOut | Out-String)"
     }
     $ocrCompiled = $true
   } else {
@@ -279,7 +279,7 @@ foreach ($varName in @('CredentialProcessNames', 'ImProcessNames', 'NativeEditCl
 }
 
 # 2.5 RED-06: handoff.json 0-byte / truncated / malformed Fail-Closed + state fallback
-$env:WCU_CONTROL_DIR = $ControlDir
+$env:DSHCW_CONTROL_DIR = $ControlDir
 $handoffPath = Join-Path $ControlDir 'handoff.json'
 
 # Non-existent -> false
@@ -485,11 +485,11 @@ foreach ($credCase in @(
   try {
     Assert-NotCredentialWindow -WindowElement @{ nativeWindowHandle = $credCase.hwnd; processId = $credCase.pid; name = $credCase.title } -Context 'screenshot'
   } catch {
-    if ($_.Exception.Message -match 'WCU_CREDENTIAL_WINDOW_BLOCKED' -and $_.Exception.Message -match 'HIGH_RISK_CLASS_A') {
+    if ($_.Exception.Message -match 'DSHCW_CREDENTIAL_WINDOW_BLOCKED' -and $_.Exception.Message -match 'HIGH_RISK_CLASS_A') {
       $blocked = $true
     } else { throw }
   }
-  if (-not $blocked) { throw "Read-only capture on $($credCase.label) MUST be blocked with WCU_CREDENTIAL_WINDOW_BLOCKED" }
+  if (-not $blocked) { throw "Read-only capture on $($credCase.label) MUST be blocked with DSHCW_CREDENTIAL_WINDOW_BLOCKED" }
 }
 
 # Desktop-wide capture blocked when KeePass is visible among top-level windows
@@ -498,7 +498,7 @@ $deskBlocked = $false
 try {
   Assert-NotCredentialWindow -WindowElement $null -Context 'screenshot'
 } catch {
-  if ($_.Exception.Message -match 'WCU_CREDENTIAL_WINDOW_BLOCKED') { $deskBlocked = $true } else { throw }
+  if ($_.Exception.Message -match 'DSHCW_CREDENTIAL_WINDOW_BLOCKED') { $deskBlocked = $true } else { throw }
 }
 if (-not $deskBlocked) { throw 'Desktop-wide capture must block when KeePass is visible on screen' }
 [WindowsComputerUseNative]::TopWindows = @(100)
@@ -537,16 +537,16 @@ if ($shotWinClip.bounds.x -ne 1100 -or $shotWinClip.bounds.y -ne 250 -or $shotWi
   throw "meta.bounds/origin must remain physical screen coords, got bounds=$($shotWinClip.bounds | ConvertTo-Json -Compress)"
 }
 
-# Window capture failure with clipSpace:'window' must throw WCU_CLIP_WINDOW_UNAVAILABLE (never crop primary top-left!)
+# Window capture failure with clipSpace:'window' must throw DSHCW_CLIP_WINDOW_UNAVAILABLE (never crop primary top-left!)
 [WindowsComputerUseNative]::FailDwm = $true
 $winClipUnavailable = $false
 try {
   [void](Capture-Screenshot -WindowElement @{ nativeWindowHandle = 100; processId = 1000 } -Clip @{ x = 10; y = 10; width = 80; height = 60 } -ClipSpace 'window' -InMemory)
 } catch {
-  if ($_.Exception.Message -match 'WCU_CLIP_WINDOW_UNAVAILABLE') { $winClipUnavailable = $true } else { throw }
+  if ($_.Exception.Message -match 'DSHCW_CLIP_WINDOW_UNAVAILABLE') { $winClipUnavailable = $true } else { throw }
 }
 [WindowsComputerUseNative]::FailDwm = $false
-if (-not $winClipUnavailable) { throw 'Window capture failure with clipSpace:window must throw WCU_CLIP_WINDOW_UNAVAILABLE' }
+if (-not $winClipUnavailable) { throw 'Window capture failure with clipSpace:window must throw DSHCW_CLIP_WINDOW_UNAVAILABLE' }
 
 # Monitor-targeted screenshot (monitor 0 and monitor 1) + out-of-range check
 $shotMon1 = Capture-Screenshot -Monitor 1 -MaxWidth 0 -InMemory
@@ -682,7 +682,7 @@ if ($c1.state -ne 'ready' -or $c1.contentState -ne 'content' -or $c2.state -ne '
 } | ConvertTo-Json -Compress
 `;
 
-  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
   const res = spawnSync(
     powershell,
     [

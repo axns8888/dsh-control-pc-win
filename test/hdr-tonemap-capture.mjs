@@ -12,7 +12,7 @@ if (process.platform !== 'win32') {
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const uiaPath = path.join(repoRoot, 'scripts', 'windows-uia.ps1');
 const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-hdr-tonemap-test-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-hdr-tonemap-test-'));
 
 try {
   // 1. Live compiled native DLL tests (DisplayConfig v2/v1+Output6, FP16 tone mapping, bounds/overflow/pitch, topology)
@@ -33,8 +33,8 @@ $src = [IO.File]::ReadAllText((Join-Path $RepoRoot 'scripts\windows-uia.ps1'), [
 $tok = $null; $err = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($src, [ref]$tok, [ref]$err)
 Assert-Eq $err.Count 0 'windows-uia.ps1 parses with zero errors'
-$wcuCs = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuCs' }, $true).Right.Expression.Value
-Assert-True (Import-PackagedHelper -Name native -Source $wcuCs -Root (Join-Path $RepoRoot 'scripts') -IgnoreDisable) 'Packaged wcu-native-netfx.dll loads and verifies'
+$dshcwCs = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwCs' }, $true).Right.Expression.Value
+Assert-True (Import-PackagedHelper -Name native -Source $dshcwCs -Root (Join-Path $RepoRoot 'scripts') -IgnoreDisable) 'Packaged dshcw-native-netfx.dll loads and verifies'
 
 # 1.0 Verify DXGI_OUTPUT_DESC1 struct size matches Windows SDK ABI
 $desc1Size = [Runtime.InteropServices.Marshal]::SizeOf([type][WindowsComputerUseNative+DXGI_OUTPUT_DESC1])
@@ -468,14 +468,14 @@ try {
   Assert-Eq $pxHdr.B ([byte]98) 'HDR half pixel B composited at x=25'
 } finally { $resD.bitmap.Dispose() }
 
-# Case E: WCU_DISABLE_HDR_DXGI=1 bypasses DXGI cleanly
+# Case E: DSHCW_DISABLE_HDR_DXGI=1 bypasses DXGI cleanly
 Reset-Mocks
-$env:WCU_DISABLE_HDR_DXGI = '1'
+$env:DSHCW_DISABLE_HDR_DXGI = '1'
 [WindowsComputerUseNative]::MockRegions = @(New-Region '\\.\DISPLAY1' 0 0 1920 1080 0 0 32 24 $true 3000)
 $resE = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 32 -Height 24
-$env:WCU_DISABLE_HDR_DXGI = $null
+$env:DSHCW_DISABLE_HDR_DXGI = $null
 try {
-  Assert-Eq ([WindowsComputerUseNative]::DxgiCallCount) 0 'WCU_DISABLE_HDR_DXGI=1 skips DXGI'
+  Assert-Eq ([WindowsComputerUseNative]::DxgiCallCount) 0 'DSHCW_DISABLE_HDR_DXGI=1 skips DXGI'
   Assert-True $resE.hdrActive 'Disabled DXGI still flags hdrActive=true'
   Assert-True (-not $resE.hdrToneMapped) 'Disabled DXGI sets hdrToneMapped=false'
 } finally { $resE.bitmap.Dispose() }
@@ -503,9 +503,9 @@ $g1Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X -1800 -Y 100 -Width 40 -Height 30
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $g1Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $g1Caught = $true } else { throw }
 }
-Assert-True $g1Caught 'Single HDR topology_changed aborts with WCU_DISPLAY_TOPOLOGY_CHANGED instead of falling back to stale coords'
+Assert-True $g1Caught 'Single HDR topology_changed aborts with DSHCW_DISPLAY_TOPOLOGY_CHANGED instead of falling back to stale coords'
 
 # Case G2 (P1-2): Post-capture same-name same-size origin shift detected after DXGI frame -> aborts cleanly
 Reset-Mocks
@@ -515,9 +515,9 @@ $g2Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X -1800 -Y 100 -Width 40 -Height 30
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $g2Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $g2Caught = $true } else { throw }
 }
-Assert-True $g2Caught 'Post-capture same-name shifted-origin aborts with WCU_DISPLAY_TOPOLOGY_CHANGED'
+Assert-True $g2Caught 'Post-capture same-name shifted-origin aborts with DSHCW_DISPLAY_TOPOLOGY_CHANGED'
 
 # Case G3 (P1-2): Multi-monitor mixed SDR+HDR origin shift during DXGI -> aborts cleanly, never composites stale frame
 Reset-Mocks
@@ -533,7 +533,7 @@ $g3Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 40 -Height 24
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $g3Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $g3Caught = $true } else { throw }
 }
 Assert-True $g3Caught 'Multi-monitor post-capture topology drift aborts without returning mixed stale pixels'
 
@@ -548,10 +548,10 @@ $hCaught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 32 -Height 24 -GuardCheck {
     $script:guardCallsH++
-    if ($script:curtainMidDxgi) { throw 'WCU_PRIVACY_CURTAIN_ACTIVE: privacy curtain activated during DXGI wait' }
+    if ($script:curtainMidDxgi) { throw 'DSHCW_PRIVACY_CURTAIN_ACTIVE: privacy curtain activated during DXGI wait' }
   }
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $hCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $hCaught = $true } else { throw }
 }
 Assert-True $hCaught 'Guard re-check after DXGI failure aborts before GDI fallback'
 Assert-True ($guardCallsH -ge 2) "GuardCheck invoked before DXGI and before GDI fallback (calls=$guardCallsH)"
@@ -564,9 +564,9 @@ $i1Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 32 -Height 24
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $i1Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $i1Caught = $true } else { throw }
 }
-Assert-True $i1Caught 'Mid-capture HDR toggled OFF discards stale frame and throws WCU_DISPLAY_TOPOLOGY_CHANGED'
+Assert-True $i1Caught 'Mid-capture HDR toggled OFF discards stale frame and throws DSHCW_DISPLAY_TOPOLOGY_CHANGED'
 
 # Case I2 (P2): Same monitor changes SdrWhiteLevelRaw (3000 -> 5000) mid-capture -> rejects stale calibration
 Reset-Mocks
@@ -576,7 +576,7 @@ $i2Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 32 -Height 24
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $i2Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $i2Caught = $true } else { throw }
 }
 Assert-True $i2Caught 'Mid-capture SDR white level change (3000->5000) discards stale tone-map'
 
@@ -592,7 +592,7 @@ $j1Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 32 -Height 24
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $j1Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $j1Caught = $true } else { throw }
 }
 Assert-True $j1Caught 'Timeout + swapped same-coords output aborts before GDI fallback'
 
@@ -605,7 +605,7 @@ $j2Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 32 -Height 24
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $j2Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $j2Caught = $true } else { throw }
 }
 Assert-True $j2Caught 'output_not_found aborts cleanly instead of falling back to stale GDI coords'
 
@@ -626,10 +626,10 @@ function script:Convert-BgraBytesToBitmap {
 $j3Caught = $false
 try {
   $null = Capture-ScreenRectWithHdrSupport -X 0 -Y 0 -Width 40 -Height 24 -GuardCheck {
-    if ($script:curtainBetweenSlices) { throw 'WCU_PRIVACY_CURTAIN_ACTIVE: curtain activated during slice 1 compositing before slice 2' }
+    if ($script:curtainBetweenSlices) { throw 'DSHCW_PRIVACY_CURTAIN_ACTIVE: curtain activated during slice 1 compositing before slice 2' }
   }
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $j3Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $j3Caught = $true } else { throw }
 } finally {
   Set-Item function:Convert-BgraBytesToBitmap $origConvertSb
 }
@@ -850,14 +850,14 @@ $t1Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out1 -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t1Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t1Caught = $true } else { throw }
 }
-Assert-True $t1Caught 'T1: mid-capture privacy curtain must throw WCU_PRIVACY_CURTAIN_ACTIVE'
+Assert-True $t1Caught 'T1: mid-capture privacy curtain must throw DSHCW_PRIVACY_CURTAIN_ACTIVE'
 Assert-Eq $script:PrintWindowCalls 0 'T1: must NOT fall back to PrintWindow on privacy curtain'
 Assert-Eq ([ToctouGdiTracker]::CopyFromScreenCalls) 0 'T1: must NOT fall back to GDI on privacy curtain'
 Assert-True (-not [IO.File]::Exists($out1)) 'T1: must write zero bytes to disk'
 
-# T2: Mid-capture Credential Window becomes foreground during window screen-region capture -> throws WCU_CREDENTIAL_WINDOW_BLOCKED, NO PrintWindow fallback, NO disk write
+# T2: Mid-capture Credential Window becomes foreground during window screen-region capture -> throws DSHCW_CREDENTIAL_WINDOW_BLOCKED, NO PrintWindow fallback, NO disk write
 Reset-Toctou
 $out2 = Join-Path $ScratchDir 't2-cred-fg.png'
 [WindowsComputerUseNative]::OnDxgiCall = { [WindowsComputerUseNative]::ForegroundHwnd = 200 }
@@ -865,9 +865,9 @@ $t2Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out2 -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_CREDENTIAL_WINDOW_BLOCKED') { $t2Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_CREDENTIAL_WINDOW_BLOCKED') { $t2Caught = $true } else { throw }
 }
-Assert-True $t2Caught 'T2: mid-capture foreground credential window must throw WCU_CREDENTIAL_WINDOW_BLOCKED'
+Assert-True $t2Caught 'T2: mid-capture foreground credential window must throw DSHCW_CREDENTIAL_WINDOW_BLOCKED'
 Assert-Eq $script:PrintWindowCalls 0 'T2: must NOT fall back to PrintWindow when credential window takes foreground'
 Assert-Eq ([ToctouGdiTracker]::CopyFromScreenCalls) 0 'T2: must NOT fall back to GDI'
 Assert-True (-not [IO.File]::Exists($out2)) 'T2: must write zero bytes to disk'
@@ -880,7 +880,7 @@ $t3Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out3 -IncludeImageData:$false -SkipGuardCheck
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t3Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t3Caught = $true } else { throw }
 }
 Assert-True $t3Caught 'T3a: -SkipGuardCheck still blocks mid-capture privacy curtain before disk write'
 Assert-True (-not [IO.File]::Exists($out3)) 'T3a: zero disk write'
@@ -892,7 +892,7 @@ $t3bCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out3b -IncludeImageData:$false -SkipGuardCheck
 } catch {
-  if ($_.Exception.Message -match '^WCU_CREDENTIAL_WINDOW_BLOCKED') { $t3bCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_CREDENTIAL_WINDOW_BLOCKED') { $t3bCaught = $true } else { throw }
 }
 Assert-True $t3bCaught 'T3b: -SkipGuardCheck still blocks mid-capture foreground credential window before disk write'
 Assert-True (-not [IO.File]::Exists($out3b)) 'T3b: zero disk write'
@@ -906,7 +906,7 @@ $t4Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out4 -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t4Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t4Caught = $true } else { throw }
 }
 Assert-True $t4Caught 'T4: DXGI timeout + mid-wait curtain must abort before GDI fallback'
 Assert-Eq ([ToctouGdiTracker]::CopyFromScreenCalls) 0 'T4: GDI CopyFromScreen must not execute after curtain activates'
@@ -922,7 +922,7 @@ Assert-Eq $script:TestWinScreenCalls 2 'T5a: Test-WindowScreenCapture must be re
 Assert-Eq $res5a.method 'printwindow' 'T5a: occluded screen pixels discarded; falls back only to safe PrintWindow'
 Assert-Eq $script:PrintWindowCalls 1 'T5a: PrintWindow used as safe fallback'
 
-# T5b: -WindowOnly with non-activating occluder AND PrintWindow unavailable -> throws WCU_VISUAL_CAPTURE, zero disk write
+# T5b: -WindowOnly with non-activating occluder AND PrintWindow unavailable -> throws DSHCW_VISUAL_CAPTURE, zero disk write
 Reset-Toctou
 $out5b = Join-Path $ScratchDir 't5b-occluder-fail.png'
 $script:PrintWindowReturnsBitmap = $false
@@ -931,13 +931,13 @@ $t5bCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -WindowOnly -OutputPath $out5b -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_VISUAL_CAPTURE:') { $t5bCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_VISUAL_CAPTURE:') { $t5bCaught = $true } else { throw }
 }
 Assert-True $t5bCaught 'T5b: WindowOnly rejects when occluded screen pixels discarded and PrintWindow fails'
 Assert-Eq $script:TestWinScreenCalls 2 'T5b: Test-WindowScreenCapture re-run before rejecting'
 Assert-True (-not [IO.File]::Exists($out5b)) 'T5b: zero disk write'
 
-# T6: Desktop capture where mid-capture topology shifts -> throws WCU_DISPLAY_TOPOLOGY_CHANGED, zero disk write
+# T6: Desktop capture where mid-capture topology shifts -> throws DSHCW_DISPLAY_TOPOLOGY_CHANGED, zero disk write
 Reset-Toctou
 $out6 = Join-Path $ScratchDir 't6-desktop-topo.png'
 [WindowsComputerUseNative]::MockDxgiSucceed = $false
@@ -947,7 +947,7 @@ $t6Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -OutputPath $out6 -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $t6Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $t6Caught = $true } else { throw }
 }
 Assert-True $t6Caught 'T6: desktop capture aborts on topology_changed'
 Assert-Eq ([ToctouGdiTracker]::CopyFromScreenCalls) 0 'T6: zero GDI fallback'
@@ -966,9 +966,9 @@ $t7Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -OutputPath $out7 -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $t7Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $t7Caught = $true } else { throw }
 }
-Assert-True $t7Caught 'T7: timeout + monitor swap aborts with WCU_DISPLAY_TOPOLOGY_CHANGED'
+Assert-True $t7Caught 'T7: timeout + monitor swap aborts with DSHCW_DISPLAY_TOPOLOGY_CHANGED'
 Assert-Eq ([ToctouGdiTracker]::CopyFromScreenCalls) 0 'T7: GDI CopyFromScreen MUST NOT execute after monitor swap'
 Assert-True (-not [IO.File]::Exists($out7)) 'T7: zero disk write'
 
@@ -982,13 +982,13 @@ $t8Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -OutputPath $out8 -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $t8Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $t8Caught = $true } else { throw }
 }
-Assert-True $t8Caught 'T8: output_not_found aborts with WCU_DISPLAY_TOPOLOGY_CHANGED'
+Assert-True $t8Caught 'T8: output_not_found aborts with DSHCW_DISPLAY_TOPOLOGY_CHANGED'
 Assert-Eq ([ToctouGdiTracker]::CopyFromScreenCalls) 0 'T8: GDI CopyFromScreen MUST NOT execute on lost output'
 Assert-True (-not [IO.File]::Exists($out8)) 'T8: zero disk write'
 
-# T9 (P1-1): Window capture topology_changed + PrintWindow unavailable + non-WindowOnly -> propagates WCU_DISPLAY_TOPOLOGY_CHANGED, NEVER falls back to stale-rect GDI
+# T9 (P1-1): Window capture topology_changed + PrintWindow unavailable + non-WindowOnly -> propagates DSHCW_DISPLAY_TOPOLOGY_CHANGED, NEVER falls back to stale-rect GDI
 Reset-Toctou
 $out9 = Join-Path $ScratchDir 't9-win-topo-nopw.png'
 $script:PrintWindowReturnsBitmap = $false
@@ -998,7 +998,7 @@ $t9Caught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out9 -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:') { $t9Caught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:') { $t9Caught = $true } else { throw }
 }
 Assert-True $t9Caught 'T9: window topology_changed propagates out of broad catch'
 Assert-Eq $script:PrintWindowCalls 0 'T9: does not mask topology error via PrintWindow fallback'
@@ -1013,7 +1013,7 @@ $t10aCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out10a -IncludeImageData:$false -SkipGuardCheck
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t10aCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t10aCaught = $true } else { throw }
 }
 Assert-True $t10aCaught 'T10a: -SkipGuardCheck blocks pre-existing privacy curtain BEFORE pixel read'
 Assert-Eq ([WindowsComputerUseNative]::DxgiCallCount) 0 'T10a: DXGI call count MUST be 0'
@@ -1029,7 +1029,7 @@ $t10bCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -OutputPath $out10b -IncludeImageData:$false -SkipGuardCheck
 } catch {
-  if ($_.Exception.Message -match '^WCU_CREDENTIAL_WINDOW_BLOCKED') { $t10bCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_CREDENTIAL_WINDOW_BLOCKED') { $t10bCaught = $true } else { throw }
 }
 Assert-True $t10bCaught 'T10b: -SkipGuardCheck blocks pre-existing foreground credential window BEFORE pixel read'
 Assert-Eq ([WindowsComputerUseNative]::DxgiCallCount) 0 'T10b: DXGI call count MUST be 0'
@@ -1063,7 +1063,7 @@ $t12aCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -InMemory -ReturnBitmap -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t12aCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t12aCaught = $true } else { throw }
 }
 Assert-True $t12aCaught 'T12a: curtain activated during postRegions blocks ReturnBitmap delivery'
 
@@ -1074,7 +1074,7 @@ $t12bCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -InMemory -ReturnBitmap -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_CREDENTIAL_WINDOW_BLOCKED') { $t12bCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_CREDENTIAL_WINDOW_BLOCKED') { $t12bCaught = $true } else { throw }
 }
 Assert-True $t12bCaught 'T12b: foreground credential activated during postRegions blocks ReturnBitmap delivery'
 
@@ -1086,7 +1086,7 @@ $t13aCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out13a -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t13aCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t13aCaught = $true } else { throw }
 }
 Assert-True $t13aCaught 'T13a: curtain during 2nd Test-WindowScreenCapture (clear=true) blocked by non-reusable final guard'
 Assert-Eq $script:PrintWindowCalls 0 'T13a: zero PrintWindow calls'
@@ -1099,7 +1099,7 @@ $t13bCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $winEl -OutputPath $out13b -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t13bCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t13bCaught = $true } else { throw }
 }
 Assert-True $t13bCaught 'T13b: curtain during 2nd Test-WindowScreenCapture (clear=false) blocks before PrintWindow'
 Assert-Eq $script:PrintWindowCalls 0 'T13b: PrintWindow call count MUST be 0'
@@ -1113,7 +1113,7 @@ $t14aCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -InMemory -ReturnBitmap -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t14aCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t14aCaught = $true } else { throw }
 }
 Assert-True $t14aCaught 'T14a: curtain during initial regions query blocks before DXGI read'
 Assert-Eq ([WindowsComputerUseNative]::DxgiCallCount) 0 'T14a: DXGI call count MUST be 0'
@@ -1128,7 +1128,7 @@ $t14bCaught = $false
 try {
   $null = Capture-Screenshot -WindowElement $null -InMemory -ReturnBitmap -IncludeImageData:$false
 } catch {
-  if ($_.Exception.Message -match '^WCU_PRIVACY_CURTAIN_ACTIVE:') { $t14bCaught = $true } else { throw }
+  if ($_.Exception.Message -match '^DSHCW_PRIVACY_CURTAIN_ACTIVE:') { $t14bCaught = $true } else { throw }
 }
 Assert-True $t14bCaught 'T14b: curtain during midRegions query after DXGI timeout blocks before GDI read'
 Assert-Eq ([WindowsComputerUseNative]::DxgiCallCount) 1 'T14b: only the initial timed-out DXGI ran'

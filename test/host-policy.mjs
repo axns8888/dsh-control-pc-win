@@ -10,22 +10,22 @@ const modules=process.argv[2];if(!modules)throw Error('Pass host node_modules');
 const require=createRequire(path.resolve(modules,'../package.json'));
 const load=name=>import(pathToFileURL(require.resolve(name)));
 const [{Context},{ToolRuntime}]=await Promise.all([load('@deepseek-ai/cordis'),load('@deepseek-ai/dsh-tools')]);
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-host-policy-')),pluginRoot=path.join(root,'plugin');
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-host-policy-')),pluginRoot=path.join(root,'plugin');
 for(const entry of ['mcp','scripts','extension','extension-host','package.json'])await cp(new URL('../'+entry,import.meta.url),path.join(pluginRoot,entry),{recursive:true});
 const peers=path.join(pluginRoot,'node_modules/@deepseek-ai');await mkdir(peers,{recursive:true});
 for(const name of ['schemastery','cosmokit','dsh-mcp-client'])await symlink(path.dirname(require.resolve('@deepseek-ai/'+name+'/package.json')),path.join(peers,name),'junction');
 const adapterFile=path.join(pluginRoot,'mcp/dsh-plugin.mjs');
-await writeFile(adapterFile,(await readFile(adapterFile,'utf8')).replace('installHostPolicy(ctx, runtime);','globalThis.wcuRuntime=runtime;globalThis.wcuPolicyFixture=installHostPolicy(ctx, runtime);'));
+await writeFile(adapterFile,(await readFile(adapterFile,'utf8')).replace('installHostPolicy(ctx, runtime);','globalThis.dshcwRuntime=runtime;globalThis.dshcwPolicyFixture=installHostPolicy(ctx, runtime);'));
 const uploadFixture=path.join(root,'upload.txt');await writeFile(uploadFixture,'fixture');
 const marker=path.join(root,'dispatch.json');
 await writeFile(path.join(pluginRoot,'scripts/windows-uia.ps1'),`param([switch]$Persistent)
 [Console]::WriteLine((@{type='ready';protocol=1;pid=$PID}|ConvertTo-Json -Compress));while($null -ne ($line=[Console]::ReadLine())){
  $r=$line|ConvertFrom-Json
  if($r.action -ne 'list_windows'){[IO.File]::WriteAllText('${marker.replaceAll("'","''")}',$line)}
- $reply=@{id=$r.id;ok=$true;action=$r.action;approved=$r.args._wcuLaunchApproved}
+ $reply=@{id=$r.id;ok=$true;action=$r.action;approved=$r.args._dshcwLaunchApproved}
  if($r.action -eq 'list_windows'){
    $reply.windows=@()
-   if($env:WCU_BACKGROUND_DESKTOP -ne '1'){$reply.windows=@(
+   if($env:DSHCW_BACKGROUND_DESKTOP -ne '1'){$reply.windows=@(
      @{nativeWindowHandle=101;processId=201;processName='Demo.exe';className='Form';name='Filter'}
      @{nativeWindowHandle=102;processId=202;processName='pwsh.exe';className='ConsoleWindowClass';name='Terminal'}
      @{nativeWindowHandle=103;processId=203;processName='Demo.exe';className='Form';name='Admin';elevated=$true}
@@ -36,7 +36,7 @@ await writeFile(path.join(pluginRoot,'scripts/windows-uia.ps1'),`param([switch]$
  if($r.action -eq 'find'){$reply.results=@(@{id='uia:rt:edit';name='Field 1';controlType='Edit'})}
  [Console]::WriteLine(($reply|ConvertTo-Json -Compress -Depth 6))
 }`);
-const oldEnv={NODE_ENV:process.env.NODE_ENV,WCU_TEST_NO_TAKEOVER:process.env.WCU_TEST_NO_TAKEOVER};process.env.NODE_ENV='test';process.env.WCU_TEST_NO_TAKEOVER='1';
+const oldEnv={NODE_ENV:process.env.NODE_ENV,DSHCW_TEST_NO_TAKEOVER:process.env.DSHCW_TEST_NO_TAKEOVER};process.env.NODE_ENV='test';process.env.DSHCW_TEST_NO_TAKEOVER='1';
 const ctx=new Context();
 ctx.provide('systemPrompt',{tools(){return ()=>{}},section(){return ()=>{}},getSectionOrder(){return 0}});
 ctx.provide('profileContext',{home:root,dir:root,name:'isolated-policy'});
@@ -51,7 +51,7 @@ ctx.provide('sandboxPolicy',{resolve:()=>({mode:sandboxMode,workspaceRoot:root})
 await mountNativeTools(ctx,tools,load);
 const agent={ctx};
 const execute=async(args,action='launch_app')=>{
- const name='mcp__wincu__windows_computer_use_'+action,id='policy-'+Date.now();
+ const name='mcp__dshcw__dsh_control_windows_'+action,id='policy-'+Date.now();
  return executeNative(tools,id,name,args,agent);
 };
 const text=result=>JSON.stringify(result);
@@ -66,8 +66,8 @@ try{
  await assert.rejects(readFile(marker),{code:'ENOENT'});
  choice='cancelled';const cancelled=await execute(args);assert.match(text(cancelled),/cancelled/);await assert.rejects(readFile(marker),{code:'ENOENT'});
  choice='allowed-once';const allowed=await execute(args);assert.notEqual(allowed.isError,true,text(allowed));
- const sent=JSON.parse(await readFile(marker,'utf8'));assert.equal(sent.args._wcuLaunchApproved,true);assert.equal(sent.args._wcuApproval,undefined,'No grant passed to native worker');
- const forged=await execute({...args,_wcuApproval:'caller supplied'});assert.match(text(forged),/credentials cannot be supplied/);assert.equal(asks.length,3);
+ const sent=JSON.parse(await readFile(marker,'utf8'));assert.equal(sent.args._dshcwLaunchApproved,true);assert.equal(sent.args._dshcwApproval,undefined,'No grant passed to native worker');
+ const forged=await execute({...args,_dshcwApproval:'caller supplied'});assert.match(text(forged),/credentials cannot be supplied/);assert.equal(asks.length,3);
  let denyLater=true;const undoLater=ctx.on('tools/pre-execute',(exec,next)=>denyLater?{kind:'deny',reason:'later host rule denied'}:next(),{global:true});
  const deniedLater=await execute(args);assert.match(text(deniedLater),/later host rule denied/);assert.equal(asks.length,3);denyLater=false;
  // Full access (policy never + danger-full-access): DSH would reject any ask,
@@ -75,36 +75,36 @@ try{
  agent.session={id:'policy-fixture-session'};approvalPolicy='never';sandboxMode='danger-full-access';
  const fullArgs={target:'fixture.exe',arguments:'full access argument'};
  const full=await execute(fullArgs);assert.notEqual(full.isError,true,text(full));assert.equal(asks.length,3,'No approval request under full access');
- const fullSent=JSON.parse(await readFile(marker,'utf8'));assert.equal(fullSent.args._wcuLaunchApproved,true);assert.equal(fullSent.args.arguments,'full access argument');
+ const fullSent=JSON.parse(await readFile(marker,'utf8'));assert.equal(fullSent.args._dshcwLaunchApproved,true);assert.equal(fullSent.args.arguments,'full access argument');
  // A native picker stub supplies the directory. Real DSH + MCP, no executable worker.
  if(process.platform==='win32'){
-   const build=await mkdtemp(path.join(await realpath(process.env.USERPROFILE),'wcu-host-build-'));
+   const build=await mkdtemp(path.join(await realpath(process.env.USERPROFILE),'dshcw-host-build-'));
    const target=path.join(build,'Fixture.exe');
    try{
      await writeFile(target,Buffer.alloc(128));
      const denied=await execute({target});
-     assert.match(text(denied),/WCU_APPROVAL_REQUIRED.*never.*(Trusted build folders|可信构建目录)/);
+     assert.match(text(denied),/DSHCW_APPROVAL_REQUIRED.*never.*(Trusted build folders|可信构建目录)/);
      assert.equal(await readFile(marker,'utf8'),JSON.stringify(fullSent));
      const trust=createBuildTrust({available:()=>true,english:()=>true,pick:async()=>build});
-     globalThis.wcuRuntime.buildTrust=trust;
-     await trust.handle({method:'POST',headers:{'x-wcu-request':'1','x-wcu-build':'pick'}},{writeHead:n=>assert.equal(n,200),end(){}});
+     globalThis.dshcwRuntime.buildTrust=trust;
+     await trust.handle({method:'POST',headers:{'x-dshcw-request':'1','x-dshcw-build':'pick'}},{writeHead:n=>assert.equal(n,200),end(){}});
      for(const extra of [{workingDirectory:build},{arguments:'--test'}]){
        const invalid=await execute({target,...extra});
-       assert.match(text(invalid),/WCU_APPROVAL_REQUIRED.*never.*arguments.*workingDirectory/);
+       assert.match(text(invalid),/DSHCW_APPROVAL_REQUIRED.*never.*arguments.*workingDirectory/);
        assert.doesNotMatch(text(invalid),/the user rejected tool/);
        assert.equal(await readFile(marker,'utf8'),JSON.stringify(fullSent));
      }
      const permitted=await execute({target});
      assert.notEqual(permitted.isError,true,text(permitted));
      const sent=JSON.parse(await readFile(marker,'utf8'));
-     assert.equal(sent.args._wcuLaunchApproved,true);
-     assert.equal(sent.args._wcuBuildGrant?.root,build);
+     assert.equal(sent.args._dshcwLaunchApproved,true);
+     assert.equal(sent.args._dshcwBuildGrant?.root,build);
      assert.equal(sent.args.target,target);
      assert.equal(asks.length,3);
      denyLater=true;
      assert.match(text(await execute({target})),/later host rule denied/);
      denyLater=false;
-   }finally{delete globalThis.wcuRuntime.buildTrust;delete globalThis.wcuRuntime;await rm(build,{recursive:true,force:true});}
+   }finally{delete globalThis.dshcwRuntime.buildTrust;delete globalThis.dshcwRuntime;await rm(build,{recursive:true,force:true});}
  }
  // Policy never with a restricted sandbox still asks; DSH then rejects it.
  sandboxMode='workspace-write';choice='rejected';
@@ -148,7 +148,7 @@ try{
  const previousAsks=asks.length;
  delete agent.phase;
  approvalPolicy='ask';delete agent.session;
- globalThis.wcuPolicyFixture.disposePreExecute();const dispatchedBefore=await readFile(marker,'utf8');
+ globalThis.dshcwPolicyFixture.disposePreExecute();const dispatchedBefore=await readFile(marker,'utf8');
  for(const [action,input]of [['launch_app',args],['set_value',{elementId:'new-tab',value:pathToFileURL(uploadFixture).href}],['set_value',{elementId:'tfixture:1',value:uploadFixture}],['set_value',{elementId:'bfixture:connect',value:'connect'}]]){
   const result=await execute(input,action);assert.match(text(result),/APPROVAL_REQUIRED/);assert.equal(await readFile(marker,'utf8'),dispatchedBefore);
  }undoLater();assert.equal(asks.length,previousAsks);
@@ -167,15 +167,15 @@ try{
   await lazyCtx.plugin(adapter,{toolPreset:'lazy',showChatControls:true,indicatorEnabled:false,progressOverlayEnabled:false});
   const lazyDeadline=Date.now()+30000;while(hostTools(lazyTools).length!==1){if(Date.now()>lazyDeadline)throw Error('Lazy bridge did not register');await new Promise(r=>setTimeout(r,50));}
   const execLazy=async(sessionAgent,action,input)=>{
-   const name='mcp__wincu__windows_computer_use_'+action,id='lazy-pol-'+Math.random().toString(36).slice(2,8);
+   const name='mcp__dshcw__dsh_control_windows_'+action,id='lazy-pol-'+Math.random().toString(36).slice(2,8);
    return executeNative(lazyTools,id,name,input,sessionAgent);
   };
-  const ffAgent={id:'hp-ff',ctx:lazyCtx,session:{id:'hp-ff',events:[{type:'command/run',data:{commandId:'hp-ff-1',name:'wincu',args:' off'}}]}};
+  const ffAgent={id:'hp-ff',ctx:lazyCtx,session:{id:'hp-ff',events:[{type:'command/run',data:{commandId:'hp-ff-1',name:'dshcw',args:' off'}}]}};
   const ffWildcard=await execLazy(ffAgent,'tools',{operation:'enable',names:['*']});
-  assert.equal(ffWildcard.isError,true);assert.match(text(ffWildcard),/WCU_DISABLED_IN_SESSION/);
-  const ftAgent={id:'hp-ft',ctx:lazyCtx,session:{id:'hp-ft',events:[{type:'command/run',data:{commandId:'hp-ft-1',name:'wincu',args:' desktop off'}}]}};
+  assert.equal(ffWildcard.isError,true);assert.match(text(ffWildcard),/DSHCW_DISABLED_IN_SESSION/);
+  const ftAgent={id:'hp-ft',ctx:lazyCtx,session:{id:'hp-ft',events:[{type:'command/run',data:{commandId:'hp-ft-1',name:'dshcw',args:' desktop off'}}]}};
   const ftDesktop=await execLazy(ftAgent,'tools',{operation:'enable',names:['launch_app']});
-  assert.equal(ftDesktop.isError,true);assert.match(text(ftDesktop),/WCU_DISABLED_IN_SESSION/);
+  assert.equal(ftDesktop.isError,true);assert.match(text(ftDesktop),/DSHCW_DISABLED_IN_SESSION/);
   const ftWildcard=await execLazy(ftAgent,'tools',{operation:'enable',names:['*']});
   assert.notEqual(ftWildcard.isError,true,text(ftWildcard));
   const ftEnabled=JSON.parse(ftWildcard.content[0].text).enabled;
@@ -193,7 +193,7 @@ try{
   const codeTools=new ToolRuntime(codeCtx),registry=new PtcToolRegistry(codeCtx,{name:'run_code'});
   codeTools.setRoot(registry);
   const sessions=[' off',' desktop off',' on'].map((args,i)=>{
-   const id='code-'+i,agent={id,session:{id,events:[{type:'command/run',data:{commandId:id,name:'wincu',args}}]}};
+   const id='code-'+i,agent={id,session:{id,events:[{type:'command/run',data:{commandId:id,name:'dshcw',args}}]}};
    const scope=createScope(codeCtx,agent);
    agent.ctx=scope.ctx;
    return {scope,agent};
@@ -201,7 +201,7 @@ try{
   codeCtx.provide('agents',{list:()=>sessions.map(s=>s.agent)});
   try{
    await codeCtx.plugin(adapter,{toolPreset:'full',showChatControls:true,indicatorEnabled:false,progressOverlayEnabled:false});
-   const names=agent=>registry.bindings(agent).map(t=>t.name).filter(n=>n.startsWith('mcp__wincu__')).sort();
+   const names=agent=>registry.bindings(agent).map(t=>t.name).filter(n=>n.startsWith('mcp__dshcw__')).sort();
    const end=Date.now()+30000;
    while(names().length!==26&&Date.now()<end)await new Promise(r=>setTimeout(r,50));
    assert.deepEqual(codeTools.getAll().map(t=>t.name),['run_code']);
@@ -209,7 +209,7 @@ try{
    const [off,browser,full]=sessions.map(s=>names(s.agent));
    assert.deepEqual(off,[]);
    assert.deepEqual(full,names());
-   assert.deepEqual(full.filter(n=>!browser.includes(n)),['launch_app','move_window','ocr'].map(n=>'mcp__wincu__windows_computer_use_'+n));
+   assert.deepEqual(full.filter(n=>!browser.includes(n)),['launch_app','move_window','ocr'].map(n=>'mcp__dshcw__dsh_control_windows_'+n));
   }finally{
    for(const {scope} of sessions)await scope.dispose();
    await codeCtx.fiber.dispose();
@@ -217,4 +217,4 @@ try{
  }
  const report={fullAccessSkipsPrompt:true,restrictedNeverStillAsks:true,missingPreExecuteFailsClosed:true,laterHostDenialPreserved:true,lazyFtWildcardAllowed:true,passed:true,hostVersion:require('@deepseek-ai/dsh/package.json').version,bridgeVersion:require('@deepseek-ai/dsh-mcp-client/package.json').version,rejectedNoDispatch:true,cancelledNoDispatch:true,allowedThroughRealMcpSdk:true,forgedCredentialDenied:true,lateHostPortProtected:true,physicalInputSent:false,root};
  await writeFile(path.join(root,'results.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));
-}finally{delete globalThis.wcuPolicyFixture;await ctx.fiber.dispose();for(const [key,value]of Object.entries(oldEnv))if(value===undefined)delete process.env[key];else process.env[key]=value;}
+}finally{delete globalThis.dshcwPolicyFixture;await ctx.fiber.dispose();for(const [key,value]of Object.entries(oldEnv))if(value===undefined)delete process.env[key];else process.env[key]=value;}

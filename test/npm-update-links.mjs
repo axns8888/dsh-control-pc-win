@@ -16,9 +16,9 @@ import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 import { createNpmUpdateHandler, NPM_UPDATE_ROUTE } from '../mcp/npm-update.mjs';
 
-const name = 'dsh-computer-use-win', old = '1.0.0', target = '1.0.1';
+const name = 'dsh-control-windows', old = '1.0.0', target = '1.0.1';
 const put = (file, value) => writeFileSync(file, JSON.stringify(value));
-const resultFile = process.env.WCU_NPM_LINKS_RESULT;
+const resultFile = process.env.DSHCW_NPM_LINKS_RESULT;
 
 function symlinksAllowed(folder) {
   const probe = path.join(folder, 'probe-target'), link = path.join(folder, 'probe-link');
@@ -60,7 +60,7 @@ async function scenario(work) {
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const address = 'http://127.0.0.1:' + server.address().port, url = address + NPM_UPDATE_ROUTE, headers = { 'x-wcu-request': '1' };
+  const address = 'http://127.0.0.1:' + server.address().port, url = address + NPM_UPDATE_ROUTE, headers = { 'x-dshcw-request': '1' };
   const profile = { name: 'desktop', dir, installAnchor: manifest, packageManager: { command: process.execPath, args: [], env: {} } };
   const make = run => createNpmUpdateHandler({ getProfile: () => profile, root, registry: address,
     loadHost: async () => ({ semver, compatible: () => true, withFileLock: (_file, fn) => fn() }), run });
@@ -92,7 +92,7 @@ async function scenario(work) {
     assert.equal(readFileSync(state, 'utf8'), 'old pnpm state');
     assert.equal(readlinkSync(link), linked, 'The host package link points where it did');
     assert.ok(untouched(host) && untouched(other), 'Linked folders are never entered, copied into or emptied');
-    assert.ok(!readdirSync(dir).some(item => item.startsWith('.wcu-update-')), 'No snapshot is left behind');
+    assert.ok(!readdirSync(dir).some(item => item.startsWith('.dshcw-update-')), 'No snapshot is left behind');
 
     // A good install leaves the link and its folder alone.
     handler = make(async (_profile, args) => {
@@ -107,7 +107,7 @@ async function scenario(work) {
     assert.equal(installed(), target);
     assert.equal(readlinkSync(link), linked);
     assert.ok(untouched(host));
-    assert.ok(!readdirSync(dir).some(item => item.startsWith('.wcu-update-')));
+    assert.ok(!readdirSync(dir).some(item => item.startsWith('.dshcw-update-')));
     return { rolledBack: true, updated: true };
   } finally {
     server.closeAllConnections();
@@ -117,7 +117,7 @@ async function scenario(work) {
   }
 }
 
-const work = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wcu-npm-links-')));
+const work = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'dshcw-npm-links-')));
 let outcome;
 try {
   outcome = { symlinksAllowed: symlinksAllowed(work), ...await scenario(work) };
@@ -136,7 +136,7 @@ if (outcome.symlinksAllowed) {
   const commandLine = '"' + process.execPath + '" "' + fileURLToPath(import.meta.url) + '"';
   const child = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',
     path.join(import.meta.dirname, 'normal-user.ps1'), '-Exe', process.execPath, '-CommandLine', commandLine],
-  { windowsHide: true, encoding: 'utf8', timeout: 180000, env: { ...process.env, WCU_NPM_LINKS_RESULT: out } });
+  { windowsHide: true, encoding: 'utf8', timeout: 180000, env: { ...process.env, DSHCW_NPM_LINKS_RESULT: out } });
   const reported = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null;
   assert.equal(child.status, 0, reported?.error ?? ('The normal-user run did not report: ' + (child.stderr || child.stdout || child.error)));
   assert.ok(reported && !reported.error && reported.rolledBack && reported.updated, JSON.stringify(reported));

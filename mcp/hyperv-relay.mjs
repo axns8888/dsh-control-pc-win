@@ -10,7 +10,7 @@ import { consumeGrant, mintGrant } from './policy.mjs';
 import { validateRpcEnvelope } from './protocol.mjs';
 import { vmBackend } from './vm-backends.mjs';
 
-export const HYPERV_ROUTE = '/dsh-computer-use-win/api/hyperv';
+export const HYPERV_ROUTE = '/dsh-control-windows/api/hyperv';
 const pngHeader = Buffer.from('89504e470d0a1a0a', 'hex');
 const ownPng = /^[a-f0-9-]{36}\.png$/;
 let nextSweep = 0;
@@ -55,7 +55,7 @@ export function createHypervSetupHandler({
     catch (error) { return send(400, { ok: false, error: String(error.message || error).slice(0, 400) }); }
     const target = targetForBackend(config, backendId);
     if (backendId !== 'wsb' && !target) {
-      return send(400, { ok: false, error: backendId === 'winrm' ? 'WCU_REMOTE_HOST_REQUIRED' : backendId === 'virtualbox' ? 'WCU_VBOX_VM_REQUIRED' : 'WCU_HYPERV_VM_REQUIRED' });
+      return send(400, { ok: false, error: backendId === 'winrm' ? 'DSHCW_REMOTE_HOST_REQUIRED' : backendId === 'virtualbox' ? 'DSHCW_VBOX_VM_REQUIRED' : 'DSHCW_HYPERV_VM_REQUIRED' });
     }
     active = true;
     try {
@@ -128,21 +128,21 @@ export async function relay({
   input = process.stdin, output = process.stdout,
   start = (backend, target, env) => vmBackend(backend).start('Relay', target, env),
 } = {}) {
-  const backendId = process.env.WCU_VM_BACKEND || 'hyperv';
-  const target = backendId === 'winrm' ? process.env.WCU_REMOTE_HOST : backendId === 'virtualbox' ? process.env.WCU_VBOX_VM : backendId === 'hyperv' ? process.env.WCU_HYPERV_VM : '';
-  const { WCU_APPROVAL_SECRET: hostSecret, WCU_APPROVAL_LEDGER: hostLedger } = process.env;
+  const backendId = process.env.DSHCW_VM_BACKEND || 'hyperv';
+  const target = backendId === 'winrm' ? process.env.DSHCW_REMOTE_HOST : backendId === 'virtualbox' ? process.env.DSHCW_VBOX_VM : backendId === 'hyperv' ? process.env.DSHCW_HYPERV_VM : '';
+  const { DSHCW_APPROVAL_SECRET: hostSecret, DSHCW_APPROVAL_LEDGER: hostLedger } = process.env;
   const guestSecret = hostSecret ? randomBytes(32).toString('base64url') : '';
   const send = value => { if (value) output.write(JSON.stringify(value) + '\n'); };
   const errorReply = (id, code, message) => send({ jsonrpc: '2.0', id, error: { code, message } });
   const usedGrants = new Map();
-  const screenshots = path.join(os.tmpdir(), 'dsh-wcu-isolated-screenshots');
+  const screenshots = path.join(os.tmpdir(), 'dsh-dshcw-isolated-screenshots');
   const clientInput = createInterface({ input, crlfDelay: Infinity });
   let worker, catalog, initializeParams;
   const failResult = (id, detail) => send({ jsonrpc: '2.0', id, result: {
     isError: true, content: [{ type: 'text', text: detail }],
   } });
   function startWorker() {
-    const child = start(backendId, target, { ...process.env, WCU_APPROVAL_SECRET: guestSecret });
+    const child = start(backendId, target, { ...process.env, DSHCW_APPROVAL_SECRET: guestSecret });
     const current = { child, pending: new Set() };
     const initializeId = randomUUID();
     let lastError = '';
@@ -173,7 +173,7 @@ export async function relay({
     };
     current.done = Promise.all([closed, readOutput().catch(error => { lastError ||= error.message; })]).then(() => {
       if (worker === current) worker = undefined;
-      const detail = lastError.trim().split(/\r?\n/)[0] || 'WCU_HYPERV_DISCONNECTED: the isolated desktop connection closed. Call the desktop tool again to reconnect.';
+      const detail = lastError.trim().split(/\r?\n/)[0] || 'DSHCW_HYPERV_DISCONNECTED: the isolated desktop connection closed. Call the desktop tool again to reconnect.';
       for (const id of current.pending) errorReply(id, -32000, detail);
       current.pending.clear();
     });
@@ -201,7 +201,7 @@ export async function relay({
       if (method === 'server/discover') {
         errorReply(id, -32601, 'Method not found: server/discover'); continue;
       }
-      if (method !== 'tools/call' || params?.name === 'windows_computer_use_tools') {
+      if (method !== 'tools/call' || params?.name === 'dsh_control_windows_tools') {
         try {
           catalog ??= import('./server.mjs?relay-catalog');
           const result = await (await catalog).handleRequest(message, send);
@@ -213,21 +213,21 @@ export async function relay({
       if (worker?.pending.has(id)) {
         errorReply(id, -32600, 'Duplicate in-flight request id'); continue;
       }
-      if (typeof params?.name !== 'string' || !params.name.startsWith('windows_computer_use_') ||
-          !TOOL_NAMES.includes(params.name.slice('windows_computer_use_'.length))) {
+      if (typeof params?.name !== 'string' || !params.name.startsWith('dsh_control_windows_') ||
+          !TOOL_NAMES.includes(params.name.slice('dsh_control_windows_'.length))) {
         failResult(id, 'INVALID_ARGUMENTS: unknown tool name'); continue;
       }
-      if (message?.method === 'tools/call' && message.params?.arguments?._wcuApproval !== undefined) {
-        const { _wcuApproval: token, _wcuSessionTools: sessionTools, ...args } = message.params.arguments;
+      if (message?.method === 'tools/call' && message.params?.arguments?._dshcwApproval !== undefined) {
+        const { _dshcwApproval: token, _dshcwSessionTools: sessionTools, ...args } = message.params.arguments;
         try {
           if (!hostLedger || !consumeGrant(token, message.params.name, args, hostSecret, usedGrants, Date.now(), hostLedger)) {
-            throw new Error('WCU_POLICY_DENIED: invalid, expired or already used approval for the isolated desktop.');
+            throw new Error('DSHCW_POLICY_DENIED: invalid, expired or already used approval for the isolated desktop.');
           }
         } catch (error) { failResult(message.id, error.message); continue; }
         message.params.arguments = {
           ...args,
-          _wcuApproval: mintGrant(message.params.name, args, guestSecret),
-          ...(sessionTools !== undefined ? { _wcuSessionTools: sessionTools } : {}),
+          _dshcwApproval: mintGrant(message.params.name, args, guestSecret),
+          ...(sessionTools !== undefined ? { _dshcwSessionTools: sessionTools } : {}),
         };
       }
       try {

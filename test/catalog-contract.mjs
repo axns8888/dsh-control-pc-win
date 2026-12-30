@@ -51,11 +51,11 @@ assert.equal(isBrowserCall({containerElementId:'t1:42'}),true);
 assert.equal(isBrowserCall({containerElementId:'$alias:pop:42'}),true);
 assert.equal(isBrowserCall({containerElementId:'uia:rt:1-2'}),false);
 for(const mode of ['full','lite']){
- const env={...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'1',WCU_TOOL_MODE:mode};delete env.WCU_ENABLED_TOOLS;
+ const env={...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'1',DSHCW_TOOL_MODE:mode};delete env.DSHCW_ENABLED_TOOLS;
  const client=new McpTestClient(process.execPath,[path.resolve(import.meta.dirname,'../mcp/server.mjs')],{env});
  try{
   await client.init();const {tools}=await client.request('tools/list');
-  assert.deepEqual(tools.map(x=>x.name.slice('windows_computer_use_'.length)).sort(),[...(mode==='full'?TOOL_NAMES:LITE_TOOL_NAMES)].sort());
+  assert.deepEqual(tools.map(x=>x.name.slice('dsh_control_windows_'.length)).sort(),[...(mode==='full'?TOOL_NAMES:LITE_TOOL_NAMES)].sort());
   for(const tool of tools){
    assert.deepEqual(tool.annotations,toolAnnotations(tool.name));
    assert.equal(tool.annotations.readOnlyHint,TOOL_CATALOG.find(x=>tool.name.endsWith('_'+x.name)).readOnly===true);

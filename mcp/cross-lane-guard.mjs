@@ -85,21 +85,21 @@ const DESKTOP_READ_ONLY_ACTIONS = new Set([
 
 const HANDOFF_REQUIRED_CODES = new Set([
   'ELEVATED_TARGET_DENIED',
-  'WCU_ELEVATED_WINDOW_UIPI',
-  'WCU_SECURE_DESKTOP_BLOCKED',
+  'DSHCW_ELEVATED_WINDOW_UIPI',
+  'DSHCW_SECURE_DESKTOP_BLOCKED',
   'DESKTOP_PASSWORD_FIELD_BLOCKED',
-  'WCU_PRIVACY_CURTAIN_ACTIVE',
+  'DSHCW_PRIVACY_CURTAIN_ACTIVE',
   'PRIVACY_CURTAIN_ACTIVE',
-  'WCU_APPROVAL_REQUIRED',
+  'DSHCW_APPROVAL_REQUIRED',
   'HIGH_RISK_CLASS_A',
-  'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN',
+  'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN',
 ]);
 
 const RETRYABLE_DESKTOP_PRE_DISPATCH_CODES = new Set([
   'POINT_COVERED',
   'ELEMENT_OFFSCREEN',
-  'WCU_TARGET_MODAL_BLOCKED',
-  'WCU_WINDOW_ON_OTHER_VIRTUAL_DESKTOP',
+  'DSHCW_TARGET_MODAL_BLOCKED',
+  'DSHCW_WINDOW_ON_OTHER_VIRTUAL_DESKTOP',
 ]);
 
 const SAFE_SENT_UNSETTLED_ACTION_RE = /^(read_only|stop_repeating|human_handoff|inspect|reobserve)/i;
@@ -197,7 +197,7 @@ function defaultPreDispatchRecovery(errorCode) {
       suggestedAction: 'human_handoff_required',
     };
   }
-  if (code === 'WCU_TAINT_ESCALATION_APPROVAL') {
+  if (code === 'DSHCW_TAINT_ESCALATION_APPROVAL') {
     return {
       retryable: false,
       suggestedAction: 'request_user_approval_before_retry',
@@ -209,19 +209,19 @@ function defaultPreDispatchRecovery(errorCode) {
       suggestedAction: 'handle_os_dialog_before_retry',
     };
   }
-  if (code === 'WCU_ARTIFACT_TOCTOU_CHANGED') {
+  if (code === 'DSHCW_ARTIFACT_TOCTOU_CHANGED') {
     return {
       retryable: false,
       suggestedAction: 'reverify_artifact_before_use',
     };
   }
-  if (code === 'WCU_TARGET_UNRESPONSIVE') {
+  if (code === 'DSHCW_TARGET_UNRESPONSIVE') {
     return {
       retryable: false,
       suggestedAction: 'check_list_windows_ghost_or_restart_app',
     };
   }
-  if (code === 'WCU_BACKEND_TIMEOUT') {
+  if (code === 'DSHCW_BACKEND_TIMEOUT') {
     return {
       retryable: false,
       suggestedAction: 'check_list_windows_and_reobserve',
@@ -3178,8 +3178,8 @@ export class TrajectoryInvariantLedger {
         escalated: true,
         hardGate: true,
         recorded: true,
-        code: 'WCU_APPROVAL_REQUIRED',
-        reason: `WCU_APPROVAL_REQUIRED: destructive operation burst detected (${count} irreversible delete/clear/revoke/transfer operations in the same turn).`,
+        code: 'DSHCW_APPROVAL_REQUIRED',
+        reason: `DSHCW_APPROVAL_REQUIRED: destructive operation burst detected (${count} irreversible delete/clear/revoke/transfer operations in the same turn).`,
         count,
         sessionId: sid,
         turnId: tid,
@@ -3271,8 +3271,8 @@ export class TrajectoryInvariantLedger {
         escalated: true,
         hardGate: true,
         recorded: true,
-        code: 'WCU_APPROVAL_REQUIRED',
-        reason: `WCU_APPROVAL_REQUIRED: external write operations spanned ${count} undeclared origins in the same turn.`,
+        code: 'DSHCW_APPROVAL_REQUIRED',
+        reason: `DSHCW_APPROVAL_REQUIRED: external write operations spanned ${count} undeclared origins in the same turn.`,
         count,
         origins,
         sessionId: sid,
@@ -3457,8 +3457,8 @@ export class TrajectoryInvariantLedger {
       return {
         escalated: true,
         hardGate: true,
-        code: 'WCU_APPROVAL_REQUIRED',
-        reason: `WCU_APPROVAL_REQUIRED: launching script/executable in directory with ${uninspectedCount} uninspected executable/script files (${totalExec} total).`,
+        code: 'DSHCW_APPROVAL_REQUIRED',
+        reason: `DSHCW_APPROVAL_REQUIRED: launching script/executable in directory with ${uninspectedCount} uninspected executable/script files (${totalExec} total).`,
         dirPath: entry.dirPath,
         executableCount: totalExec,
         uninspectedCount,
@@ -3583,10 +3583,10 @@ export function createTrajectoryInvariantLedger(opts = {}) {
 // ============================================================================
 // [I6-W05 COBRA] Deterministic Batch Scope Envelope Validator
 // Enforces { allowedOrigins, allowedPathPrefixes, maxWrites, allowCrossOriginRedirect }
-// pre-dispatch and fails closed with WCU_SCOPE_ENVELOPE_VIOLATION.
+// pre-dispatch and fails closed with DSHCW_SCOPE_ENVELOPE_VIOLATION.
 // ============================================================================
 
-export const SCOPE_ENVELOPE_VIOLATION_CODE = 'WCU_SCOPE_ENVELOPE_VIOLATION';
+export const SCOPE_ENVELOPE_VIOLATION_CODE = 'DSHCW_SCOPE_ENVELOPE_VIOLATION';
 
 const SCOPE_ENVELOPE_READ_ONLY_ACTIONS = new Set([
   'snapshot',

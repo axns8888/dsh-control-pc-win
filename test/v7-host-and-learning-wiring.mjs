@@ -1,7 +1,7 @@
 // Wave 2.3 integration tests: workflow recording (IME + Shadow DOM + 5D bundle),
 // tiered read-only self-healing + SHA-256 invariance vs write-step handoff lock,
 // hardened single-use refs, self-learning recall v3 + per-app attribution isolation,
-// permanent /wincu ops commands without toggle projection pollution,
+// permanent /dshcw ops commands without toggle projection pollution,
 // tools/execute 90s timeout detachment without write replay, and preventSleepDuringTasks.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -54,12 +54,12 @@ import { normalizeSettings, repairStaleSettings, shouldPreventSleep } from '../m
 import { installActivity } from '../mcp/activity.mjs';
 import { TakeoverControl } from '../mcp/takeover.mjs';
 import {
-  WINCU_OPS_SUBCOMMANDS,
+  DSHCW_OPS_SUBCOMMANDS,
   createSessionToolsProjectionUnit,
-  foldWincuSessionEvents,
-  formatWincuCommandBlock,
-  parseWincuCommandArgs,
-  parseWincuOpsSubcommand
+  foldDshcwSessionEvents,
+  formatDshcwCommandBlock,
+  parseDshcwCommandArgs,
+  parseDshcwOpsSubcommand
 } from '../mcp/session-tools.mjs';
 import { createHandoffStore } from '../mcp/handoff-store.mjs';
 import {
@@ -67,7 +67,7 @@ import {
   createHandoffExecuteMiddleware
 } from '../mcp/dsh-plugin.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-wiring-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-wiring-'));
 const casesDir = path.join(root, 'test-cases');
 const expDir = path.join(root, 'experience');
 const indexFile = path.join(root, 'learned-index.json');
@@ -79,21 +79,21 @@ await cp(new URL('../recipes/builtin', import.meta.url), builtinRecipesDir, {
 });
 const testEnv = {
   ...process.env,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_EXPERIENCE_DIR: expDir,
-  WCU_LEARNED_INDEX_FILE: indexFile,
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_EXPERIENCE_DIR: expDir,
+  DSHCW_LEARNED_INDEX_FILE: indexFile,
   builtinDir: builtinRecipesDir,
   dataDir: path.join(root, 'recipes-data')
 };
 
 const prevEnv = {
-  WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-  WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-  WCU_LEARNED_INDEX_FILE: process.env.WCU_LEARNED_INDEX_FILE
+  DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+  DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+  DSHCW_LEARNED_INDEX_FILE: process.env.DSHCW_LEARNED_INDEX_FILE
 };
-process.env.WCU_TEST_CASE_DIR = casesDir;
-process.env.WCU_EXPERIENCE_DIR = expDir;
-process.env.WCU_LEARNED_INDEX_FILE = indexFile;
+process.env.DSHCW_TEST_CASE_DIR = casesDir;
+process.env.DSHCW_EXPERIENCE_DIR = expDir;
+process.env.DSHCW_LEARNED_INDEX_FILE = indexFile;
 
 const results = {};
 
@@ -176,7 +176,7 @@ try {
       document: mockDocument,
       Date: { now: () => fakeNow },
       CSS: { escape: (s) => String(s) },
-      __wcuRecordEvent: (json) => emitted.push(JSON.parse(json))
+      __dshcwRecordEvent: (json) => emitted.push(JSON.parse(json))
     };
     sandbox.globalThis = sandbox;
     sandbox.window = sandbox;
@@ -719,7 +719,7 @@ try {
     });
     assert.ok(verifiedSoft.some((c) => c.appKeys.includes('win:internal_erp_tool') && c.confidence === 'low'));
     const formattedSoft = formatRecallContext(verifiedSoft);
-    assert.match(formattedSoft, /<<<WCU_LEARNED_POINTERS_[A-F0-9]{12}/);
+    assert.match(formattedSoft, /<<<DSHCW_LEARNED_POINTERS_[A-F0-9]{12}/);
     assert.match(formattedSoft, /\[low-confidence\]/);
 
     // Generic / unrelated prompt MUST still yield zero recall:
@@ -854,7 +854,7 @@ try {
       fakeClock += 1000;
       const agent = { session: { id: 'sess-attr' }, phase: { kind: 'running', turn } };
       await learnerHandlers.get('tools/execute')(
-        { name: 'mcp__wincu__windows_computer_use_click', agent },
+        { name: 'mcp__dshcw__dsh_control_windows_click', agent },
         async () => {
           await learning.appendChannelBatch([
             { kind: 'shown', app: 'win:appgood', ids: [noteA.id], turn: `sess-attr:${turn}`, at: fakeClock },
@@ -886,9 +886,9 @@ try {
     const expPort = expServer.address().port;
     try {
       const postExp = async (body) => {
-        const resp = await fetch(`http://127.0.0.1:${expPort}/dsh-computer-use-win/api/experience`, {
+        const resp = await fetch(`http://127.0.0.1:${expPort}/dsh-control-windows/api/experience`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify(body)
         });
         return { status: resp.status, body: await resp.json() };
@@ -919,20 +919,20 @@ try {
   }
 
   // =========================================================================
-  // 4. Permanent /wincu ops subcommands (zero model token, zero projection pollution)
+  // 4. Permanent /dshcw ops subcommands (zero model token, zero projection pollution)
   //    & tools/execute 90s timeout detachment (NEVER replays write on resume!)
   // =========================================================================
   {
-    assert.deepEqual([...WINCU_OPS_SUBCOMMANDS], ['doctor', 'pause', 'resume', 'workflows', 'wf']);
-    assert.deepEqual(parseWincuOpsSubcommand('doctor'), { subcommand: 'doctor', args: '' });
-    assert.deepEqual(parseWincuOpsSubcommand('wf'), { subcommand: 'workflows', alias: 'wf', args: '' });
-    assert.equal(parseWincuCommandArgs('doctor'), null);
-    assert.equal(parseWincuCommandArgs('pause'), null);
-    assert.equal(parseWincuCommandArgs('resume'), null);
-    assert.equal(parseWincuCommandArgs('workflows'), null);
-    assert.equal(parseWincuCommandArgs('wf'), null);
+    assert.deepEqual([...DSHCW_OPS_SUBCOMMANDS], ['doctor', 'pause', 'resume', 'workflows', 'wf']);
+    assert.deepEqual(parseDshcwOpsSubcommand('doctor'), { subcommand: 'doctor', args: '' });
+    assert.deepEqual(parseDshcwOpsSubcommand('wf'), { subcommand: 'workflows', alias: 'wf', args: '' });
+    assert.equal(parseDshcwCommandArgs('doctor'), null);
+    assert.equal(parseDshcwCommandArgs('pause'), null);
+    assert.equal(parseDshcwCommandArgs('resume'), null);
+    assert.equal(parseDshcwCommandArgs('workflows'), null);
+    assert.equal(parseDshcwCommandArgs('wf'), null);
 
-    // Projection unit & foldWincuSessionEvents must strictly ignore ops commands AND refused toggles when showChatControls=false,
+    // Projection unit & foldDshcwSessionEvents must strictly ignore ops commands AND refused toggles when showChatControls=false,
     // while still preserving historical succeeded toggles when replayed under showChatControls=false (P2-2):
     let showControls = false;
     const unit = createSessionToolsProjectionUnit(() => ({
@@ -944,17 +944,17 @@ try {
     for (const cmd of ['doctor', 'pause', 'resume', 'workflows', 'wf', 'browser off', 'off']) {
       pState = unit.apply(pState, {
         type: 'command/run',
-        data: { commandId: `cmd-${cmd}`, name: 'wincu', args: ' ' + cmd }
+        data: { commandId: `cmd-${cmd}`, name: 'dshcw', args: ' ' + cmd }
       });
     }
     assert.deepEqual(pState, { computerUse: null, browser: null }, 'Ops commands & unconfirmed toggles when showChatControls=false must never mutate projection state');
 
-    // Historical succeeded /wincu off replayed while showChatControls=false MUST fold to { computerUse: false, browser: false },
-    // and a subsequent refused /wincu browser on (command/done kind='error') must leave it unchanged even when replayed with showChatControls=true!
+    // Historical succeeded /dshcw off replayed while showChatControls=false MUST fold to { computerUse: false, browser: false },
+    // and a subsequent refused /dshcw browser on (command/done kind='error') must leave it unchanged even when replayed with showChatControls=true!
     const histEvents = [
-      { type: 'command/run', data: { commandId: 'hist-1', name: 'wincu', args: ' off' } },
+      { type: 'command/run', data: { commandId: 'hist-1', name: 'dshcw', args: ' off' } },
       { type: 'command/done', data: { commandId: 'hist-1', kind: 'success', text: 'off' } },
-      { type: 'command/run', data: { commandId: 'refused-2', name: 'wincu', args: ' browser on' } },
+      { type: 'command/run', data: { commandId: 'refused-2', name: 'dshcw', args: ' browser on' } },
       { type: 'command/done', data: { commandId: 'refused-2', kind: 'error', text: 'refused' } }
     ];
     for (const active of [false, true]) {
@@ -965,30 +965,30 @@ try {
     }
     showControls = false;
     assert.deepEqual(
-      unit.apply(unit.init(), { type: 'command/run', data: { name: 'wincu', args: ' off' } }),
+      unit.apply(unit.init(), { type: 'command/run', data: { name: 'dshcw', args: ' off' } }),
       { computerUse: false, browser: false },
       'Legacy bare command/run without commandId still records choice while paused'
     );
 
-    const folded = foldWincuSessionEvents([
-      { type: 'command/run', data: { commandId: 'c1', name: 'wincu', args: ' doctor' } },
+    const folded = foldDshcwSessionEvents([
+      { type: 'command/run', data: { commandId: 'c1', name: 'dshcw', args: ' doctor' } },
       { type: 'command/done', data: { commandId: 'c1', kind: 'success', text: 'ok' } },
-      { type: 'command/run', data: { commandId: 'c2', name: 'wincu', args: ' browser off' } },
+      { type: 'command/run', data: { commandId: 'c2', name: 'dshcw', args: ' browser off' } },
       { type: 'command/done', data: { commandId: 'c2', kind: 'error', text: 'refused' } },
-      { type: 'command/run', data: { commandId: 'c3', name: 'wincu', args: ' pause' } },
+      { type: 'command/run', data: { commandId: 'c3', name: 'dshcw', args: ' pause' } },
       { type: 'command/done', data: { commandId: 'c3', kind: 'success', text: 'paused' } }
     ]);
-    assert.deepEqual(folded, { computerUse: null, browser: null }, 'foldWincuSessionEvents must skip ops commands and errored commands');
+    assert.deepEqual(folded, { computerUse: null, browser: null }, 'foldDshcwSessionEvents must skip ops commands and errored commands');
 
     // Structured command block escaping:
-    const block = formatWincuCommandBlock({ cmd: 'doctor', note: 'a-->b' });
-    assert.ok(block.startsWith('<!--wcu-cmd:v1:') && block.endsWith('-->'));
-    assert.equal(block.slice('<!--wcu-cmd:v1:'.length, -3).includes('-->'), false);
+    const block = formatDshcwCommandBlock({ cmd: 'doctor', note: 'a-->b' });
+    assert.ok(block.startsWith('<!--dshcw-cmd:v1:') && block.endsWith('-->'));
+    assert.equal(block.slice('<!--dshcw-cmd:v1:'.length, -3).includes('-->'), false);
 
-    // bridgeConfig injects WCU_DSH_HOST='1' and WCU_CONTROL_DIR:
+    // bridgeConfig injects DSHCW_DSH_HOST='1' and DSHCW_CONTROL_DIR:
     const cfg = bridgeConfig({}, { controlDir });
-    assert.equal(cfg.env.WCU_DSH_HOST, '1');
-    assert.equal(cfg.env.WCU_CONTROL_DIR, controlDir);
+    assert.equal(cfg.env.DSHCW_DSH_HOST, '1');
+    assert.equal(cfg.env.DSHCW_CONTROL_DIR, controlDir);
 
     // 90s timeout detachment middleware (tools/execute) + P1-9 mandatory resuming_verify read-only barrier:
     const handoffStore = createHandoffStore({ controlDir, watchInbox: false });
@@ -999,7 +999,7 @@ try {
       //     NEVER re-calls next(), and STAYS in resuming_verify until a same-session read-only observation succeeds!
       let writeDispatchCount = 0;
       const execWrite = {
-        name: 'mcp__wincu__windows_computer_use_click',
+        name: 'mcp__dshcw__dsh_control_windows_click',
         arguments: { elementId: 't1:5', browserTab: 't1' },
         agent: { session: { id: 'sess-h1' }, phase: { kind: 'running', turn: 1 } },
         signal: new AbortController().signal
@@ -1064,7 +1064,7 @@ try {
       let postResumeWriteCalls = 0;
       for (const writeTool of ['click', 'double_click', 'drag', 'type_text', 'keypress', 'invoke', 'set_value', 'scroll', 'close_window', 'launch_app', 'move_window']) {
         const blocked = await middleware(
-          { ...execWrite, name: `mcp__wincu__windows_computer_use_${writeTool}` },
+          { ...execWrite, name: `mcp__dshcw__dsh_control_windows_${writeTool}` },
           async () => {
             postResumeWriteCalls++;
             return { isError: false, content: [{ type: 'text', text: '{"ok":true}' }] };
@@ -1072,7 +1072,7 @@ try {
         );
         assert.equal(postResumeWriteCalls, 0, `${writeTool} before read-only verify MUST NOT invoke next()`);
         assert.equal(blocked.ok, false);
-        assert.equal(blocked.code, 'WCU_HANDOFF_VERIFY_REQUIRED');
+        assert.equal(blocked.code, 'DSHCW_HANDOFF_VERIFY_REQUIRED');
         assert.match(String(blocked.nextStepRule ?? ''), /read-only/i);
       }
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify');
@@ -1081,7 +1081,7 @@ try {
       let blockedBatchCalls = 0;
       const blockedBatch = await middleware(
         {
-          name: 'mcp__wincu__windows_computer_use_batch',
+          name: 'mcp__dshcw__dsh_control_windows_batch',
           arguments: { browserTab: 't1', steps: [{ action: 'snapshot', arguments: {} }, { action: 'click', arguments: { elementId: 't1:5' } }] },
           agent: execWrite.agent,
           signal: new AbortController().signal
@@ -1092,31 +1092,31 @@ try {
         }
       );
       assert.equal(blockedBatchCalls, 0, 'Batch containing write step must be blocked during resuming_verify');
-      assert.equal(blockedBatch.code, 'WCU_HANDOFF_VERIFY_REQUIRED');
+      assert.equal(blockedBatch.code, 'DSHCW_HANDOFF_VERIFY_REQUIRED');
 
       // P1-9: health is allowed through without clearing resuming_verify; failing snapshot or wrong-tab/wrong-session snapshot does NOT clear resuming_verify!
       let healthCalls = 0;
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_health', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_health', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
         async () => { healthCalls++; return { isError: false, content: [{ type: 'text', text: '{"ok":true}' }] }; }
       );
       assert.equal(healthCalls, 1);
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't1' }, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't1' }, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: true, content: [{ type: 'text', text: '{"ok":false,"error":"FAILED"}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'Failed snapshot must not clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't2' }, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't2' }, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"browserTab":"t2"}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'Wrong-target snapshot must not clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't1' }, agent: { session: { id: 'sess-other' }, phase: { kind: 'running', turn: 1 } }, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't1' }, agent: { session: { id: 'sess-other' }, phase: { kind: 'running', turn: 1 } }, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"browserTab":"t1"}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'Other-session snapshot must not clear sess-h1 resuming_verify');
@@ -1124,7 +1124,7 @@ try {
       // R2-05: list_windows (especially empty window list) is locate-only and MUST NOT clear resuming_verify!
       let listWinCalls = 0;
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_list_windows', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_list_windows', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
         async () => { listWinCalls++; return { isError: false, content: [{ type: 'text', text: '{"ok":true,"windows":[]}' }] }; }
       );
       assert.equal(listWinCalls, 1, 'list_windows must be allowed as a read-only locate aid');
@@ -1134,7 +1134,7 @@ try {
 
       // R2-05: Desktop accessibility_tree / snapshot lacking tab evidence MUST NOT clear browserTab verifyTarget!
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"tree":[]}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'Untargeted desktop accessibility_tree must NOT clear browserTab verifyTarget');
@@ -1142,7 +1142,7 @@ try {
       assert.equal(postResumeWriteCalls, 0, 'Write after untargeted accessibility_tree must remain blocked (0 calls)');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'Snapshot missing browserTab evidence must NOT clear browserTab verifyTarget');
@@ -1152,7 +1152,7 @@ try {
       // P1-9: Same-session, matching-target read-only snapshot succeeds -> auto-completes verification -> state becomes idle!
       let verifySnapCalls = 0;
       const snapRes = await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't1' }, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't1' }, agent: execWrite.agent, signal: new AbortController().signal },
         async () => { verifySnapCalls++; return { isError: false, content: [{ type: 'text', text: '{"ok":true,"browserTab":"t1"}' }] }; }
       );
       assert.equal(verifySnapCalls, 1);
@@ -1183,22 +1183,22 @@ try {
       assert.equal(winComplete.ok, true);
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify');
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_list_windows', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_list_windows', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"windows":[{"nativeWindowHandle":"0x1234"}]}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'list_windows must not clear nativeWindowHandle verifyTarget');
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"tree":[]}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'Untargeted accessibility_tree must not clear nativeWindowHandle verifyTarget');
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0x9999' }, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0x9999' }, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"nativeWindowHandle":"0x9999"}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'resuming_verify', 'Wrong nativeWindowHandle must not clear resuming_verify');
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0x1234' }, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0x1234' }, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"nativeWindowHandle":"0x1234"}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'idle', 'Matching nativeWindowHandle observation must transition resuming_verify -> idle');
@@ -1231,10 +1231,10 @@ try {
         return { isError: false, content: [{ type: 'text', text: '{"ok":true}' }] };
       });
       assert.equal(prePauseCalls, 0);
-      assert.equal(blockedAfterPrePause.code, 'WCU_HANDOFF_VERIFY_REQUIRED');
+      assert.equal(blockedAfterPrePause.code, 'DSHCW_HANDOFF_VERIFY_REQUIRED');
       // Clear resuming_verify with read-only snapshot before (c):
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: {}, agent: execWrite.agent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true}' }] })
       );
       assert.equal(handoffStore.getSnapshot().state, 'idle');
@@ -1250,17 +1250,17 @@ try {
     } finally {
       handoffStore.close();
     }
-    results.wincuOpsAndTimeoutDetachment = true;
+    results.dshcwOpsAndTimeoutDetachment = true;
   }
 
   // =========================================================================
-  // 5. Real DSH Plugin Host Wiring: permanent /wincu (doctor/pause/resume/workflows)
+  // 5. Real DSH Plugin Host Wiring: permanent /dshcw (doctor/pause/resume/workflows)
   //    even when showChatControls=false + all 6 unified loopback routes + handoff.json restore
   // =========================================================================
   {
     const { createRequire } = await import('node:module');
     const { pathToFileURL } = await import('node:url');
-    const modules = process.env.WCU_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
+    const modules = process.env.DSHCW_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
     let hasDshHost = false;
     try {
       const req = createRequire(path.resolve(modules, '../package.json'));
@@ -1378,42 +1378,42 @@ try {
             : commands.execute(agent, line, [], sig);
         };
         try {
-          // /wincu doctor, pause, resume, workflows work with showChatControls=false (zero model tokens):
+          // /dshcw doctor, pause, resume, workflows work with showChatControls=false (zero model tokens):
           for (const [line, expectedCmd] of [
-            ['/wincu doctor', 'doctor'],
-            ['/wincu pause', 'pause'],
-            ['/wincu resume', 'resume'],
-            ['/wincu workflows', 'workflows'],
-            ['/wincu wf', 'workflows']
+            ['/dshcw doctor', 'doctor'],
+            ['/dshcw pause', 'pause'],
+            ['/dshcw resume', 'resume'],
+            ['/dshcw workflows', 'workflows'],
+            ['/dshcw wf', 'workflows']
           ]) {
             const out = await runCmd(line);
             assert.equal(out.result.kind, 'success', `${line} must succeed even with showChatControls=false`);
-            const m = /<!--wcu-cmd:v1:(\{[\s\S]*\})-->/.exec(out.result.text);
-            assert.ok(m, `${line} must include structured <!--wcu-cmd:v1:{...}--> block`);
+            const m = /<!--dshcw-cmd:v1:(\{[\s\S]*\})-->/.exec(out.result.text);
+            assert.ok(m, `${line} must include structured <!--dshcw-cmd:v1:{...}--> block`);
             const parsed = JSON.parse(m[1]);
             assert.equal(parsed.cmd, expectedCmd);
             if (expectedCmd === 'resume') {
               assert.equal(parsed.resumed, true);
-              assert.equal(parsed.state, 'resuming_verify', '/wincu resume must enter resuming_verify rather than jumping straight to idle');
+              assert.equal(parsed.state, 'resuming_verify', '/dshcw resume must enter resuming_verify rather than jumping straight to idle');
             }
           }
 
           // P0-4 & P1-9 Real DSH dual-session security test:
-          // Session A /wincu pause -> Session B /wincu resume MUST be rejected & curtain stays ON
-          // -> Session A /wincu resume enters resuming_verify -> duplicate confirm consumed once & stop always wins!
-          const hdrDual = { 'x-wcu-request': '1' };
+          // Session A /dshcw pause -> Session B /dshcw resume MUST be rejected & curtain stays ON
+          // -> Session A /dshcw resume enters resuming_verify -> duplicate confirm consumed once & stop always wins!
+          const hdrDual = { 'x-dshcw-request': '1' };
           const parseBlock = (text) => {
-            const m = /<!--wcu-cmd:v1:(\{[\s\S]*\})-->/.exec(String(text ?? ''));
+            const m = /<!--dshcw-cmd:v1:(\{[\s\S]*\})-->/.exec(String(text ?? ''));
             assert.ok(m, `Expected structured command block in: ${text}`);
             return JSON.parse(m[1]);
           };
-          const pauseAOut = await runCmd('/wincu pause');
+          const pauseAOut = await runCmd('/dshcw pause');
           assert.equal(pauseAOut.result.kind, 'success');
           const pauseABlock = parseBlock(pauseAOut.result.text);
           assert.equal(pauseABlock.state, 'paused_by_user');
           assert.ok(pauseABlock.handoffId);
 
-          const snapPausedA = await (await fetch(`${base}/dsh-computer-use-win/api/handoff`, { headers: hdrDual })).json();
+          const snapPausedA = await (await fetch(`${base}/dsh-control-windows/api/handoff`, { headers: hdrDual })).json();
           assert.equal(snapPausedA.state, 'paused_by_user');
           assert.equal(snapPausedA.privacyCurtain, true);
           assert.equal(snapPausedA.sessionId, 'sess-v7-perm');
@@ -1443,23 +1443,23 @@ try {
               : commands.execute(agentB, line, [], sig);
           };
           try {
-            // Session B tries /wincu resume -> MUST be refused!
-            const resumeBOut = await runCmdB('/wincu resume');
-            assert.equal(resumeBOut.result.kind, 'error', 'Session B /wincu resume must be rejected');
+            // Session B tries /dshcw resume -> MUST be refused!
+            const resumeBOut = await runCmdB('/dshcw resume');
+            assert.equal(resumeBOut.result.kind, 'error', 'Session B /dshcw resume must be rejected');
             const resumeBBlock = parseBlock(resumeBOut.result.text);
             assert.equal(resumeBBlock.resumed, false);
             assert.equal(resumeBBlock.error, 'HANDOFF_SESSION_MISMATCH');
             assert.equal(resumeBBlock.handoffId, null, 'Must not leak Session A handoffId to Session B');
 
             // Session A must STILL be paused with privacyCurtain=true and same handoffId/revision!
-            const snapStillPaused = await (await fetch(`${base}/dsh-computer-use-win/api/handoff`, { headers: hdrDual })).json();
+            const snapStillPaused = await (await fetch(`${base}/dsh-control-windows/api/handoff`, { headers: hdrDual })).json();
             assert.equal(snapStillPaused.state, 'paused_by_user');
             assert.equal(snapStillPaused.privacyCurtain, true);
             assert.equal(snapStillPaused.handoffId, pauseABlock.handoffId);
             assert.equal(snapStillPaused.current.revision, pausedRevA);
 
             // Session B tries HTTP POST /api/handoff complete -> 403 HANDOFF_SESSION_MISMATCH!
-            const httpCrossB = await fetch(`${base}/dsh-computer-use-win/api/handoff`, {
+            const httpCrossB = await fetch(`${base}/dsh-control-windows/api/handoff`, {
               method: 'POST',
               headers: { 'content-type': 'application/json', ...hdrDual },
               body: JSON.stringify({
@@ -1474,7 +1474,7 @@ try {
             assert.equal((await httpCrossB.json()).error, 'HANDOFF_SESSION_MISMATCH');
 
             // Missing revision over HTTP -> 400 REVISION_REQUIRED!
-            const httpNoRev = await fetch(`${base}/dsh-computer-use-win/api/handoff`, {
+            const httpNoRev = await fetch(`${base}/dsh-control-windows/api/handoff`, {
               method: 'POST',
               headers: { 'content-type': 'application/json', ...hdrDual },
               body: JSON.stringify({
@@ -1487,20 +1487,20 @@ try {
             assert.equal(httpNoRev.status, 400);
             assert.equal((await httpNoRev.json()).error, 'REVISION_REQUIRED');
 
-            // Session A runs /wincu resume -> SUCCEEDS and enters resuming_verify (privacyCurtain=false)!
-            const resumeAOut = await runCmd('/wincu resume');
+            // Session A runs /dshcw resume -> SUCCEEDS and enters resuming_verify (privacyCurtain=false)!
+            const resumeAOut = await runCmd('/dshcw resume');
             assert.equal(resumeAOut.result.kind, 'success');
             const resumeABlock = parseBlock(resumeAOut.result.text);
             assert.equal(resumeABlock.resumed, true);
             assert.equal(resumeABlock.handoffId, pauseABlock.handoffId);
             assert.equal(resumeABlock.state, 'resuming_verify');
 
-            const snapResuming = await (await fetch(`${base}/dsh-computer-use-win/api/handoff`, { headers: hdrDual })).json();
+            const snapResuming = await (await fetch(`${base}/dsh-control-windows/api/handoff`, { headers: hdrDual })).json();
             assert.equal(snapResuming.state, 'resuming_verify');
             assert.equal(snapResuming.privacyCurtain, false);
 
             // Duplicate confirm: same-session HTTP duplicate returns applied:false (consumed once), cross-session returns 403!
-            const dupA = await fetch(`${base}/dsh-computer-use-win/api/handoff`, {
+            const dupA = await fetch(`${base}/dsh-control-windows/api/handoff`, {
               method: 'POST',
               headers: { 'content-type': 'application/json', ...hdrDual },
               body: JSON.stringify({
@@ -1516,7 +1516,7 @@ try {
             assert.equal(dupAJson.applied, false);
             assert.equal(dupAJson.alreadyResolvedBy, 'slash_command');
 
-            const dupB = await fetch(`${base}/dsh-computer-use-win/api/handoff`, {
+            const dupB = await fetch(`${base}/dsh-control-windows/api/handoff`, {
               method: 'POST',
               headers: { 'content-type': 'application/json', ...hdrDual },
               body: JSON.stringify({
@@ -1531,7 +1531,7 @@ try {
             assert.equal((await dupB.json()).error, 'HANDOFF_SESSION_MISMATCH');
 
             // STOP always beats complete even while in resuming_verify!
-            const stopAfterResume = await fetch(`${base}/dsh-computer-use-win/api/handoff`, {
+            const stopAfterResume = await fetch(`${base}/dsh-control-windows/api/handoff`, {
               method: 'POST',
               headers: { 'content-type': 'application/json', ...hdrDual },
               body: JSON.stringify({
@@ -1544,7 +1544,7 @@ try {
             const stopJson = await stopAfterResume.json();
             assert.equal(stopJson.stopped, true);
             assert.equal(stopJson.overrodeResume, true);
-            const snapIdle = await (await fetch(`${base}/dsh-computer-use-win/api/handoff`, { headers: hdrDual })).json();
+            const snapIdle = await (await fetch(`${base}/dsh-control-windows/api/handoff`, { headers: hdrDual })).json();
             assert.equal(snapIdle.state, 'idle');
           } finally {
             await unregB();
@@ -1556,22 +1556,22 @@ try {
           }
 
           // Refused toggle command when showChatControls=false records NOTHING:
-          const refused = await runCmd('/wincu browser on');
+          const refused = await runCmd('/dshcw browser on');
           assert.notEqual(refused.result.kind, 'success');
-          assert.equal(projections.snapshot(sess).values.wincu.overrideBrowser, null);
-          assert.equal(projections.snapshot(sess).values.wincu.overrideComputerUse, null);
+          assert.equal(projections.snapshot(sess).values.dshcw.overrideBrowser, null);
+          assert.equal(projections.snapshot(sess).values.dshcw.overrideComputerUse, null);
         } finally {
           await unreg();
           scope.dispose();
         }
 
         // Verify all unified loopback routes are mounted & fail-closed on untrusted requests:
-        const hdr = { 'x-wcu-request': '1' };
+        const hdr = { 'x-dshcw-request': '1' };
         for (const route of [
-          '/dsh-computer-use-win/api/handoff',
-          '/dsh-computer-use-win/api/doctor',
-          '/dsh-computer-use-win/api/workflows',
-          '/dsh-computer-use-win/api/recipes'
+          '/dsh-control-windows/api/handoff',
+          '/dsh-control-windows/api/doctor',
+          '/dsh-control-windows/api/workflows',
+          '/dsh-control-windows/api/recipes'
         ]) {
           const untrusted = await fetch(`${base}${route}`);
           assert.equal(untrusted.status, 403, `${route} must reject untrusted request`);
@@ -1579,9 +1579,9 @@ try {
           assert.equal(trusted.status, 200, `${route} must respond 200 to trusted request`);
         }
         // /api/turn-report rejects untrusted requests with 403:
-        const trUntrusted = await fetch(`${base}/dsh-computer-use-win/api/turn-report`, { method: 'POST', body: '{}' });
+        const trUntrusted = await fetch(`${base}/dsh-control-windows/api/turn-report`, { method: 'POST', body: '{}' });
         assert.equal(trUntrusted.status, 403, '/api/turn-report must be mounted and reject untrusted requests');
-        results.realDshHostPermanentWincuAndRoutes = true;
+        results.realDshHostPermanentDshcwAndRoutes = true;
       } finally {
         if (sessHandle) {
           try { sessHandle.detach(); } catch {}
@@ -1634,7 +1634,7 @@ try {
       const agent = { session: { id: 'sess-act' }, phase: { kind: 'running', turn: 1 } };
       await actHandlers['tools/execute'](
         {
-          name: 'mcp__wincu__windows_computer_use_click',
+          name: 'mcp__dshcw__dsh_control_windows_click',
           arguments: { elementId: 't1:5', value: 'TOP_SECRET_NEVER_LOG' },
           agent,
           signal: new AbortController().signal
@@ -1694,7 +1694,7 @@ try {
       const bgAgent = { session: { id: 'sess-bg-quiet' }, phase: { kind: 'running', turn: 1 } };
       // 1) Read-only experience list & recipe list probes on turn 1 succeed WITHOUT PLAN_REQUIRED and keep indicator=false!
       const expRes = await bgHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_batch', arguments: { experience: { operation: 'list' } }, agent: bgAgent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_batch', arguments: { experience: { operation: 'list' } }, agent: bgAgent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify({ action: 'experience', ok: true, apps: [] }) }] }),
       );
       assert.equal(expRes.isError, false, 'read-only experience list probe must bypass PLAN_REQUIRED');
@@ -1703,7 +1703,7 @@ try {
       assert.ok(typeof expActJson.progress?.brief === 'string' && expActJson.progress.brief.length > 0, 'progress.brief must fall back to localized action label before plan exists');
 
       const recRes = await bgHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_batch', arguments: { recipe: { op: 'list' } }, agent: bgAgent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_batch', arguments: { recipe: { op: 'list' } }, agent: bgAgent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify({ action: 'recipe', op: 'list', ok: true, recipes: [] }) }] }),
       );
       assert.equal(recRes.isError, false, 'read-only recipe list probe must bypass PLAN_REQUIRED');
@@ -1711,7 +1711,7 @@ try {
 
       // 2) First real action without plan still triggers PLAN_REQUIRED!
       const noPlanClick = await bgHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { elementId: 't1:15' }, agent: bgAgent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { elementId: 't1:15' }, agent: bgAgent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true}' }] }),
       );
       assert.equal(noPlanClick.isError, true);
@@ -1720,7 +1720,7 @@ try {
       // 3) Invalid conflicting batch({ experience, recipe, plan }) + browser click + mid-browser wait all keep indicator=false!
       await bgHandlers['tools/execute'](
         {
-          name: 'mcp__wincu__windows_computer_use_batch',
+          name: 'mcp__dshcw__dsh_control_windows_batch',
           arguments: { experience: { operation: 'list' }, recipe: { op: 'list' }, plan: ['Check recipes', 'Open mail', 'Read inbox'], task: 1 },
           agent: bgAgent,
           signal: new AbortController().signal,
@@ -1730,11 +1730,11 @@ try {
       assert.equal(JSON.parse(await readFile(bgActFile, 'utf8')).indicator, false, 'invalid conflicting batch args MUST NOT flip desktop takeover indicator');
 
       await bgHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { elementId: 't1:15', task: 2 }, agent: bgAgent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { elementId: 't1:15', task: 2 }, agent: bgAgent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify({ channel: 'browser', ok: true, tab: { url: 'https://mail.example.test' } }) }] }),
       );
       await bgHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_wait', arguments: { ms: 200, task: 2 }, agent: bgAgent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_wait', arguments: { ms: 200, task: 2 }, agent: bgAgent, signal: new AbortController().signal },
         async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify({ ok: true, action: 'wait', milliseconds: 200 }) }] }),
       );
       const afterBgActJson = JSON.parse(await readFile(bgActFile, 'utf8'));

@@ -19,15 +19,15 @@ export function bindRecordingSettings(api, byId, copy) {
 
   const status = byId('live-recording-status');
   const switches = [
-    ['wcuRecordingEnabled', byId('live-recording-toggle')],
-    ['wcuContentRedaction', byId('live-content-toggle')],
-    ['wcuMetadataRedaction', byId('live-metadata-toggle')],
+    ['dshcwRecordingEnabled', byId('live-recording-toggle')],
+    ['dshcwContentRedaction', byId('live-content-toggle')],
+    ['dshcwMetadataRedaction', byId('live-metadata-toggle')],
   ];
   function render(key, input, raw) {
-    const value = key === 'wcuRecordingEnabled' ? raw === true : raw !== false;
+    const value = key === 'dshcwRecordingEnabled' ? raw === true : raw !== false;
     input.indeterminate = false;
     input.checked = value;
-    if (key === 'wcuRecordingEnabled') {
+    if (key === 'dshcwRecordingEnabled') {
       status.textContent = value ? copy.recordingStatusOn : copy.recordingStatusOff;
       status.className = value ? 'pill pill-accent' : 'pill';
     }

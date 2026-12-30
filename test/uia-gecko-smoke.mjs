@@ -11,9 +11,9 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { McpTestClient } from './mcp-test-client.mjs';
 
-const artifacts = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'wcu-gecko-smoke'));
+const artifacts = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'dshcw-gecko-smoke'));
 function firefoxPath() {
-  if (process.env.WCU_TEST_FIREFOX) return process.env.WCU_TEST_FIREFOX;
+  if (process.env.DSHCW_TEST_FIREFOX) return process.env.DSHCW_TEST_FIREFOX;
   for (const hive of ['HKCU', 'HKLM']) {
     const query = spawnSync('reg', ['query', `${hive}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\firefox.exe`, '/ve'], { encoding: 'utf8', windowsHide: true });
     const match = /REG_SZ\s+(.+)/.exec(query.stdout || '');
@@ -22,10 +22,10 @@ function firefoxPath() {
   return [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).map(dir => path.join(dir, 'Mozilla Firefox', 'firefox.exe')).find(existsSync) || null;
 }
 const firefox = firefoxPath();
-if (!firefox) { console.log('SKIP no Firefox installed (set WCU_TEST_FIREFOX to a Firefox-family firefox.exe)'); process.exit(0); }
+if (!firefox) { console.log('SKIP no Firefox installed (set DSHCW_TEST_FIREFOX to a Firefox-family firefox.exe)'); process.exit(0); }
 
 const issue = 'Feature: add launch/start-app tool that survives DSH kill-on-close Job';
-const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>WCU Gecko Fixture</title></head><body>
+const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DSHCW Gecko Fixture</title></head><body>
 <div id="app"><div><div><header role="banner"><div><nav aria-label="Global"><ul><li><a href="#">Home</a></li><li><a href="#">Issues</a></li></ul></nav></div></header>
 <main><div><div><div><div><section aria-label="Issue list"><div><div><div><input type="search" aria-label="Filter issues" value="is:open"></div>
 <ul aria-label="Issues">${['Support Firefox-family browsers', issue, 'Backend exits immediately on Windows 11 26H2'].map((title, i) => `<li><div><div><span><svg width="10" height="10" aria-label="Open issue"><circle cx="5" cy="5" r="4"/></svg></span><div><h3><a href="#i${i}">${title}</a></h3><div><span>opened by a fixture</span></div></div></div></div></li>`).join('')}</ul>
@@ -47,8 +47,8 @@ await writeFile(path.join(profile, 'user.js'), [
   ['browser.translations.enable', false], ['browser.translations.automaticallyPopup', false],
   ['accessibility.force_disabled', -1], ['accessibility.uia.enable', 1]
 ].map(([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`).join('\n') + '\n');
-if (process.env.WCU_TEST_WINDOW_X) await writeFile(path.join(profile, 'xulstore.json'), JSON.stringify({ 'chrome://browser/content/browser.xhtml': { 'main-window': { screenX: String(process.env.WCU_TEST_WINDOW_X), screenY: '60', width: '1200', height: '820', sizemode: 'normal' } } }));
-const env = { ...process.env, WCU_INDICATOR: '0' };
+if (process.env.DSHCW_TEST_WINDOW_X) await writeFile(path.join(profile, 'xulstore.json'), JSON.stringify({ 'chrome://browser/content/browser.xhtml': { 'main-window': { screenX: String(process.env.DSHCW_TEST_WINDOW_X), screenY: '60', width: '1200', height: '820', sizemode: 'normal' } } }));
+const env = { ...process.env, DSHCW_INDICATOR: '0' };
 const browserEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toUpperCase() !== 'MOZ_DISABLE_UPDATE_PROCESSING'));
 browserEnv.MOZ_DISABLE_UPDATE_PROCESSING = '1';
 const browser = spawn(firefox, ['-no-remote', '-new-instance', '-profile', profile, url], { windowsHide: false, stdio: 'ignore', env: browserEnv });
@@ -59,7 +59,7 @@ const results = [];
 // (truncationReason targetUnresponsive), so the read is taken again.
 async function call(action, args) {
   for (let attempt = 1; ; attempt++) {
-    const response = await client.call('windows_computer_use_' + action, args);
+    const response = await client.call('dsh_control_windows_' + action, args);
     if(response.isError){
       const diagnostic=response.content.filter(part=>part.type==='text').map(part=>part.text).join('\n');
       results.push({action,args,error:diagnostic,images:response.content.filter(part=>part.type==='image').map(part=>({mimeType:part.mimeType,base64Length:part.data?.length??0}))});
@@ -77,7 +77,7 @@ try {
   await client.init();
   for (let i = 0; i < 300 && !hwnd; i++) {
     const listed = await call('list_windows', { maxWindows: 200 });
-    hwnd = listed.windows.find(w => w.className === 'MozillaWindowClass' && /^WCU Gecko Fixture/.test(w.name || w.title || ''))?.nativeWindowHandle || 0;
+    hwnd = listed.windows.find(w => w.className === 'MozillaWindowClass' && /^DSHCW Gecko Fixture/.test(w.name || w.title || ''))?.nativeWindowHandle || 0;
     if (!hwnd) await delay(100);
   }
   assert.ok(hwnd, 'The Firefox fixture window did not appear');
@@ -107,7 +107,7 @@ try {
   console.log(`PASS Firefox ${path.basename(path.dirname(firefox))}: default tree ${tree.nodeCount} nodes reaches the issue link, snapshot/find/element_info/wait_for reach the page, invoke clicks it, desktop overview unchanged`);
 } finally {
   await writeFile(path.join(artifacts, 'results.json'), JSON.stringify({ firefox, results, backendStderr: client.stderr }, null, 2) + '\n').catch(() => {});
-  if (hwnd) await client.call('windows_computer_use_close_window', { nativeWindowHandle: hwnd }).catch(() => {});
+  if (hwnd) await client.call('dsh_control_windows_close_window', { nativeWindowHandle: hwnd }).catch(() => {});
   client.child.stdin.end();
   // Firefox's launcher may hand over to another process; stop every process using this profile.
   const count = `@(Get-CimInstance Win32_Process -Filter "Name='firefox.exe'" | Where-Object { $_.CommandLine -like '*${profile.replaceAll("'", "''")}*' })`;

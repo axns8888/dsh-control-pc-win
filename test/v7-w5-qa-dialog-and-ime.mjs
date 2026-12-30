@@ -49,7 +49,7 @@ const uiaScriptPath = path.join(repoRoot, 'scripts', 'windows-uia.ps1');
 const clipboardCsPath = path.join(repoRoot, 'scripts', 'windows-clipboard.cs');
 const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wcu-w5-qa-dialog-ime-'));
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dshcw-w5-qa-dialog-ime-'));
 makePrivateTemp(tmpRoot);
 const createdJunctions = [];
 const summary = {
@@ -101,7 +101,7 @@ function runPsScript(scriptFile, args = [], timeout = 45000, psExe = powershell)
         ...process.env,
         TEMP: tmpRoot,
         TMP: tmpRoot,
-        WCU_DISABLE_PRECOMPILED: '1',
+        DSHCW_DISABLE_PRECOMPILED: '1',
       },
     },
   );
@@ -126,7 +126,7 @@ try {
       'print_dialog',
     ]);
     assert.equal(BROWSER_OS_DIALOG_OPEN_CODE, 'BROWSER_OS_DIALOG_OPEN');
-    assert.equal(NATIVE_DIALOG_PATH_DENIED_CODE, 'WCU_NATIVE_DIALOG_PATH_DENIED');
+    assert.equal(NATIVE_DIALOG_PATH_DENIED_CODE, 'DSHCW_NATIVE_DIALOG_PATH_DENIED');
     assert.equal(DEFAULT_MODAL_RELAY_TTL_MS, 120000);
 
     // 1A-1: file_open (ID=1148) with competing Address ToolbarWindow32(1001) & SearchEditBox
@@ -587,10 +587,10 @@ $source = [IO.File]::ReadAllText($UiaScriptPath, [Text.Encoding]::UTF8)
 $tokens = $null; $errs = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$errs)
 if ($errs.Count -gt 0) { throw "windows-uia.ps1 parse errors: $($errs.Count)" }
-$wcuDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:WcuCs' }, $true)
-if ($null -eq $wcuDef) { throw 'Could not locate $script:WcuCs in windows-uia.ps1' }
-Invoke-Expression $wcuDef.Extent.Text
-Add-Type -TypeDefinition $script:WcuCs -OutputAssembly $OutDllPath
+$dshcwDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:DshcwCs' }, $true)
+if ($null -eq $dshcwDef) { throw 'Could not locate $script:DshcwCs in windows-uia.ps1' }
+Invoke-Expression $dshcwDef.Extent.Text
+Add-Type -TypeDefinition $script:DshcwCs -OutputAssembly $OutDllPath
 [void][Reflection.Assembly]::LoadFrom($OutDllPath)
 ${psDotSourceCoreReferences()}
 
@@ -646,7 +646,7 @@ public static class QaWin32DialogHarness {
   }
 
   public static int RunAll() {
-    IntPtr desk = CreateDesktop("WCU-QA-32770-" + Guid.NewGuid().ToString("N"), IntPtr.Zero, IntPtr.Zero, 0, 0x1ff, IntPtr.Zero);
+    IntPtr desk = CreateDesktop("DSHCW-QA-32770-" + Guid.NewGuid().ToString("N"), IntPtr.Zero, IntPtr.Zero, 0, 0x1ff, IntPtr.Zero);
     AssertTrue(desk != IntPtr.Zero, "CreateDesktop failed");
     Exception failure = null;
     int checks = 0;
@@ -767,9 +767,9 @@ public static class QaWin32DialogHarness {
 $passed = [QaWin32DialogHarness]::RunAll()
 Write-Output ("LIVE_32770_INSPECT_OK:" + $passed)
 `;
-    const wcuTempDll = path.join(tmpRoot, 'wcu-qa-native.dll');
+    const dshcwTempDll = path.join(tmpRoot, 'dshcw-qa-native.dll');
     fs.writeFileSync(inspectPsPath, '\ufeff' + inspectPs, 'utf8');
-    const out = runPsScript(inspectPsPath, ['-UiaScriptPath', uiaScriptPath, '-OutDllPath', wcuTempDll], 45000);
+    const out = runPsScript(inspectPsPath, ['-UiaScriptPath', uiaScriptPath, '-OutDllPath', dshcwTempDll], 45000);
     const match = /LIVE_32770_INSPECT_OK:(\d+)/.exec(out);
     assert.ok(match, `Expected LIVE_32770_INSPECT_OK marker, got:\n${out}`);
     summary.liveWin32InspectDialogChecks = Number(match[1]);
@@ -1396,7 +1396,7 @@ Write-Output ("IM_NEWLINE_GUARD_OK:" + $checks)
 
     // 3B. Compile scripts/windows-clipboard.cs with real .NET csc.exe /warnaserror into isolated temp DLL
     const cscPath = locateCsc();
-    const clipDllPath = path.join(tmpRoot, 'wcu-qa-clipboard.dll');
+    const clipDllPath = path.join(tmpRoot, 'dshcw-qa-clipboard.dll');
     compileTempDll(cscPath, clipboardCsPath, clipDllPath, [
       'System.Windows.Forms.dll',
       'System.Drawing.dll',
@@ -1489,7 +1489,7 @@ public static class QaClipboardRedTeam {
   }
 
   static void AssertThreePrivacyFlags(IntPtr owner, string phase) {
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed in phase: " + phase);
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed in phase: " + phase);
     try {
       AssertTrue(ReadDwordFormat("ExcludeClipboardContentFromMonitorProcessing") == 1, phase + ": ExcludeClipboardContentFromMonitorProcessing != 1");
       AssertTrue(ReadDwordFormat("CanIncludeInClipboardHistory") == 0, phase + ": CanIncludeInClipboardHistory != 0");
@@ -1498,7 +1498,7 @@ public static class QaClipboardRedTeam {
   }
 
   static string ReadUnicode(IntPtr owner) {
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed for Unicode read");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed for Unicode read");
     try {
       IntPtr h = GetClipboardData(13);
       AssertTrue(h != IntPtr.Zero, "CF_UNICODETEXT missing");
@@ -1548,7 +1548,7 @@ public static class QaClipboardRedTeam {
 
   public static int RunInPrivateStation(string fileA, string fileB) {
     IntPtr original = GetProcessWindowStation();
-    IntPtr station = CreateWindowStation("WCU-QA-CLIP-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
+    IntPtr station = CreateWindowStation("DSHCW-QA-CLIP-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
     AssertTrue(station != IntPtr.Zero && SetProcessWindowStation(station), "Failed to attach private WindowStation");
     IntPtr desktop = IntPtr.Zero;
     Exception failure = null;
@@ -1604,7 +1604,7 @@ public static class QaClipboardRedTeam {
         PutBytes(8, origDib);
       } finally { CloseClipboard(); }
 
-      using (var lease = new WcuClipboardLease("Agent Leased Payload", true, pid)) {
+      using (var lease = new DshcwClipboardLease("Agent Leased Payload", true, pid)) {
         AssertTrue(lease.LeaseSequenceNumber > 0, "LeaseSequenceNumber must be non-zero");
         // Phase 1 (WRITE): all 3 privacy flags must be set immediately while lease is active
         AssertThreePrivacyFlags(hwnd, "write_phase_active_lease");
@@ -1645,7 +1645,7 @@ public static class QaClipboardRedTeam {
 
       // T3.3: Cancelled-before-dispatch rollback MUST ALSO write all 3 privacy exclusions on restore
       Clipboard.SetText("CANCEL_ROLLBACK_ORIGINAL");
-      using (var cancelledLease = new WcuClipboardLease("NEVER_SENT_SECRET", true, pid)) {
+      using (var cancelledLease = new DshcwClipboardLease("NEVER_SENT_SECRET", true, pid)) {
         AssertThreePrivacyFlags(hwnd, "cancelled_lease_write_phase");
         cancelledLease.Dispose();
         cancelledLease.Complete(2000);
@@ -1670,7 +1670,7 @@ public static class QaClipboardRedTeam {
         holder.Start();
         AssertTrue(lockedEvt.WaitOne(1000), "Transient lock holder did not start");
         var sw = Stopwatch.StartNew();
-        bool ok = WcuClipboardLease.OpenClipboardWithRetry(hwnd, 6);
+        bool ok = DshcwClipboardLease.OpenClipboardWithRetry(hwnd, 6);
         sw.Stop();
         holder.Join(1000);
         AssertTrue(ok, "OpenClipboardWithRetry must recover after 65ms contention");
@@ -1697,18 +1697,18 @@ public static class QaClipboardRedTeam {
         AssertTrue(lockedEvt.WaitOne(1000), "Sustained lock holder did not start");
         try {
           var sw = Stopwatch.StartNew();
-          bool ok = WcuClipboardLease.OpenClipboardWithRetry(hwnd, 6);
+          bool ok = DshcwClipboardLease.OpenClipboardWithRetry(hwnd, 6);
           sw.Stop();
           AssertTrue(!ok, "OpenClipboardWithRetry must return false while clipboard remains locked");
           AssertTrue(sw.ElapsedMilliseconds >= 170, "Expected full backoff >=170ms (10+20+35+55+80), got " + sw.ElapsedMilliseconds);
 
           bool ctorThrew = false;
           try {
-            using (var busyLease = new WcuClipboardLease("SHOULD_FAIL", true, pid)) { }
+            using (var busyLease = new DshcwClipboardLease("SHOULD_FAIL", true, pid)) { }
           } catch (InvalidOperationException ex) {
             ctorThrew = ex.InnerException != null && ex.InnerException.Message.Contains("Clipboard is busy");
           }
-          AssertTrue(ctorThrew, "WcuClipboardLease ctor must throw Clipboard is busy when lock exhausted");
+          AssertTrue(ctorThrew, "DshcwClipboardLease ctor must throw Clipboard is busy when lock exhausted");
         } finally {
           releaseEvt.Set();
           holder.Join(1500);
@@ -1719,7 +1719,7 @@ public static class QaClipboardRedTeam {
 
       // T3.5a: Sequence-number guard (mid-lease user copy MUST NOT be overwritten on lease close)
       Clipboard.SetText("OLD_BEFORE_MID_COPY");
-      using (var seqLease = new WcuClipboardLease("TEMP_AGENT_TEXT", true, pid)) {
+      using (var seqLease = new DshcwClipboardLease("TEMP_AGENT_TEXT", true, pid)) {
         uint seqAtLease = seqLease.LeaseSequenceNumber;
         AssertTrue(seqAtLease > 0, "LeaseSequenceNumber missing");
         Clipboard.SetText("USER_MID_LEASE_FRESH_COPY");
@@ -1734,7 +1734,7 @@ public static class QaClipboardRedTeam {
 
       // T3.5b: Sequence-number guard AFTER WM_RENDERFORMAT read (user copies right before restore)
       Clipboard.SetText("OLD_BEFORE_POST_READ_COPY");
-      using (var postReadLease = new WcuClipboardLease("RENDERED_AGENT_TEXT", true, pid)) {
+      using (var postReadLease = new DshcwClipboardLease("RENDERED_AGENT_TEXT", true, pid)) {
         AssertTrue(ReadUnicode(hwnd) == "RENDERED_AGENT_TEXT", "Post-read lease did not render text");
         // Before MarkPasteSent triggers restore, user copies fresh content!
         Clipboard.SetText("USER_POST_READ_FRESH_COPY");
@@ -1746,7 +1746,7 @@ public static class QaClipboardRedTeam {
       checks++;
 
       // T3.6a: Oversized CF_DIB (>16MB) skipped without OOM while CF_UNICODETEXT is restored
-      byte[] hugeDib = new byte[WcuClipboardLease.MaxDibBytes + 8192];
+      byte[] hugeDib = new byte[DshcwClipboardLease.MaxDibBytes + 8192];
       BitConverter.GetBytes(40).CopyTo(hugeDib, 0);
       AssertTrue(OpenClipboard(hwnd), "OpenClipboard failed for huge DIB");
       try {
@@ -1754,7 +1754,7 @@ public static class QaClipboardRedTeam {
         PutBytes(13, Encoding.Unicode.GetBytes("TEXT_SURVIVES_HUGE_DIB\\0"));
         PutBytes(8, hugeDib);
       } finally { CloseClipboard(); }
-      using (var dibLease = new WcuClipboardLease("OVER_HUGE_DIB", true, pid)) {
+      using (var dibLease = new DshcwClipboardLease("OVER_HUGE_DIB", true, pid)) {
         dibLease.Dispose();
         dibLease.Complete(2000);
         AssertTrue(dibLease.Restored, "Lease over >16MB DIB must still restore text");
@@ -1782,7 +1782,7 @@ public static class QaClipboardRedTeam {
           SetClipboardData(fmtObjDesc, IntPtr.Zero);
           SetClipboardData(fmtFileContents, IntPtr.Zero);
         } finally { CloseClipboard(); }
-        using (var oleLease = new WcuClipboardLease("OVER_OLE_TRAP", true, pid)) {
+        using (var oleLease = new DshcwClipboardLease("OVER_OLE_TRAP", true, pid)) {
           oleLease.Dispose();
           oleLease.Complete(2000);
           AssertTrue(oleLease.Restored, "Lease over delayed OLE must restore safe text");
@@ -1796,7 +1796,7 @@ public static class QaClipboardRedTeam {
       // MUST NOT mark target-read or prematurely restore, and lease close restores previous user clipboard!
       Clipboard.SetText("OLD_BEFORE_MONITOR_PEEK");
       int fakeTargetPid = pid + 50000;
-      using (var monitorLease = new WcuClipboardLease("TARGET_STILL_NEEDS_THIS", true, fakeTargetPid)) {
+      using (var monitorLease = new DshcwClipboardLease("TARGET_STILL_NEEDS_THIS", true, fakeTargetPid)) {
         // Current process (pid != fakeTargetPid) peeks clipboard like a 3rd-party monitor -> RED-13 refuses Render()!
         bool peekDenied = false;
         try {

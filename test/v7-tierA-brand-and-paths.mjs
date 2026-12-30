@@ -1,7 +1,7 @@
 // Batch 1 (Tier-A A1) regression suite:
 // - Strict separation of launchMode, storageNamespace, and displayBrand
-// - WCU_DSH_HOST=1 host precedence & one-shot display-only clientInfo binding
-// - Fail-closed WCU_HARNESS_ID & WCU_DATA_DIR validation (Node + PowerShell parity)
+// - DSHCW_DSH_HOST=1 host precedence & one-shot display-only clientInfo binding
+// - Fail-closed DSHCW_HARNESS_ID & DSHCW_DATA_DIR validation (Node + PowerShell parity)
 // - Reparse-point & NTFS ACL protection on explicit/isolated data roots
 // - Shared per-user Chrome/Edge extension root isolation (no HKCU overwrite across harnesses)
 // - recipe-store & learned-index routing through validated pluginDataRoot
@@ -43,7 +43,7 @@ const PS = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 function runPsDataRoot(envOverrides) {
   return execFileSync(PS, [
     '-NoProfile', '-NonInteractive', '-Command',
-    "$ErrorActionPreference='Stop'; . ./scripts/native-loader.ps1; Write-Output (Get-WcuDataRoot)",
+    "$ErrorActionPreference='Stop'; . ./scripts/native-loader.ps1; Write-Output (Get-DshcwDataRoot)",
   ], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -57,11 +57,11 @@ function runPsDataRoot(envOverrides) {
 // 1. Strict separation of launchMode / storageNamespace / displayBrand
 // ============================================================================
 {
-  // DSH host takes absolute precedence over WCU_HARNESS_ID and clientInfo
+  // DSH host takes absolute precedence over DSHCW_HARNESS_ID and clientInfo
   const dshId = resolveStartupIdentity({
-    WCU_DSH_HOST: '1',
-    WCU_HARNESS_ID: 'codex',
-    WCU_HARNESS_NAME: 'Spoofed',
+    DSHCW_DSH_HOST: '1',
+    DSHCW_HARNESS_ID: 'codex',
+    DSHCW_HARNESS_NAME: 'Spoofed',
   });
   assert.equal(dshId.launchMode, 'dsh_host');
   assert.equal(dshId.storageNamespace, 'dsh');
@@ -69,16 +69,16 @@ function runPsDataRoot(envOverrides) {
   assert.equal(dshId.displayBrand.shortName, 'DSH');
   assert.equal(bindClientDisplayBrand(dshId, 'Cursor'), dshId, 'DSH host brand must never be overridden by clientInfo');
 
-  // Fresh standalone with no env defaults to neutral CUWin
+  // Fresh standalone with no env defaults to neutral DshControlPcWin
   const neutral = resolveStartupIdentity({});
   assert.equal(neutral.launchMode, 'standalone');
-  assert.equal(neutral.storageNamespace, 'wincu');
-  assert.equal(neutral.displayBrand.id, 'wincu');
+  assert.equal(neutral.storageNamespace, 'dshcw');
+  assert.equal(neutral.displayBrand.id, 'dshcw');
   assert.equal(neutral.displayBrand.isDsh, false);
 
   // clientInfo refines displayBrand ONCE only, NEVER alters storageNamespace, and refuses re-entrant rename
   const bound1 = bindClientDisplayBrand(neutral, 'KiloCode 7.8.40');
-  assert.equal(bound1.storageNamespace, 'wincu', 'clientInfo must NEVER change storageNamespace');
+  assert.equal(bound1.storageNamespace, 'dshcw', 'clientInfo must NEVER change storageNamespace');
   assert.equal(bound1.displayBrand.id, 'kilocode');
   assert.equal(bound1.displayBrand.shortName, 'Kilo');
   assert.equal(bound1.clientInfoBound, true);
@@ -102,16 +102,16 @@ function runPsDataRoot(envOverrides) {
   ]) {
     const matched = bindClientDisplayBrand(resolveStartupIdentity({}), rawName);
     assert.equal(matched.displayBrand.id, expectedId, `Expected "${rawName}" to match brand "${expectedId}"`);
-    assert.equal(matched.storageNamespace, 'wincu', 'clientInfo match must keep storageNamespace unchanged');
+    assert.equal(matched.storageNamespace, 'dshcw', 'clientInfo match must keep storageNamespace unchanged');
   }
 
-  // Explicit WCU_HARNESS_ID locks brand against clientInfo override
-  const explicit = resolveStartupIdentity({ WCU_HARNESS_ID: 'claude-code' });
+  // Explicit DSHCW_HARNESS_ID locks brand against clientInfo override
+  const explicit = resolveStartupIdentity({ DSHCW_HARNESS_ID: 'claude-code' });
   assert.equal(explicit.storageNamespace, 'claude-code');
   assert.equal(explicit.displayBrand.name, 'Claude Code');
   assert.equal(bindClientDisplayBrand(explicit, 'Cursor'), explicit);
 
-  // Curated table has dsh + wincu + 22 installer harnesses + 2 GUI domestic brands (qwen-work, doubao-work)
+  // Curated table has dsh + dshcw + 22 installer harnesses + 2 GUI domestic brands (qwen-work, doubao-work)
   assert.equal(Object.keys(CURATED_HARNESS_BRANDS).length, 26);
 
   // Display name sanitizer strips bidi/control chars and rejects security impersonation
@@ -121,7 +121,7 @@ function runPsDataRoot(envOverrides) {
 }
 
 // ============================================================================
-// 2. Fail-closed validation for WCU_HARNESS_ID & WCU_DATA_DIR (Node + PS parity)
+// 2. Fail-closed validation for DSHCW_HARNESS_ID & DSHCW_DATA_DIR (Node + PS parity)
 // ============================================================================
 {
   const badIds = [
@@ -131,7 +131,7 @@ function runPsDataRoot(envOverrides) {
   for (const bad of badIds) {
     assert.throws(() => validateHarnessId(bad), /INVALID_HARNESS_ID/, `Node must reject harness id "${bad}"`);
     assert.throws(
-      () => runPsDataRoot({ WCU_DSH_HOST: '', WCU_DATA_DIR: '', WCU_HARNESS_ID: bad }),
+      () => runPsDataRoot({ DSHCW_DSH_HOST: '', DSHCW_DATA_DIR: '', DSHCW_HARNESS_ID: bad }),
       /INVALID_HARNESS_ID/,
       `PowerShell must reject harness id "${bad}"`,
     );
@@ -140,9 +140,9 @@ function runPsDataRoot(envOverrides) {
   const badDirs = [
     'relative\\path',
     'C:drive-relative',
-    '\\\\server\\share\\wcu',
-    '\\\\?\\C:\\wcu',
-    '\\\\.\\C:\\wcu',
+    '\\\\server\\share\\dshcw',
+    '\\\\?\\C:\\dshcw',
+    '\\\\.\\C:\\dshcw',
     'C:\\',
     'C:\\temp\\a:stream',
     'C:\\temp\\..\\evil',
@@ -154,10 +154,10 @@ function runPsDataRoot(envOverrides) {
     'C:\\temp\\bad*char',
   ];
   for (const bad of badDirs) {
-    assert.throws(() => validateExplicitDataDir(bad, { platform: 'win32' }), /INVALID_WCU_DATA_DIR/, `Node must reject data dir "${bad}"`);
+    assert.throws(() => validateExplicitDataDir(bad, { platform: 'win32' }), /INVALID_DSHCW_DATA_DIR/, `Node must reject data dir "${bad}"`);
     assert.throws(
-      () => runPsDataRoot({ WCU_DSH_HOST: '', WCU_HARNESS_ID: '', WCU_DATA_DIR: bad }),
-      /INVALID_WCU_DATA_DIR/,
+      () => runPsDataRoot({ DSHCW_DSH_HOST: '', DSHCW_HARNESS_ID: '', DSHCW_DATA_DIR: bad }),
+      /INVALID_DSHCW_DATA_DIR/,
       `PowerShell must reject data dir "${bad}"`,
     );
   }
@@ -167,7 +167,7 @@ function runPsDataRoot(envOverrides) {
 // 3. Isolated data roots, reparse-point rejection, ACL check, and shared HKCU root
 // ============================================================================
 {
-  const scratch = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wcu-tiera-')));
+  const scratch = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'dshcw-tiera-')));
   makePrivateTemp(scratch);
   const home = path.join(scratch, 'home');
   const local = path.join(home, 'AppData', 'Local');
@@ -176,63 +176,63 @@ function runPsDataRoot(envOverrides) {
     USERPROFILE: home,
     LOCALAPPDATA: local,
     DSH_HOME: '',
-    WCU_DSH_HOST: '',
-    WCU_HARNESS_ID: '',
-    WCU_DATA_DIR: '',
+    DSHCW_DSH_HOST: '',
+    DSHCW_HARNESS_ID: '',
+    DSHCW_DATA_DIR: '',
   };
 
   // Explicit non-DSH harness isolates data root with byte-for-byte Node/PS parity
-  const claudeEnv = { ...baseEnv, WCU_HARNESS_ID: 'claude-code' };
+  const claudeEnv = { ...baseEnv, DSHCW_HARNESS_ID: 'claude-code' };
   const expectedClaude = path.join(local, 'win-computer-use', 'harnesses', 'claude-code');
   assert.equal(pluginDataPath(claudeEnv), expectedClaude);
   assert.equal(pluginDataRoot(claudeEnv), expectedClaude);
   assert.equal(runPsDataRoot(claudeEnv), expectedClaude, 'Node & PS must agree on isolated harness root');
 
   // Shared extension root stays on DSH/shared per-user root (NEVER splits HKCU Native Messaging Host!)
-  const expectedShared = path.join(home, '.dsh', 'dsh-computer-use-win');
+  const expectedShared = path.join(home, '.dsh', 'dsh-control-windows');
   assert.equal(sharedExtensionDataPath(claudeEnv), expectedShared);
   assert.equal(sharedExtensionDataRoot(claudeEnv), expectedShared);
 
-  // Explicit WCU_DATA_DIR is final root (no appended subfolder) with Node/PS parity
+  // Explicit DSHCW_DATA_DIR is final root (no appended subfolder) with Node/PS parity
   const customDir = path.join(scratch, 'custom-root');
   mkdirSync(customDir, { recursive: true });
-  const customEnv = { ...baseEnv, WCU_DATA_DIR: customDir, WCU_HARNESS_ID: 'codex' };
+  const customEnv = { ...baseEnv, DSHCW_DATA_DIR: customDir, DSHCW_HARNESS_ID: 'codex' };
   assert.equal(pluginDataRoot(customEnv), customDir);
-  assert.equal(runPsDataRoot(customEnv), customDir, 'Node & PS must agree on explicit WCU_DATA_DIR');
+  assert.equal(runPsDataRoot(customEnv), customDir, 'Node & PS must agree on explicit DSHCW_DATA_DIR');
 
-  // recipe-store & learned-index both validate WCU_DATA_DIR via pluginDataRoot (no unvalidated bypass!)
+  // recipe-store & learned-index both validate DSHCW_DATA_DIR via pluginDataRoot (no unvalidated bypass!)
   assert.equal(resolveRecipeRoots({ env: customEnv }).installedDir, path.join(customDir, 'recipes', 'installed'));
   assert.equal(resolveRecipeRootsLocal({ env: customEnv }).installedDir, path.join(customDir, 'recipes', 'installed'));
-  assert.throws(() => resolveRecipeRoots({ env: { ...baseEnv, WCU_DATA_DIR: '\\\\evil\\share' } }), /INVALID_WCU_DATA_DIR/);
-  assert.throws(() => resolveRecipeRootsLocal({ env: { ...baseEnv, WCU_DATA_DIR: 'C:\\bad:ads' } }), /INVALID_WCU_DATA_DIR/);
+  assert.throws(() => resolveRecipeRoots({ env: { ...baseEnv, DSHCW_DATA_DIR: '\\\\evil\\share' } }), /INVALID_DSHCW_DATA_DIR/);
+  assert.throws(() => resolveRecipeRootsLocal({ env: { ...baseEnv, DSHCW_DATA_DIR: 'C:\\bad:ads' } }), /INVALID_DSHCW_DATA_DIR/);
 
   // Standalone settings NEVER auto-read DSH settings
-  assert.equal(standaloneDataPath({ ...baseEnv, WCU_DSH_HOST: '1' }), null);
-  assert.equal(standaloneSettingsPath({ ...baseEnv, WCU_DSH_HOST: '1' }), null);
+  assert.equal(standaloneDataPath({ ...baseEnv, DSHCW_DSH_HOST: '1' }), null);
+  assert.equal(standaloneSettingsPath({ ...baseEnv, DSHCW_DSH_HOST: '1' }), null);
   assert.equal(
     standaloneSettingsPath(baseEnv),
-    path.join(local, 'win-computer-use', 'harnesses', 'wincu', 'settings.json'),
+    path.join(local, 'win-computer-use', 'harnesses', 'dshcw', 'settings.json'),
   );
   assert.equal(
     standaloneSettingsPath(claudeEnv),
     path.join(expectedClaude, 'settings.json'),
   );
 
-  // Reparse point (junction) on explicit WCU_DATA_DIR or isolated harness prefix MUST be rejected fail-closed!
+  // Reparse point (junction) on explicit DSHCW_DATA_DIR or isolated harness prefix MUST be rejected fail-closed!
   const realTarget = path.join(scratch, 'real-target');
   mkdirSync(realTarget, { recursive: true });
   const juncDir = path.join(scratch, 'junc-root');
   symlinkSync(realTarget, juncDir, 'junction');
-  assert.throws(() => pluginDataPath({ ...baseEnv, WCU_DATA_DIR: juncDir }), /INVALID_WCU_DATA_DIR/);
-  assert.throws(() => pluginDataPath({ ...baseEnv, WCU_DATA_DIR: path.join(juncDir, 'child') }), /INVALID_WCU_DATA_DIR/);
-  assert.throws(() => runPsDataRoot({ ...baseEnv, WCU_DATA_DIR: juncDir }), /INVALID_WCU_DATA_DIR/);
+  assert.throws(() => pluginDataPath({ ...baseEnv, DSHCW_DATA_DIR: juncDir }), /INVALID_DSHCW_DATA_DIR/);
+  assert.throws(() => pluginDataPath({ ...baseEnv, DSHCW_DATA_DIR: path.join(juncDir, 'child') }), /INVALID_DSHCW_DATA_DIR/);
+  assert.throws(() => runPsDataRoot({ ...baseEnv, DSHCW_DATA_DIR: juncDir }), /INVALID_DSHCW_DATA_DIR/);
 
   // Private NTFS ACL check succeeds on private folder and fails closed on world-readable folder
   assert.equal(assertPrivateDataRootAcl(customDir), true);
   const sharedDir = path.join(scratch, 'world-readable');
   mkdirSync(sharedDir, { recursive: true });
   execFileSync('icacls.exe', [sharedDir, '/grant', '*S-1-1-0:(OI)(CI)(RX)'], { windowsHide: true });
-  assert.throws(() => assertPrivateDataRootAcl(sharedDir), /WCU_DATA_ROOT_ACL_FAILED/);
+  assert.throws(() => assertPrivateDataRootAcl(sharedDir), /DSHCW_DATA_ROOT_ACL_FAILED/);
 
   // extensionPaths() with process.env temporarily isolated still keeps shared extension owner
   const origEnv = { ...process.env };

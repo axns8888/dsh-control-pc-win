@@ -833,10 +833,10 @@ const site = http.createServer((request, response) => {
   else response.end(fixture);
 });
 await new Promise(resolve => site.listen(0, '127.0.0.1', resolve));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-batch-targets-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-batch-targets-'));
 await mkdir(path.join(root, 'local'));
-const client = new McpTestClient(process.execPath, [fileURLToPath(new URL('../mcp/server.mjs', import.meta.url))], { env: { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_HEADLESS: '1', WCU_IMAGE_MODE: 'file', LOCALAPPDATA: path.join(root, 'local'), WCU_BROWSER_PROFILE: path.join(root, 'agent') } });
-const call = (name, args = {}) => client.call('windows_computer_use_' + name, args);
+const client = new McpTestClient(process.execPath, [fileURLToPath(new URL('../mcp/server.mjs', import.meta.url))], { env: { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_HEADLESS: '1', DSHCW_IMAGE_MODE: 'file', LOCALAPPDATA: path.join(root, 'local'), DSHCW_BROWSER_PROFILE: path.join(root, 'agent') } });
+const call = (name, args = {}) => client.call('dsh_control_windows_' + name, args);
 const data = result => JSON.parse(result.content[0].text);
 const detailsText = result => result.content.find(part => part.type === 'text' && /^Batch page details · </.test(part.text))?.text ?? '';
 const good = result => { assert.equal(result.isError, undefined, JSON.stringify(result)); return data(result); };
@@ -871,7 +871,7 @@ try {
   assert.equal(outcome.ok, true); assert.equal(outcome.stopReason, 'completed');
   assert.equal(outcome.planned, flow.length); assert.equal(outcome.completed, flow.length);
   // Untrusted page labels must be isolated behind pageContentBoundary, never inside the first JSON summary.
-  assert.match(outcome.pageContentBoundary ?? '', /^wcu_untrusted_[0-9a-f]{32}$/);
+  assert.match(outcome.pageContentBoundary ?? '', /^dshcw_untrusted_[0-9a-f]{32}$/);
   assert.ok(String(outcome.pageContentTrust ?? '').includes(outcome.pageContentBoundary));
   assert.equal(result.content[0].text.includes('Movie A.mkv'), false, 'Trusted JSON block must not contain raw webpage row text');
   const detailBlock = detailsText(result);
@@ -1057,7 +1057,7 @@ try {
   const dlgSummary = data(result);
   assert.equal(dlgSummary.stopReason, 'dialog', JSON.stringify(dlgSummary));
   assert.equal(result.content[0].text.includes('SECRET_DIALOG_PAYLOAD_R2'), false, 'Trusted JSON block must NEVER leak raw dialog message');
-  assert.match(dlgSummary.pageContentBoundary ?? '', /^wcu_untrusted_[0-9a-f]{32}$/);
+  assert.match(dlgSummary.pageContentBoundary ?? '', /^dshcw_untrusted_[0-9a-f]{32}$/);
   assert.ok(detailsText(result).includes('SECRET_DIALOG_PAYLOAD_R2'), 'Dialog message must be isolated inside Batch page details boundary block');
   await call('keypress', { browserTab: tab, keys: ['Escape'] });
   await call('close_window', { browserTab: tab });
@@ -1093,7 +1093,7 @@ try {
   const popSummary = data(result);
   assert.equal(popSummary.stopReason, 'newWindow', JSON.stringify(popSummary));
   assert.equal(result.content[0].text.includes('/destination'), false, 'Trusted JSON block must not leak untrusted openedTabs URL');
-  assert.match(popSummary.pageContentBoundary ?? '', /^wcu_untrusted_[0-9a-f]{32}$/);
+  assert.match(popSummary.pageContentBoundary ?? '', /^dshcw_untrusted_[0-9a-f]{32}$/);
   assert.ok(detailsText(result).includes('/destination'), 'openedTabs URL must appear inside Batch page details boundary block');
   for (const listedTab of good(await call('list_windows')).browserLane?.browsers?.flatMap(b => b.tabs ?? []) ?? []) {
     await call('close_window', { browserTab: listedTab.id });
@@ -1216,14 +1216,14 @@ try {
 
   // Unified find setting guard: disabling find must refuse BOTH expect AND action target.
   const noFindClient = new McpTestClient(process.execPath, [fileURLToPath(new URL('../mcp/server.mjs', import.meta.url))], {
-    env: { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_HEADLESS: '1', WCU_ENABLED_TOOLS: JSON.stringify(['batch', 'click', 'list_windows', 'set_value']) }
+    env: { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_HEADLESS: '1', DSHCW_ENABLED_TOOLS: JSON.stringify(['batch', 'click', 'list_windows', 'set_value']) }
   });
   try {
     await noFindClient.init();
-    const noFindTarget = await noFindClient.call('windows_computer_use_batch', { browserTab: 't1', steps: [{ action: 'click', arguments: { target: { text: 'Save' } } }] });
+    const noFindTarget = await noFindClient.call('dsh_control_windows_batch', { browserTab: 't1', steps: [{ action: 'click', arguments: { target: { text: 'Save' } } }] });
     assert.equal(noFindTarget.isError, true);
     assert.match(noFindTarget.content.map(p => p.text ?? '').join('\n'), /TOOL_DISABLED_IN_SETTINGS: .*target reads the page like find/);
-    const noFindExpect = await noFindClient.call('windows_computer_use_batch', { browserTab: 't1', steps: [{ action: 'expect', arguments: { target: { text: 'Save' } } }] });
+    const noFindExpect = await noFindClient.call('dsh_control_windows_batch', { browserTab: 't1', steps: [{ action: 'expect', arguments: { target: { text: 'Save' } } }] });
     assert.equal(noFindExpect.isError, true);
     assert.match(noFindExpect.content.map(p => p.text ?? '').join('\n'), /TOOL_DISABLED_IN_SETTINGS: .*expect reads the page like find/);
     report.findSettingGuard = true;

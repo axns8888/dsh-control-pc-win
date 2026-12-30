@@ -4,7 +4,7 @@
 //   - R3-04 (P1): Default outline & viewMode='content' hidden text filtering (5 classes + nested scale(0) + visibility override)
 //   - R3-05 (P2): BiDi batchState, readDocumentState, honest BROWSER_BIDI_UNSUPPORTED errors, and scroll_until cross-page hard stop
 // Runs offline unit tests always, plus optional real headless Firefox E2E against a local loopback HTTP server
-// (auto-skipped if no Firefox is installed or --offline / WCU_BIDI_OFFLINE=1 is passed).
+// (auto-skipped if no Firefox is installed or --offline / DSHCW_BIDI_OFFLINE=1 is passed).
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
@@ -851,15 +851,15 @@ console.log(JSON.stringify({ offline: 'passed', tests: passed }));
 // Part 5: Real Headless Firefox E2E (loopback HTTP, zero desktop disturbance, full temp cleanup)
 // ============================================================================
 
-const offlineOnly = process.argv.includes('--offline') || process.env.WCU_BIDI_OFFLINE === '1';
+const offlineOnly = process.argv.includes('--offline') || process.env.DSHCW_BIDI_OFFLINE === '1';
 const gecko = offlineOnly ? null : await discoverGecko(process.env);
 
 if (offlineOnly) {
-  console.log('SKIP live Gecko: --offline / WCU_BIDI_OFFLINE=1 set');
+  console.log('SKIP live Gecko: --offline / DSHCW_BIDI_OFFLINE=1 set');
 } else if (!gecko) {
   console.log('SKIP live Gecko: no registered Firefox-family executable found');
 } else {
-  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-w6-bidi-sec-'));
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w6-bidi-sec-'));
   let server;
   let lane;
   try {
@@ -949,7 +949,7 @@ if (offlineOnly) {
     const traceLog = [];
     lane = new BidiBrowserLane({
       executable: gecko,
-      env: { ...process.env, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_PROFILE: tempRoot },
+      env: { ...process.env, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_PROFILE: tempRoot },
       trace: (kind, data) => { if (kind === 'send') traceLog.push(JSON.stringify(data)); },
     });
 

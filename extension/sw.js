@@ -24,11 +24,11 @@ importScripts(
   'record-store.js',
   'task-recorder.js'
 );
-const HOST = 'com.dsh.computer_use';
+const HOST = 'com.dsh.control_windows';
 const IDLE_DETACH_MS = 60000;
 const MAX_RECORD_DURATION_MS = 15 * 60 * 1000;
 const MIN_RECORD_DURATION_MS = 10 * 1000;
-const RECORD_WORLD_NAME = 'wcu-workflow-record';
+const RECORD_WORLD_NAME = 'dshcw-workflow-record';
 const RECORD_KEEPALIVE_ALARM = 'dsh-record-keepalive';
 const RECORD_MAX_PAYLOAD_BYTES = 4096;
 const RECORD_MAX_EVENTS = 400;
@@ -170,7 +170,7 @@ function sanitizeConnectedHostEntry(raw, fallbackRole = 'primary') {
     ? raw.hostSessionId.trim().slice(0, 128)
     : '';
   return {
-    id: id || 'wincu',
+    id: id || 'dshcw',
     name,
     shortName,
     custom: raw.custom === true,
@@ -437,11 +437,11 @@ function resolveSessionIdentity(rawSessionId) {
       : (sid === 'default'
         ? !hasNonDshOnly
         : (isPrimarySid && (!primaryEntry || primaryEntry.id === 'dsh') && !hasNonDshOnly)));
-  const hostId = matchedHost?.id || (isDsh ? 'dsh' : 'wincu');
-  const hostName = matchedHost?.name || (isDsh ? 'DeepSeek Harness' : 'Computer Use Win');
+  const hostId = matchedHost?.id || (isDsh ? 'dsh' : 'dshcw');
+  const hostName = matchedHost?.name || (isDsh ? 'DeepSeek Harness' : 'dsh-control-windows');
   const brandTag = matchedHost
     ? (matchedHost.id !== 'dsh' && matchedHost.shortName ? matchedHost.shortName : DEFAULT_SESSION_TAG)
-    : (isDsh ? DEFAULT_SESSION_TAG : 'CUWin');
+    : (isDsh ? DEFAULT_SESSION_TAG : 'DshControlPcWin');
   if (sid === 'default') {
     return { hostSessionId: 'default', accentColor: DEFAULT_SESSION_COLOR, sessionTag: brandTag, brandTag, hostId, hostName, isDsh, unknownHost: false };
   }
@@ -456,7 +456,7 @@ function resolveTabGroupStyle(rawSessionId) {
   if (ident.isDsh !== false) {
     return { groupKey: 'dsh', title: DEFAULT_SESSION_TAG, color: 'blue' };
   }
-  const cleanTitle = String(ident.brandTag || 'CUWin').replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24) || 'CUWin';
+  const cleanTitle = String(ident.brandTag || 'DshControlPcWin').replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24) || 'DshControlPcWin';
   if (ident.unknownHost) {
     const color = TAB_GROUP_NON_DSH_COLORS[hashSessionId(ident.hostSessionId) % TAB_GROUP_NON_DSH_COLORS.length];
     return { groupKey: `sid:${ident.hostSessionId}`, title: cleanTitle, color };
@@ -622,7 +622,7 @@ async function probeCheckedCheckboxesForTab(tabId, backendNodeId = null) {
             if (!frameId) return [];
             const world = await chrome.debugger.sendCommand(debuggee, 'Page.createIsolatedWorld', {
               frameId,
-              worldName: 'wcu-frame-read',
+              worldName: 'dshcw-frame-read',
             });
             contextId = world?.executionContextId ?? null;
             if (getDocVersion(tabId) === expectedDocVersion) {
@@ -1484,7 +1484,7 @@ function sanitizeRecordingPayload(raw) {
 async function cleanupRecResources(rec) {
   const tabId = rec.tabId;
   const ownedByOtherRec = recordingByTab.has(tabId) && recordingByTab.get(tabId) !== rec;
-  const cleanupExpr = 'try { globalThis.__wcuRecorderCleanup?.(); } catch {}';
+  const cleanupExpr = 'try { globalThis.__dshcwRecorderCleanup?.(); } catch {}';
   for (const ctxId of [...rec.isolatedContextIds]) {
     rec.isolatedContextIds.delete(ctxId);
     await Promise.race([
@@ -1504,7 +1504,7 @@ async function cleanupRecResources(rec) {
     rec.bindingAdded = false;
     if (!ownedByOtherRec) {
       await Promise.race([
-        chrome.debugger.sendCommand({ tabId }, 'Runtime.removeBinding', { name: '__wcuRecordEvent' }).catch(() => { }),
+        chrome.debugger.sendCommand({ tabId }, 'Runtime.removeBinding', { name: '__dshcwRecordEvent' }).catch(() => { }),
         sleep(150)
       ]);
     }
@@ -1733,7 +1733,7 @@ async function startRecording(params = {}, opts = {}) {
         rec.mainFrameId = frameTree.frame.id;
         const scriptSource = dshPageOperations.buildExtensionRecorderScript(origin, nonce);
         await chrome.debugger.sendCommand(debuggee, 'Runtime.addBinding', {
-          name: '__wcuRecordEvent',
+          name: '__dshcwRecordEvent',
           executionContextName: RECORD_WORLD_NAME
         });
         rec.bindingAdded = true;
@@ -3026,7 +3026,7 @@ async function tabCommand(sessionId, method, params, hostSessionId = 'default') 
         diag.setTaskScope({ taskId: grantInfo?.taskId || null, authorizedFrames: authFrames });
       }
     }
-    if (method === 'Page.createIsolatedWorld' && !session.child && tab && params?.worldName === 'wcu-frame-read' && Number.isInteger(result?.executionContextId)) {
+    if (method === 'Page.createIsolatedWorld' && !session.child && tab && params?.worldName === 'dshcw-frame-read' && Number.isInteger(result?.executionContextId)) {
       if (getDocVersion(session.tabId) === expectedDocVersion) {
         const wc = getTabWorldCache(session.tabId);
         if (wc && wc.docVersion === expectedDocVersion && wc.mainFrameId && params.frameId === wc.mainFrameId) {
@@ -3336,7 +3336,7 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
           unsafeUrl: safeNav.unsafeUrl
         });
       }
-    } else if (method === 'Runtime.bindingCalled' && params?.name === '__wcuRecordEvent') {
+    } else if (method === 'Runtime.bindingCalled' && params?.name === '__dshcwRecordEvent') {
       if (rec.active && rec.epoch === accessEpoch && rec.isolatedContextIds.has(params.executionContextId) && (rec.trustedUiConsent || dshTabAccess.hasRecordGrant(source.tabId, rec.origin, rec.recordingId))) {
         const rawText = String(params.payload ?? '');
         if (rawText.length <= RECORD_MAX_PAYLOAD_BYTES) {

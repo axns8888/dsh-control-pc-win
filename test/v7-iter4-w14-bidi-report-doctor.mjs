@@ -8,7 +8,7 @@
 //        viewer detection (application/pdf) in BiDi sandbox & snapshots
 //   2. [I4-R6 M3/M6 & I4-R4 #6] mcp/turn-report.mjs:
 //      - Plain-language zh/en hints for BROWSER_LOCATE_PROBE_INCOMPLETE, BATCH_TARGET_CHANGED,
-//        WCU_ARTIFACT_CLOUD_PLACEHOLDER, WCU_PRECONDITION_FAILED, WCU_DEAD_END_LOOP
+//        DSHCW_ARTIFACT_CLOUD_PLACEHOLDER, DSHCW_PRECONDITION_FAILED, DSHCW_DEAD_END_LOOP
 //      - Causal behavior summary lines, precondition: skip_if_satisfied badges, Working Anchor chip,
 //        read_image compacted screenshot counts, strict XSS escaping & redaction, HTTP route keys
 //   3. [I4-R5 & Native/ACL Verification] mcp/doctor.mjs:
@@ -197,7 +197,7 @@ class MultiFrameBidiConn {
   close() { this.closed = true; }
 }
 
-const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter4-w14-'));
+const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter4-w14-'));
 
 try {
   // =========================================================================
@@ -768,7 +768,7 @@ try {
     const steps = [
       {
         index: 1,
-        tool: 'windows_computer_use_locate',
+        tool: 'dsh_control_windows_locate',
         lane: 'browser',
         ok: false,
         status: 'blocked',
@@ -779,7 +779,7 @@ try {
       },
       {
         index: 2,
-        tool: 'windows_computer_use_batch',
+        tool: 'dsh_control_windows_batch',
         lane: 'desktop',
         ok: false,
         status: 'blocked',
@@ -789,37 +789,37 @@ try {
       },
       {
         index: 3,
-        tool: 'windows_computer_use_set_value',
+        tool: 'dsh_control_windows_set_value',
         lane: 'bridge',
         ok: false,
         status: 'blocked',
-        errorCode: 'WCU_ARTIFACT_CLOUD_PLACEHOLDER',
-        error: 'WCU_ARTIFACT_CLOUD_PLACEHOLDER: OneDrive file not hydrated',
+        errorCode: 'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER',
+        error: 'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER: OneDrive file not hydrated',
         durationMs: 65,
       },
       {
         index: 4,
-        tool: 'windows_computer_use_click',
+        tool: 'dsh_control_windows_click',
         lane: 'browser',
         ok: false,
         status: 'blocked',
-        errorCode: 'WCU_PRECONDITION_FAILED',
-        error: 'WCU_PRECONDITION_FAILED: checkout total mismatch',
+        errorCode: 'DSHCW_PRECONDITION_FAILED',
+        error: 'DSHCW_PRECONDITION_FAILED: checkout total mismatch',
         durationMs: 45,
       },
       {
         index: 5,
-        tool: 'windows_computer_use_click',
+        tool: 'dsh_control_windows_click',
         lane: 'desktop',
         ok: false,
         status: 'blocked',
-        errorCode: 'WCU_DEAD_END_LOOP',
-        error: 'WCU_DEAD_END_LOOP: repeated dead-end transitions detected',
+        errorCode: 'DSHCW_DEAD_END_LOOP',
+        error: 'DSHCW_DEAD_END_LOOP: repeated dead-end transitions detected',
         durationMs: 80,
       },
       {
         index: 6,
-        tool: 'windows_computer_use_click',
+        tool: 'dsh_control_windows_click',
         lane: 'browser',
         ok: true,
         status: 'observed',
@@ -888,17 +888,17 @@ try {
     for (const [lang, built] of [['zh', zhBuilt], ['en', enBuilt]]) {
       const html = built.html;
       assert.ok(html.includes(REPORT_CSP), `${lang}: strict CSP header must be intact`);
-      assert.ok(html.includes('data-wcu-telemetry-strip="true"'), `${lang}: telemetry strip missing`);
-      assert.ok(html.includes('data-wcu-working-anchor="true"'), `${lang}: Working Anchor chip missing`);
+      assert.ok(html.includes('data-dshcw-telemetry-strip="true"'), `${lang}: telemetry strip missing`);
+      assert.ok(html.includes('data-dshcw-working-anchor="true"'), `${lang}: Working Anchor chip missing`);
       assert.ok(html.includes(lang === 'zh' ? '工作上下文' : 'Working context'), `${lang}: Working context label missing`);
       assert.ok(html.includes('Working Anchor'), `${lang}: Working Anchor text missing`);
-      assert.ok(html.includes('data-wcu-read-image-compacted="3"'), `${lang}: read_image compacted count missing`);
-      assert.ok(html.includes('data-wcu-causal-strip="true"'), `${lang}: causal strip missing`);
+      assert.ok(html.includes('data-dshcw-read-image-compacted="3"'), `${lang}: read_image compacted count missing`);
+      assert.ok(html.includes('data-dshcw-causal-strip="true"'), `${lang}: causal strip missing`);
       assert.ok(html.includes('child iframe timed out during locate → aborted fail-closed before click'), `${lang}: structured causal cause→effect line missing`);
-      assert.ok(html.includes('data-wcu-precondition="skip_if_satisfied"'), `${lang}: skip_if_satisfied badge missing`);
+      assert.ok(html.includes('data-dshcw-precondition="skip_if_satisfied"'), `${lang}: skip_if_satisfied badge missing`);
       assert.ok(html.includes(lang === 'zh' ? '条件已满足，已跳过' : 'Condition met, step skipped'), `${lang}: skip_if_satisfied badge text missing`);
       assert.ok(html.includes('data-precondition-skipped="true"'), `${lang}: skipped flag missing`);
-      assert.ok(html.includes('data-wcu-compacted-image="true"'), `${lang}: step compacted image badge missing`);
+      assert.ok(html.includes('data-dshcw-compacted-image="true"'), `${lang}: step compacted image badge missing`);
 
       // Zero raw JSON inside any <dd>...</dd>
       const ddMatches = [...html.matchAll(/<dd[^>]*>([\s\S]*?)<\/dd>/g)].map((m) => m[1]);
@@ -922,7 +922,7 @@ try {
       steps: [
         {
           index: 1,
-          tool: 'windows_computer_use_click',
+          tool: 'dsh_control_windows_click',
           ok: true,
           status: 'observed',
           precondition: {
@@ -931,7 +931,7 @@ try {
             reason: `Precond ${xssPayload} ${secretPayload}`,
           },
           causalBehavior: `StepCausal ${xssPayload}`,
-          error: `WCU_PRECONDITION_FAILED: ${xssPayload}`,
+          error: `DSHCW_PRECONDITION_FAILED: ${xssPayload}`,
         },
       ],
     }, { locale: 'en' });
@@ -985,7 +985,7 @@ try {
       assert.equal(okRes.body.ok, true);
       assert.equal(okRes.body.readImageCompactedCount, 2);
       assert.equal(okRes.body.preconditionSkippedCount, 1);
-      assert.ok(okRes.body.html.includes('data-wcu-working-anchor="true"'));
+      assert.ok(okRes.body.html.includes('data-dshcw-working-anchor="true"'));
 
       const badRes = await postJson({ unknownSneakyKey: true });
       assert.equal(badRes.status, 400);
@@ -1094,7 +1094,7 @@ try {
       const pkgVer = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
       const helpers = {};
       for (const h of EXPECTED_NATIVE_DLL_HELPERS) {
-        const file = `wcu-${h}-netfx.dll`;
+        const file = `dshcw-${h}-netfx.dll`;
         const content = Buffer.from(`MZ-fixture-${h}`);
         writeFileSync(path.join(dir, file), content);
         helpers[h] = {
@@ -1114,17 +1114,17 @@ try {
 
     // 2a. Tampered DLL -> SHA-256 mismatch
     const tamperedDir = buildTempNative('native-tampered');
-    writeFileSync(path.join(tamperedDir, 'wcu-ocr-netfx.dll'), Buffer.from('TAMPERED-BYTES'));
+    writeFileSync(path.join(tamperedDir, 'dshcw-ocr-netfx.dll'), Buffer.from('TAMPERED-BYTES'));
     const tamperedRes = inspectNativeDllManifest({ nativeDir: tamperedDir });
     assert.equal(tamperedRes.ok, false);
     assert.equal(tamperedRes.status, 'error');
     assert.equal(tamperedRes.healthy, false);
-    assert.deepEqual(tamperedRes.mismatched, ['wcu-ocr-netfx.dll']);
+    assert.deepEqual(tamperedRes.mismatched, ['dshcw-ocr-netfx.dll']);
     assert.equal(tamperedRes.verifiedCount, 3);
 
     // 2b. Missing DLL -> missing list & Layer 1 error with healthy: false
     const missingDir = buildTempNative('native-missing');
-    rmSync(path.join(missingDir, 'wcu-takeover-netfx.dll'));
+    rmSync(path.join(missingDir, 'dshcw-takeover-netfx.dll'));
     const missingReport = await runFourLayerDoctor(
       {
         desktopBackend: { bridgeState: 'connected', registeredTools: 26, uiaOk: true, screenshotOk: true, controlDirWritable: true, healthy: true },
@@ -1137,19 +1137,19 @@ try {
     assert.equal(missingReport.layers[0].status, 'error');
     assert.equal(missingReport.layers[0].healthy, false, 'Native manifest error MUST force Layer 1 healthy=false');
     assert.equal(missingReport.layers[0].code, 'NATIVE_MANIFEST_INTEGRITY_ERROR');
-    assert.deepEqual(missingReport.layers[0].facts.nativeManifest.missing, ['wcu-takeover-netfx.dll']);
+    assert.deepEqual(missingReport.layers[0].facts.nativeManifest.missing, ['dshcw-takeover-netfx.dll']);
     assert.equal(missingReport.overall, 'error');
     assert.equal(missingReport.healthy, false);
 
     // 2c. Stale version + unexpected extra DLL
     const staleDir = buildTempNative('native-stale');
-    writeFileSync(path.join(staleDir, 'wcu-rogue-netfx.dll'), Buffer.from('rogue'));
+    writeFileSync(path.join(staleDir, 'dshcw-rogue-netfx.dll'), Buffer.from('rogue'));
     const staleCheck = inspectNativeDllManifest({ nativeDir: staleDir, expectedVersion: '9.9.9' });
     assert.equal(staleCheck.ok, false);
     assert.equal(staleCheck.status, 'error');
     assert.equal(staleCheck.healthy, false);
     assert.ok(staleCheck.issues.includes('manifest_version_stale'));
-    assert.ok(staleCheck.unexpected.includes('wcu-rogue-netfx.dll'));
+    assert.ok(staleCheck.unexpected.includes('dshcw-rogue-netfx.dll'));
 
     // 2d. ReparsePoint on native directory itself
     const realNative = buildTempNative('native-real-for-junc');

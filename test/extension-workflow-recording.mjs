@@ -86,7 +86,7 @@ const report = {};
           querySelectorAll: () => [btn],
           querySelector: () => null
         },
-        __wcuRecordEvent: (raw) => emitted.push(JSON.parse(raw))
+        __dshcwRecordEvent: (raw) => emitted.push(JSON.parse(raw))
       };
       s.window = s;
       s.window.top = s;
@@ -108,7 +108,7 @@ const report = {};
     assert.equal(emitted.length, 1);
     assert.equal(emitted[0].token, 'tok-1234');
     assert.equal(emitted[0].selector, '[data-testid="pay-btn"]');
-    goodSandbox.__wcuRecorderCleanup();
+    goodSandbox.__dshcwRecorderCleanup();
   }
   report.mv3Compliance = true;
 }
@@ -463,7 +463,7 @@ async function createExtensionHarness() {
   const nonceMatch = /"([a-f0-9]{32})"\);$/.exec(addScriptCall.params.source);
   assert.ok(nonceMatch, 'Static recorder script carries extension-generated nonce');
   const nonce = nonceMatch[1];
-  const worldCall = h.debuggerCalls.find((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName === 'wcu-workflow-record');
+  const worldCall = h.debuggerCalls.find((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName === 'dshcw-workflow-record');
   assert.ok(worldCall);
   const recCtxId = 11; // first isolated world created
 
@@ -476,19 +476,19 @@ async function createExtensionHarness() {
   // Valid bindingCalled event from recording isolated world with matching nonce is emitted (sanitized, no raw extra fields).
   const beforeEv = h.portSent.length;
   h.fireDebuggerEvent({ tabId: 101 }, 'Runtime.bindingCalled', {
-    name: '__wcuRecordEvent',
+    name: '__dshcwRecordEvent',
     executionContextId: recCtxId,
     payload: JSON.stringify({ kind: 'click', selector: '#save', token: nonce, secretLeak: 'MUST_DROP', value: 'TOP_SECRET' })
   });
   // Wrong executionContextId (e.g. main world) must be dropped!
   h.fireDebuggerEvent({ tabId: 101 }, 'Runtime.bindingCalled', {
-    name: '__wcuRecordEvent',
+    name: '__dshcwRecordEvent',
     executionContextId: 999,
     payload: JSON.stringify({ kind: 'click', selector: '#spoof', token: nonce })
   });
   // Child iframe session event must be dropped!
   h.fireDebuggerEvent({ tabId: 101, sessionId: 'child-1' }, 'Runtime.bindingCalled', {
-    name: '__wcuRecordEvent',
+    name: '__dshcwRecordEvent',
     executionContextId: recCtxId,
     payload: JSON.stringify({ kind: 'click', selector: '#iframe-spoof', token: nonce })
   });
@@ -509,7 +509,7 @@ async function createExtensionHarness() {
   // Late bindingCalled event after stop must be ignored!
   const beforeLate = h.portSent.length;
   h.fireDebuggerEvent({ tabId: 101 }, 'Runtime.bindingCalled', {
-    name: '__wcuRecordEvent',
+    name: '__dshcwRecordEvent',
     executionContextId: recCtxId,
     payload: JSON.stringify({ kind: 'click', selector: '#late', token: nonce })
   });
@@ -647,8 +647,8 @@ async function createExtensionHarness() {
 //     rollback & busy in-flight drain), C3 (extension-side URL redaction)
 // ---------------------------------------------------------------------------
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-c123-'));
-  const env = { ...process.env, WCU_TEST_CASE_DIR: path.join(tmpDir, 'cases') };
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-c123-'));
+  const env = { ...process.env, DSHCW_TEST_CASE_DIR: path.join(tmpDir, 'cases') };
   try {
     const h = await createExtensionHarness();
     // Put synthetic secret query/hash/token path into tab 101 initial URL (C3).
@@ -738,11 +738,11 @@ async function createExtensionHarness() {
     // Fire sensitive password input -> extension strips ariaLabel/placeholder/labelHint/name/id!
     const addScriptCall = h.debuggerCalls.findLast((c) => c.method === 'Page.addScriptToEvaluateOnNewDocument');
     const nonce = /"([a-f0-9]{32})"\);$/.exec(addScriptCall.params.source)[1];
-    const worldResCalls = h.debuggerCalls.filter((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName === 'wcu-workflow-record');
+    const worldResCalls = h.debuggerCalls.filter((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName === 'dshcw-workflow-record');
     const recCtxId = 10 + worldResCalls.length;
     const beforeSensIdx = h.portSent.length;
     h.fireDebuggerEvent({ tabId: 101 }, 'Runtime.bindingCalled', {
-      name: '__wcuRecordEvent',
+      name: '__dshcwRecordEvent',
       executionContextId: recCtxId,
       payload: JSON.stringify({ kind: 'set_value', selector: '#pwd', inputType: 'password', sensitive: true, labelHint: 'Secret Password', ariaLabel: 'PW', token: nonce })
     });
@@ -851,11 +851,11 @@ async function createExtensionHarness() {
 //    Independent Personal Browser Replay Approval Gate
 // ---------------------------------------------------------------------------
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-ext-replay-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-ext-replay-'));
   const casesDir = path.join(tmpDir, 'cases');
   const userTabsFile = path.join(tmpDir, 'user-tabs.json');
   const secret = 'ext-replay-secret-0123456789abcdef';
-  const env = { ...process.env, WCU_TEST_CASE_DIR: casesDir, WCU_USER_TABS_FILE: userTabsFile, WCU_APPROVAL_SECRET: secret };
+  const env = { ...process.env, DSHCW_TEST_CASE_DIR: casesDir, DSHCW_USER_TABS_FILE: userTabsFile, DSHCW_APPROVAL_SECRET: secret };
   try {
     // 5a. Old 0.1.1 extension (workflowRecording: false) fails with WORKFLOW_EXTENSION_UPDATE_REQUIRED.
     const recorder = new WorkflowRecorder({ env });
@@ -953,7 +953,7 @@ async function createExtensionHarness() {
     );
 
     // P0: Missing metadata fails closed at policy check!
-    const missingMetaPrep = prepareApprovalCheck('windows_computer_use_batch', { browserTab: 'tmissing', testCase: { operation: 'run', name: 'ZeroRiskPersonalFlow' } }, env, 'zh');
+    const missingMetaPrep = prepareApprovalCheck('dsh_control_windows_batch', { browserTab: 'tmissing', testCase: { operation: 'run', name: 'ZeroRiskPersonalFlow' } }, env, 'zh');
     assert.equal(missingMetaPrep.decision.kind, 'deny', 'Missing tab identity/origin must fail closed');
 
     // P0: Cross-site workflow (2 distinct origins) fails closed for personal browser replay!
@@ -968,11 +968,11 @@ async function createExtensionHarness() {
     });
     await writeDraft(crossSiteDraft, env);
     await saveDraftAsWorkflow({ draftId: crossSiteDraft.draftId, name: 'CrossSiteFlow' }, env);
-    const crossPrep = prepareApprovalCheck('windows_computer_use_batch', { browserTab: 't2', testCase: { operation: 'run', name: 'CrossSiteFlow' } }, env, 'zh');
+    const crossPrep = prepareApprovalCheck('dsh_control_windows_batch', { browserTab: 't2', testCase: { operation: 'run', name: 'CrossSiteFlow' } }, env, 'zh');
     assert.equal(crossPrep.decision.kind, 'deny', 'Multi-origin workflow must fail closed in personal browser replay');
 
     const runArgs = { browserTab: 't2', testCase: { operation: 'run', name: 'ZeroRiskPersonalFlow' } };
-    const prep = prepareApprovalCheck('windows_computer_use_batch', runArgs, env, 'zh');
+    const prep = prepareApprovalCheck('dsh_control_windows_batch', runArgs, env, 'zh');
     assert.equal(prep.decision.kind, 'ask', 'Zero-risk workflow on personal extension tab MUST still ask');
     assert.equal(prep.isWorkflowGate, true, 'Personal replay gate must set isWorkflowGate=true (never skipped by full-access preset)');
     assert.match(prep.decision.displayReason, /你本人的浏览器/);
@@ -985,13 +985,13 @@ async function createExtensionHarness() {
 
     // Plain policyApproved=true without personalReplay signed grant MUST be rejected!
     assert.throws(
-      () => assertOperation('windows_computer_use_batch', runArgs, { env, approved: true }),
-      /WCU_APPROVAL_REQUIRED/
+      () => assertOperation('dsh_control_windows_batch', runArgs, { env, approved: true }),
+      /DSHCW_APPROVAL_REQUIRED/
     );
 
     // Mint valid one-time grant bound to tab t2 / browser b2 / connectionId 2 / tabGeneration tgt-2 / documentVersion 3 / digest.
-    const token = mintGrant('windows_computer_use_batch', runArgs, secret, Date.now(), { env, reqs: prep.reqs });
-    const consumed = consumeGrantSnapshot(token, 'windows_computer_use_batch', runArgs, secret, new Map(), Date.now(), undefined, { env });
+    const token = mintGrant('dsh_control_windows_batch', runArgs, secret, Date.now(), { env, reqs: prep.reqs });
+    const consumed = consumeGrantSnapshot(token, 'dsh_control_windows_batch', runArgs, secret, new Map(), Date.now(), undefined, { env });
     assert.equal(consumed.ok, true);
     assert.ok(consumed.grants.personalWorkflowRuns.has('ZeroRiskPersonalFlow'));
 
@@ -1109,7 +1109,7 @@ async function createExtensionHarness() {
           resolvedValues: { field_1: 'Lunch receipt' }
         }
       ),
-      /WCU_APPROVAL_REQUIRED/
+      /DSHCW_APPROVAL_REQUIRED/
     );
 
     // Reconnection (changed connectionId) must fail closed even with the old grant!
@@ -1132,7 +1132,7 @@ async function createExtensionHarness() {
           resolvedValues: { field_1: 'Lunch receipt' }
         }
       ),
-      /WCU_APPROVAL_REQUIRED/
+      /DSHCW_APPROVAL_REQUIRED/
     );
 
     // Old 0.1.1 extension (workflowReplay: false) must fail cleanly with WORKFLOW_EXTENSION_UPDATE_REQUIRED!
@@ -1303,11 +1303,11 @@ async function createExtensionHarness() {
 //    DSH.workflowNavigate, and plain selector wait_for preserving doc lock
 // ---------------------------------------------------------------------------
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-r2-p1-1-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-r2-p1-1-'));
   const casesDir = path.join(tmpDir, 'cases');
   const userTabsFile = path.join(tmpDir, 'user-tabs.json');
   const secret = 'r2-p1-1-secret-0123456789abcdef';
-  const env = { ...process.env, WCU_TEST_CASE_DIR: casesDir, WCU_USER_TABS_FILE: userTabsFile, WCU_APPROVAL_SECRET: secret };
+  const env = { ...process.env, DSHCW_TEST_CASE_DIR: casesDir, DSHCW_USER_TABS_FILE: userTabsFile, DSHCW_APPROVAL_SECRET: secret };
   try {
     const navWaitDraft = createDraftObject({
       draftId: 'draft-r2-nav-wait',
@@ -1341,20 +1341,20 @@ async function createExtensionHarness() {
         }
       }
     }));
-    const noDocPrep = prepareApprovalCheck('windows_computer_use_batch', { browserTab: 'tnodoc', testCase: { operation: 'run', name: 'NavWaitFlow' } }, env, 'zh');
+    const noDocPrep = prepareApprovalCheck('dsh_control_windows_batch', { browserTab: 'tnodoc', testCase: { operation: 'run', name: 'NavWaitFlow' } }, env, 'zh');
     assert.equal(noDocPrep.decision.kind, 'deny', 'Missing documentVersion must fail closed at policy check');
     assert.throws(
-      () => assertOperation('windows_computer_use_batch', { browserTab: 'tnodoc', testCase: { operation: 'run', name: 'NavWaitFlow' } }, { env, approved: true }),
-      /WCU_POLICY_DENIED/
+      () => assertOperation('dsh_control_windows_batch', { browserTab: 'tnodoc', testCase: { operation: 'run', name: 'NavWaitFlow' } }, { env, approved: true }),
+      /DSHCW_POLICY_DENIED/
     );
 
     // 7b. Missing documentVersion on forged grant object MUST be rejected by executeBrowserWorkflow!
     const goodArgs = { browserTab: 'tgood', testCase: { operation: 'run', name: 'NavWaitFlow' } };
-    const goodPrep = prepareApprovalCheck('windows_computer_use_batch', goodArgs, env, 'zh');
+    const goodPrep = prepareApprovalCheck('dsh_control_windows_batch', goodArgs, env, 'zh');
     assert.equal(goodPrep.decision.kind, 'ask');
     assert.equal(goodPrep.reqs.workflowRunEntries[0].documentVersion, 5);
-    const goodTok = mintGrant('windows_computer_use_batch', goodArgs, secret, Date.now(), { env, reqs: goodPrep.reqs });
-    const goodGrant = consumeGrantSnapshot(goodTok, 'windows_computer_use_batch', goodArgs, secret, new Map(), Date.now(), undefined, { env }).grants;
+    const goodTok = mintGrant('dsh_control_windows_batch', goodArgs, secret, Date.now(), { env, reqs: goodPrep.reqs });
+    const goodGrant = consumeGrantSnapshot(goodTok, 'dsh_control_windows_batch', goodArgs, secret, new Map(), Date.now(), undefined, { env }).grants;
 
     const extTab = {
       key: 'tgood', targetId: 'tgt-good', url: 'https://erp.example.test/start', title: 'Start', closed: false,
@@ -1372,7 +1372,7 @@ async function createExtensionHarness() {
         call: async () => { throw new Error('Must not call generic tool'); },
         allowed: () => true, deadline: Date.now() + 10000, check: () => {}, env, policyApproved: true, approvalGrants: grantWithoutDoc
       }),
-      /WCU_APPROVAL_REQUIRED/
+      /DSHCW_APPROVAL_REQUIRED/
     );
 
     // 7c. Legal same-origin navigate uses constrained DSH.workflowNavigate (NOT generic set_value :address),
@@ -1538,11 +1538,11 @@ async function createExtensionHarness() {
   h.setSendCommandHook(null);
 
   // Downstream executeBrowserWorkflow maps CDP exception to WORKFLOW_SET_VALUE_FAILED and unsupported/readonly to WORKFLOW_MANUAL_BARRIER with completed=0!
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-r2-setval-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-r2-setval-'));
   const casesDir = path.join(tmpDir, 'cases');
   const userTabsFile = path.join(tmpDir, 'user-tabs.json');
   const secret = 'r2-setval-secret-0123456789abcdef';
-  const env = { ...process.env, WCU_TEST_CASE_DIR: casesDir, WCU_USER_TABS_FILE: userTabsFile, WCU_APPROVAL_SECRET: secret };
+  const env = { ...process.env, DSHCW_TEST_CASE_DIR: casesDir, DSHCW_USER_TABS_FILE: userTabsFile, DSHCW_APPROVAL_SECRET: secret };
   try {
     const draft = createDraftObject({
       draftId: 'draft-r2-sv',
@@ -1557,9 +1557,9 @@ async function createExtensionHarness() {
       tabs: { tsv: { requiresApproval: false, approved: true, source: 'extension', browserKey: 'b2', connectionId: 'c2', tabGeneration: 'tgt-sv', documentVersion: 2, workflowRecording: true, workflowReplay: true, origin: 'https://erp.example.test', label: 'SV' } }
     }));
     const runArgs = { browserTab: 'tsv', testCase: { operation: 'run', name: 'SetValFlow' } };
-    const prep = prepareApprovalCheck('windows_computer_use_batch', runArgs, env, 'zh');
-    const tok = mintGrant('windows_computer_use_batch', runArgs, secret, Date.now(), { env, reqs: prep.reqs });
-    const grants = consumeGrantSnapshot(tok, 'windows_computer_use_batch', runArgs, secret, new Map(), Date.now(), undefined, { env }).grants;
+    const prep = prepareApprovalCheck('dsh_control_windows_batch', runArgs, env, 'zh');
+    const tok = mintGrant('dsh_control_windows_batch', runArgs, secret, Date.now(), { env, reqs: prep.reqs });
+    const grants = consumeGrantSnapshot(tok, 'dsh_control_windows_batch', runArgs, secret, new Map(), Date.now(), undefined, { env }).grants;
     const extTab = { key: 'tsv', targetId: 'tgt-sv', url: 'https://erp.example.test/form', closed: false, browser: { source: 'extension', key: 'b2', connectionId: 'c2', status: 'connected', workflowRecording: true, workflowReplay: true, cdp: { closed: false } } };
 
     for (const [extReason, expectedReason] of [['set_value_exception', 'WORKFLOW_SET_VALUE_FAILED'], ['control_readonly', 'WORKFLOW_MANUAL_BARRIER'], ['unsupported_control', 'WORKFLOW_MANUAL_BARRIER'], ['option_ambiguous', 'WORKFLOW_MANUAL_BARRIER']]) {
@@ -1741,7 +1741,7 @@ async function createExtensionHarness() {
       },
       querySelector: () => null
     },
-    __wcuRecordEvent: (raw) => emitted.push(JSON.parse(raw))
+    __dshcwRecordEvent: (raw) => emitted.push(JSON.parse(raw))
   };
   domSandbox.window = domSandbox;
   domSandbox.window.top = domSandbox;
@@ -1769,11 +1769,11 @@ async function createExtensionHarness() {
   await h.rpc('DSH.recordStart', { targetId: 'target-101', recordingId: 'rec-priv-pipe' });
   const addScriptCall = h.debuggerCalls.findLast((c) => c.method === 'Page.addScriptToEvaluateOnNewDocument');
   const nonce = /"([a-f0-9]{32})"\);$/.exec(addScriptCall.params.source)[1];
-  const worldResCalls = h.debuggerCalls.filter((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName === 'wcu-workflow-record');
+  const worldResCalls = h.debuggerCalls.filter((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName === 'dshcw-workflow-record');
   const recCtxId = 10 + worldResCalls.length;
   const beforePipe = h.portSent.length;
   h.fireDebuggerEvent({ tabId: 101 }, 'Runtime.bindingCalled', {
-    name: '__wcuRecordEvent',
+    name: '__dshcwRecordEvent',
     executionContextId: recCtxId,
     payload: JSON.stringify({
       kind: 'set_value',
@@ -1785,7 +1785,7 @@ async function createExtensionHarness() {
     })
   });
   h.fireDebuggerEvent({ tabId: 101 }, 'Runtime.bindingCalled', {
-    name: '__wcuRecordEvent',
+    name: '__dshcwRecordEvent',
     executionContextId: recCtxId,
     payload: JSON.stringify({
       kind: 'click',
@@ -1837,7 +1837,7 @@ async function createExtensionHarness() {
   const prodPolicy = policyCtx.dshDebugPolicy;
 
   const html = `<!doctype html>
-<html><head><meta charset="utf-8"><title>WCU Real CDP Fixture</title>
+<html><head><meta charset="utf-8"><title>DSHCW Real CDP Fixture</title>
 <style>
   body { margin: 20px; font-family: sans-serif; }
   button, input, textarea, select, #ce-field { display: block; margin: 12px 0; padding: 8px 14px; font-size: 16px; }
@@ -1882,7 +1882,7 @@ async function createExtensionHarness() {
   const fixtureOrigin = `http://127.0.0.1:${port}`;
   const fixtureUrl = `${fixtureOrigin}/fixture`;
 
-  const profileDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-real-cdp-'));
+  const profileDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-real-cdp-'));
   const browserProc = spawn(
     browserBin,
     [

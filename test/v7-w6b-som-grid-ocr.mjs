@@ -2,7 +2,7 @@
 // 1. Pure-JS resolveGridCellClip, annotatePngBuffer (RGB/RGBA PNG round-trip, 5x7 font,
 //    max 60 SoM boxes, center non-occlusion, password rect & privacy curtain skip,
 //    max 3 history crosshairs, 3x3/4x3 grid), and scaleX/scaleY mapping.
-// 2. PowerShell UTF-8 BOM + AST parse + real csc.exe /warnaserror compile of WcuOcrCs
+// 2. PowerShell UTF-8 BOM + AST parse + real csc.exe /warnaserror compile of DshcwOcrCs
 //    using the exact build-native.ps1 reference set (no System.Drawing.dll).
 // 3. Live .NET System.Drawing SoM/Grid/History rendering, gridCell crop & metadata
 //    (scaleX, scaleY, imageScale, origin), Get-StructuredDesktopExcerpt security/timeout
@@ -344,7 +344,7 @@ const results = {};
 //    Capture-Screenshot gridCell/metadata, Get-StructuredDesktopExcerpt,
 //    and Live WinRT OCR Direct BGRA vs RecognizeStream Parity
 // ============================================================================
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-w6b-som-grid-ocr-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w6b-som-grid-ocr-'));
 try {
   const harnessPath = path.join(scratch, 'w6b-harness.ps1');
   const controlDir = path.join(scratch, 'control');
@@ -497,7 +497,7 @@ try {
 }
 
 # 4.4 Privacy curtain enforcement on SoM & Get-StructuredDesktopExcerpt
-$env:WCU_CONTROL_DIR = $ControlDir
+$env:DSHCW_CONTROL_DIR = $ControlDir
 $handoffFile = Join-Path $ControlDir 'handoff.json'
 [IO.File]::WriteAllText($handoffFile, '{"state":"awaiting_human","privacyCurtain":true}', [Text.Encoding]::UTF8)
 
@@ -548,7 +548,7 @@ if ($extractedSom.somBoxes.Count -ne 1 -or $extractedSom.somBoxes[0].elementId -
 }
 
 # 4.5 Capture-Screenshot gridCell crop + scaleX/scaleY/origin + ReturnBitmap (no PNG encode when InMemory)
-__WCU_CORE_REFS__
+__DSHCW_CORE_REFS__
 Add-Type -TypeDefinition @'
 using System;
 using System.Drawing;
@@ -640,7 +640,7 @@ try {
   if ($null -ne $capBmpOnly['bitmap']) { $capBmpOnly['bitmap'].Dispose() }
 }
 
-# 4.6 Real csc.exe /warnaserror compile of WcuOcrCs with exact build-native.ps1 references
+# 4.6 Real csc.exe /warnaserror compile of DshcwOcrCs with exact build-native.ps1 references
 #     and Live WinRT OCR Direct BGRA (RecognizeRawBgra / Invoke-Ocr -Bitmap) vs RecognizeStream parity
 $fw = Get-NetFxFrameworkDir
 $csc = Join-Path $fw 'csc.exe'
@@ -650,17 +650,17 @@ $hasWinmd = $true
 foreach ($w in $winmds) { if (-not [IO.File]::Exists((Join-Path $winmdDir $w))) { $hasWinmd = $false } }
 if (-not $hasWinmd) { throw 'WinMetadata winmd files required on Windows 10/11' }
 
-$wcuOcrCs = Get-AstScriptLiteral 'WcuOcrCs'
-$ocrCsFile = Join-Path $CompileDir 'wcu-ocr.cs'
-$ocrDllFile = Join-Path $CompileDir 'wcu-ocr.dll'
-[IO.File]::WriteAllText($ocrCsFile, $wcuOcrCs, [Text.Encoding]::UTF8)
+$dshcwOcrCs = Get-AstScriptLiteral 'DshcwOcrCs'
+$ocrCsFile = Join-Path $CompileDir 'dshcw-ocr.cs'
+$ocrDllFile = Join-Path $CompileDir 'dshcw-ocr.dll'
+[IO.File]::WriteAllText($ocrCsFile, $dshcwOcrCs, [Text.Encoding]::UTF8)
 $ocrRefs = @($winmds | ForEach-Object { '/r:' + (Join-Path $winmdDir $_) }) + @(
   ('/r:' + (Join-Path $fw 'System.Runtime.dll')),
   ('/r:' + (Join-Path $fw 'System.dll')),
   ('/r:' + (Join-Path $fw 'System.Runtime.WindowsRuntime.dll'))
 )
 $ocrOut = & $csc (@('/nologo','/warnaserror','/optimize+','/codepage:65001','/target:library',"/out:$ocrDllFile") + $ocrRefs + @($ocrCsFile)) 2>&1
-if ($LASTEXITCODE -ne 0) { throw "WcuOcrCs csc.exe /warnaserror failed: $($ocrOut | Out-String)" }
+if ($LASTEXITCODE -ne 0) { throw "DshcwOcrCs csc.exe /warnaserror failed: $($ocrOut | Out-String)" }
 
 $installed = @()
 $ocrParityChecked = $false
@@ -872,7 +872,7 @@ if ($PSVersionTable.PSEdition -ne 'Core' -and $installed.Count -gt 0) {
 } | ConvertTo-Json -Depth 6 -Compress
 `;
 
-  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+  writeFileSync(harnessPath, '\ufeff' + psHarness.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
   const res = spawnSync(
     powershell,
     [

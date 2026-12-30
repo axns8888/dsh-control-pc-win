@@ -18,11 +18,11 @@ async function pickDirectory(recursive, english) {
       return
     }
     Add-Type -AssemblyName System.Windows.Forms
-    $guard=[Threading.Mutex]::new($false, ('Local\\CUWinBuildPicker-' + $PID))
+    $guard=[Threading.Mutex]::new($false, ('Local\\DshControlPcWinBuildPicker-' + $PID))
     $owner=[Windows.Forms.Form]::new()
     $dialog=[Windows.Forms.FolderBrowserDialog]::new()
     $dialog.ShowNewFolderButton=$false
-    $dialog.Description='CUWin · ${english?'Select a dedicated build output folder':'选择专用的构建输出目录'}'
+    $dialog.Description='DshControlPcWin · ${english?'Select a dedicated build output folder':'选择专用的构建输出目录'}'
     try {
       $owner.FormBorderStyle='None'
       $owner.Size=[Drawing.Size]::new(1,1)
@@ -39,7 +39,7 @@ async function pickDirectory(recursive, english) {
       $disk=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($p))
       if ($disk.DriveType -ne 'Fixed' -or $disk.DriveFormat -ne 'NTFS') {throw 'Local NTFS required'}
       $message=$p+[Environment]::NewLine+'${english ? (recursive?'Include subfolders.':'This folder only.')+' All full-access chats in this DSH instance can run EXEs here without prompting. Anyone with write access can replace them. Allow until DSH exits?' : (recursive?'包含子目录。':'仅此目录。')+'本次 DSH 运行期间，所有完全权限对话均可免确认启动其中的 EXE。任何有写入权限的程序都能替换它们。是否允许？'}'
-      if ([Windows.Forms.MessageBox]::Show($owner,$message,'CUWin','YesNo','Warning','Button2') -eq 'Yes') {[Console]::Write($p)}
+      if ([Windows.Forms.MessageBox]::Show($owner,$message,'DshControlPcWin','YesNo','Warning','Button2') -eq 'Yes') {[Console]::Write($p)}
     } finally { $dialog.Dispose(); $owner.Dispose(); $guard.Dispose() }
 `;
   const {stdout} = await promisify(execFile)(path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe'),
@@ -68,8 +68,8 @@ function restricted(root, recursive) {
   if (!home || [home,path.dirname(home),env.PUBLIC,
       ...['Desktop','Documents','Pictures','Videos','Music'].map(name=>path.join(home,name))]
       .some(p=>p && p.toLowerCase()===root.toLowerCase())) return true;
-  const paths = [env.APPDATA,env.LOCALAPPDATA,env.ProgramData,env.SystemRoot,env.DSH_HOME,env.WCU_DATA_DIR,
-    env.TEMP,env.TMP,env.WCU_DOWNLOADS_DIR,env.WCU_BROWSER_DOWNLOADS,env.WCU_DOWNLOAD_DIR,
+  const paths = [env.APPDATA,env.LOCALAPPDATA,env.ProgramData,env.SystemRoot,env.DSH_HOME,env.DSHCW_DATA_DIR,
+    env.TEMP,env.TMP,env.DSHCW_DOWNLOADS_DIR,env.DSHCW_BROWSER_DOWNLOADS,env.DSHCW_DOWNLOAD_DIR,
     env.USERPROFILE && path.join(env.USERPROFILE,'AppData'),
     env.USERPROFILE && path.join(env.USERPROFILE,'.dsh')];
   const dir = root.toLowerCase()+'\\';
@@ -140,7 +140,7 @@ export function createBuildTrust({available, english, busy = () => false, pick =
         response.end(JSON.stringify(data));
       };
       if (!trustedRequest(request)) return send(403);
-      const op = request.headers['x-wcu-build'];
+      const op = request.headers['x-dshcw-build'];
       if (request.method === 'POST') {
         if (op === 'pick' || op === 'tree') {
           if (choosing || busy()) return send(409,{error:'BUSY'});

@@ -42,7 +42,7 @@ if (chrome.runtime.id === 'jjoeekfcdjepbhjbkfaepdjoaihdnkga') {
 }
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = text(node.dataset.text);
 document.documentElement.lang = chrome.i18n.getUILanguage();
-const BRAND_PREFIX = 'Computer Use Win';
+const BRAND_PREFIX = 'dsh-control-windows';
 function renderExtensionName(el, fullName) {
   if (!el) return;
   const raw = String(fullName || '').trim();
@@ -153,10 +153,10 @@ function reconnectHintCopy(phase, detail = '') {
   }
   if (phase === 'failed_reason' && detail) {
     return isZhUi()
-      ? `重连失败（${detail}）：请确认 Computer Use Win 正在运行后重试。`
-      : `Reconnect failed (${detail}). Make sure Computer Use Win is running and try again.`;
+      ? `重连失败（${detail}）：请确认 dsh-control-windows 正在运行后重试。`
+      : `Reconnect failed (${detail}). Make sure dsh-control-windows is running and try again.`;
   }
-  return isZhUi() ? '未能触发重连，请确认 Computer Use Win 正在运行后重试。' : 'Could not trigger reconnect. Make sure Computer Use Win is running and try again.';
+  return isZhUi() ? '未能触发重连，请确认 dsh-control-windows 正在运行后重试。' : 'Could not trigger reconnect. Make sure dsh-control-windows is running and try again.';
 }
 
 function applyHint(message, diagReason = '') {
@@ -287,16 +287,16 @@ function resolveStructuredDiag(status) {
       return {
         reason: rawReason,
         message: isZhUi()
-          ? '未找到本地桥接宿主（native_host_missing）：请打开 Computer Use Win 设置并开启“浏览器扩展”。'
-          : 'Native messaging host not found (native_host_missing). Open Computer Use Win settings and turn on “Browser extension”.',
+          ? '未找到本地桥接宿主（native_host_missing）：请打开 dsh-control-windows 设置并开启“浏览器扩展”。'
+          : 'Native messaging host not found (native_host_missing). Open dsh-control-windows settings and turn on “Browser extension”.',
       };
     }
     if (['host_forbidden', 'wrong_manifest', 'manifest_mismatch', 'invalid_manifest'].includes(rawReason)) {
       return {
         reason: rawReason,
         message: isZhUi()
-          ? `本地宿主清单不匹配或拒绝连接（${rawReason}）：请在 Computer Use Win 设置中重新开启“浏览器扩展”以修复清单。`
-          : `Native host manifest mismatch or forbidden (${rawReason}). Re-enable “Browser extension” in Computer Use Win settings to repair the manifest.`,
+          ? `本地宿主清单不匹配或拒绝连接（${rawReason}）：请在 dsh-control-windows 设置中重新开启“浏览器扩展”以修复清单。`
+          : `Native host manifest mismatch or forbidden (${rawReason}). Re-enable “Browser extension” in dsh-control-windows settings to repair the manifest.`,
       };
     }
     if (['disconnected', 'port_disconnected', 'io_error'].includes(rawReason) || errorCode === 'EPIPE' || errorCode === 'ECONNRESET') {
@@ -304,8 +304,8 @@ function resolveStructuredDiag(status) {
       return {
         reason: rawReason || errorCode || 'disconnected',
         message: isZhUi()
-          ? `本地桥接端口已断开（${tag}）：请确认 Computer Use Win 正在运行后重试。`
-          : `Native host port disconnected (${tag}). Make sure Computer Use Win is running and try again.`,
+          ? `本地桥接端口已断开（${tag}）：请确认 dsh-control-windows 正在运行后重试。`
+          : `Native host port disconnected (${tag}). Make sure dsh-control-windows is running and try again.`,
       };
     }
     if (['frame_too_large', 'queue_overflow', 'host_exception', 'invalid_extension_frame', 'stdin_error'].includes(rawReason)) {
@@ -313,8 +313,8 @@ function resolveStructuredDiag(status) {
       return {
         reason: rawReason,
         message: isZhUi()
-          ? `本地桥接宿主通信异常（${tag}）：请重启 Computer Use Win 后重试。`
-          : `Native host communication error (${tag}). Restart Computer Use Win and try again.`,
+          ? `本地桥接宿主通信异常（${tag}）：请重启 dsh-control-windows 后重试。`
+          : `Native host communication error (${tag}). Restart dsh-control-windows and try again.`,
       };
     }
     if (rawReason && !BENIGN_DIAG_REASONS.has(rawReason)) {
@@ -331,8 +331,8 @@ function resolveStructuredDiag(status) {
     return {
       reason: 'host_forbidden',
       message: isZhUi()
-        ? '本地宿主拒绝了此扩展（host_forbidden）：请在 Computer Use Win 设置中重新开启“浏览器扩展”。'
-        : 'Native host denied access to this extension (host_forbidden). Re-enable “Browser extension” in Computer Use Win settings.',
+        ? '本地宿主拒绝了此扩展（host_forbidden）：请在 dsh-control-windows 设置中重新开启“浏览器扩展”。'
+        : 'Native host denied access to this extension (host_forbidden). Re-enable “Browser extension” in dsh-control-windows settings.',
     };
   }
   if (/not found/i.test(errorText)) {
@@ -710,7 +710,7 @@ chrome.windows.getCurrent().then(current => {
     if (errEl) {
       const msg = chrome.i18n.getMessage?.('popup_non_normal_window');
       errEl.textContent = msg || (isZhUi()
-        ? '隐身窗口或非标准浏览器窗口无法打开 Computer Use Win 侧边栏，请切换至常规窗口。'
+        ? '隐身窗口或非标准浏览器窗口无法打开 dsh-control-windows 侧边栏，请切换至常规窗口。'
         : 'Open the side panel in a regular browser window.');
       errEl.hidden = false;
     }

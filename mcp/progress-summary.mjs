@@ -304,7 +304,7 @@ function classifyRawStep(step) {
   }
   const norm = rawAction
     .replace(/^mcp__[^_]+__/, '')
-    .replace(/^windows_computer_use_/, '')
+    .replace(/^dsh_control_windows_/, '')
     .trim()
     .toLowerCase();
 

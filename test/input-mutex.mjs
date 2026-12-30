@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-input-mutex-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-input-mutex-'));
 const worker=path.join(root,'worker.ps1');
 await writeFile(worker,`param($Source,$MutexName,$Role)
 $ErrorActionPreference='Stop'
@@ -40,7 +40,7 @@ try {
 } finally {Exit-DesktopInput $nested;Exit-DesktopInput $lease;$keep.Dispose()}
 `);
 const children=[];
-const name=`Local\\DSH-WCU-Test-Input-${randomUUID()}`;
+const name=`Local\\DSH-DSHCW-Test-Input-${randomUUID()}`;
 function start(role){
   const child=spawn(process.env.WINDOWS_CU_POWERSHELL||'powershell.exe',['-NoProfile','-File',worker,'-Source',fileURLToPath(new URL('../scripts/windows-uia.ps1',import.meta.url)),'-MutexName',name,'-Role',role],{windowsHide:true});
   children.push(child);

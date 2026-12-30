@@ -51,7 +51,7 @@ import {
   readRedactedTurnTrace
 } from '../mcp/workflow-http.mjs';
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w5-mixed-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w5-mixed-'));
 const casesDir = path.join(tmpRoot, 'test-cases');
 const expDir = path.join(tmpRoot, 'experience');
 const indexFile = path.join(tmpRoot, 'learned-index.json');
@@ -60,10 +60,10 @@ await mkdir(controlDir, { recursive: true });
 
 const env = {
   ...process.env,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_EXPERIENCE_DIR: expDir,
-  WCU_LEARNED_INDEX_FILE: indexFile,
-  WCU_CONTROL_DIR: controlDir
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_EXPERIENCE_DIR: expDir,
+  DSHCW_LEARNED_INDEX_FILE: indexFile,
+  DSHCW_CONTROL_DIR: controlDir
 };
 
 const report = {};
@@ -776,7 +776,7 @@ try {
       const url = `http://127.0.0.1:${srv.address().port}${WORKFLOWS_ROUTE}`;
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'draft-from-turn', sessionId: 'sess-mix', turnId: 2, name: 'HTTP 混合草稿' })
       });
       assert.equal(res.status, 200);

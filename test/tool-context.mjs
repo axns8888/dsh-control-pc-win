@@ -7,7 +7,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {McpTestClient} from './mcp-test-client.mjs';
 import {TOOL_NAMES,LITE_TOOL_NAMES,normalizeEnabledTools,normalizeSettings,enabledToolsForSettings,buildServerInstructions} from '../mcp/settings.mjs';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-tool-context-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-tool-context-'));
 await copyExtensionFixture(root);
 await cp(new URL('../mcp',import.meta.url),path.join(root,'mcp'),{recursive:true,filter:source=>!/^FILE_(LOG|INDEX|HISTORY)\./.test(path.basename(String(source)))&&!String(source).endsWith('.file-log.lock')});
 await mkdir(path.join(root,'scripts'));
@@ -20,11 +20,11 @@ Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell
   [Console]::WriteLine((@{id=$r.id;ok=$true;action=$r.action;args=$r.args} | ConvertTo-Json -Depth 20 -Compress))
 }
 `);
-const prefix='windows_computer_use_', reports=[];
+const prefix='dsh_control_windows_', reports=[];
 const data=r=>JSON.parse(r.content[0].text);
 const stripDescriptions=value=>Array.isArray(value)?value.map(stripDescriptions):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([key])=>key!=='description').map(([key,child])=>[key,stripDescriptions(child)])):value;
 for(const mode of ['lite','full']) {
-  const env={...process.env,WCU_TOOL_MODE:mode};delete env.WCU_ENABLED_TOOLS;
+  const env={...process.env,DSHCW_TOOL_MODE:mode};delete env.DSHCW_ENABLED_TOOLS;
   const client=new McpTestClient(process.execPath,[path.join(root,'mcp/server.mjs')],{env});
   const manage=args=>client.call(prefix+'tools',args);
   try {
@@ -100,7 +100,7 @@ assert.doesNotMatch(buildServerInstructions({desktopTarget:'hyperv',hypervVm:'te
 assert.doesNotMatch(buildServerInstructions({computerUseEnabled:false}),/Office edits/);
 assert.doesNotMatch(buildServerInstructions({},['keypress']),/Office edits/);
 for(const selection of [['screenshot','wait','tools'],['wait'],[],[...TOOL_NAMES]]){
-  const client=new McpTestClient(process.execPath,[path.join(root,'mcp/server.mjs')],{env:{...process.env,WCU_TOOL_MODE:'lite',WCU_ENABLED_TOOLS:JSON.stringify(selection)}});
+  const client=new McpTestClient(process.execPath,[path.join(root,'mcp/server.mjs')],{env:{...process.env,DSHCW_TOOL_MODE:'lite',DSHCW_ENABLED_TOOLS:JSON.stringify(selection)}});
   try {
     await client.init();
     const initial=(await client.request('tools/list')).tools;

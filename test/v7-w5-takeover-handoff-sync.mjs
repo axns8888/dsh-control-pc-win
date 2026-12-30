@@ -16,7 +16,7 @@
 //    - Class A handoff (privacyCurtain:true, allowApproveOnce:false) 3-button layout + sessionId
 //    - handleHandoffAction edge cases (invalid op ignored, null callback safe, async rejection caught)
 // 4. ensureStartedForComposing() (fixes 11_background_desktop first foreground borrow IME skip):
-//    - Strictly respects NODE_ENV=test + WCU_TEST_NO_TAKEOVER=1 (never spawns in isolated tests)
+//    - Strictly respects NODE_ENV=test + DSHCW_TEST_NO_TAKEOVER=1 (never spawns in isolated tests)
 //    - Preserves composing() returning null when helper is not running by default
 //    - Idempotent concurrent startup (single helper PID, unarmed, 0 UI windows),
 //      real WM_IME_CONTROL + 6 modern Chinese IME candidate class detection immediately works,
@@ -34,7 +34,7 @@ import { OVERLAY_STRINGS } from '../mcp/overlay-strings.mjs';
 
 const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-takeover-handoff-sync-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-takeover-handoff-sync-'));
 
 const EXPECTED_IME_CLASSES = [
   'SoPY_Comp',
@@ -313,10 +313,10 @@ try {
     const inboxJsonl = path.join(controlDir, 'handoff-inbox.jsonl');
     const store = createHandoffStore({ controlDir, watchInbox: false });
 
-    const savedControlDir = process.env.WCU_CONTROL_DIR;
-    const savedInboxFile = process.env.WCU_HANDOFF_INBOX_FILE;
-    process.env.WCU_CONTROL_DIR = controlDir;
-    delete process.env.WCU_HANDOFF_INBOX_FILE;
+    const savedControlDir = process.env.DSHCW_CONTROL_DIR;
+    const savedInboxFile = process.env.DSHCW_HANDOFF_INBOX_FILE;
+    process.env.DSHCW_CONTROL_DIR = controlDir;
+    delete process.env.DSHCW_HANDOFF_INBOX_FILE;
 
     const receivedActions = [];
     const pendingInboxWrites = [];
@@ -529,10 +529,10 @@ try {
     } finally {
       store.close();
       await ctrl.close();
-      if (savedControlDir === undefined) delete process.env.WCU_CONTROL_DIR;
-      else process.env.WCU_CONTROL_DIR = savedControlDir;
-      if (savedInboxFile === undefined) delete process.env.WCU_HANDOFF_INBOX_FILE;
-      else process.env.WCU_HANDOFF_INBOX_FILE = savedInboxFile;
+      if (savedControlDir === undefined) delete process.env.DSHCW_CONTROL_DIR;
+      else process.env.DSHCW_CONTROL_DIR = savedControlDir;
+      if (savedInboxFile === undefined) delete process.env.DSHCW_HANDOFF_INBOX_FILE;
+      else process.env.DSHCW_HANDOFF_INBOX_FILE = savedInboxFile;
     }
   }
 
@@ -540,16 +540,16 @@ try {
   // 4. ensureStartedForComposing(): first foreground borrow IME protection
   // =========================================================================
   {
-    // 4A. Strictly respects NODE_ENV=test + WCU_TEST_NO_TAKEOVER=1 (isolated test safety)
+    // 4A. Strictly respects NODE_ENV=test + DSHCW_TEST_NO_TAKEOVER=1 (isolated test safety)
     const prevNodeEnv = process.env.NODE_ENV;
-    const prevNoTakeover = process.env.WCU_TEST_NO_TAKEOVER;
+    const prevNoTakeover = process.env.DSHCW_TEST_NO_TAKEOVER;
     process.env.NODE_ENV = 'test';
-    process.env.WCU_TEST_NO_TAKEOVER = '1';
+    process.env.DSHCW_TEST_NO_TAKEOVER = '1';
     const isolated = new TakeoverControl({ powershell, handoffFile: null, testMode: true });
     try {
       assert.equal(isolated.disabledForTest, true);
       assert.equal(isolated.helperDisabled, true);
-      assert.equal(await isolated.ensureStartedForComposing(), false, 'Must not start helper under NODE_ENV=test + WCU_TEST_NO_TAKEOVER=1');
+      assert.equal(await isolated.ensureStartedForComposing(), false, 'Must not start helper under NODE_ENV=test + DSHCW_TEST_NO_TAKEOVER=1');
       assert.equal(isolated.child ?? null, null, 'Isolated test must spawn zero helper processes');
       assert.equal(await isolated.composing(), null);
       assert.equal(await isolated.composing({ ensureStarted: true }), null);
@@ -558,8 +558,8 @@ try {
       await isolated.close();
       if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = prevNodeEnv;
-      if (prevNoTakeover === undefined) delete process.env.WCU_TEST_NO_TAKEOVER;
-      else process.env.WCU_TEST_NO_TAKEOVER = prevNoTakeover;
+      if (prevNoTakeover === undefined) delete process.env.DSHCW_TEST_NO_TAKEOVER;
+      else process.env.DSHCW_TEST_NO_TAKEOVER = prevNoTakeover;
     }
 
     // 4B. Live cold-start, idempotent concurrency, unarmed safety, real IME + 6 candidate classes, idle retirement

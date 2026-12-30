@@ -62,27 +62,27 @@ if ($connection.host -ne $remote.Host -or $connection.port -ne $remote.Port -or
     $connection.option.open -ne 20000) { throw 'WinRM did not forward the selected endpoint and credential' }
 
 $script:failure = 'The client cannot connect to the destination. Check the WinRM service on the destination.'
-Assert-ConnectError WCU_REMOTE_UNREACHABLE
+Assert-ConnectError DSHCW_REMOTE_UNREACHABLE
 $script:serviceState = 'Stopped'
-Assert-ConnectError WCU_REMOTE_CLIENT
+Assert-ConnectError DSHCW_REMOTE_CLIENT
 $script:failure = 'The remote address must be added to TrustedHosts.'
-Assert-ConnectError WCU_REMOTE_TRUST
+Assert-ConnectError DSHCW_REMOTE_TRUST
 $script:failure = 'Access is denied.'
-Assert-ConnectError WCU_REMOTE_ACCESS_DENIED
+Assert-ConnectError DSHCW_REMOTE_ACCESS_DENIED
 $script:failure = [Management.Automation.ErrorRecord]::new(
   [UnauthorizedAccessException]::new('Simulated localized message'), 'AccessDenied,PSSessionOpenFailed', 'PermissionDenied', $remote.Host)
-Assert-ConnectError WCU_REMOTE_ACCESS_DENIED
+Assert-ConnectError DSHCW_REMOTE_ACCESS_DENIED
 $script:failure = 'Logon failure: unknown user name or bad password.'
-Assert-ConnectError WCU_REMOTE_SIGNIN_FAILED
+Assert-ConnectError DSHCW_REMOTE_SIGNIN_FAILED
 # Wrapped ErrorCode (ActionPreferenceStopException -> ErrorRecord.Exception.ErrorCode) and localized codes (#101)
 $innerTrust = [System.ComponentModel.Win32Exception]::new(-2144108316, 'Simulated localized WSMan trust failure')
 $trustRecord = [Management.Automation.ErrorRecord]::new($innerTrust, 'WinRMTrust,PSSessionOpenFailed', 'InvalidOperation', $remote.Host)
 $script:failure = @{ writeError = $trustRecord }
-Assert-ConnectError WCU_REMOTE_TRUST
+Assert-ConnectError DSHCW_REMOTE_TRUST
 $innerBlank = [System.ComponentModel.Win32Exception]::new(1327, 'Account restrictions prevent sign-in')
 $blankRecord = [Management.Automation.ErrorRecord]::new($innerBlank, 'LogonFailure,PSSessionOpenFailed', 'AuthenticationError', $remote.Host)
 $script:failure = @{ writeError = $blankRecord }
-Assert-ConnectError WCU_REMOTE_SIGNIN_FAILED
+Assert-ConnectError DSHCW_REMOTE_SIGNIN_FAILED
 
 # Non-elevated WinRM Probe must return backend='winrm' with details and must complete promptly without touching WSMan:\
 $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -124,13 +124,13 @@ $originalLocalData = $env:LOCALAPPDATA
 $originalDshHome = $env:DSH_HOME
 try {
   $temp = (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName
-  $env:LOCALAPPDATA = Join-Path $temp ('wcu-winrm-contract-' + [Guid]::NewGuid().ToString('N'))
+  $env:LOCALAPPDATA = Join-Path $temp ('dshcw-winrm-contract-' + [Guid]::NewGuid().ToString('N'))
   $env:DSH_HOME = Join-Path $env:LOCALAPPDATA '.dsh'
   $script:failure = ''
-  $fixtureSetup = @{ credential = $credential; missing = 'WCU_HYPERV_NODE_REQUIRED'; error = ''; closedSessions = 0 }
+  $fixtureSetup = @{ credential = $credential; missing = 'DSHCW_HYPERV_NODE_REQUIRED'; error = ''; closedSessions = 0 }
   & $RelayPath -Mode Configure -Backend WinRM -Target 'vm.example.test:55985'
   if ($LASTEXITCODE -ne 0) { throw 'An expected guest setup step should allow saving the credential' }
-  $credentialRoot = Join-Path $env:DSH_HOME 'dsh-computer-use-win\hyperv'
+  $credentialRoot = Join-Path $env:DSH_HOME 'dsh-control-windows\hyperv'
   $stored = Get-ChildItem -LiteralPath $credentialRoot -File -Filter '*.credential.xml'
   if (@($stored).Count -ne 1) { throw 'Expected one saved credential for the configured endpoint' }
   $savedBytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($stored.FullName))
@@ -153,7 +153,7 @@ try {
   if (@(Get-ChildItem -LiteralPath $credentialRoot -File).Count -ne 1) {
     throw 'A successful reconfiguration must leave only the current credential'
   }
-  $probeName = 'Wincu-Guest-' + [Guid]::NewGuid().ToString('N')
+  $probeName = 'Dshcw-Guest-' + [Guid]::NewGuid().ToString('N')
   & {
     function Get-Process {
       [CmdletBinding()]
@@ -161,7 +161,7 @@ try {
       [pscustomobject]@{ Id = [int]::MaxValue; SessionId = 82 }
       [pscustomobject]@{ Id = $PID; SessionId = 0 }
     }
-    if ((& $guestContext).missing -ne 'WCU_HYPERV_DESKTOP_REQUIRED') { throw 'Unowned and session-zero processes must not satisfy the guest desktop check' }
+    if ((& $guestContext).missing -ne 'DSHCW_HYPERV_DESKTOP_REQUIRED') { throw 'Unowned and session-zero processes must not satisfy the guest desktop check' }
   }
   & {
     function Get-Process {
@@ -171,14 +171,14 @@ try {
       [pscustomobject]@{ Id = $PID; SessionId = 84 }
     }
     if ((& $guestContext).missing) { throw 'The matching account and Node must pass guest readiness' }
-    if (Test-Path (Join-Path $env:LOCALAPPDATA 'dsh-computer-use-win\hyperv-workers')) { throw 'Readiness created a guest worker directory' }
+    if (Test-Path (Join-Path $env:LOCALAPPDATA 'dsh-control-windows\hyperv-workers')) { throw 'Readiness created a guest worker directory' }
     $info = & $guestContext $probeName
     if ($info.sessionId -ne 84 -or $info.userSid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) {
       throw 'Relay setup did not choose the desktop belonging to the logged-on account'
     }
   }
-  $name = 'Wincu-Guest-' + [Guid]::NewGuid().ToString('N')
-  $script:worker = Join-Path $env:LOCALAPPDATA "dsh-computer-use-win\hyperv-workers\$name"
+  $name = 'Dshcw-Guest-' + [Guid]::NewGuid().ToString('N')
+  $script:worker = Join-Path $env:LOCALAPPDATA "dsh-control-windows\hyperv-workers\$name"
   $foreign = Join-Path $env:LOCALAPPDATA 'unrelated'
   [void][IO.Directory]::CreateDirectory($script:worker)
   [void][IO.Directory]::CreateDirectory($foreign)
@@ -198,10 +198,10 @@ try {
     throw 'Cleanup did not signal, wait for, and then remove the owned worker'
   }
 
-  # Gap #5 regression: Relay mode forwards WCU_COMPUTER_USE_ENABLED and WCU_BROWSER_ENABLED to WinRM/Hyper-V guest
+  # Gap #5 regression: Relay mode forwards DSHCW_COMPUTER_USE_ENABLED and DSHCW_BROWSER_ENABLED to WinRM/Hyper-V guest
   & {
-    $origCuEnv = $env:WCU_COMPUTER_USE_ENABLED
-    $origBrEnv = $env:WCU_BROWSER_ENABLED
+    $origCuEnv = $env:DSHCW_COMPUTER_USE_ENABLED
+    $origBrEnv = $env:DSHCW_BROWSER_ENABLED
     $fixtureSetup.capturedRelayPayload = $null
     function Copy-Item {
       param($LiteralPath, $Destination, $ToSession)
@@ -215,27 +215,27 @@ try {
       }
       if ($ArgumentList -and $ArgumentList.Count -eq 5) {
         $fixtureSetup.capturedRelayPayload = $ArgumentList[4] | ConvertFrom-Json
-        throw 'WCU_CONTRACT_CAPTURED_PAYLOAD'
+        throw 'DSHCW_CONTRACT_CAPTURED_PAYLOAD'
       }
       throw 'Unexpected Invoke-Command arguments in Relay contract'
     }
     try {
-      $env:WCU_COMPUTER_USE_ENABLED = '0'
-      $env:WCU_BROWSER_ENABLED = '1'
+      $env:DSHCW_COMPUTER_USE_ENABLED = '0'
+      $env:DSHCW_BROWSER_ENABLED = '1'
       try {
         & $RelayPath -Mode Relay -Backend WinRM -Target 'vm.example.test:55985' 2>$null
       } catch {}
       $captured = $fixtureSetup.capturedRelayPayload
       if (-not $captured) { throw 'WinRM Relay did not construct guest worker payload' }
-      if ($captured.environment.WCU_COMPUTER_USE_ENABLED -ne '0') {
-        throw "Expected WCU_COMPUTER_USE_ENABLED='0' in guest environment, got '$($captured.environment.WCU_COMPUTER_USE_ENABLED)'"
+      if ($captured.environment.DSHCW_COMPUTER_USE_ENABLED -ne '0') {
+        throw "Expected DSHCW_COMPUTER_USE_ENABLED='0' in guest environment, got '$($captured.environment.DSHCW_COMPUTER_USE_ENABLED)'"
       }
-      if ($captured.environment.WCU_BROWSER_ENABLED -ne '1') {
-        throw "Expected WCU_BROWSER_ENABLED='1' in guest environment, got '$($captured.environment.WCU_BROWSER_ENABLED)'"
+      if ($captured.environment.DSHCW_BROWSER_ENABLED -ne '1') {
+        throw "Expected DSHCW_BROWSER_ENABLED='1' in guest environment, got '$($captured.environment.DSHCW_BROWSER_ENABLED)'"
       }
     } finally {
-      if ($null -eq $origCuEnv) { Remove-Item Env:WCU_COMPUTER_USE_ENABLED -ErrorAction SilentlyContinue } else { $env:WCU_COMPUTER_USE_ENABLED = $origCuEnv }
-      if ($null -eq $origBrEnv) { Remove-Item Env:WCU_BROWSER_ENABLED -ErrorAction SilentlyContinue } else { $env:WCU_BROWSER_ENABLED = $origBrEnv }
+      if ($null -eq $origCuEnv) { Remove-Item Env:DSHCW_COMPUTER_USE_ENABLED -ErrorAction SilentlyContinue } else { $env:DSHCW_COMPUTER_USE_ENABLED = $origCuEnv }
+      if ($null -eq $origBrEnv) { Remove-Item Env:DSHCW_BROWSER_ENABLED -ErrorAction SilentlyContinue } else { $env:DSHCW_BROWSER_ENABLED = $origBrEnv }
     }
   }
 } finally {

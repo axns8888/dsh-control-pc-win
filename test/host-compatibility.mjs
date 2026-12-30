@@ -25,7 +25,7 @@ for(const ver of ['0.3.0-rc.2','0.3.0-rc.3','0.3.0-rc.4','0.3.0-rc.5','0.4.0-rc.
 assert.deepEqual(bridgeSupport('0.3.0-rc.99'),{version:'0.3.0-rc.99',tested:false,legacyApprovalUiUnverified:false,peerMismatches:[]});
 assert.equal(isTestedBridgeVersion('0.4.0'),false);
 const connection={};
-const schemas={schemas:()=>[{name:'mcp__wincu__windows_computer_use_health'},{name:'mcp__other__health'}]};
+const schemas={schemas:()=>[{name:'mcp__dshcw__dsh_control_windows_health'},{name:'mcp__other__health'}]};
 const connected={connectionStatusOf:handle=>{assert.equal(handle,connection);return {current:()=>({state:'connected',toolCount:1})}}};
 assert.deepEqual(bridgeDiagnostics(connected,connection,schemas,26,[]),{state:'connected',configuredToolCount:26,registeredToolCount:1,bridgeToolCount:1});
 const registry={getAll:schemas.schemas};
@@ -40,7 +40,7 @@ assert.deepEqual(bridgeDiagnostics({},connection,undefined,26,[]),{state:'unavai
 // DSH 0.3 PTC root returns only run_code from getAll(); bridgeDiagnostics must count global registrations via names().known.
 const ptcTools={
   getAll:()=>[{name:'run_code'}],
-  names:()=>({known:new Set(['run_code','cua','mcp__wincu__windows_computer_use_tools','mcp__wincu__windows_computer_use_health']),restrictable:new Set(['mcp__wincu__windows_computer_use_tools','mcp__wincu__windows_computer_use_health'])}),
+  names:()=>({known:new Set(['run_code','cua','mcp__dshcw__dsh_control_windows_tools','mcp__dshcw__dsh_control_windows_health']),restrictable:new Set(['mcp__dshcw__dsh_control_windows_tools','mcp__dshcw__dsh_control_windows_health'])}),
 };
 assert.deepEqual(
   bridgeDiagnostics({},connection,ptcTools,26,[],'BRIDGE_HOST_ABI_MISMATCH'),
@@ -54,7 +54,7 @@ assert.equal(classifyBridgeStartupError(Object.assign(new Error('missing C:\\sec
 assert.equal(classifyBridgeStartupError(new Error('C:\\Users\\secret\\boom')),'BRIDGE_STARTUP_FAILED');
 
 // Issue #254: trusted host-runtime bridge resolution with strict directory/manifest/version verification and 8.3 short-path normalization.
-const tmpRoot=await mkdtemp(path.join(os.tmpdir(),'wcu-host-bridge-compat-longname-'));
+const tmpRoot=await mkdtemp(path.join(os.tmpdir(),'dshcw-host-bridge-compat-longname-'));
 try {
   const makePkg=async(dir,manifest,entryRel='lib/index.js',entryCode='export const ok=true;\n')=>{
     await mkdir(path.join(dir,path.dirname(entryRel)),{recursive:true});

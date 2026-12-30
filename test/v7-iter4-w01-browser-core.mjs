@@ -817,7 +817,7 @@ await test('3c. R1 P2-5b: DSH.outlinePageMeta fast path negotiated via pageOpsLe
 });
 
 await test('3d. P2 attachSession concurrent nav guard, active releaseExtensionTab MIME cleanup, and clean post-detach re-attach outline', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_INDICATOR: '0', NODE_ENV: 'test' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_INDICATOR: '0', NODE_ENV: 'test' } });
   const url = 'https://example.com/app';
   let resolvePageEnable;
   let treeFrame = { id: 'x', loaderId: 'before', url, mimeType: 'application/pdf' };
@@ -887,7 +887,7 @@ await test('3d. P2 attachSession concurrent nav guard, active releaseExtensionTa
   assert.equal(pdfOut.contentType, 'application/pdf');
 
   // 4) Detached session mid-outline MUST reject with BROWSER_DISCONNECTED without re-attaching via this.send or finally release
-  const detLane = new BrowserLane({ env: { ...process.env, WCU_INDICATOR: '0', NODE_ENV: 'test' } });
+  const detLane = new BrowserLane({ env: { ...process.env, DSHCW_INDICATOR: '0', NODE_ENV: 'test' } });
   let detAttachCalls = 0;
   let fallbackCalls = 0;
   let releaseCalls = 0;
@@ -932,7 +932,7 @@ await test('3d. P2 attachSession concurrent nav guard, active releaseExtensionTa
   assert.equal(releaseCalls, 0, 'Detached session must NEVER send Runtime.releaseObject via re-attach');
 
   // 5) Same-session navigation after metaRootObjId acquisition MUST reject with BROWSER_VIEWPORT_CHANGED and STILL release objectId in finally
-  const navLane = new BrowserLane({ env: { ...process.env, WCU_INDICATOR: '0', NODE_ENV: 'test' } });
+  const navLane = new BrowserLane({ env: { ...process.env, DSHCW_INDICATOR: '0', NODE_ENV: 'test' } });
   let navReleaseCalls = 0;
   let navFallbackCalls = 0;
   let navTab;
@@ -978,7 +978,7 @@ await test('3d. P2 attachSession concurrent nav guard, active releaseExtensionTa
   assert.equal(navReleaseCalls, 1, 'Same-session rejection must still release acquired metaRootObjId in finally');
 
   // 6) Detach between the two Runtime.releaseObject awaits in releaseMetaObjects() must re-check session per object and NEVER re-attach
-  const clnLane = new BrowserLane({ env: { ...process.env, WCU_INDICATOR: '0', NODE_ENV: 'test' } });
+  const clnLane = new BrowserLane({ env: { ...process.env, DSHCW_INDICATOR: '0', NODE_ENV: 'test' } });
   let clnAttached = 0;
   const clnReleased = [];
   const clnUrl = 'https://cln.example/app';
@@ -1026,7 +1026,7 @@ await test('3d. P2 attachSession concurrent nav guard, active releaseExtensionTa
 
   // 7) Extension speculative documentVersion reconciliation (e.g. probeTabWebMcp Target.getTargetInfo) on the same document
   //    MUST NOT false-reject outline(), while a subsequent authoritative documentVersion bump or cross-doc nav MUST still reject
-  const specLane = new BrowserLane({ env: { ...process.env, WCU_INDICATOR: '0', NODE_ENV: 'test' } });
+  const specLane = new BrowserLane({ env: { ...process.env, DSHCW_INDICATOR: '0', NODE_ENV: 'test' } });
   const specUrl = 'https://spec.example/page';
   let specAuthVersion = 1;
   let bumpAfterReconcile = false;
@@ -1165,7 +1165,7 @@ await test('4a. Launch flags: CalculateNativeWinOcclusion merges cleanly with Ch
   assert.equal(features.filter(f => f === 'Translate').length, 1, 'Must deduplicate feature names');
 
   // Combining with chromePlusLaunchArgs preserves single --disable-features containing both
-  const cpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-cp-flag-'));
+  const cpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-cp-flag-'));
   try {
     const fakeExe = path.join(cpDir, 'chrome.exe');
     await writeFile(fakeExe, '');
@@ -1239,7 +1239,7 @@ await test('4b. Cold-start: NAV_LOAD_TAIL_IDLE_MS=150, 2-stage parallel attachSe
   assert.equal(indicatorUpdated, 0, 'attachSession must skip updateIndicator on about:blank');
 
   // Verify real updateIndicator() ALSO skips about:blank directly
-  const lane2 = new BrowserLane({ env: { ...process.env, WCU_INDICATOR: '1' } });
+  const lane2 = new BrowserLane({ env: { ...process.env, DSHCW_INDICATOR: '1' } });
   let evalSent = 0;
   const blankTab = {
     ...tab,
@@ -1270,10 +1270,10 @@ await test('4c. I4-R4 Tier-1 Lazy Imports: all heavy modules stay unloaded at st
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_INDICATOR: '0',
-      WCU_BIDI_OFFLINE: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_INDICATOR: '0',
+      DSHCW_BIDI_OFFLINE: '1',
     },
     timeout: 15000,
   });
@@ -1655,17 +1655,17 @@ const server = http.createServer((req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter4-w01-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter4-w01-'));
 
 const lane = new BrowserLane({
   env: {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_BIDI_OFFLINE: '1',
-    WCU_BROWSER_PROFILE: path.join(tmpRoot, 'profile'),
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_BIDI_OFFLINE: '1',
+    DSHCW_BROWSER_PROFILE: path.join(tmpRoot, 'profile'),
   },
 });
 

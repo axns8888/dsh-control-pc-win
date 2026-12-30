@@ -61,7 +61,7 @@ try {
   $before.SetData('UnicodeText',$false,'OLD CLIPBOARD MUST NOT BE PASTED')
   $before.SetData('FixtureData',$false,'preserve custom format')
   [System.Windows.Forms.Clipboard]::SetDataObject($before,$true)
-  $lease=New-Object WcuClipboardLease('new text', $true, $readerProcess)
+  $lease=New-Object DshcwClipboardLease('new text', $true, $readerProcess)
   $lease.MarkPasteSent([IntPtr]::Zero)
   Start-Sleep -Milliseconds 150
   Assert-Equal ([ClipboardReader]::Read($consumerHandle,150)) 'new text'
@@ -78,14 +78,14 @@ try {
     Assert-Equal (Get-ClipboardText 'OLD CLIPBOARD MUST NOT BE PASTED') 'OLD CLIPBOARD MUST NOT BE PASTED'
   }
   $lease.Dispose()
-  $lease=New-Object WcuClipboardLease('timeout text', $true, $readerProcess)
+  $lease=New-Object DshcwClipboardLease('timeout text', $true, $readerProcess)
   $lease.MarkPasteSent([IntPtr]::Zero)
   Assert-Equal ($lease.Complete(2600)) $false
   # RED-13: unread timeout must restore the user's previous clipboard instead of leaving undelivered plaintext behind.
   Assert-Equal $lease.Restored $true
   Assert-Equal (Get-ClipboardText 'OLD CLIPBOARD MUST NOT BE PASTED') 'OLD CLIPBOARD MUST NOT BE PASTED'
   $lease.Dispose()
-  $lease=New-Object WcuClipboardLease('pending text', $true, $readerProcess)
+  $lease=New-Object DshcwClipboardLease('pending text', $true, $readerProcess)
   [System.Windows.Forms.Clipboard]::SetText('user copied something newer')
   $lease.Dispose()
   [void]$lease.Complete(2000)

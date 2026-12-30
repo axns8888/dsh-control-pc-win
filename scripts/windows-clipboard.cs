@@ -9,7 +9,7 @@ using System.Windows.Forms;
 // A private STA owns CF_UNICODETEXT until the recipient has requested it and
 // released the clipboard. Restoring on a fixed delay can paste the user's old
 // clipboard into a slow application instead of the requested text.
-public sealed class WcuClipboardLease : IDisposable {
+public sealed class DshcwClipboardLease : IDisposable {
   const uint CF_TEXT = 1;
   const uint CF_BITMAP = 2;
   const uint CF_DIB = 8;
@@ -900,11 +900,11 @@ public sealed class WcuClipboardLease : IDisposable {
     return true;
   }
 
-  public WcuClipboardLease(string value, bool restoreClipboard, int targetProcessId)
+  public DshcwClipboardLease(string value, bool restoreClipboard, int targetProcessId)
     : this(value, restoreClipboard, targetProcessId, null) {
   }
 
-  public WcuClipboardLease(string value, bool restoreClipboard, int targetProcessId, int[] additionalAuthorizedProcessIds) {
+  public DshcwClipboardLease(string value, bool restoreClipboard, int targetProcessId, int[] additionalAuthorizedProcessIds) {
     text = value ?? "";
     restore = restoreClipboard;
     expectedProcessId = targetProcessId > 0 ? (uint)targetProcessId : 0u;
@@ -915,7 +915,7 @@ public sealed class WcuClipboardLease : IDisposable {
       }
     }
     if (expectedProcessId != 0) AugmentApplicationFrameHostPids(IntPtr.Zero);
-    staThread = new Thread(Run) { IsBackground = true, Name = "WCU delayed clipboard" };
+    staThread = new Thread(Run) { IsBackground = true, Name = "DSHCW delayed clipboard" };
     staThread.SetApartmentState(ApartmentState.STA);
     staThread.Start();
     bool started = false;
@@ -947,9 +947,9 @@ public sealed class WcuClipboardLease : IDisposable {
       throw new InvalidOperationException("Clipboard unavailable", failure);
     }
   }
-  public static WcuClipboardLease CreateFileDropLease(string[] paths, bool restoreClipboard, int targetProcessId) {
+  public static DshcwClipboardLease CreateFileDropLease(string[] paths, bool restoreClipboard, int targetProcessId) {
     BuildFileDropPayload(paths);
-    var lease = new WcuClipboardLease("", restoreClipboard, targetProcessId, null);
+    var lease = new DshcwClipboardLease("", restoreClipboard, targetProcessId, null);
     try {
       if (!lease.SetFileDropListWithSuppression(paths)) {
         throw new InvalidOperationException("Could not set suppressed CF_HDROP clipboard payload.");
@@ -961,9 +961,9 @@ public sealed class WcuClipboardLease : IDisposable {
     }
   }
 
-  public static WcuClipboardLease CreateHtmlLease(string htmlFragment, string plainFallback, bool restoreClipboard, int targetProcessId) {
+  public static DshcwClipboardLease CreateHtmlLease(string htmlFragment, string plainFallback, bool restoreClipboard, int targetProcessId) {
     BuildCfHtmlBytes(htmlFragment);
-    var lease = new WcuClipboardLease(plainFallback ?? "", restoreClipboard, targetProcessId, null);
+    var lease = new DshcwClipboardLease(plainFallback ?? "", restoreClipboard, targetProcessId, null);
     try {
       if (!lease.SetHtmlWithSuppression(htmlFragment, plainFallback)) {
         throw new InvalidOperationException("Could not set suppressed CF_HTML clipboard payload.");
@@ -1104,14 +1104,14 @@ public sealed class WcuClipboardLease : IDisposable {
     }
   }
   sealed class Owner:Form {
-    readonly WcuClipboardLease lease;
+    readonly DshcwClipboardLease lease;
     readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
     readonly IntPtr hwnd;
     List<SnapshotEntry> previous;
     DateTime expires, closeDeadline;
     bool rendered, htmlRendered, fileDropRendered;
     uint sequence;
-    internal Owner(WcuClipboardLease value){
+    internal Owner(DshcwClipboardLease value){
       lease=value;
       try {
         ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;Opacity=0;

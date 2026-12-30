@@ -34,7 +34,7 @@ import {
 } from '../mcp/browser-wsl.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-wsl-browser-lane-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-wsl-browser-lane-'));
 
 try {
   // 1. Verify mcp/browser.mjs:1362 "Show window" copy fix and zero remaining occurrences
@@ -102,27 +102,27 @@ try {
     const foundEdge = findLinuxBrowserExecutable({ PATH: '/usr/bin' }, { ...opts, app: 'edge' });
     assert.deepEqual(foundEdge, { key: 'edge', name: 'Microsoft Edge', path: '/usr/bin/microsoft-edge' });
 
-    // Override WCU_BROWSER_EXE / WCU_BROWSER_PATH honored first
-    const foundOverride = findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/home/user/bin/custom-chromium' }, opts);
+    // Override DSHCW_BROWSER_EXE / DSHCW_BROWSER_PATH honored first
+    const foundOverride = findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/home/user/bin/custom-chromium' }, opts);
     assert.deepEqual(foundOverride, { key: 'custom', name: 'custom-chromium', path: '/home/user/bin/custom-chromium' });
 
-    const foundOverridePath = findLinuxBrowserExecutable({ WCU_BROWSER_PATH: '/home/user/bin/custom-chromium' }, opts);
+    const foundOverridePath = findLinuxBrowserExecutable({ DSHCW_BROWSER_PATH: '/home/user/bin/custom-chromium' }, opts);
     assert.deepEqual(foundOverridePath, { key: 'custom', name: 'custom-chromium', path: '/home/user/bin/custom-chromium' });
 
     // Valid symlink to native Linux Chromium binary is accepted
     assert.deepEqual(
-      findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/home/user/bin/symlink-to-valid' }, opts),
+      findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/home/user/bin/symlink-to-valid' }, opts),
       { key: 'custom', name: 'symlink-to-valid', path: '/home/user/bin/symlink-to-valid' }
     );
 
     // Rejects Gecko override, non-exec override, Windows .exe on DrvFs, symlink to .exe/DrvFs, and MZ PE binary
-    assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/home/user/bin/firefox' }, opts), null);
-    assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/opt/google/chrome/google-chrome' }, opts), null);
-    assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/mnt/c/Program Files/Google/Chrome/Application/chrome.exe' }, opts), null);
-    assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/usr/bin/symlink-to-exe' }, opts), null);
-    assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_PATH: '/home/user/bin/symlink-drvfs' }, opts), null);
-    assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/home/user/bin/pe-disguised-chrome' }, opts), null);
-    assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: '/home/user/bin/symlink-to-pe' }, opts), null);
+    assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/home/user/bin/firefox' }, opts), null);
+    assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/opt/google/chrome/google-chrome' }, opts), null);
+    assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/mnt/c/Program Files/Google/Chrome/Application/chrome.exe' }, opts), null);
+    assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/usr/bin/symlink-to-exe' }, opts), null);
+    assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_PATH: '/home/user/bin/symlink-drvfs' }, opts), null);
+    assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/home/user/bin/pe-disguised-chrome' }, opts), null);
+    assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: '/home/user/bin/symlink-to-pe' }, opts), null);
 
     // Real-filesystem MZ PE magic rejection (even without .exe extension) and symlink checks
     const exeDir = path.join(root, 'exe-magic');
@@ -143,16 +143,16 @@ try {
       symlinkSync(fakeMzFile, linkMz);
       symlinkSync(fakeExeFile, linkExe);
       symlinkSync(validScriptFile, linkValid);
-      assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: fakeMzFile }), null, 'MZ binary without .exe must be rejected');
-      assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: linkMz }), null, 'Symlink to MZ binary must be rejected');
-      assert.equal(findLinuxBrowserExecutable({ WCU_BROWSER_EXE: linkExe }), null, 'Symlink to .exe must be rejected');
+      assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: fakeMzFile }), null, 'MZ binary without .exe must be rejected');
+      assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: linkMz }), null, 'Symlink to MZ binary must be rejected');
+      assert.equal(findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: linkExe }), null, 'Symlink to .exe must be rejected');
       assert.deepEqual(
-        findLinuxBrowserExecutable({ WCU_BROWSER_EXE: linkValid }),
+        findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: linkValid }),
         { key: 'custom', name: 'link-valid', path: linkValid }
       );
     } else {
       assert.equal(
-        findLinuxBrowserExecutable({ WCU_BROWSER_EXE: fakeMzFile.replaceAll('\\', '/') }, { accessSync: () => {} }),
+        findLinuxBrowserExecutable({ DSHCW_BROWSER_EXE: fakeMzFile.replaceAll('\\', '/') }, { accessSync: () => {} }),
         null,
         'Real-file MZ binary without .exe must be rejected'
       );
@@ -192,7 +192,7 @@ try {
 
     // BrowserLane.launchAgent fails with BROWSER_DISPLAY_UNAVAILABLE when !headless and no display
     const wslNoDisplayLane = new BrowserLane({
-      env: { WCU_BROWSER_HEADLESS: '0' },
+      env: { DSHCW_BROWSER_HEADLESS: '0' },
       wsl: { wsl: true, distro: 'Ubuntu-22.04', existsSync: () => false },
     });
     await assert.rejects(() => wslNoDisplayLane.launchAgent(), /BROWSER_DISPLAY_UNAVAILABLE/);
@@ -200,7 +200,7 @@ try {
 
     // BrowserLane.launchAgent with headless=1 skips display check and rejects missing browser with BROWSER_LANE_UNAVAILABLE (not display error)
     const wslHeadlessLane = new BrowserLane({
-      env: { WCU_BROWSER_HEADLESS: '1' },
+      env: { DSHCW_BROWSER_HEADLESS: '1' },
       wsl: {
         wsl: true,
         distro: 'Ubuntu-22.04',
@@ -216,7 +216,7 @@ try {
   {
     assert.equal(isDrvFsPath('/mnt/c/Users/Test'), true);
     assert.equal(isDrvFsPath('/mnt/d'), true);
-    assert.equal(isDrvFsPath('/tmp/wcu-browser-1000'), false);
+    assert.equal(isDrvFsPath('/tmp/dshcw-browser-1000'), false);
     assert.equal(isDrvFsPath('/mnt/wslg/runtime-dir'), false);
 
     const fakeMounts = [
@@ -227,21 +227,21 @@ try {
     assert.equal(isDrvFsPath('/mnt/wslg/wayland-0', { mountsText: fakeMounts }), false);
 
     const resolvedFromDrvFs = resolveWslAgentDir(
-      { WCU_BROWSER_PROFILE: '/mnt/c/Users/Test/agent-browser', XDG_RUNTIME_DIR: '/run/user/1000' },
-      { wsl: true, pluginDataRoot: '/mnt/c/Users/Test/.dsh/dsh-computer-use-win', uid: 1000 }
+      { DSHCW_BROWSER_PROFILE: '/mnt/c/Users/Test/agent-browser', XDG_RUNTIME_DIR: '/run/user/1000' },
+      { wsl: true, pluginDataRoot: '/mnt/c/Users/Test/.dsh/dsh-control-windows', uid: 1000 }
     );
-    assert.equal(resolvedFromDrvFs, '/run/user/1000/wincu-browser');
+    assert.equal(resolvedFromDrvFs, '/run/user/1000/dshcw-browser');
     assert.equal(isDrvFsPath(resolvedFromDrvFs), false);
 
     const resolvedFallbackTmp = resolveWslAgentDir(
       {},
-      { wsl: true, pluginDataRoot: '/mnt/c/Users/Test/.dsh/dsh-computer-use-win', tmpdir: '/tmp', uid: 1000 }
+      { wsl: true, pluginDataRoot: '/mnt/c/Users/Test/.dsh/dsh-control-windows', tmpdir: '/tmp', uid: 1000 }
     );
-    assert.equal(resolvedFallbackTmp, '/tmp/wincu-browser-1000');
+    assert.equal(resolvedFallbackTmp, '/tmp/dshcw-browser-1000');
 
     // Symlinked ancestor / candidate resolving to DrvFs must be rejected
     const resolvedFromSymlinkedDrvFs = resolveWslAgentDir(
-      { WCU_BROWSER_PROFILE: '/tmp/drvfs-link/agent', XDG_RUNTIME_DIR: '/run/user/1000' },
+      { DSHCW_BROWSER_PROFILE: '/tmp/drvfs-link/agent', XDG_RUNTIME_DIR: '/run/user/1000' },
       {
         wsl: true,
         uid: 1000,
@@ -252,12 +252,12 @@ try {
         },
       }
     );
-    assert.equal(resolvedFromSymlinkedDrvFs, '/run/user/1000/wincu-browser');
+    assert.equal(resolvedFromSymlinkedDrvFs, '/run/user/1000/dshcw-browser');
 
     // ensureDir enforces 0o700 on newly created plugin-owned WSL root, and never chmods an existing custom dir
     let existingChmodCalls = 0;
     const existingResolved = resolveWslAgentDir(
-      { WCU_BROWSER_PROFILE: '/home/user/custom-existing' },
+      { DSHCW_BROWSER_PROFILE: '/home/user/custom-existing' },
       {
         wsl: true,
         ensureDir: true,
@@ -279,12 +279,12 @@ try {
         tmpdir: '/var/tmp',
         realpathSync: p => p,
         lstatSync: p => {
-          if (p === '/var/tmp/wincu-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 2000 };
+          if (p === '/var/tmp/dshcw-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 2000 };
           throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
         },
       }
     );
-    assert.equal(fallbackWrongUid, '/tmp/wincu-browser-1000', 'Fallback temp dir owned by another UID must be skipped');
+    assert.equal(fallbackWrongUid, '/tmp/dshcw-browser-1000', 'Fallback temp dir owned by another UID must be skipped');
 
     // Existing same-UID candidate that is group/world-writable must be rejected (S4 hardening)
     const fallbackWritableMode = resolveWslAgentDir(
@@ -295,27 +295,27 @@ try {
         tmpdir: '/var/tmp',
         realpathSync: p => p,
         lstatSync: p => {
-          if (p === '/var/tmp/wincu-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 1000, mode: 0o40775 };
-          if (p === '/tmp/wincu-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 1000, mode: 0o40700 };
+          if (p === '/var/tmp/dshcw-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 1000, mode: 0o40775 };
+          if (p === '/tmp/dshcw-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 1000, mode: 0o40700 };
           throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
         },
       }
     );
-    assert.equal(fallbackWritableMode, '/tmp/wincu-browser-1000', 'Group/world-writable existing dir must be rejected');
+    assert.equal(fallbackWritableMode, '/tmp/dshcw-browser-1000', 'Group/world-writable existing dir must be rejected');
 
-    // When ALL candidates (including /tmp/wincu-browser-<uid>) are symlinks / wrong UID / DrvFs, throw BROWSER_PROFILE_ROOT_UNSAFE
+    // When ALL candidates (including /tmp/dshcw-browser-<uid>) are symlinks / wrong UID / DrvFs, throw BROWSER_PROFILE_ROOT_UNSAFE
     assert.throws(
       () => resolveWslAgentDir(
-        { WCU_BROWSER_PROFILE: '/mnt/c/Users/Test/agent', XDG_RUNTIME_DIR: '/run/user/1000' },
+        { DSHCW_BROWSER_PROFILE: '/mnt/c/Users/Test/agent', XDG_RUNTIME_DIR: '/run/user/1000' },
         {
           wsl: true,
           uid: 1000,
           tmpdir: '/var/tmp',
           realpathSync: p => p,
           lstatSync: p => {
-            if (p === '/run/user/1000/wincu-browser') return { isSymbolicLink: () => true, isDirectory: () => true, uid: 1000 };
-            if (p === '/var/tmp/wincu-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 2000 };
-            if (p === '/tmp/wincu-browser-1000') return { isSymbolicLink: () => true, isDirectory: () => true, uid: 1000 };
+            if (p === '/run/user/1000/dshcw-browser') return { isSymbolicLink: () => true, isDirectory: () => true, uid: 1000 };
+            if (p === '/var/tmp/dshcw-browser-1000') return { isSymbolicLink: () => false, isDirectory: () => true, uid: 2000 };
+            if (p === '/tmp/dshcw-browser-1000') return { isSymbolicLink: () => true, isDirectory: () => true, uid: 1000 };
             throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
           },
         }
@@ -326,7 +326,7 @@ try {
     if (process.platform !== 'win32') {
       const privBase = path.join(root, 'wsl-priv-root');
       const ensured = resolveWslAgentDir(
-        { WCU_BROWSER_PROFILE: path.join(privBase, 'agent') },
+        { DSHCW_BROWSER_PROFILE: path.join(privBase, 'agent') },
         { wsl: true, ensureDir: true }
       );
       assert.equal(statSync(ensured).mode & 0o777, 0o700, 'Created WSL agent root must have 0o700 permissions');
@@ -336,7 +336,7 @@ try {
       chmodSync(existingCustom, 0o755);
       const beforeMode = statSync(existingCustom).mode & 0o777;
       const customResult = resolveWslAgentDir(
-        { WCU_BROWSER_PROFILE: existingCustom },
+        { DSHCW_BROWSER_PROFILE: existingCustom },
         { wsl: true, ensureDir: true }
       );
       assert.equal(customResult, existingCustom);
@@ -345,7 +345,7 @@ try {
 
     // Kept-profile boundary in WSL
     const keptWslLane = new BrowserLane({
-      env: { WCU_BROWSER_SIGNIN: '1', WCU_BROWSER_PROFILE: path.join(root, 'wsl-kept-test') },
+      env: { DSHCW_BROWSER_SIGNIN: '1', DSHCW_BROWSER_PROFILE: path.join(root, 'wsl-kept-test') },
       wsl: { wsl: true, distro: 'Ubuntu-22.04' },
     });
     await assert.rejects(() => keptWslLane.ensureAgent({}), /BROWSER_KEPT_PROFILE_UNSUPPORTED_IN_WSL/);
@@ -364,7 +364,7 @@ try {
     const spyKill = () => { killCalls++; return true; };
     assert.equal(isLocalPidAlive(process.pid, 'win32', { currentNs: 'wsl:Ubuntu-22.04', kill: spyKill }), false);
     assert.equal(killCalls, 0, 'WSL MUST NEVER call process.kill on a win32 PID');
-    assert.equal(canSweepProfileDir({ marker: 'wcu-agent-profile', uid: 1000, pid: process.pid, ns: 'win32' }, { currentNs: 'wsl:Ubuntu-22.04', uid: 1000, kill: spyKill }), false);
+    assert.equal(canSweepProfileDir({ marker: 'dshcw-agent-profile', uid: 1000, pid: process.pid, ns: 'win32' }, { currentNs: 'wsl:Ubuntu-22.04', uid: 1000, kill: spyKill }), false);
     assert.equal(killCalls, 0, 'Sweep check MUST NEVER call process.kill on a win32 PID');
 
     // probeLocalPid distinguishes ESRCH vs EPERM vs ambiguous errors
@@ -389,7 +389,7 @@ try {
     const testUid = typeof process.getuid === 'function' ? process.getuid() : 0;
     assert.equal(
       canSweepProfileDir(
-        { marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' },
+        { marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' },
         {
           currentNs: 'wsl:Ubuntu-22.04',
           uid: testUid,
@@ -400,7 +400,7 @@ try {
     );
     assert.equal(
       canSweepProfileDir(
-        { marker: 'wcu-agent-profile', uid: testUid, pid: 999999, ns: 'wsl:Ubuntu-22.04' },
+        { marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, ns: 'wsl:Ubuntu-22.04' },
         {
           currentNs: 'wsl:Ubuntu-22.04',
           uid: testUid,
@@ -412,7 +412,7 @@ try {
     );
     assert.equal(
       canSweepProfileDir(
-        { marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserExited: true, ns: 'wsl:Ubuntu-22.04' },
+        { marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserExited: true, ns: 'wsl:Ubuntu-22.04' },
         {
           currentNs: 'wsl:Ubuntu-22.04',
           uid: testUid,
@@ -432,7 +432,7 @@ try {
     );
     assert.equal(
       canSweepProfileDir(
-        { marker: 'wcu-agent-profile', uid: testUid + 1, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' },
+        { marker: 'dshcw-agent-profile', uid: testUid + 1, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' },
         { currentNs: 'wsl:Ubuntu-22.04', uid: testUid, kill: () => { throw Object.assign(new Error('ESRCH'), { code: 'ESRCH' }); } }
       ),
       false,
@@ -440,7 +440,7 @@ try {
     );
     assert.equal(
       canSweepProfileDir(
-        { marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: 888888, ns: 'wsl:Ubuntu-22.04' },
+        { marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: 888888, ns: 'wsl:Ubuntu-22.04' },
         {
           currentNs: 'wsl:Ubuntu-22.04',
           uid: testUid,
@@ -455,7 +455,7 @@ try {
     );
     assert.equal(
       canSweepProfileDir(
-        { marker: 'wcu-agent-profile', uid: testUid, pid: process.pid, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' },
+        { marker: 'dshcw-agent-profile', uid: testUid, pid: process.pid, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' },
         { currentNs: 'wsl:Ubuntu-22.04', uid: testUid, kill: () => true }
       ),
       false
@@ -478,16 +478,16 @@ try {
     await mkdir(missingBrowserPidDir, { recursive: true });
     await mkdir(deadSameNsDir, { recursive: true });
     await mkdir(liveSameNsDir, { recursive: true });
-    await writeFile(path.join(foreignDir, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: process.pid, browserPid: 999998, ns: 'win32' }));
-    await writeFile(path.join(wrongUidDir, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid + 1, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
-    await writeFile(path.join(liveBrowserDir, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: process.pid, ns: 'wsl:Ubuntu-22.04' }));
-    await writeFile(path.join(missingBrowserPidDir, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: 999999, ns: 'wsl:Ubuntu-22.04' }));
-    await writeFile(path.join(deadSameNsDir, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
-    await writeFile(path.join(liveSameNsDir, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: process.pid, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
+    await writeFile(path.join(foreignDir, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: process.pid, browserPid: 999998, ns: 'win32' }));
+    await writeFile(path.join(wrongUidDir, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid + 1, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
+    await writeFile(path.join(liveBrowserDir, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: process.pid, ns: 'wsl:Ubuntu-22.04' }));
+    await writeFile(path.join(missingBrowserPidDir, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, ns: 'wsl:Ubuntu-22.04' }));
+    await writeFile(path.join(deadSameNsDir, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
+    await writeFile(path.join(liveSameNsDir, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: process.pid, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
 
     let laneKillCalls = 0;
     const sweepLane = new BrowserLane({
-      env: { WCU_BROWSER_PROFILE: agentRoot, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_EXE: '/opt/fake/chrome' },
+      env: { DSHCW_BROWSER_PROFILE: agentRoot, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_EXE: '/opt/fake/chrome' },
       wsl: {
         wsl: true,
         distro: 'Ubuntu-22.04',
@@ -519,29 +519,29 @@ try {
     assert.equal(laneKillCalls, 6, 'kill probed dead(2), live(1), liveBrowser(2), missingBrowserPid(1)');
     sweepLane.close();
 
-    // Symlinked profile-* dir and symlinked .wcu-profile-meta.json must NEVER be swept or read in WSL
+    // Symlinked profile-* dir and symlinked .dshcw-profile-meta.json must NEVER be swept or read in WSL
     const symSweepRoot = path.join(root, 'wsl-sweep-symlinks');
     await mkdir(symSweepRoot, { recursive: true });
     const symDirTarget = path.join(root, 'sym-sweep-target');
     await mkdir(symDirTarget, { recursive: true });
-    await writeFile(path.join(symDirTarget, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
+    await writeFile(path.join(symDirTarget, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
     const symProfileDir = path.join(symSweepRoot, 'profile-999999-symdir');
     const symMetaDir = path.join(symSweepRoot, 'profile-999999-symmeta');
     await mkdir(symMetaDir, { recursive: true });
     const realMetaSrc = path.join(root, 'real-meta-src.json');
-    await writeFile(realMetaSrc, JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
-    const symMetaFile = path.join(symMetaDir, '.wcu-profile-meta.json');
+    await writeFile(realMetaSrc, JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
+    const symMetaFile = path.join(symMetaDir, '.dshcw-profile-meta.json');
     if (process.platform !== 'win32') {
       symlinkSync(symDirTarget, symProfileDir);
       symlinkSync(realMetaSrc, symMetaFile);
     } else {
       await mkdir(symProfileDir, { recursive: true });
-      await writeFile(path.join(symProfileDir, '.wcu-profile-meta.json'), JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
-      await writeFile(symMetaFile, JSON.stringify({ marker: 'wcu-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
+      await writeFile(path.join(symProfileDir, '.dshcw-profile-meta.json'), JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
+      await writeFile(symMetaFile, JSON.stringify({ marker: 'dshcw-agent-profile', uid: testUid, pid: 999999, browserPid: 999998, ns: 'wsl:Ubuntu-22.04' }));
     }
     let symKillCalls = 0;
     const symSweepLane = new BrowserLane({
-      env: { WCU_BROWSER_PROFILE: symSweepRoot, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_EXE: '/opt/fake/chrome' },
+      env: { DSHCW_BROWSER_PROFILE: symSweepRoot, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_EXE: '/opt/fake/chrome' },
       wsl: {
         wsl: true,
         distro: 'Ubuntu-22.04',
@@ -568,7 +568,7 @@ try {
     await assert.rejects(() => symSweepLane.launchAgent(), /BROWSER_LANE_UNAVAILABLE/);
     assert.equal(existsSync(symProfileDir), true, 'Symlinked profile-* dir must not be swept');
     assert.equal(existsSync(symDirTarget), true, 'Target of symlinked profile-* dir must not be touched');
-    assert.equal(existsSync(symMetaDir), true, 'Profile dir with symlinked .wcu-profile-meta.json must not be swept');
+    assert.equal(existsSync(symMetaDir), true, 'Profile dir with symlinked .dshcw-profile-meta.json must not be swept');
     assert.equal(symKillCalls, 0, 'Symlinked profile dir or symlinked meta file must be skipped before kill/read');
     symSweepLane.close();
 
@@ -641,7 +641,7 @@ try {
     // %LOCALAPPDATA% resolution
     assert.equal(
       await resolveWindowsLocalAppData(
-        { WCU_WIN_LOCALAPPDATA: 'C:\\Users\\Alice\\AppData\\Local' },
+        { DSHCW_WIN_LOCALAPPDATA: 'C:\\Users\\Alice\\AppData\\Local' },
         { convert: () => '' }
       ),
       '/mnt/c/Users/Alice/AppData/Local'
@@ -739,7 +739,7 @@ try {
     await mkdir(unkChromeDir, { recursive: true });
     await writeFile(path.join(unkChromeDir, 'DevToolsActivePort'), '9556\n/devtools/browser/unk-guid');
     const unkLane = new BrowserLane({
-      env: { WCU_BROWSER_ATTACH_USER: '1', WCU_WIN_LOCALAPPDATA: unkVirtualRoot },
+      env: { DSHCW_BROWSER_ATTACH_USER: '1', DSHCW_WIN_LOCALAPPDATA: unkVirtualRoot },
       wsl: {
         wsl: true,
         distro: 'Ubuntu-22.04',
@@ -764,7 +764,7 @@ try {
     await mkdir(natChromeDir, { recursive: true });
     await writeFile(path.join(natChromeDir, 'DevToolsActivePort'), '9555\n/devtools/browser/nat-guid');
     const natLane = new BrowserLane({
-      env: { WCU_BROWSER_ATTACH_USER: '1', WCU_WIN_LOCALAPPDATA: natVirtualRoot },
+      env: { DSHCW_BROWSER_ATTACH_USER: '1', DSHCW_WIN_LOCALAPPDATA: natVirtualRoot },
       wsl: {
         wsl: true,
         distro: 'Ubuntu-22.04',
@@ -794,7 +794,7 @@ try {
     await writeFile(path.join(mirChromeDir, 'DevToolsActivePort'), '70000\n/devtools/browser/broken');
     await writeFile(path.join(mirEdgeDir, 'DevToolsActivePort'), '9333\n/devtools/browser/edge-ok');
     const fallthroughDiscovery = await discoverWindowsUserBrowser({
-      env: { WCU_WIN_LOCALAPPDATA: mirRoot },
+      env: { DSHCW_WIN_LOCALAPPDATA: mirRoot },
       networkingMode: 'mirrored',
       convert: (_flag, p) => p,
     });
@@ -810,10 +810,10 @@ try {
     const mirUserTabsFile = path.join(root, 'wsl-user-tabs.json');
     const mirLane = new BrowserLane({
       env: {
-        WCU_BROWSER_ATTACH_USER: '1',
-        WCU_WIN_LOCALAPPDATA: mirRoot,
-        WCU_BROWSER_ATTACH_TIMEOUT_MS: '200',
-        WCU_USER_TABS_FILE: mirUserTabsFile,
+        DSHCW_BROWSER_ATTACH_USER: '1',
+        DSHCW_WIN_LOCALAPPDATA: mirRoot,
+        DSHCW_BROWSER_ATTACH_TIMEOUT_MS: '200',
+        DSHCW_USER_TABS_FILE: mirUserTabsFile,
       },
       wsl: {
         wsl: true,
@@ -1037,7 +1037,7 @@ try {
     };
     const uploadCalls = [];
     const uploadLane = new BrowserLane({
-      env: { WCU_ALLOWED_UPLOAD_ROOTS: '/mnt/c/allowed' },
+      env: { DSHCW_ALLOWED_UPLOAD_ROOTS: '/mnt/c/allowed' },
       wsl: {
         wsl: true,
         distro: 'Ubuntu-22.04',
@@ -1124,11 +1124,11 @@ try {
     assert.equal(uploadCalls.length, 1);
     assert.deepEqual(uploadCalls[0].files, ['C:\\allowed\\doc.pdf'], 'DOM.setFileInputFiles must receive mapped Windows C:\\ path');
 
-    // WSL-only /home/... path to win32 tab must be rejected with WCU_POLICY_DENIED without dispatching CDP upload
+    // WSL-only /home/... path to win32 tab must be rejected with DSHCW_POLICY_DENIED without dispatching CDP upload
     callIdx = 0;
     await assert.rejects(
       () => uploadLane.run('set_value', { elementId: `${upTab.key}:1`, value: '/home/user/secret.txt' }, { batchSuppressObservation: true, policyApproved: true }),
-      /WCU_POLICY_DENIED/
+      /DSHCW_POLICY_DENIED/
     );
     assert.equal(uploadCalls.length, 1, 'Rejected WSL-only path must not invoke DOM.setFileInputFiles');
 
@@ -1392,7 +1392,7 @@ try {
       inWsl: true,
       wslOpts: fakeWslOpts,
     });
-    const fakeReq = { method: 'GET', headers: { 'x-wcu-request': '1' }, socket: { remoteAddress: '127.0.0.1' } };
+    const fakeReq = { method: 'GET', headers: { 'x-dshcw-request': '1' }, socket: { remoteAddress: '127.0.0.1' } };
     let getStatus, getBody;
     await wslCheckHandler(fakeReq, {
       writeHead(s) { getStatus = s; },
@@ -1419,7 +1419,7 @@ try {
       return null;
     };
     const realExe =
-      (process.env.WCU_BROWSER_EXE && existsSync(process.env.WCU_BROWSER_EXE) ? process.env.WCU_BROWSER_EXE : null) ??
+      (process.env.DSHCW_BROWSER_EXE && existsSync(process.env.DSHCW_BROWSER_EXE) ? process.env.DSHCW_BROWSER_EXE : null) ??
       findLinuxBrowserExecutable(process.env)?.path ??
       findPlaywrightChrome();
     if (realExe) {
@@ -1432,10 +1432,10 @@ try {
       const realLane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_PROFILE: path.join(root, 'real-wsl-profile'),
-          WCU_BROWSER_EXE: realExe,
-          WCU_BROWSER_HEADLESS: '1',
-          WCU_BROWSER_SIGNIN: '0',
+          DSHCW_BROWSER_PROFILE: path.join(root, 'real-wsl-profile'),
+          DSHCW_BROWSER_EXE: realExe,
+          DSHCW_BROWSER_HEADLESS: '1',
+          DSHCW_BROWSER_SIGNIN: '0',
         },
       });
       try {
@@ -1455,7 +1455,7 @@ try {
         assert.equal(existsSync(tempDir), false, 'Own POSIX temp dir must be cleaned on shutdown');
 
         // Unset DISPLAY & WAYLAND_DISPLAY triggers BROWSER_DISPLAY_UNAVAILABLE when !headless
-        const noDispEnv = { ...process.env, WCU_BROWSER_EXE: realExe, WCU_BROWSER_HEADLESS: '0' };
+        const noDispEnv = { ...process.env, DSHCW_BROWSER_EXE: realExe, DSHCW_BROWSER_HEADLESS: '0' };
         delete noDispEnv.DISPLAY;
         delete noDispEnv.WAYLAND_DISPLAY;
         const noDispLane = new BrowserLane({ env: noDispEnv });
@@ -1469,7 +1469,7 @@ try {
           await mkdir(path.join(wslAppData, 'Google/Chrome/User Data'), { recursive: true });
           await writeFile(path.join(wslAppData, 'Google/Chrome/User Data/DevToolsActivePort'), '9222\n/devtools/browser/real-wsl-nat');
           const natProbe = new BrowserLane({
-            env: { ...process.env, WCU_BROWSER_ATTACH_USER: '1', WCU_WIN_LOCALAPPDATA: wslAppData },
+            env: { ...process.env, DSHCW_BROWSER_ATTACH_USER: '1', DSHCW_WIN_LOCALAPPDATA: wslAppData },
           });
           natProbe.defaultAppReady = Promise.resolve('chrome');
           const listed = (await natProbe.annotateWindows({ windows: [] })).browserLane;

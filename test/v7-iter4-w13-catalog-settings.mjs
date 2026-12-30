@@ -51,14 +51,14 @@ import { experienceSchema } from '../mcp/experience.mjs';
 import { McpTestClient } from './mcp-test-client.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_BROWSER_HEADLESS = '1';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
-process.env.WCU_INDICATOR = '0';
-process.env.WCU_BIDI_OFFLINE = '1';
+process.env.DSHCW_BROWSER_HEADLESS = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_INDICATOR = '0';
+process.env.DSHCW_BIDI_OFFLINE = '1';
 
 const SERVER_PATH = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const CATALOG_PATH = fileURLToPath(new URL('../mcp/catalog.mjs', import.meta.url));
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 // Mirror of server.mjs validateArguments rules for self-contained schema validation tests.
 function validateSchema(schema, value, location = 'arguments') {
@@ -272,7 +272,7 @@ const results = {};
   assert.ok(OBSERVE_AFTER_MODES.indexOf('delta') < OBSERVE_AFTER_MODES.indexOf('outline'));
   assert.ok(BATCH_FINAL_OBSERVATION_MODES.indexOf('delta') < BATCH_FINAL_OBSERVATION_MODES.indexOf('outline'));
 
-  // 3E. [R2 P0-2] Component pruning for windows_computer_use_tools in browserOnly & disabled modes
+  // 3E. [R2 P0-2] Component pruning for dsh_control_windows_tools in browserOnly & disabled modes
   assert.deepEqual([...DESKTOP_ONLY_TOOLS_OPERATIONS], ['register_artifact', 'rename_artifact']);
   for (const key of ['filePath', 'newName', 'label', 'artifactId']) {
     assert.ok(DESKTOP_EXTRA_PROPS.tools.includes(key), `DESKTOP_EXTRA_PROPS.tools must include ${key}`);
@@ -292,7 +292,7 @@ const results = {};
     ['browserOnly', { computerUseEnabled: false, browserEnabled: true }],
     ['disabled', { computerUseEnabled: false, browserEnabled: false }],
   ]) {
-    for (const toolNameArg of ['tools', 'windows_computer_use_tools']) {
+    for (const toolNameArg of ['tools', 'dsh_control_windows_tools']) {
       const prunedTools = pruneToolSchemaForComponents(fullToolsSchema, toolNameArg, compOpts);
       assert.equal(prunedTools.properties.operation.enum.includes('register_artifact'), false, `${modeLabel} (${toolNameArg}) must remove register_artifact`);
       assert.equal(prunedTools.properties.operation.enum.includes('rename_artifact'), false, `${modeLabel} (${toolNameArg}) must remove rename_artifact`);
@@ -483,14 +483,14 @@ const results = {};
     const env = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_INDICATOR: '0',
-      WCU_BIDI_OFFLINE: '1',
-      WCU_BROWSER_LANE: 'off',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_INDICATOR: '0',
+      DSHCW_BIDI_OFFLINE: '1',
+      DSHCW_BROWSER_LANE: 'off',
       ...extraEnv,
     };
-    delete env.WCU_ENABLED_TOOLS;
+    delete env.DSHCW_ENABLED_TOOLS;
     const client = new McpTestClient(process.execPath, [path.resolve(SERVER_PATH)], { env });
     try {
       const init = await client.init();
@@ -503,7 +503,7 @@ const results = {};
   let fullChars = 0;
   let liteChars = 0;
 
-  await withServer({ WCU_TOOL_MODE: 'full' }, async (client, init) => {
+  await withServer({ DSHCW_TOOL_MODE: 'full' }, async (client, init) => {
     const { tools } = await client.request('tools/list');
     assert.equal(tools.length, 26, 'Live full mode must expose strictly 26 tools');
     fullChars = JSON.stringify({ tools }).length;
@@ -521,19 +521,19 @@ const results = {};
     }
   });
 
-  await withServer({ WCU_TOOL_MODE: 'lite' }, async client => {
+  await withServer({ DSHCW_TOOL_MODE: 'lite' }, async client => {
     const { tools } = await client.request('tools/list');
     assert.equal(tools.length, 12, 'Live lite mode must expose strictly 12 tools');
     liteChars = JSON.stringify({ tools }).length;
     assert.ok(liteChars < 30000, `Live lite tools prefix must stay < 30000 chars, got ${liteChars}`);
   });
 
-  await withServer({ WCU_TOOL_MODE: 'lazy' }, async client => {
+  await withServer({ DSHCW_TOOL_MODE: 'lazy' }, async client => {
     const { tools } = await client.request('tools/list');
     assert.deepEqual(tools.map(t => t.name), [`${PFX}tools`], 'Live lazy mode must expose strictly 1 tool');
   });
 
-  await withServer({ WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '1', WCU_TOOL_MODE: 'full' }, async (client, init) => {
+  await withServer({ DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '1', DSHCW_TOOL_MODE: 'full' }, async (client, init) => {
     const { tools } = await client.request('tools/list');
     assert.equal(tools.length, 23, 'Live browser-only mode must expose strictly 23 tools');
     assert.doesNotMatch(init.instructions, /Excel:|Office edits|explorer\.exe ms-settings/i);
@@ -548,7 +548,7 @@ const results = {};
     assert.equal(regBlocked.isError, true, 'Live browser-only register_artifact call must be rejected');
   });
 
-  await withServer({ WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '0', WCU_TOOL_MODE: 'full' }, async client => {
+  await withServer({ DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '0', DSHCW_TOOL_MODE: 'full' }, async client => {
     const { tools } = await client.request('tools/list');
     assert.deepEqual(tools.map(t => t.name), [`${PFX}tools`], 'Live disabled mode must expose strictly 1 tool');
     const toolsDef = tools[0];

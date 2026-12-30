@@ -1666,13 +1666,13 @@ function classifyHttpHostLocal(rawHost) {
 
 let _cachedHostPortFileLocal;
 function readHostPortsLocal(env = process.env) {
-  const ports = String(env?.WCU_HOST_PORTS ?? '').split('|').map((x) => x.trim()).filter(Boolean);
+  const ports = String(env?.DSHCW_HOST_PORTS ?? '').split('|').map((x) => x.trim()).filter(Boolean);
   let pending = false;
-  const portFile = env?.WCU_HOST_PORT_FILE;
+  const portFile = env?.DSHCW_HOST_PORT_FILE;
   if (portFile) {
     let st;
     try { st = statSync(portFile, { bigint: true }); }
-    catch { throw Error('WCU_POLICY_UNAVAILABLE: host address policy could not be read.'); }
+    catch { throw Error('DSHCW_POLICY_UNAVAILABLE: host address policy could not be read.'); }
     if (
       _cachedHostPortFileLocal &&
       _cachedHostPortFileLocal.file === portFile &&
@@ -1685,7 +1685,7 @@ function readHostPortsLocal(env = process.env) {
     }
     let state;
     try { state = JSON.parse(readFileSync(portFile, 'utf8')); }
-    catch { throw Error('WCU_POLICY_UNAVAILABLE: host address policy could not be read.'); }
+    catch { throw Error('DSHCW_POLICY_UNAVAILABLE: host address policy could not be read.'); }
     const filePorts = Array.isArray(state?.ports) ? state.ports.map(String) : [];
     pending = Boolean(state?.pending);
     _cachedHostPortFileLocal = pending
@@ -1699,15 +1699,15 @@ function readHostPortsLocal(env = process.env) {
 function assertSafeHttpUrlPolicyLocal(urlObj, env = process.env) {
   const scheme = urlObj.protocol.toLowerCase();
   if (scheme !== 'http:' && scheme !== 'https:') {
-    throw Error(`WCU_POLICY_DENIED: ${scheme} URLs are blocked.`);
+    throw Error(`DSHCW_POLICY_DENIED: ${scheme} URLs are blocked.`);
   }
   const { local, metadata } = classifyHttpHostLocal(urlObj.hostname);
   if (metadata) {
-    throw Error('WCU_POLICY_DENIED: cloud metadata addresses are blocked.');
+    throw Error('DSHCW_POLICY_DENIED: cloud metadata addresses are blocked.');
   }
   if (local) {
-    const cfgFile = env?.WCU_CONFIG_FILE || env?.WCU_STANDALONE_SETTINGS_FILE;
-    let allowDshHost = env?.WCU_ALLOW_DSH_HOST_CONTROL === '1' || env?.WCU_ALLOW_DSH_HOST_CONTROL === 'true';
+    const cfgFile = env?.DSHCW_CONFIG_FILE || env?.DSHCW_STANDALONE_SETTINGS_FILE;
+    let allowDshHost = env?.DSHCW_ALLOW_DSH_HOST_CONTROL === '1' || env?.DSHCW_ALLOW_DSH_HOST_CONTROL === 'true';
     if (cfgFile) {
       try {
         const parsedCfg = JSON.parse(readFileSync(cfgFile, 'utf8').replace(/^\uFEFF/, ''));
@@ -1717,9 +1717,9 @@ function assertSafeHttpUrlPolicyLocal(urlObj, env = process.env) {
     if (!allowDshHost) {
       const effectivePort = urlObj.port || (scheme === 'https:' ? '443' : '80');
       const { ports, pending } = readHostPortsLocal(env);
-      if (pending) throw Error('WCU_POLICY_UNAVAILABLE: host address policy is starting.');
+      if (pending) throw Error('DSHCW_POLICY_UNAVAILABLE: host address policy is starting.');
       if (ports.includes(effectivePort)) {
-        throw Error('WCU_POLICY_DENIED: this address belongs to the DSH host (blocked by default even under Full Access or approvals; perform DSH actions manually, or enable "Allow controlling the DSH host UI" in Settings -> Computer Use -> Advanced).');
+        throw Error('DSHCW_POLICY_DENIED: this address belongs to the DSH host (blocked by default even under Full Access or approvals; perform DSH actions manually, or enable "Allow controlling the DSH host UI" in Settings -> Computer Use -> Advanced).');
       }
     }
   }

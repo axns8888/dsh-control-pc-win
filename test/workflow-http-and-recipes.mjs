@@ -29,7 +29,7 @@ import { getCase } from '../mcp/test-cases.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const builtinRecipesDir = path.join(repoRoot, 'recipes', 'builtin');
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-http-recipes-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-http-recipes-'));
 
 async function startServer(route, handler) {
   const server = http.createServer((req, res) => {
@@ -48,7 +48,7 @@ async function reqJson(baseUrl, pathWithQuery, { method = 'GET', headers = {}, b
   const res = await fetch(baseUrl + pathWithQuery, {
     method,
     headers: {
-      'x-wcu-request': '1',
+      'x-dshcw-request': '1',
       ...(payload !== undefined ? { 'content-type': 'application/json' } : {}),
       ...headers
     },
@@ -96,14 +96,14 @@ function invokeHandlerDirectly(handler, { method = 'GET', url = '/', headers = {
 
 try {
   // =========================================================================
-  // PART A: Workflow HTTP API (/dsh-computer-use-win/api/workflows)
+  // PART A: Workflow HTTP API (/dsh-control-windows/api/workflows)
   // =========================================================================
   const casesDir = path.join(tmpRoot, 'test-cases');
   const expDir = path.join(tmpRoot, 'experience');
-  const env = { ...process.env, WCU_TEST_CASE_DIR: casesDir, WCU_EXPERIENCE_DIR: expDir };
+  const env = { ...process.env, DSHCW_TEST_CASE_DIR: casesDir, DSHCW_EXPERIENCE_DIR: expDir };
   let indexChangedCount = 0;
 
-  assert.equal(WORKFLOWS_ROUTE, '/dsh-computer-use-win/api/workflows');
+  assert.equal(WORKFLOWS_ROUTE, '/dsh-control-windows/api/workflows');
   const wfHandler = createWorkflowHttpHandler({
     env,
     onIndexChanged: async () => {
@@ -116,7 +116,7 @@ try {
     // 1. 4-gate loopback security & cache-control: no-store
     {
       const noHeader = await reqJson(wfSrv.baseUrl, `${WORKFLOWS_ROUTE}?op=list`, {
-        headers: { 'x-wcu-request': '' }
+        headers: { 'x-dshcw-request': '' }
       });
       assert.equal(noHeader.status, 403);
       assert.equal(noHeader.headers.get('cache-control'), 'no-store');
@@ -129,7 +129,7 @@ try {
       const badHost = await invokeHandlerDirectly(wfHandler, {
         method: 'GET',
         url: `${WORKFLOWS_ROUTE}?op=list`,
-        headers: { host: 'evil.example.com', 'x-wcu-request': '1' },
+        headers: { host: 'evil.example.com', 'x-dshcw-request': '1' },
         remoteAddress: '127.0.0.1'
       });
       assert.equal(badHost.status, 403);
@@ -138,7 +138,7 @@ try {
       const badRemote = await invokeHandlerDirectly(wfHandler, {
         method: 'GET',
         url: `${WORKFLOWS_ROUTE}?op=list`,
-        headers: { host: '127.0.0.1:8080', 'x-wcu-request': '1' },
+        headers: { host: '127.0.0.1:8080', 'x-dshcw-request': '1' },
         remoteAddress: '192.168.1.44'
       });
       assert.equal(badRemote.status, 403);
@@ -318,7 +318,7 @@ try {
       }
     });
     assert.equal(valRefRes.status, 200);
-    assert.ok(valRefRes.json.valuesRef.startsWith('wcu-ref-'));
+    assert.ok(valRefRes.json.valuesRef.startsWith('dshcw-ref-'));
     assert.equal(typeof valRefRes.json.triggerPrompt, 'string');
     assert.ok(valRefRes.json.triggerPrompt.includes(valRefRes.json.valuesRef));
     assert.equal(valRefRes.json.triggerPrompt.includes(secretInputVal), false, 'triggerPrompt MUST contain ZERO plaintext values');
@@ -346,7 +346,7 @@ try {
       body: { op: 'workflow-import-ref', devtoolsJson: devtoolsPayload }
     });
     assert.equal(importRefRes.status, 200);
-    assert.ok(importRefRes.json.importRef.startsWith('wcu-ref-'));
+    assert.ok(importRefRes.json.importRef.startsWith('dshcw-ref-'));
     const consumedImport = await consumeImportRef(importRefRes.json.importRef, { env });
     assert.equal(consumedImport.source, 'devtools');
 
@@ -801,13 +801,13 @@ try {
     assert.equal(detailRestored.manifest.title, 'Custom Docs Meta');
   }
 
-  // 4. Recipe HTTP handler (/dsh-computer-use-win/api/recipes)
+  // 4. Recipe HTTP handler (/dsh-control-windows/api/recipes)
   {
-    assert.equal(RECIPES_ROUTE, '/dsh-computer-use-win/api/recipes');
+    assert.equal(RECIPES_ROUTE, '/dsh-control-windows/api/recipes');
     const rHandler = createRecipeHttpHandler({ roots: recipeRoots });
     const rSrv = await startServer(RECIPES_ROUTE, rHandler);
     try {
-      const denied = await reqJson(rSrv.baseUrl, `${RECIPES_ROUTE}?op=list`, { headers: { 'x-wcu-request': '' } });
+      const denied = await reqJson(rSrv.baseUrl, `${RECIPES_ROUTE}?op=list`, { headers: { 'x-dshcw-request': '' } });
       assert.equal(denied.status, 403);
       assert.equal(denied.headers.get('cache-control'), 'no-store');
 

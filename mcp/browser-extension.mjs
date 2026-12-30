@@ -105,7 +105,7 @@ export const EXTENSION_V020_PROTOCOL = Object.freeze({
 });
 
 const DEFAULT_PRIMARY_IDENTITY = Object.freeze({ id: 'dsh', name: 'DeepSeek Harness', shortName: 'DSH', custom: false });
-const DEFAULT_SECONDARY_IDENTITY = Object.freeze({ id: 'wincu', name: 'Computer Use Win', shortName: 'CUWin', custom: false });
+const DEFAULT_SECONDARY_IDENTITY = Object.freeze({ id: 'dshcw', name: 'dsh-control-windows', shortName: 'DshControlPcWin', custom: false });
 const MAX_SECONDARY_CLIENTS = 16;
 const MAX_REPORTED_HOSTS = 8;
 const BROKER_BROADCAST_EVENTS = new Set([
@@ -609,7 +609,7 @@ class SecondaryProxySocket {
 // role is 'host' or 'server': each side signs both nonces, its own last.
 // extension-host/host.mjs computes the same value (it runs on its own).
 export function handshakeMac(secret, role, theirNonce, ownNonce) {
-  return createHmac('sha256', secret).update(['dsh-wincu-browser', role, theirNonce, ownNonce].join('\n')).digest('hex');
+  return createHmac('sha256', secret).update(['dsh-dshcw-browser', role, theirNonce, ownNonce].join('\n')).digest('hex');
 }
 const sameMac = (given, expected) => {
   if (typeof given !== 'string' || typeof expected !== 'string') return false;

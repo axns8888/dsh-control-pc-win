@@ -7,7 +7,7 @@ import path from 'node:path';
 import { McpTestClient } from './mcp-test-client.mjs';
 import { bridgeConfig } from '../mcp/dsh-plugin.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-screenshot-output-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-screenshot-output-'));
 await cp(new URL('../mcp', import.meta.url), path.join(root, 'mcp'), { recursive: true,
   filter: source => !/^FILE_(LOG|INDEX|HISTORY)\./.test(path.basename(String(source))) && !String(source).endsWith('.file-log.lock') });
 await mkdir(path.join(root, 'scripts'));
@@ -27,10 +27,10 @@ Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell
   if($r.args.query -eq 'failed'){$result.ok=$false}
   if($r.action -eq 'find' -and $r.args.query -eq 'timeout'){Start-Sleep -Seconds 8}
   if($r.action -eq 'screenshot' -or $r.args.includeScreenshot -or $r.args.query -eq 'failed'){
-    $bytes=[IO.File]::ReadAllBytes($env:WCU_IMAGE_FIXTURE)
-    $result.imageDataRequested=$r.args._wcuImageData
-    $result.screenshot=@{path=$env:WCU_IMAGE_FIXTURE;mimeType='image/png';bytes=$bytes.Length;bounds=@{x=100;y=200;width=800;height=600};imageScale=0.5}
-    if($r.args._wcuImageData -ne $false){$result.screenshot.base64=[Convert]::ToBase64String($bytes)}
+    $bytes=[IO.File]::ReadAllBytes($env:DSHCW_IMAGE_FIXTURE)
+    $result.imageDataRequested=$r.args._dshcwImageData
+    $result.screenshot=@{path=$env:DSHCW_IMAGE_FIXTURE;mimeType='image/png';bytes=$bytes.Length;bounds=@{x=100;y=200;width=800;height=600};imageScale=0.5}
+    if($r.args._dshcwImageData -ne $false){$result.screenshot.base64=[Convert]::ToBase64String($bytes)}
   }
   [Console]::WriteLine(($result | ConvertTo-Json -Depth 20 -Compress))
 }
@@ -45,18 +45,18 @@ export const isQuietCall=()=>true;
 export const isGeckoExecutable=()=>false;
 export class BrowserLane {
   async run(action,args){return {meta:{ok:args.browserTab!=='failed',action,channel:'browser'},text:'[fixture:1] heading "Fixture"',
-    ...(args.includeScreenshot===false?{}:{screenshot:{base64:readFileSync(process.env.WCU_IMAGE_FIXTURE).toString('base64'),mimeType:'image/png',width:1,height:1}})};}
+    ...(args.includeScreenshot===false?{}:{screenshot:{base64:readFileSync(process.env.DSHCW_IMAGE_FIXTURE).toString('base64'),mimeType:'image/png',width:1,height:1}})};}
   close(){} async shutdown(){} async health(){return {}} async annotateWindows(result){return result}
 }
 `);
 
 const reports = [];
 for (const mode of ['file', 'inline', 'default']) {
-  const env = { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_INDICATOR: '0', WCU_IMAGE_FIXTURE: image };
-  if (mode === 'default') delete env.WCU_IMAGE_MODE;
-  else env.WCU_IMAGE_MODE = mode;
+  const env = { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_INDICATOR: '0', DSHCW_IMAGE_FIXTURE: image };
+  if (mode === 'default') delete env.DSHCW_IMAGE_MODE;
+  else env.DSHCW_IMAGE_MODE = mode;
   const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/server.mjs')], { env });
-  const call = (name, args = {}) => client.call('windows_computer_use_' + name, args);
+  const call = (name, args = {}) => client.call('dsh_control_windows_' + name, args);
   const data = result => JSON.parse(result.content[0].text);
   async function check(name, args = {}) {
     const result = await call(name, args);
@@ -116,6 +116,6 @@ for (const mode of ['file', 'inline', 'default']) {
     clearTimeout(timer);
   }
 }
-assert.equal(bridgeConfig({}).env.WCU_IMAGE_MODE, 'file', 'Every DSH adapter must opt out of inline image payloads');
+assert.equal(bridgeConfig({}).env.DSHCW_IMAGE_MODE, 'file', 'Every DSH adapter must opt out of inline image payloads');
 await writeFile(path.join(root, 'results.json'), JSON.stringify(reports, null, 2) + '\n');
 console.log(JSON.stringify({ ok: true, reports, artifactRoot: root }, null, 2));

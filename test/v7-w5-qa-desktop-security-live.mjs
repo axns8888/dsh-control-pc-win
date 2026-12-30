@@ -2,7 +2,7 @@
 //
 // Live red-team verification against real non-activating WinForms windows
 // (ShowWithoutActivation = true, zero physical keyboard/mouse pollution,
-// isolated private temp & WCU_CONTROL_DIR, automatic process & temp cleanup):
+// isolated private temp & DSHCW_CONTROL_DIR, automatic process & temp cleanup):
 //   1. Password field 0-write across all primitives (set_value, type_text,
 //      keypress('1'), keypress('Enter'), chords) with low-level WndProc hardware
 //      counters (WM_CHAR, EM_REPLACESEL, WM_KEYDOWN, WM_PASTE, TextChanged,
@@ -38,7 +38,7 @@ import {
 const ownedTmp = !process.argv[2];
 const artifacts = process.argv[2]
   ? path.resolve(process.argv[2])
-  : await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w5-qa-sec-'));
+  : await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w5-qa-sec-'));
 const controlDir = path.join(artifacts, 'control');
 await mkdir(controlDir, { recursive: true });
 makePrivateTemp(artifacts);
@@ -51,9 +51,9 @@ const env = {
   NODE_ENV: 'test',
   TEMP: artifacts,
   TMP: artifacts,
-  WCU_INDICATOR: '0',
-  WCU_CONTROL_DIR: controlDir,
-  WCU_TEST_NO_TAKEOVER: '1',
+  DSHCW_INDICATOR: '0',
+  DSHCW_CONTROL_DIR: controlDir,
+  DSHCW_TEST_NO_TAKEOVER: '1',
 };
 
 const UNICODE_TAG_RE = /[\u{E0000}-\u{E007F}]/u;
@@ -222,7 +222,7 @@ public class QaAuditedTextBox : TextBox {
 [void][QaPwdInactiveForm]::SetProcessDpiAwarenessContext([IntPtr](-4))
 
 $pwdForm = New-Object QaPwdInactiveForm
-$pwdForm.Text = 'WCU QA Security Password Fixture'
+$pwdForm.Text = 'DSHCW QA Security Password Fixture'
 $pwdForm.Width = 480
 $pwdForm.Height = 280
 $pwdForm.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
@@ -794,14 +794,14 @@ $tokens = $null; $errs = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$errs)
 if ($errs.Count) { throw 'windows-uia.ps1 parse failed' }
 
-$env:WCU_DISABLE_PRECOMPILED = '1'
+$env:DSHCW_DISABLE_PRECOMPILED = '1'
 . ${JSON.stringify(nativeLoaderScript)}
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 
-$wcuDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:WcuCs' }, $true)
-Invoke-Expression $wcuDef.Extent.Text
-Add-Type -TypeDefinition $script:WcuCs
+$dshcwDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:DshcwCs' }, $true)
+Invoke-Expression $dshcwDef.Extent.Text
+Add-Type -TypeDefinition $script:DshcwCs
 
 $credDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:CredentialProcessNames' }, $true)
 Invoke-Expression $credDef.Extent.Text
@@ -1152,8 +1152,8 @@ function Assert-Throws {
   return $sw.ElapsedMilliseconds
 }
 
-$env:WCU_HOST_PID = ''
-$env:WCU_HOST_EXECUTABLE = ''
+$env:DSHCW_HOST_PID = ''
+$env:DSHCW_HOST_EXECUTABLE = ''
 
 # Case 1: ProbeWindowStatus returns uipi_denied -> instant ELEVATED_TARGET_DENIED & not misclassified as hung
 [WindowsComputerUseNative]::ProbeResult = 'uipi_denied'
@@ -1229,15 +1229,15 @@ Assert-NativeInputTarget 5555
 
   const curtainShot = await uia.callRaw('screenshot', { ...pwdTarget });
   assert.equal(curtainShot.ok, false, 'screenshot must be blocked under privacy curtain');
-  assert.match(curtainShot.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainShot.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
   const curtainOcr = await uia.callRaw('ocr', { ...pwdTarget, query: 'Password' });
   assert.equal(curtainOcr.ok, false, 'ocr must be blocked under privacy curtain');
-  assert.match(curtainOcr.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainOcr.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
   const curtainTree = await uia.callRaw('tree', { ...pwdTarget, maxDepth: 3 });
   assert.equal(curtainTree.ok, false, 'tree must be blocked under privacy curtain');
-  assert.match(curtainTree.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainTree.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
   const curtainSnapshot = await uia.callRaw('snapshot', {
     ...pwdTarget,
@@ -1245,7 +1245,7 @@ Assert-NativeInputTarget 5555
     maxDepth: 3,
   });
   assert.equal(curtainSnapshot.ok, false, 'snapshot must be blocked under privacy curtain');
-  assert.match(curtainSnapshot.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainSnapshot.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
   const waitStart = performance.now();
   const curtainWait = await uia.callRaw('wait_for', {
@@ -1255,7 +1255,7 @@ Assert-NativeInputTarget 5555
     timeoutMs: 5000,
   });
   assert.equal(curtainWait.ok, false, 'wait_for must abort under privacy curtain');
-  assert.match(curtainWait.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainWait.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
   assert.ok(
     performance.now() - waitStart < 1500,
     'wait_for must fail immediately under privacy curtain instead of polling until timeout',
@@ -1283,7 +1283,7 @@ Assert-NativeInputTarget 5555
   ]) {
     const malformedRes = await uia.callRaw(action, args);
     assert.equal(malformedRes.ok, false, `Malformed handoff.json must fail-closed on ${action}`);
-    assert.match(malformedRes.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+    assert.match(malformedRes.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
   }
   assert.equal(
     await countImageFiles(artifacts),

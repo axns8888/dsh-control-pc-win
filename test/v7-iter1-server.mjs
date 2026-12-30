@@ -27,7 +27,7 @@ import { mintGrant, signTraceScope } from '../mcp/policy.mjs';
 import { pluginDataRoot } from '../mcp/data-paths.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
 const {
   verifyExpectEffect,
@@ -44,7 +44,7 @@ const {
   getServerStateGraph,
 } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const PNG_1X1_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
 
 function parsePrimary(res) {
@@ -85,7 +85,7 @@ $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $pngBase64 = '${PNG_1X1_BASE64}'
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -96,7 +96,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -281,7 +281,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   if ($st -and $st.noEffectMode -eq $true) {
     $res.noVisibleEffect = $true
   }
-  if ($st -and $st.simulateBatchIntermediateForeground -eq $true -and $a._wcuBatchIntermediate -eq $true) {
+  if ($st -and $st.simulateBatchIntermediateForeground -eq $true -and $a._dshcwBatchIntermediate -eq $true) {
     $res.foreground = 'kept in front (batch intermediate step)'
   }
   if ($st -and $st.returnModalButtons -eq $true) {
@@ -301,7 +301,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `;
 
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-iter1-srv-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter1-srv-')));
 const sandboxAppRoot = path.join(root, 'app');
 const results = {};
 
@@ -344,16 +344,16 @@ async function createSandbox(label, extraEnv = {}) {
   const env = {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_TOOL_MODE: 'full',
-    WCU_CONTROL_DIR: controlDir,
-    WCU_ACTIVITY_FILE: activityFile,
-    WCU_HANDOFF_FILE: handoffFile,
-    WCU_ALLOWED_FILE_ROOTS: allowedDir,
-    WCU_ARTIFACT_ALLOWED_ROOTS: allowedDir,
-    WCU_BROWSER_DOWNLOADS: allowedDir,
-    WCU_MOCK_STATE_FILE: stateFile,
-    WCU_MOCK_LOG_FILE: logFile,
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_ACTIVITY_FILE: activityFile,
+    DSHCW_HANDOFF_FILE: handoffFile,
+    DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+    DSHCW_ARTIFACT_ALLOWED_ROOTS: allowedDir,
+    DSHCW_BROWSER_DOWNLOADS: allowedDir,
+    DSHCW_MOCK_STATE_FILE: stateFile,
+    DSHCW_MOCK_LOG_FILE: logFile,
     ...extraEnv,
   };
   const client = new McpTestClient(process.execPath, [path.join(sandboxAppRoot, 'mcp/server.mjs')], { env });
@@ -568,14 +568,14 @@ try {
     assert.equal(resolveNativeDialogAllowedRoots({}), undefined, 'unconfigured env keeps native dialog roots undefined');
     const customDl = path.join(root, 'custom-browser-dl');
     const alignedRoots = resolveNativeDialogAllowedRoots({
-      WCU_ALLOWED_FILE_ROOTS: path.join(root, 'only-allowed'),
-      WCU_BROWSER_DOWNLOADS: customDl,
-      WCU_DATA_DIR: path.join(root, 'pdata'),
+      DSHCW_ALLOWED_FILE_ROOTS: path.join(root, 'only-allowed'),
+      DSHCW_BROWSER_DOWNLOADS: customDl,
+      DSHCW_DATA_DIR: path.join(root, 'pdata'),
     });
     assert.ok(Array.isArray(alignedRoots));
-    assert.ok(alignedRoots.includes(customDl), 'aligned native dialog roots must include WCU_BROWSER_DOWNLOADS');
+    assert.ok(alignedRoots.includes(customDl), 'aligned native dialog roots must include DSHCW_BROWSER_DOWNLOADS');
     assert.ok(
-      alignedRoots.includes(path.join(pluginDataRoot({ WCU_DATA_DIR: path.join(root, 'pdata') }), 'downloads')),
+      alignedRoots.includes(path.join(pluginDataRoot({ DSHCW_DATA_DIR: path.join(root, 'pdata') }), 'downloads')),
       'aligned native dialog roots must include pluginDataRoot/downloads',
     );
 
@@ -587,10 +587,10 @@ try {
     const dragFile = path.join(dragAllowed, 'drop-sample.txt');
     await writeFile(dragFile, 'drag-file-payload', 'utf8');
 
-    const prevCtrl = process.env.WCU_CONTROL_DIR;
-    const prevArtRoots = process.env.WCU_ARTIFACT_ALLOWED_ROOTS;
-    process.env.WCU_CONTROL_DIR = dragCtrl;
-    process.env.WCU_ARTIFACT_ALLOWED_ROOTS = dragAllowed;
+    const prevCtrl = process.env.DSHCW_CONTROL_DIR;
+    const prevArtRoots = process.env.DSHCW_ARTIFACT_ALLOWED_ROOTS;
+    process.env.DSHCW_CONTROL_DIR = dragCtrl;
+    process.env.DSHCW_ARTIFACT_ALLOWED_ROOTS = dragAllowed;
     try {
       const bridge = createArtifactBridge({ controlDir: dragCtrl, allowedRoots: [dragAllowed] });
       const reg = bridge.registerArtifact({
@@ -622,8 +622,8 @@ try {
       assert.equal(caughtRefusal.v7?.dispatch, 'not_sent', 'pre-dispatch artifact refusal must report dispatch:not_sent');
       assert.equal(caughtRefusal.v7?.outcome, 'rejected', 'pre-dispatch artifact refusal must report outcome:rejected');
     } finally {
-      if (prevCtrl === undefined) delete process.env.WCU_CONTROL_DIR; else process.env.WCU_CONTROL_DIR = prevCtrl;
-      if (prevArtRoots === undefined) delete process.env.WCU_ARTIFACT_ALLOWED_ROOTS; else process.env.WCU_ARTIFACT_ALLOWED_ROOTS = prevArtRoots;
+      if (prevCtrl === undefined) delete process.env.DSHCW_CONTROL_DIR; else process.env.DSHCW_CONTROL_DIR = prevCtrl;
+      if (prevArtRoots === undefined) delete process.env.DSHCW_ARTIFACT_ALLOWED_ROOTS; else process.env.DSHCW_ARTIFACT_ALLOWED_ROOTS = prevArtRoots;
     }
 
     results.group5Units = 'passed';
@@ -926,7 +926,7 @@ try {
         ],
       }));
       assert.equal(relNoBase.ok, false);
-      assert.match(relNoBase.steps[0].error, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(relNoBase.steps[0].error, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
       // Group 5 live: list_windows truncated skips reconcileLiveWindows removal (keeps active modal registered!)
       await sb.setMockState({
@@ -1065,8 +1065,8 @@ try {
     await sbPre.close();
 
     const sbAuth = await createSandbox('sb-auth-browser', {
-      WCU_APPROVAL_SECRET: approvalSecret,
-      WCU_APPROVAL_LEDGER: ledgerFile,
+      DSHCW_APPROVAL_SECRET: approvalSecret,
+      DSHCW_APPROVAL_LEDGER: ledgerFile,
     });
     try {
       const sid = 'sess_iter1_synergy';
@@ -1084,16 +1084,16 @@ try {
         allowedRoots: [sbAuth.allowedDir],
       });
       const launchArgs = { target: 'notepad.exe', arguments: `$artifact:${regDoc.id}` };
-      // Unapproved launch with arguments -> fails with WCU_APPROVAL_REQUIRED
-      const unapprovedLaunch = await sbAuth.call('launch_app', { ...launchArgs, _wcuTraceScope: trace });
+      // Unapproved launch with arguments -> fails with DSHCW_APPROVAL_REQUIRED
+      const unapprovedLaunch = await sbAuth.call('launch_app', { ...launchArgs, _dshcwTraceScope: trace });
       assert.equal(unapprovedLaunch.isError, true);
-      assert.match(unapprovedLaunch.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(unapprovedLaunch.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
       // Legitimate approved launch grant -> re-binds $artifact launch key & SUCCEEDS!
       const launchGrant = mintGrant(PFX + 'launch_app', launchArgs, approvalSecret, Date.now());
       const approvedLaunch = await sbAuth.call('launch_app', {
         ...launchArgs,
-        _wcuTraceScope: trace,
-        _wcuApproval: launchGrant,
+        _dshcwTraceScope: trace,
+        _dshcwApproval: launchGrant,
       });
       assert.notEqual(approvedLaunch.isError, true, `approved $artifact launch_app must succeed: ${approvedLaunch.content?.[0]?.text}`);
       const launchData = parsePrimary(approvedLaunch);
@@ -1105,14 +1105,14 @@ try {
       const openRes = parsePrimary(await sbAuth.call('set_value', {
         elementId: 'dsh:new-tab',
         value: fixtureUrl,
-        _wcuTraceScope: trace,
+        _dshcwTraceScope: trace,
       }));
       const tabKey = openRes.opened?.id;
       assert.ok(tabKey, 'must open browser fixture tab');
 
       // Download -> artifacts.json must record tabKey === tabKey!
-      const dlFind = parsePrimary(await sbAuth.call('find', { browserTab: tabKey, query: 'Download File', _wcuTraceScope: trace }));
-      await sbAuth.call('click', { browserTab: tabKey, elementId: dlFind.results[0].id, _wcuTraceScope: trace });
+      const dlFind = parsePrimary(await sbAuth.call('find', { browserTab: tabKey, query: 'Download File', _dshcwTraceScope: trace }));
+      await sbAuth.call('click', { browserTab: tabKey, elementId: dlFind.results[0].id, _dshcwTraceScope: trace });
       const artifactsFile = path.join(sbAuth.controlDir, 'artifacts.json');
       let dlRec = null;
       const dlWaitEnd = Date.now() + 6000;
@@ -1134,7 +1134,7 @@ try {
       const browserBatch = parsePrimary(await sbAuth.call('batch', {
         browserTab: tabKey,
         finalObservation: 'none',
-        _wcuTraceScope: trace,
+        _dshcwTraceScope: trace,
         steps: [
           { action: 'expect', arguments: { query: 'Download File', count: 1 } },
           { action: 'scroll' }, // omitted arguments defaults to deltaY: 480
@@ -1149,7 +1149,7 @@ try {
       // Hoisted step.arguments.saveTabAs -> step.saveTabAs works
       const hoistBatch = parsePrimary(await sbAuth.call('batch', {
         finalObservation: 'none',
-        _wcuTraceScope: trace,
+        _dshcwTraceScope: trace,
         steps: [
           { action: 'set_value', arguments: { elementId: 'dsh:new-tab', value: fixtureUrl, saveTabAs: 'hoisted' } },
           { action: 'expect', arguments: { browserTab: '$alias:hoisted', query: 'Download File', count: 1 } },
@@ -1159,24 +1159,24 @@ try {
       assert.equal(hoistBatch.steps[0].savedTabAlias?.alias, 'hoisted');
 
       // Browser transition_mismatch invokes crossLaneLoopGuard.recordTransitionMismatch
-      const noopBtn = parsePrimary(await sbAuth.call('find', { browserTab: tabKey, query: 'Noop Button', _wcuTraceScope: trace })).results[0].id;
+      const noopBtn = parsePrimary(await sbAuth.call('find', { browserTab: tabKey, query: 'Noop Button', _dshcwTraceScope: trace })).results[0].id;
       const mismatchBrowser = parsePrimary(await sbAuth.call('click', {
         browserTab: tabKey,
         elementId: noopBtn,
         expectEffect: { kind: 'text_appear', match: 'IMPOSSIBLE_TEXT_XYZ', timeoutMs: 120 },
-        _wcuTraceScope: trace,
+        _dshcwTraceScope: trace,
       }));
       assert.equal(mismatchBrowser.v7?.reason, 'transition_mismatch');
       assert.equal(mismatchBrowser.v7?.recovery?.transitionMismatch, true, 'browser transition_mismatch must invoke recordTransitionMismatch');
       assert.ok(mismatchBrowser.v7?.recovery?.escalationLadder && typeof mismatchBrowser.v7.recovery.escalationLadder === 'object');
 
       // Delayed browser expectEffect confirmation calls recordBrowserAfter(hadEffect:true, skipDirtyLedger:true)
-      const trigBtn = parsePrimary(await sbAuth.call('find', { browserTab: tabKey, query: 'Trigger Delayed', _wcuTraceScope: trace })).results[0].id;
+      const trigBtn = parsePrimary(await sbAuth.call('find', { browserTab: tabKey, query: 'Trigger Delayed', _dshcwTraceScope: trace })).results[0].id;
       const delayedConfirm = parsePrimary(await sbAuth.call('click', {
         browserTab: tabKey,
         elementId: trigBtn,
         expectEffect: { kind: 'text_appear', match: 'DELAYED_READY', timeoutMs: 1500 },
-        _wcuTraceScope: trace,
+        _dshcwTraceScope: trace,
       }));
       assert.equal(delayedConfirm.v7?.transitionVerified, true);
       assert.equal(delayedConfirm.v7?.outcome, 'confirmed');
@@ -1204,18 +1204,18 @@ try {
       import assert from 'node:assert/strict';
       const mod = await import(${JSON.stringify(new URL('../mcp/server.mjs', import.meta.url).href)});
       assert.equal(mod.hasInitializedArtifactBridge(), false, 'bridge must start uninitialized');
-      process.env.WCU_CONTROL_DIR = ${JSON.stringify(freshEmptyCtrl)};
+      process.env.DSHCW_CONTROL_DIR = ${JSON.stringify(freshEmptyCtrl)};
       const t0 = performance.now();
       assert.equal(mod.getRecentArtifactsSummary({}), null);
       assert.equal(mod.hasInitializedArtifactBridge(), false, 'missing artifacts.json must NOT instantiate bridge/KnownFolders');
-      process.env.WCU_CONTROL_DIR = ${JSON.stringify(freshZeroLedgerCtrl)};
+      process.env.DSHCW_CONTROL_DIR = ${JSON.stringify(freshZeroLedgerCtrl)};
       assert.equal(mod.getRecentArtifactsSummary({}), null);
       assert.equal(mod.hasInitializedArtifactBridge(), false, 'empty entries artifacts.json must NOT instantiate bridge/KnownFolders');
       const elapsed = performance.now() - t0;
       console.log(JSON.stringify({ ok: true, elapsedMs: Math.round(elapsed * 100) / 100 }));
     `;
     const check4BOut = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', check4BScript], {
-      env: { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1' },
+      env: { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1' },
       encoding: 'utf8',
     }).trim());
     assert.equal(check4BOut.ok, true);
@@ -1237,7 +1237,7 @@ try {
       assert.equal(lwFresh.ok, true);
       assert.equal(lwFresh.recentArtifacts, undefined);
 
-      // Fix 4A: Trailing-wait and trailing-expect batches MUST NOT leak _wcuBatchIntermediate:true!
+      // Fix 4A: Trailing-wait and trailing-expect batches MUST NOT leak _dshcwBatchIntermediate:true!
       await sb2.setMockState({
         windows: [
           { name: 'MockApp - Untitled', className: 'Notepad', processId: 4100, processName: 'notepad.exe', nativeWindowHandle: 101 },
@@ -1257,8 +1257,8 @@ try {
       const trailWaitCalls = (await sb2.readLog()).slice(logStart4A1);
       const clickCall1 = trailWaitCalls.find(e => e.action === 'click');
       assert.ok(clickCall1, 'click must be logged');
-      assert.equal(clickCall1.args?._wcuBatchStep, true, 'desktop batch step must send _wcuBatchStep:true');
-      assert.notEqual(clickCall1.args?._wcuBatchIntermediate, true, 'final non-wait step before trailing wait MUST NOT set _wcuBatchIntermediate:true');
+      assert.equal(clickCall1.args?._dshcwBatchStep, true, 'desktop batch step must send _dshcwBatchStep:true');
+      assert.notEqual(clickCall1.args?._dshcwBatchIntermediate, true, 'final non-wait step before trailing wait MUST NOT set _dshcwBatchIntermediate:true');
 
       // Multi-step [click, type_text, wait]: click IS intermediate, type_text (final non-wait) is NOT intermediate!
       const logStart4A2 = (await sb2.readLog()).length;
@@ -1273,11 +1273,11 @@ try {
       }));
       assert.equal(multiWaitBatch.ok, true);
       const multiWaitCalls = (await sb2.readLog()).slice(logStart4A2);
-      assert.equal(multiWaitCalls.find(e => e.action === 'click')?.args?._wcuBatchIntermediate, true, 'first step before another desktop input step should be intermediate');
-      assert.equal(multiWaitCalls.find(e => e.action === 'type_text')?.args?._wcuBatchStep, true);
-      assert.notEqual(multiWaitCalls.find(e => e.action === 'type_text')?.args?._wcuBatchIntermediate, true, 'last desktop input step before trailing wait must clear _wcuBatchIntermediate');
+      assert.equal(multiWaitCalls.find(e => e.action === 'click')?.args?._dshcwBatchIntermediate, true, 'first step before another desktop input step should be intermediate');
+      assert.equal(multiWaitCalls.find(e => e.action === 'type_text')?.args?._dshcwBatchStep, true);
+      assert.notEqual(multiWaitCalls.find(e => e.action === 'type_text')?.args?._dshcwBatchIntermediate, true, 'last desktop input step before trailing wait must clear _dshcwBatchIntermediate');
 
-      // [click, expect]: expect is read-only (find), so click MUST NOT set _wcuBatchIntermediate:true!
+      // [click, expect]: expect is read-only (find), so click MUST NOT set _dshcwBatchIntermediate:true!
       const logStart4A3 = (await sb2.readLog()).length;
       const trailExpectBatch = parsePrimary(await sb2.call('batch', {
         nativeWindowHandle: 101,
@@ -1289,9 +1289,9 @@ try {
       }));
       assert.equal(trailExpectBatch.ok, true);
       const trailExpectCalls = (await sb2.readLog()).slice(logStart4A3);
-      assert.notEqual(trailExpectCalls.find(e => e.action === 'click')?.args?._wcuBatchIntermediate, true, 'click followed only by read-only expect must not leave _wcuBatchIntermediate:true');
+      assert.notEqual(trailExpectCalls.find(e => e.action === 'click')?.args?._dshcwBatchIntermediate, true, 'click followed only by read-only expect must not leave _dshcwBatchIntermediate:true');
 
-      // Mid-batch abort after an intermediate step borrowed foreground -> must flush via release_input(_wcuBatchStep:true, _wcuBatchIntermediate:false)!
+      // Mid-batch abort after an intermediate step borrowed foreground -> must flush via release_input(_dshcwBatchStep:true, _dshcwBatchIntermediate:false)!
       await sb2.setMockState({
         windows: [
           { name: 'MockApp - Untitled', className: 'Notepad', processId: 4100, processName: 'notepad.exe', nativeWindowHandle: 101 },
@@ -1313,8 +1313,8 @@ try {
       const midAbortCalls = (await sb2.readLog()).slice(logStart4A4);
       const flushRelease = midAbortCalls.find(e => e.action === 'release_input');
       assert.ok(flushRelease, `mid-batch abort with held PS foreground must flush release_input, got ${JSON.stringify(midAbortCalls.map(c => c.action))}`);
-      assert.equal(flushRelease.args?._wcuBatchStep, true);
-      assert.equal(flushRelease.args?._wcuBatchIntermediate, false);
+      assert.equal(flushRelease.args?._dshcwBatchStep, true);
+      assert.equal(flushRelease.args?._dshcwBatchIntermediate, false);
 
       results.iter2Fix4A = 'passed';
 

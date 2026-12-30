@@ -30,7 +30,7 @@ function Get-VBoxManager {
     throw
   }
   if ($manager.Version -notmatch '^(\d+)\.(\d+)' -or [version]("$($Matches[1]).$($Matches[2])") -lt [version]'7.2') {
-    throw 'WCU_VBOX_VERSION: install VirtualBox 7.2 or newer.'
+    throw 'DSHCW_VBOX_VERSION: install VirtualBox 7.2 or newer.'
   }
   return $manager
 }
@@ -212,16 +212,16 @@ function Get-VBoxGuestAdditionsSummary($Machines, [string]$TargetId = '') {
 
 function Resolve-VBoxGuest([string]$Id) {
   if ($Id -notmatch '^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$') {
-    throw 'WCU_VBOX_VM_REQUIRED: select a registered VirtualBox VM.'
+    throw 'DSHCW_VBOX_VM_REQUIRED: select a registered VirtualBox VM.'
   }
   $manager = Get-VBoxManager
-  if (-not $manager) { throw 'WCU_VBOX_UNAVAILABLE: install Oracle VirtualBox 7.2 or newer.' }
+  if (-not $manager) { throw 'DSHCW_VBOX_UNAVAILABLE: install Oracle VirtualBox 7.2 or newer.' }
   try { $machine = $manager.FindMachine($Id) }
   catch {
     if ($_.Exception.GetBaseException().HResult -ne -2135228415) { throw } # VBOX_E_OBJECT_NOT_FOUND
-    throw 'WCU_VBOX_VM_REQUIRED: refresh the list and select a registered VirtualBox VM.'
+    throw 'DSHCW_VBOX_VM_REQUIRED: refresh the list and select a registered VirtualBox VM.'
   }
-  if (-not $machine.Accessible -or $machine.State -ne 6) { throw 'WCU_VBOX_NOT_RUNNING: start the selected VM and sign in to its Windows desktop.' }
+  if (-not $machine.Accessible -or $machine.State -ne 6) { throw 'DSHCW_VBOX_NOT_RUNNING: start the selected VM and sign in to its Windows desktop.' }
   [pscustomobject]@{ Kind='VirtualBox'; Key=('vbox-' + ([guid]$Id).ToString('D')); Name=$machine.Name; Vm=$machine; Manager=$manager }
 }
 
@@ -241,7 +241,7 @@ function Test-VBoxGuestService($GuestApi) {
 
 function Open-VBoxGuest($Guest, [pscredential]$Credential) {
   $type = Get-VBoxComType 'VirtualBox.Session' 'InprocServer32' 'VBoxC.dll' '3C02F46D-C9D2-4F11-A384-53F0CF917214'
-  if (-not $type) { throw 'WCU_VBOX_UNAVAILABLE: repair the VirtualBox installation.' }
+  if (-not $type) { throw 'DSHCW_VBOX_UNAVAILABLE: repair the VirtualBox installation.' }
   $lock = [Activator]::CreateInstance($type)
   $Guest.Vm.LockMachine($lock,1) # LockType_Shared
   $guestSession = $null
@@ -250,12 +250,12 @@ function Open-VBoxGuest($Guest, [pscredential]$Credential) {
   try {
     $console = $lock.Console
     $api = if ($console) { $console.Guest } else { $null }
-    if (-not $api -or -not (Test-VBoxGuestService $api)) { throw 'WCU_VBOX_ADDITIONS: install Guest Additions and restart Windows, or start VBoxService in the guest.' }
+    if (-not $api -or -not (Test-VBoxGuestService $api)) { throw 'DSHCW_VBOX_ADDITIONS: install Guest Additions and restart Windows, or start VBoxService in the guest.' }
     # Guest Additions publishes this optional hint before the interactive worker
     # can start. Avoid opening a guest logon while Windows is signing out.
     $signedOut = $null
     try { $signedOut = $Guest.Vm.GetGuestPropertyValue('/VirtualBox/GuestInfo/OS/NoLoggedInUsers') } catch {}
-    if ($signedOut -eq 'true') { throw 'WCU_HYPERV_DESKTOP_REQUIRED: sign in to the selected Windows guest desktop.' }
+    if ($signedOut -eq 'true') { throw 'DSHCW_HYPERV_DESKTOP_REQUIRED: sign in to the selected Windows guest desktop.' }
     $account = $Credential.GetNetworkCredential()
     try {
       $guestSession = $api.CreateSession($account.UserName,$account.Password,$account.Domain,'DSH computer use')
@@ -263,12 +263,12 @@ function Open-VBoxGuest($Guest, [pscredential]$Credential) {
       if ($started -ne 1) { throw 'Check the guest account and password.' }
     } catch {
       $detail = $_.Exception.Message
-      if ($detail -match 'VERR_DUPLICATE') { throw 'WCU_VBOX_SERVICE_BUSY: restart VBoxService in the guest, then configure the connection again.' }
-      throw ('WCU_VBOX_SIGNIN: could not open the guest session. ' + $detail)
+      if ($detail -match 'VERR_DUPLICATE') { throw 'DSHCW_VBOX_SERVICE_BUSY: restart VBoxService in the guest, then configure the connection again.' }
+      throw ('DSHCW_VBOX_SIGNIN: could not open the guest session. ' + $detail)
     }
     $homePath = $guestSession.UserHome
-    if (-not $homePath -or -not [IO.Path]::IsPathRooted($homePath)) { throw 'WCU_VBOX_WORKER: the guest account has no Windows profile.' }
-    $folder = $guestSession.DirectoryCreateTemp('dsh-wcu-XXXXXXXXXXXX',448,$homePath,$false)
+    if (-not $homePath -or -not [IO.Path]::IsPathRooted($homePath)) { throw 'DSHCW_VBOX_WORKER: the guest account has no Windows profile.' }
+    $folder = $guestSession.DirectoryCreateTemp('dsh-dshcw-XXXXXXXXXXXX',448,$homePath,$false)
     Release-VBoxComObject $api
     Release-VBoxComObject $console
     return [pscustomobject]@{
@@ -292,8 +292,8 @@ function Open-VBoxGuest($Guest, [pscredential]$Credential) {
   }
 }
 
-$script:WcuVBoxFramePrefix = '__WCU_VBOX_JSON__:'
-$script:WcuVBoxMaxFrameBytes = 8388608
+$script:DshcwVBoxFramePrefix = '__DSHCW_VBOX_JSON__:'
+$script:DshcwVBoxMaxFrameBytes = 8388608
 
 function Remove-VBoxRequestFiles($Session) {
   if ($null -eq $Session -or -not $Session.PSObject.Properties['Api'] -or $null -eq $Session.Api -or
@@ -352,7 +352,7 @@ function Copy-VBoxPackage($Session,[string]$Source,[string]$Destination) {
     $copy.WaitForCompletion(60000)
     if (-not $copy.Completed -or $copy.ResultCode -ne 0) {
       if (-not $copy.Completed -and $copy.Cancelable) { $copy.Cancel() }
-      throw 'WCU_VBOX_COPY: could not copy the worker package into the selected guest.'
+      throw 'DSHCW_VBOX_COPY: could not copy the worker package into the selected guest.'
     }
   } finally {
     Release-VBoxComObject $copy
@@ -364,8 +364,8 @@ function Read-VBoxReply($Worker,[datetime]$Deadline,$BufferState = $null,[string
     $BufferState = @{ bytes = [Collections.Generic.List[byte]]::new() }
   }
   $buf = $BufferState.bytes
-  $prefix = $script:WcuVBoxFramePrefix
-  $maxBytes = $script:WcuVBoxMaxFrameBytes
+  $prefix = $script:DshcwVBoxFramePrefix
+  $maxBytes = $script:DshcwVBoxMaxFrameBytes
   while ($true) {
     # Drain any complete newline-delimited frames already buffered (handles coalesced / sticky packets).
     while ($true) {
@@ -392,7 +392,7 @@ function Read-VBoxReply($Worker,[datetime]$Deadline,$BufferState = $null,[string
       try {
         $parsed = $jsonText | ConvertFrom-Json
       } catch {
-        if ($prefixed) { throw 'WCU_VBOX_WORKER: malformed guest JSON frame.' }
+        if ($prefixed) { throw 'DSHCW_VBOX_WORKER: malformed guest JSON frame.' }
         continue
       }
       if ($null -eq $parsed) { continue }
@@ -408,18 +408,18 @@ function Read-VBoxReply($Worker,[datetime]$Deadline,$BufferState = $null,[string
       return $parsed
     }
 
-    if ($buf.Count -gt $maxBytes) { throw 'WCU_VBOX_WORKER: invalid guest response size.' }
+    if ($buf.Count -gt $maxBytes) { throw 'DSHCW_VBOX_WORKER: invalid guest response size.' }
     $remainingMs = ($Deadline - [DateTime]::UtcNow).TotalMilliseconds
-    if ($remainingMs -le 0) { throw 'WCU_VBOX_WORKER: guest response timed out.' }
+    if ($remainingMs -le 0) { throw 'DSHCW_VBOX_WORKER: guest response timed out.' }
 
     $waitSlice = [int][Math]::Max(1, [Math]::Min(1000, [Math]::Ceiling($remainingMs)))
     $event = $Worker.WaitFor(10, $waitSlice) # termination or stdout
     if ($event -eq 5) { continue }
     # Windows Guest Additions can report WaitFlagNotSupported for stdout.
     # The stream itself is readable through IProcess.Read in that case.
-    if ($event -notin 7,9) { throw "WCU_VBOX_WORKER: guest PowerShell wait result $event (process status $($Worker.Status))." }
+    if ($event -notin 7,9) { throw "DSHCW_VBOX_WORKER: guest PowerShell wait result $event (process status $($Worker.Status))." }
     $readSlice = [int][Math]::Max(1, [Math]::Min(5000, [Math]::Ceiling(($Deadline - [DateTime]::UtcNow).TotalMilliseconds)))
-    if ($readSlice -le 0) { throw 'WCU_VBOX_WORKER: guest response timed out.' }
+    if ($readSlice -le 0) { throw 'DSHCW_VBOX_WORKER: guest response timed out.' }
     $bytes = $Worker.Read(1,65536,$readSlice)
     $chunkLen = 0
     if ($null -ne $bytes) {
@@ -433,11 +433,11 @@ function Read-VBoxReply($Worker,[datetime]$Deadline,$BufferState = $null,[string
       }
     }
     if ($chunkLen -eq 0) {
-      if ($Worker.Status -ge 500) { throw 'WCU_VBOX_WORKER: guest PowerShell exited before sending a reply.' }
+      if ($Worker.Status -ge 500) { throw 'DSHCW_VBOX_WORKER: guest PowerShell exited before sending a reply.' }
       Start-Sleep -Milliseconds 25
       continue
     }
-    if ($buf.Count -gt $maxBytes) { throw 'WCU_VBOX_WORKER: invalid guest response size.' }
+    if ($buf.Count -gt $maxBytes) { throw 'DSHCW_VBOX_WORKER: invalid guest response size.' }
   }
 }
 
@@ -457,8 +457,8 @@ $ProgressPreference = 'SilentlyContinue'
 $operation = {
 '@ + [Environment]::NewLine + $code + [Environment]::NewLine + @'
 }
-$request = [IO.Path]::Combine($env:WCU_VBOX_REQUEST_DIR,'request.xml')
-$processing = [IO.Path]::Combine($env:WCU_VBOX_REQUEST_DIR,'request.processing')
+$request = [IO.Path]::Combine($env:DSHCW_VBOX_REQUEST_DIR,'request.xml')
+$processing = [IO.Path]::Combine($env:DSHCW_VBOX_REQUEST_DIR,'request.processing')
 $seenReqIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $seenOrder = [Collections.Generic.Queue[string]]::new()
 function Remove-FileRetry([string]$p) {
@@ -469,7 +469,7 @@ function Remove-FileRetry([string]$p) {
   }
   return (-not [IO.File]::Exists($p))
 }
-[Console]::WriteLine('__WCU_VBOX_JSON__:{"ready":true}')
+[Console]::WriteLine('__DSHCW_VBOX_JSON__:{"ready":true}')
 while ($true) {
   if (-not [IO.File]::Exists($request)) { Start-Sleep -Milliseconds 30; continue }
   $reqId = $null
@@ -488,7 +488,7 @@ while ($true) {
     $removed = Remove-FileRetry $sourcePath
     if (-not $removed -and -not $claimed) { $shouldExit = $true }
     $payload = [Management.Automation.PSSerializer]::Deserialize($xml)
-    if ($payload -is [Collections.IDictionary] -and $payload['__wcuVBoxEnvelope'] -eq $true) {
+    if ($payload -is [Collections.IDictionary] -and $payload['__dshcwVBoxEnvelope'] -eq $true) {
       $reqId = [string]$payload['reqId']
       $values = @($payload['args'])
     } else {
@@ -513,7 +513,7 @@ while ($true) {
   } finally {
     [void](Remove-FileRetry $processing)
   }
-  [Console]::WriteLine('__WCU_VBOX_JSON__:' + ($reply | ConvertTo-Json -Depth 12 -Compress))
+  [Console]::WriteLine('__DSHCW_VBOX_JSON__:' + ($reply | ConvertTo-Json -Depth 12 -Compress))
   if ($shouldExit) { break }
 }
 '@
@@ -525,12 +525,12 @@ while ($true) {
     } catch {}
     $exe = [IO.Path]::Combine($guestSysRoot, 'System32\WindowsPowerShell\v1.0\powershell.exe')
     $arguments = [string[]]@($exe,'-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded)
-    $environment = [string[]]@('WCU_VBOX_REQUEST_DIR=' + $Session.Folder)
+    $environment = [string[]]@('DSHCW_VBOX_REQUEST_DIR=' + $Session.Folder)
     try {
       $Session.Worker = $Session.Api.ProcessCreate($exe,$arguments,'',$environment,[int[]]@(4,16),0)
-      if ($Session.Worker.WaitFor(1,15000) -ne 1) { throw 'WCU_VBOX_WORKER: guest PowerShell did not start.' }
+      if ($Session.Worker.WaitFor(1,15000) -ne 1) { throw 'DSHCW_VBOX_WORKER: guest PowerShell did not start.' }
       $greeting = Read-VBoxReply $Session.Worker ([DateTime]::UtcNow.AddSeconds(30)) $Session.ReadBuffer
-      if ($greeting.ready -ne $true) { throw 'WCU_VBOX_WORKER: guest protocol did not become ready.' }
+      if ($greeting.ready -ne $true) { throw 'DSHCW_VBOX_WORKER: guest protocol did not become ready.' }
       $Session.Code = $code
     } catch {
       Reset-VBoxWorker $Session
@@ -540,7 +540,7 @@ while ($true) {
   if ($null -eq $ArgumentList) { $ArgumentList = [object[]]@() }
   $reqId = [Guid]::NewGuid().ToString('N')
   $envelope = @{
-    __wcuVBoxEnvelope = $true
+    __dshcwVBoxEnvelope = $true
     reqId = $reqId
     args = $ArgumentList
   }
@@ -551,9 +551,9 @@ while ($true) {
   $temp = [IO.Path]::Combine($Session.Folder,'request.tmp')
   $dest = [IO.Path]::Combine($Session.Folder,'request.xml')
   $timeoutMs = 60000
-  if ($env:WCU_VBOX_REPLY_TIMEOUT_MS -match '^\d+$') {
+  if ($env:DSHCW_VBOX_REPLY_TIMEOUT_MS -match '^\d+$') {
     $parsedMs = 0
-    if ([int]::TryParse($env:WCU_VBOX_REPLY_TIMEOUT_MS, [ref]$parsedMs) -and $parsedMs -ge 50) {
+    if ([int]::TryParse($env:DSHCW_VBOX_REPLY_TIMEOUT_MS, [ref]$parsedMs) -and $parsedMs -ge 50) {
       $timeoutMs = [Math]::Min($parsedMs, 300000)
     }
   }
@@ -569,7 +569,7 @@ while ($true) {
         $part = [byte[]]::new($count)
         [Array]::Copy($data,$offset,$part,0,$count)
         $written = $file.Write($part,5000)
-        if ($written -le 0 -or [DateTime]::UtcNow -gt $end) { throw 'WCU_VBOX_WORKER: guest input timed out.' }
+        if ($written -le 0 -or [DateTime]::UtcNow -gt $end) { throw 'DSHCW_VBOX_WORKER: guest input timed out.' }
         $offset += $written
       }
     } finally {

@@ -169,12 +169,12 @@ export function bridgeDiagnostics(bridge, connection, tools, configuredToolCount
     if(typeof tools?.names==='function'){
       const known=tools.names()?.known;
       if(known&&typeof known[Symbol.iterator]==='function'){
-        registeredToolCount=[...known].filter(name=>typeof name==='string'&&name.startsWith('mcp__wincu__')).length;
+        registeredToolCount=[...known].filter(name=>typeof name==='string'&&name.startsWith('mcp__dshcw__')).length;
       }
     }
     if(registeredToolCount===undefined){
       const schemas=hostTools(tools);
-      if(Array.isArray(schemas))registeredToolCount=schemas.filter(tool=>tool?.name?.startsWith('mcp__wincu__')).length;
+      if(Array.isArray(schemas))registeredToolCount=schemas.filter(tool=>tool?.name?.startsWith('mcp__dshcw__')).length;
     }
   } catch {}
   return {

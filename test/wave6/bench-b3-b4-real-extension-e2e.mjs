@@ -8,7 +8,7 @@
 //   - Auto-detects real Edge/Chrome/Chromium/Brave binary via `mcp/browser-detection.mjs`.
 //   - Preflights extension Service Worker loading and classifies failures strictly into
 //     `extension_not_loaded` | `host_not_connected` | `brand_identity_mismatch`.
-//   - Supports `--strict` / `WCU_STRICT_NO_SKIP=1` and `--report=<path>` JSON output.
+//   - Supports `--strict` / `DSHCW_STRICT_NO_SKIP=1` and `--report=<path>` JSON output.
 //   - Tracks full Chromium + native host process tree via `createTelemetrySession`
 //     & `createProcessGuard` and kills the entire tree via `killProcessTree` in
 //     `finally` with a 0-orphan assertion.
@@ -83,8 +83,8 @@ function makeCategorizedError(category, message, diagnostics = {}) {
 }
 
 function parseCliArgs(argv) {
-  let strict = process.env.WCU_STRICT_NO_SKIP === '1';
-  let preferredBrowser = (process.env.WCU_TEST_BROWSER || 'edge').toLowerCase();
+  let strict = process.env.DSHCW_STRICT_NO_SKIP === '1';
+  let preferredBrowser = (process.env.DSHCW_TEST_BROWSER || 'edge').toLowerCase();
   let reportPath = null;
   let timeseriesPath = null;
   let runId = `w6-b3b4-${Date.now()}`;
@@ -224,7 +224,7 @@ function idOf(text, pattern) {
  */
 function detectBrowserBinary(preferred = 'edge') {
   const candidates = [];
-  const explicit = process.env.WCU_TEST_BROWSER_PATH;
+  const explicit = process.env.DSHCW_TEST_BROWSER_PATH;
   if (explicit && explicit.trim()) {
     const trimmed = explicit.trim();
     const app = inferAppFromExecutablePath(trimmed);
@@ -293,7 +293,7 @@ if (!detectedBrowser) {
   };
   await writeReportFile(REPORT_PATH, skipPayload).catch(() => {});
   if (STRICT_MODE) {
-    throw new Error(`STRICT_NO_SKIP: ${reason} Install Edge/Chrome or set WCU_TEST_BROWSER_PATH.`);
+    throw new Error(`STRICT_NO_SKIP: ${reason} Install Edge/Chrome or set DSHCW_TEST_BROWSER_PATH.`);
   }
   console.log(JSON.stringify(skipPayload));
   process.exit(0);
@@ -657,7 +657,7 @@ const telemetry = createTelemetrySession({
 });
 const processGuard = createProcessGuard({ sampler: telemetry.sampler });
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-b3b4-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-b3b4-'));
 const extCopyDir = path.join(root, 'extension');
 const hostDir = path.join(root, 'host');
 const profileDir = path.join(root, 'profile');
@@ -695,15 +695,15 @@ await writeFile(
 );
 
 // Copy real extension/ v0.2.1 and bind it to an ephemeral test Native Messaging Host name.
-const hostName = `com.dsh.computer_use.w6b3b4_${randomBytes(4).toString('hex')}`;
+const hostName = `com.dsh.control_windows.w6b3b4_${randomBytes(4).toString('hex')}`;
 const regKeys = detectedBrowser.regRoots.map(rootKey => `${rootKey}\\${hostName}`);
 const registeredKeys = [];
 await cp(path.join(REPO_ROOT, 'extension'), extCopyDir, { recursive: true });
 
 const swPath = path.join(extCopyDir, 'sw.js');
 const swOrig = await readFile(swPath, 'utf8');
-assert.ok(swOrig.includes("const HOST = 'com.dsh.computer_use';"), 'extension/sw.js must define HOST constant');
-await writeFile(swPath, swOrig.replace("const HOST = 'com.dsh.computer_use';", `const HOST = '${hostName}';`), 'utf8');
+assert.ok(swOrig.includes("const HOST = 'com.dsh.control_windows';"), 'extension/sw.js must define HOST constant');
+await writeFile(swPath, swOrig.replace("const HOST = 'com.dsh.control_windows';", `const HOST = '${hostName}';`), 'utf8');
 
 const manifestPath = path.join(extCopyDir, 'manifest.json');
 const manifestJson = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -714,7 +714,7 @@ const extId = [...createHash('sha256').update(Buffer.from(manifestJson.key, 'bas
   .join('');
 
 // Prepare real extension-host/host.mjs (which reports browserPid + hostPid to sw.js for G3-1).
-const pipePath = `\\\\.\\pipe\\wcu-w6-b3b4-${randomBytes(6).toString('hex')}`;
+const pipePath = `\\\\.\\pipe\\dshcw-w6-b3b4-${randomBytes(6).toString('hex')}`;
 const secretFile = path.join(hostDir, 'secret');
 const hostConfigFile = path.join(hostDir, 'host-config.json');
 const hostCmdFile = path.join(hostDir, 'host.cmd');
@@ -804,18 +804,18 @@ try {
 
   const laneEnv = {
     ...process.env,
-    WCU_BROWSER_APP: detectedBrowser.app,
-    WCU_BROWSER_ATTACH_USER: '0',
+    DSHCW_BROWSER_APP: detectedBrowser.app,
+    DSHCW_BROWSER_ATTACH_USER: '0',
     LOCALAPPDATA: fakeLocal,
-    WCU_CONTROL_DIR: controlDir,
-    WCU_BROWSER_DOWNLOADS: downloadDir,
-    WCU_BROWSER_EXTENSION_PIPE: pipePath,
-    WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-    WCU_BROWSER_EXTENSION_STATE_FILE: stateFile,
-    WCU_BROWSER_EXTENSION_SEEN_FILE: seenFile,
-    WCU_USER_TABS_FILE: userTabsFile,
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_BROWSER_DOWNLOADS: downloadDir,
+    DSHCW_BROWSER_EXTENSION_PIPE: pipePath,
+    DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+    DSHCW_BROWSER_EXTENSION_STATE_FILE: stateFile,
+    DSHCW_BROWSER_EXTENSION_SEEN_FILE: seenFile,
+    DSHCW_USER_TABS_FILE: userTabsFile,
   };
-  delete laneEnv.WCU_BROWSER_CDP_URL;
+  delete laneEnv.DSHCW_BROWSER_CDP_URL;
 
   const newLane = () => new BrowserLane({ env: laneEnv });
   lane = newLane();

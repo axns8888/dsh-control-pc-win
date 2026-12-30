@@ -49,7 +49,7 @@ const zh = {
   progressStopLocalBtn: '停止本实例',
   standaloneActiveLine: '正在执行：{0}（进行中 {1} 项）',
   standaloneDoneLine: '最近操作：{0}',
-  standaloneStoppedLine: '已停止本实例。请通过 wcu-settings resume 恢复或重启本实例后再继续。',
+  standaloneStoppedLine: '已停止本实例。请通过 dshcw-settings resume 恢复或重启本实例后再继续。',
   standaloneGenericAction: '执行操作',
   // Step names: [page, window] for tools that act on either.
   labels: {
@@ -159,7 +159,7 @@ const en = {
   progressStopLocalBtn: 'Stop this instance',
   standaloneActiveLine: 'Running: {0} ({1} active)',
   standaloneDoneLine: 'Last action: {0}',
-  standaloneStoppedLine: 'Stopped this instance. Run wcu-settings resume or restart this instance to continue.',
+  standaloneStoppedLine: 'Stopped this instance. Run dshcw-settings resume or restart this instance to continue.',
   standaloneGenericAction: 'Run action',
   labels: {
     snapshot: ['Read the page', 'Read the window'], accessibility_tree: ['Read the UI structure'], list_windows: ['Find a browser or window'],
@@ -263,7 +263,7 @@ const ru = {
   progressStopLocalBtn: 'Остановить экземпляр',
   standaloneActiveLine: 'Выполняется: {0} (активно: {1})',
   standaloneDoneLine: 'Последнее действие: {0}',
-  standaloneStoppedLine: 'Этот экземпляр остановлен. Выполните wcu-settings resume или перезапустите его.',
+  standaloneStoppedLine: 'Этот экземпляр остановлен. Выполните dshcw-settings resume или перезапустите его.',
   standaloneGenericAction: 'Выполнить действие',
   labels: {
     snapshot: ['Прочитать страницу', 'Прочитать окно'],

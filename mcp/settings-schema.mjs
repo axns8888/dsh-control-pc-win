@@ -14,7 +14,7 @@ const command = () => integer(0, Number.MAX_SAFE_INTEGER, 0, undefined, {draft:f
 
 export const SETTINGS_SCHEMA = Object.freeze(Object.fromEntries(Object.entries({
   computerUseEnabled: toggle(true, '桌面操控 / Desktop control'),
-  desktopEngine: choice(['wincu', 'official'], 'wincu', '桌面操控引擎 / Desktop control engine'),
+  desktopEngine: choice(['dshcw', 'official'], 'dshcw', '桌面操控引擎 / Desktop control engine'),
   showChatControls: toggle(true, '在对话中显示操控按钮 / Show control button in chat'),
   // #116: with the chat switch shown, whether a new chat starts with control
   // on. 'off' applies to chats created from chatDefaultSince on, which the

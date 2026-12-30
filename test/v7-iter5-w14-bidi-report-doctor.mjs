@@ -255,7 +255,7 @@ class MockBidiConn {
 await test('Codex R14 P2: lane.run("locate") stays BROWSER_BIDI_UNSUPPORTED while internal locate() single-slices nth:1/2/3 and fails closed on unread>0', async () => {
   assert.ok(BIDI_UNSUPPORTED_BATCH_ACTIONS.has('locate'), 'locate MUST remain in BIDI_UNSUPPORTED_BATCH_ACTIONS');
   const lane = new BidiBrowserLane({
-    env: { WCU_BIDI_OFFLINE: '1' },
+    env: { DSHCW_BIDI_OFFLINE: '1' },
     connection: { closed: false, listeners: new Set() },
   });
   const tab = { key: 't1', context: 'ctx-1', url: 'https://example.org/', title: 'fixture' };
@@ -381,7 +381,7 @@ await test('Codex R14 P2: domOutline & internal locate() expose explicit boolean
     });
 
     // Verify internal lane.locate() preserves explicit boolean states & filters cleanly
-    const lane = new BidiBrowserLane({ env: { WCU_BIDI_OFFLINE: '1' }, connection: { closed: false, listeners: new Set() } });
+    const lane = new BidiBrowserLane({ env: { DSHCW_BIDI_OFFLINE: '1' }, connection: { closed: false, listeners: new Set() } });
     const tab = { key: 't2', context: 'ctx-2', url: 'https://app.example.test/form', title: 'Form' };
     lane.tabs.set(tab.key, tab);
     const mockRows = out.entries.map((e, i) => ({
@@ -1100,20 +1100,20 @@ await test('BiDi pre-click Visual-URL Spoofing blocks BROWSER_DECEPTIVE_DESTINAT
 await test('turn-report.mjs covers all 8 Iter-5 error codes in zh/en, keeps existing codes, and renders safe escaped badges for safety/validation/overlay/continuation', async () => {
   const targetCodes = [
     'DEAD_END_ACTION_BLOCKED',
-    'WCU_TARGET_UNRESPONSIVE',
-    'WCU_BACKEND_TIMEOUT',
-    'WCU_ARTIFACT_HARDLINK_FORBIDDEN',
-    'WCU_ARTIFACT_FILE_TOO_LARGE',
+    'DSHCW_TARGET_UNRESPONSIVE',
+    'DSHCW_BACKEND_TIMEOUT',
+    'DSHCW_ARTIFACT_HARDLINK_FORBIDDEN',
+    'DSHCW_ARTIFACT_FILE_TOO_LARGE',
     'BROWSER_DECEPTIVE_DESTINATION',
     'BROWSER_CLICKJACKING_SUSPECTED',
     'COORDINATE_AMBIGUOUS_MICROTARGET',
-    'WCU_ARTIFACT_CLOUD_PLACEHOLDER',
+    'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER',
   ];
 
   const steps = targetCodes.map((code, i) => ({
     index: i + 1,
-    tool: 'windows_computer_use_click',
-    lane: code.startsWith('BROWSER_') ? 'browser' : (code.startsWith('WCU_ARTIFACT_') ? 'bridge' : 'desktop'),
+    tool: 'dsh_control_windows_click',
+    lane: code.startsWith('BROWSER_') ? 'browser' : (code.startsWith('DSHCW_ARTIFACT_') ? 'bridge' : 'desktop'),
     ok: false,
     status: 'blocked',
     errorCode: code,
@@ -1124,7 +1124,7 @@ await test('turn-report.mjs covers all 8 Iter-5 error codes in zh/en, keeps exis
   // Add step with pendingSafetyChecks, validationErrors, blockingOverlay, batchContinuation + adversarial XSS & secrets
   steps.push({
     index: steps.length + 1,
-    tool: 'windows_computer_use_batch',
+    tool: 'dsh_control_windows_batch',
     lane: 'browser',
     ok: false,
     status: 'unconfirmed',
@@ -1151,7 +1151,7 @@ await test('turn-report.mjs covers all 8 Iter-5 error codes in zh/en, keeps exis
   // Add privacy curtain step carrying sensitive badge inputs that MUST be suppressed
   steps.push({
     index: steps.length + 1,
-    tool: 'windows_computer_use_type_text',
+    tool: 'dsh_control_windows_type_text',
     lane: 'browser',
     privacyCurtain: true,
     pendingSafetyChecks: ['SHOULD_NOT_APPEAR_PRIVACY'],
@@ -1182,19 +1182,19 @@ await test('turn-report.mjs covers all 8 Iter-5 error codes in zh/en, keeps exis
     assert.ok(!rep.html.includes('SHOULD_NOT_APPEAR_PRIVACY'), `${locale}: privacy curtain must suppress all badges`);
 
     // Every single error code produces an explain box with its tag
-    const explainCount = (rep.html.match(/class="wcu-err-explain"/g) || []).length;
+    const explainCount = (rep.html.match(/class="dshcw-err-explain"/g) || []).length;
     assert.equal(explainCount, targetCodes.length, `${locale}: expected ${targetCodes.length} plain-language error hints, got ${explainCount}`);
-    assert.ok(rep.html.includes('data-wcu-error-tag="security_blocked"'));
-    assert.ok(rep.html.includes('data-wcu-error-tag="ambiguous_target"'));
-    assert.ok(rep.html.includes('data-wcu-error-tag="artifact_integrity"'));
-    assert.ok(rep.html.includes('data-wcu-error-tag="loop_detected"'));
+    assert.ok(rep.html.includes('data-dshcw-error-tag="security_blocked"'));
+    assert.ok(rep.html.includes('data-dshcw-error-tag="ambiguous_target"'));
+    assert.ok(rep.html.includes('data-dshcw-error-tag="artifact_integrity"'));
+    assert.ok(rep.html.includes('data-dshcw-error-tag="loop_detected"'));
 
     // Badges and detail rows rendered & escaped cleanly
-    assert.ok(rep.html.includes('data-wcu-pending-safety-checks="2"'));
-    assert.ok(rep.html.includes('data-wcu-validation-errors="1"'));
-    assert.ok(rep.html.includes('data-wcu-blocking-overlay="true"'));
-    assert.ok(rep.html.includes('data-wcu-batch-continuation="true"'));
-    assert.ok(rep.html.includes('data-wcu-batch-continuation-strip="true"'));
+    assert.ok(rep.html.includes('data-dshcw-pending-safety-checks="2"'));
+    assert.ok(rep.html.includes('data-dshcw-validation-errors="1"'));
+    assert.ok(rep.html.includes('data-dshcw-blocking-overlay="true"'));
+    assert.ok(rep.html.includes('data-dshcw-batch-continuation="true"'));
+    assert.ok(rep.html.includes('data-dshcw-batch-continuation-strip="true"'));
     assert.ok(rep.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), `${locale}: XSS payload must be HTML-escaped`);
     assert.equal(rep.pendingSafetyChecksCount, 2);
     assert.equal(rep.validationErrorsCount, 1);

@@ -37,8 +37,8 @@ import {
 } from '../mcp/browser-extension.mjs';
 
 const pluginRoot = fileURLToPath(new URL('..', import.meta.url));
-const root = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter5-w15-'));
-const hostName = `com.dsh.computer_use.i5w15.${randomBytes(4).toString('hex')}`;
+const root = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter5-w15-'));
+const hostName = `com.dsh.control_windows.i5w15.${randomBytes(4).toString('hex')}`;
 
 function createMockReg() {
   const store = new Map();

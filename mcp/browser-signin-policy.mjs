@@ -29,7 +29,7 @@ let pslMatcherCache = null;
 function extractPackedPslData(source) {
   const marker = /export\s+const\s+(?:PUBLIC_SUFFIX_DATA|RAW_PSL)\s*=\s*"/.exec(source);
   if (!marker) {
-    throw new Error('WCU_PSL_PARSE_ERROR: could not find PUBLIC_SUFFIX_DATA literal in public-suffix-list.mjs');
+    throw new Error('DSHCW_PSL_PARSE_ERROR: could not find PUBLIC_SUFFIX_DATA literal in public-suffix-list.mjs');
   }
   const startQuote = marker.index + marker[0].length - 1;
   let endQuote = -1;
@@ -45,7 +45,7 @@ function extractPackedPslData(source) {
     }
   }
   if (endQuote === -1) {
-    throw new Error('WCU_PSL_PARSE_ERROR: unterminated PUBLIC_SUFFIX_DATA literal in public-suffix-list.mjs');
+    throw new Error('DSHCW_PSL_PARSE_ERROR: unterminated PUBLIC_SUFFIX_DATA literal in public-suffix-list.mjs');
   }
   return JSON.parse(source.slice(startQuote, endQuote + 1));
 }

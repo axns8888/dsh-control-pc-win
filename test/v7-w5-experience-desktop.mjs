@@ -16,18 +16,18 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-exp-desktop-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-exp-desktop-'));
 const expDir = path.join(root, 'experience');
 const casesDir = path.join(root, 'test-cases');
 const indexFile = path.join(root, 'learned-index.json');
 const prevEnv = {
-  WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-  WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-  WCU_LEARNED_INDEX_FILE: process.env.WCU_LEARNED_INDEX_FILE
+  DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+  DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+  DSHCW_LEARNED_INDEX_FILE: process.env.DSHCW_LEARNED_INDEX_FILE
 };
-process.env.WCU_EXPERIENCE_DIR = expDir;
-process.env.WCU_TEST_CASE_DIR = casesDir;
-process.env.WCU_LEARNED_INDEX_FILE = indexFile;
+process.env.DSHCW_EXPERIENCE_DIR = expDir;
+process.env.DSHCW_TEST_CASE_DIR = casesDir;
+process.env.DSHCW_LEARNED_INDEX_FILE = indexFile;
 
 const learning = await import('../mcp/experience.mjs');
 const {
@@ -458,7 +458,7 @@ try {
 
     // Mixed browser + desktop turn end-to-end through installLearner.
     const mixedDir = path.join(root, 'mixed-store');
-    process.env.WCU_EXPERIENCE_DIR = mixedDir;
+    process.env.DSHCW_EXPERIENCE_DIR = mixedDir;
     const handlers = {};
     const reviewPrompts = [];
     let clock = 100_000;
@@ -534,11 +534,11 @@ try {
         content: [{ type: 'text', text: '帮我把 ERP 报表导出后用 WPS 表格打开核对' }]
       }
     });
-    await emitExec('windows_computer_use_click', {
+    await emitExec('dsh_control_windows_click', {
       isError: false,
       content: [{ type: 'text', text: JSON.stringify({ tab: { url: 'https://erp.example.test/reports/monthly' } }) }]
     });
-    await emitExec('windows_computer_use_launch_app', {
+    await emitExec('dsh_control_windows_launch_app', {
       isError: true,
       content: [
         {
@@ -648,16 +648,16 @@ try {
     const apiPort = apiServer.address().port;
     try {
       const statusResp = await (
-        await fetch(`http://127.0.0.1:${apiPort}/dsh-computer-use-win/api/experience`, {
-          headers: { 'x-wcu-request': '1' }
+        await fetch(`http://127.0.0.1:${apiPort}/dsh-control-windows/api/experience`, {
+          headers: { 'x-dshcw-request': '1' }
         })
       ).json();
       const wpsEntry = statusResp.apps.find((a) => a.key === 'win:wps#et');
       assert.equal(wpsEntry.notes.find((n) => n.id === wpsUserNote.id).needsRecheck, true);
 
-      const clearResp = await fetch(`http://127.0.0.1:${apiPort}/dsh-computer-use-win/api/experience`, {
+      const clearResp = await fetch(`http://127.0.0.1:${apiPort}/dsh-control-windows/api/experience`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'note-recheck', key: 'win:wps#et', id: wpsUserNote.id })
       });
       assert.equal(clearResp.status, 200);
@@ -732,7 +732,7 @@ try {
 
     // End-to-end installLearner silent suppression check: zero traces written, zero review LLM calls!
     const zeroDir = path.join(root, 'zero-pollution-store');
-    process.env.WCU_EXPERIENCE_DIR = zeroDir;
+    process.env.DSHCW_EXPERIENCE_DIR = zeroDir;
     const h = {};
     let reviewCalls = 0;
     let clk = 200_000;
@@ -767,7 +767,7 @@ try {
       // Half of the turns run no tool at all; half simulate an accidental read-only snapshot probe.
       if (t % 2 === 0) {
         const exec = {
-          name: 'windows_computer_use_list_windows',
+          name: 'dsh_control_windows_list_windows',
           arguments: {},
           agent: { session: chatSess, phase: { kind: 'running', turn: t } }
         };

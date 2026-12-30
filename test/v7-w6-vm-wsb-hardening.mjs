@@ -2,17 +2,17 @@
 //   1. UTF-8 BOM + PowerShell Parser AST zero-error check for all 4 VM/BG scripts
 //      + ProcessStartInfo zero-flash static contract verification.
 //   2. scripts/wsb-desktop.ps1: bounded CLI timeouts (list/start/stop), safe $connectProc
-//      termination, post-cleanup wait (Wait-WsbCleared), stale %TEMP%\wcu-wsb-* dir cleanup
+//      termination, post-cleanup wait (Wait-WsbCleared), stale %TEMP%\dshcw-wsb-* dir cleanup
 //      preserving active sandboxes & skipping Windows junctions.
 //   3. scripts/hyperv-desktop.ps1: New-PSSessionOption OpenTimeout/OperationTimeout on
 //      Connect-Guest (both PS5.1 preference/ConnectionInfo and -SessionOption paths),
-//      abnormal-exit scheduled task self-cleanup, consistent WCU_HYPERV_DESKTOP_LOCKED schema.
+//      abnormal-exit scheduled task self-cleanup, consistent DSHCW_HYPERV_DESKTOP_LOCKED schema.
 //   4. scripts/virtualbox-guest.ps1: Read-VBoxReply fragmented/sticky/stray/reqId framing,
 //      timeout worker termination & reset preventing cross-talk, LockMachine failure never
 //      downgrading to ready=true, resilient Close-VBoxGuest cleanup.
 //   5. scripts/background-desktop.ps1: adaptive 1500ms gentle shutdown window (immediate exit
 //      when empty, early exit when clean windows close, full window + structured unsaved
-//      diagnostics in WCU_BG_SHUTDOWN_REPORT_FILE when windows veto close).
+//      diagnostics in DSHCW_BG_SHUTDOWN_REPORT_FILE when windows veto close).
 //   6. R3-09: PS5.1 PSModulePath sanitization against poisoned PowerShell 7 module paths.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -30,7 +30,7 @@ if (process.platform !== 'win32') {
 
 const repo = path.resolve(import.meta.dirname, '..');
 const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w6-vm-wsb-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w6-vm-wsb-'));
 
 function sanitizePs51Env(baseEnv = process.env, overrides = {}) {
   const merged = {};
@@ -131,7 +131,7 @@ try {
         `$files = @(${psScripts.map((f) => `'${f}'`).join(', ')})`,
         '$checked = @()',
         'foreach ($rel in $files) {',
-        '  $full = Join-Path $env:WCU_TEST_REPO $rel',
+        '  $full = Join-Path $env:DSHCW_TEST_REPO $rel',
         '  $tokens = $null; $errors = $null',
         '  [void][System.Management.Automation.Language.Parser]::ParseFile($full, [ref]$tokens, [ref]$errors)',
         '  if ($errors.Count -gt 0) { throw ("AST error in " + $rel + ": " + ($errors | Out-String)) }',
@@ -141,14 +141,14 @@ try {
       ].join('\n'),
     'utf8'
   );
-  const astRes = JSON.parse(runPsFile(astCheckPath, { WCU_TEST_REPO: repo }).trim().split(/\r?\n/).at(-1));
+  const astRes = JSON.parse(runPsFile(astCheckPath, { DSHCW_TEST_REPO: repo }).trim().split(/\r?\n/).at(-1));
   assert.equal(astRes.ok, true);
   assert.equal(astRes.count, 4);
   summary.bomAndAst = astRes;
 
   // ===========================================================================
   // 2. WSB hardening: CLI timeouts, safe $connectProc kill, Wait-WsbCleared,
-  //    stale %TEMP%\wcu-wsb-* cleanup (preserving active & skipping junctions)
+  //    stale %TEMP%\dshcw-wsb-* cleanup (preserving active & skipping junctions)
   // ===========================================================================
   const wsbTestPath = path.join(tempRoot, 'wsb-hardening.ps1');
   await writeFile(
@@ -158,7 +158,7 @@ try {
 $ErrorActionPreference = 'Stop'
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
-$wsbPath = Join-Path $env:WCU_TEST_REPO 'scripts\wsb-desktop.ps1'
+$wsbPath = Join-Path $env:DSHCW_TEST_REPO 'scripts\wsb-desktop.ps1'
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($wsbPath, [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw ($errors | Out-String) }
@@ -187,7 +187,7 @@ if ($escapedXml -notmatch '^".*"$' -or $escapedXml -notmatch '\\"') {
 }
 
 # 2b. Compile a tiny fake CLI exe supporting ok / hang / id-check modes
-$fakeCliDir = Join-Path $env:WCU_TEST_TEMP 'wsb-fake-cli'
+$fakeCliDir = Join-Path $env:DSHCW_TEST_TEMP 'wsb-fake-cli'
 [void][IO.Directory]::CreateDirectory($fakeCliDir)
 $fakeCliCs = Join-Path $fakeCliDir 'FakeWsbCli.cs'
 $fakeCliExe = Join-Path $fakeCliDir 'fake-wsb.exe'
@@ -196,7 +196,7 @@ using System;
 using System.Threading;
 public static class FakeWsbCli {
   public static int Main(string[] args) {
-    string mode = Environment.GetEnvironmentVariable("WCU_FAKE_WSB_MODE") ?? "list-ok";
+    string mode = Environment.GetEnvironmentVariable("DSHCW_FAKE_WSB_MODE") ?? "list-ok";
     if (mode == "hang") {
       Thread.Sleep(20000);
       return 0;
@@ -219,7 +219,7 @@ $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Failed to compile fake-wsb.exe' }
 
 # Normal list succeeds
-$env:WCU_FAKE_WSB_MODE = 'list-ok'
+$env:DSHCW_FAKE_WSB_MODE = 'list-ok'
 $ids = @(Get-WsbInstanceIds $fakeCliExe 5000)
 if ($ids.Count -ne 1 -or $ids[0] -ne '11111111-1111-4111-8111-111111111111') {
   throw ("Expected 1 instance ID from fake CLI, got: " + ($ids -join ','))
@@ -229,13 +229,13 @@ if (-not (Stop-WsbStoreInstance $fakeCliExe '11111111-1111-4111-8111-11111111111
 }
 
 # Hung CLI times out cleanly and kills the child process
-$env:WCU_FAKE_WSB_MODE = 'hang'
+$env:DSHCW_FAKE_WSB_MODE = 'hang'
 $t0 = [DateTime]::UtcNow
 $listTimedOut = $false
 try {
   $null = Get-WsbInstanceIds $fakeCliExe 350
 } catch {
-  if ($_.Exception.Message -match 'WCU_WSB_UNAVAILABLE:.*timed out') { $listTimedOut = $true }
+  if ($_.Exception.Message -match 'DSHCW_WSB_UNAVAILABLE:.*timed out') { $listTimedOut = $true }
   else { throw }
 }
 $listElapsed = ([DateTime]::UtcNow - $t0).TotalMilliseconds
@@ -247,7 +247,7 @@ $startTimedOut = $false
 try {
   $null = Start-WsbStoreDesktop $fakeCliExe '11111111-1111-4111-8111-111111111111' '<Configuration/>' 350
 } catch {
-  if ($_.Exception.Message -match 'WCU_WSB_UNAVAILABLE:.*timed out') { $startTimedOut = $true }
+  if ($_.Exception.Message -match 'DSHCW_WSB_UNAVAILABLE:.*timed out') { $startTimedOut = $true }
   else { throw }
 }
 if (-not $startTimedOut) { throw 'Expected bounded timeout on hung start' }
@@ -271,7 +271,7 @@ $stillUp = $false
 try { $null = Get-Process -Id $connectPid -ErrorAction Stop; $stillUp = $true } catch {}
 if ($stillUp) { throw "Lingering connect process PID $connectPid survived Stop-WsbProcessSafely" }
 
-# 2d. Wait-WsbCleared waits until stale instances drain instead of immediate false WCU_WSB_ALREADY_RUNNING
+# 2d. Wait-WsbCleared waits until stale instances drain instead of immediate false DSHCW_WSB_ALREADY_RUNNING
 & {
   $script:pollCount = 0
   function Get-WsbLegacyProcesses([string]$Executable) { @() }
@@ -293,14 +293,14 @@ if ($stillUp) { throw "Lingering connect process PID $connectPid survived Stop-W
 }
 
 # 2e. Remove-StaleWsbStageDirs cleans expired/forced dirs, preserves active, foreign, and skips Windows junctions
-$stageTemp = Join-Path $env:WCU_TEST_TEMP 'wsb-stage-cleanup'
+$stageTemp = Join-Path $env:DSHCW_TEST_TEMP 'wsb-stage-cleanup'
 [void][IO.Directory]::CreateDirectory($stageTemp)
-$expiredDir = Join-Path $stageTemp ('wcu-wsb-' + ('a' * 32))
-$activeDir = Join-Path $stageTemp ('wcu-wsb-' + ('b' * 32))
-$forcedDir = Join-Path $stageTemp ('wcu-wsb-' + ('c' * 32))
+$expiredDir = Join-Path $stageTemp ('dshcw-wsb-' + ('a' * 32))
+$activeDir = Join-Path $stageTemp ('dshcw-wsb-' + ('b' * 32))
+$forcedDir = Join-Path $stageTemp ('dshcw-wsb-' + ('c' * 32))
 $foreignDir = Join-Path $stageTemp 'user-custom-sandbox'
-$junctionTarget = Join-Path $env:WCU_TEST_TEMP 'wsb-junction-target'
-$junctionDir = Join-Path $stageTemp ('wcu-wsb-' + ('d' * 32))
+$junctionTarget = Join-Path $env:DSHCW_TEST_TEMP 'wsb-junction-target'
+$junctionDir = Join-Path $stageTemp ('dshcw-wsb-' + ('d' * 32))
 
 foreach ($d in @($expiredDir, $activeDir, $forcedDir, $foreignDir, $junctionTarget)) {
   [void][IO.Directory]::CreateDirectory((Join-Path $d 'relay'))
@@ -314,9 +314,9 @@ foreach ($d in @($expiredDir, $activeDir, $forcedDir, $foreignDir, $junctionTarg
 $null = & cmd.exe /d /c ('mklink /J "' + $junctionDir + '" "' + $junctionTarget + '"') 2>&1
 
 $removedDirs = @(Remove-StaleWsbStageDirs -TempRoot $stageTemp -ForceStagePaths @($forcedDir))
-if ([IO.Directory]::Exists($expiredDir)) { throw 'Expired wcu-wsb-* stage dir must be removed' }
-if ([IO.Directory]::Exists($forcedDir)) { throw 'Forced stale wcu-wsb-* stage dir must be removed' }
-if (-not [IO.Directory]::Exists($activeDir)) { throw 'Active wcu-wsb-* stage dir must be preserved' }
+if ([IO.Directory]::Exists($expiredDir)) { throw 'Expired dshcw-wsb-* stage dir must be removed' }
+if ([IO.Directory]::Exists($forcedDir)) { throw 'Forced stale dshcw-wsb-* stage dir must be removed' }
+if (-not [IO.Directory]::Exists($activeDir)) { throw 'Active dshcw-wsb-* stage dir must be preserved' }
 if (-not [IO.Directory]::Exists($foreignDir)) { throw 'Foreign directory must be preserved' }
 if (-not [IO.Directory]::Exists($junctionDir) -or -not [IO.File]::Exists((Join-Path $junctionTarget 'keep.txt'))) {
   throw 'Windows junction dir and its target must never be deleted'
@@ -337,7 +337,7 @@ Write-Output ([ordered]@{
     'utf8'
   );
   const wsbRes = JSON.parse(
-    runPsFile(wsbTestPath, { WCU_TEST_REPO: repo, WCU_TEST_TEMP: tempRoot }).trim().split(/\r?\n/).at(-1)
+    runPsFile(wsbTestPath, { DSHCW_TEST_REPO: repo, DSHCW_TEST_TEMP: tempRoot }).trim().split(/\r?\n/).at(-1)
   );
   assert.equal(wsbRes.ok, true);
   assert.equal(wsbRes.listTimedOut, true);
@@ -348,7 +348,7 @@ Write-Output ([ordered]@{
 
   // ===========================================================================
   // 3. Hyper-V hardening: Connect-Guest OpenTimeout/OperationTimeout,
-  //    abnormal-exit scheduled task self-cleanup, WCU_HYPERV_DESKTOP_LOCKED schema
+  //    abnormal-exit scheduled task self-cleanup, DSHCW_HYPERV_DESKTOP_LOCKED schema
   // ===========================================================================
   const hypervTestPath = path.join(tempRoot, 'hyperv-hardening.ps1');
   await writeFile(
@@ -358,7 +358,7 @@ Write-Output ([ordered]@{
 $ErrorActionPreference = 'Stop'
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
-$hvPath = Join-Path $env:WCU_TEST_REPO 'scripts\hyperv-desktop.ps1'
+$hvPath = Join-Path $env:DSHCW_TEST_REPO 'scripts\hyperv-desktop.ps1'
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($hvPath, [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw ($errors | Out-String) }
@@ -380,20 +380,20 @@ $cleanupAst = $ast.Find({ param($n) $n -is [System.Management.Automation.Languag
 . ([scriptblock]::Create($cleanupAst.Extent.Text))
 
 # 3a. New-HyperVSessionOption defaults & env overrides
-Remove-Item Env:WCU_HYPERV_OPEN_TIMEOUT_MS -ErrorAction SilentlyContinue
-Remove-Item Env:WCU_HYPERV_OPERATION_TIMEOUT_MS -ErrorAction SilentlyContinue
+Remove-Item Env:DSHCW_HYPERV_OPEN_TIMEOUT_MS -ErrorAction SilentlyContinue
+Remove-Item Env:DSHCW_HYPERV_OPERATION_TIMEOUT_MS -ErrorAction SilentlyContinue
 $optDefault = New-HyperVSessionOption
 if ([int]$optDefault.OpenTimeout.TotalMilliseconds -ne 20000 -or [int]$optDefault.OperationTimeout.TotalMilliseconds -ne 120000) {
   throw "Unexpected default Hyper-V session option: Open=$($optDefault.OpenTimeout) Op=$($optDefault.OperationTimeout)"
 }
-$env:WCU_HYPERV_OPEN_TIMEOUT_MS = '15000'
-$env:WCU_HYPERV_OPERATION_TIMEOUT_MS = '90000'
+$env:DSHCW_HYPERV_OPEN_TIMEOUT_MS = '15000'
+$env:DSHCW_HYPERV_OPERATION_TIMEOUT_MS = '90000'
 $optCustom = New-HyperVSessionOption
 if ([int]$optCustom.OpenTimeout.TotalMilliseconds -ne 15000 -or [int]$optCustom.OperationTimeout.TotalMilliseconds -ne 90000) {
   throw "Unexpected custom Hyper-V session option: Open=$($optCustom.OpenTimeout) Op=$($optCustom.OperationTimeout)"
 }
-Remove-Item Env:WCU_HYPERV_OPEN_TIMEOUT_MS -ErrorAction SilentlyContinue
-Remove-Item Env:WCU_HYPERV_OPERATION_TIMEOUT_MS -ErrorAction SilentlyContinue
+Remove-Item Env:DSHCW_HYPERV_OPEN_TIMEOUT_MS -ErrorAction SilentlyContinue
+Remove-Item Env:DSHCW_HYPERV_OPERATION_TIMEOUT_MS -ErrorAction SilentlyContinue
 
 # 3b. Connect-Guest passes SessionOption when supported AND applies ConnectionInfo timeouts when VMId lacks -SessionOption
 $sec = [Security.SecureString]::new(); $sec.AppendChar('p'); $sec.MakeReadOnly()
@@ -441,19 +441,19 @@ $script:ps51CompatOk = $false
 
 # 3c. Abnormal guest exit self-cleanup removes scheduled task while preserving diagnostics for active host,
 #     and removes root too if lease already expired/cancelled
-$fakeLocal = Join-Path $env:WCU_TEST_TEMP 'hv-guest-local'
+$fakeLocal = Join-Path $env:DSHCW_TEST_TEMP 'hv-guest-local'
 $origLocal = $env:LOCALAPPDATA
 $env:LOCALAPPDATA = $fakeLocal
 try {
-  $taskId = 'Wincu-Guest-' + ('1' * 32)
-  $workerDir = Join-Path $fakeLocal ('dsh-computer-use-win\hyperv-workers\' + $taskId)
+  $taskId = 'Dshcw-Guest-' + ('1' * 32)
+  $workerDir = Join-Path $fakeLocal ('dsh-control-windows\hyperv-workers\' + $taskId)
   [void][IO.Directory]::CreateDirectory($workerDir)
   [IO.File]::WriteAllText((Join-Path $workerDir 'lease'), '1', $utf8)
   [IO.File]::WriteAllText((Join-Path $workerDir 'failed'), 'simulated crash', $utf8)
 
   $removedTasks = [Collections.Generic.List[string]]::new()
   function Remove-GuestScheduledTask([string]$TaskName) {
-    if ($TaskName -notmatch '^Wincu-Guest-[0-9a-f]{32}$') { return $false }
+    if ($TaskName -notmatch '^Dshcw-Guest-[0-9a-f]{32}$') { return $false }
     $removedTasks.Add($TaskName)
     return $true
   }
@@ -481,25 +481,25 @@ try {
   $env:LOCALAPPDATA = $origLocal
 }
 
-# 3d. Consistent structured WCU_HYPERV_DESKTOP_LOCKED payload
+# 3d. Consistent structured DSHCW_HYPERV_DESKTOP_LOCKED payload
 $lockedFull = Format-HyperVConfigureResult @{
-  missing = 'WCU_HYPERV_DESKTOP_LOCKED'
+  missing = 'DSHCW_HYPERV_DESKTOP_LOCKED'
   guestLocked = $true
   lockSource = 'wts+logonui'
   sessionId = 3
-  message = 'WCU_HYPERV_DESKTOP_LOCKED: locked'
+  message = 'DSHCW_HYPERV_DESKTOP_LOCKED: locked'
 }
-if (-not $lockedFull.ok -or $lockedFull.ready -ne $false -or $lockedFull.missing -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or
-    $lockedFull.errorCode -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or $lockedFull.guestLocked -ne $true -or
+if (-not $lockedFull.ok -or $lockedFull.ready -ne $false -or $lockedFull.missing -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or
+    $lockedFull.errorCode -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or $lockedFull.guestLocked -ne $true -or
     $lockedFull.lockSource -ne 'wts+logonui' -or $lockedFull.sessionId -ne 3 -or
-    $lockedFull.message -notlike 'WCU_HYPERV_DESKTOP_LOCKED:*') {
+    $lockedFull.message -notlike 'DSHCW_HYPERV_DESKTOP_LOCKED:*') {
   throw ("Locked full payload mismatch: " + ($lockedFull | ConvertTo-Json -Compress))
 }
 
 $lockedMinimal = Format-HyperVConfigureResult @{ guestLocked = $true }
-if (-not $lockedMinimal.ok -or $lockedMinimal.ready -ne $false -or $lockedMinimal.missing -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or
-    $lockedMinimal.errorCode -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or $lockedMinimal.guestLocked -ne $true -or
-    $lockedMinimal.message -notlike 'WCU_HYPERV_DESKTOP_LOCKED:*') {
+if (-not $lockedMinimal.ok -or $lockedMinimal.ready -ne $false -or $lockedMinimal.missing -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or
+    $lockedMinimal.errorCode -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or $lockedMinimal.guestLocked -ne $true -or
+    $lockedMinimal.message -notlike 'DSHCW_HYPERV_DESKTOP_LOCKED:*') {
   throw ("Locked minimal payload must still normalize cleanly: " + ($lockedMinimal | ConvertTo-Json -Compress))
 }
 
@@ -520,7 +520,7 @@ Write-Output ([ordered]@{
     'utf8'
   );
   const hvRes = JSON.parse(
-    runPsFile(hypervTestPath, { WCU_TEST_REPO: repo, WCU_TEST_TEMP: tempRoot }).trim().split(/\r?\n/).at(-1)
+    runPsFile(hypervTestPath, { DSHCW_TEST_REPO: repo, DSHCW_TEST_TEMP: tempRoot }).trim().split(/\r?\n/).at(-1)
   );
   assert.equal(hvRes.ok, true);
   assert.equal(hvRes.withParamOk, true);
@@ -541,7 +541,7 @@ Write-Output ([ordered]@{
 $ErrorActionPreference = 'Stop'
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
-. (Join-Path $env:WCU_TEST_REPO 'scripts\virtualbox-guest.ps1')
+. (Join-Path $env:DSHCW_TEST_REPO 'scripts\virtualbox-guest.ps1')
 
 function New-ChunkedMockWorker([object[]]$Chunks) {
   $w = [pscustomobject]@{
@@ -571,10 +571,10 @@ function New-ChunkedMockWorker([object[]]$Chunks) {
 $lf = [string][char]10
 $crlf = [string][char]13 + [char]10
 $frame1Text = 'WARNING: stray module output' + $crlf +
-  '__WCU_VBOX_JSON__:{"ok":true,"reqId":"stale-0","result":"old"}' + $lf +
-  '__WCU_VBOX_JSON__:{"ok":true,"reqId":"req-1","result":"中文帧一"}' + $lf +
-  '__WCU_VBOX_JSON__:{"ok":true,"reqId":"req-2","result":"frame-two"}' + $lf +
-  '__WCU_VBOX_JSON__:{"ok":true,"reqId":"req-3","result":'
+  '__DSHCW_VBOX_JSON__:{"ok":true,"reqId":"stale-0","result":"old"}' + $lf +
+  '__DSHCW_VBOX_JSON__:{"ok":true,"reqId":"req-1","result":"中文帧一"}' + $lf +
+  '__DSHCW_VBOX_JSON__:{"ok":true,"reqId":"req-2","result":"frame-two"}' + $lf +
+  '__DSHCW_VBOX_JSON__:{"ok":true,"reqId":"req-3","result":'
 $frame1 = $utf8.GetBytes($frame1Text)
 $frame3Tail = $utf8.GetBytes('"split-tail"}' + $lf)
 
@@ -609,7 +609,7 @@ if (-not $r3.ok -or $r3.result -cne 'split-tail' -or $r3.reqId -ne 'req-3') {
 }
 
 # 4b. Timeout resets $Session.Worker and prevents cross-talk on the next Invoke-VBoxGuest call
-$vboxDir = Join-Path $env:WCU_TEST_TEMP 'vbox-timeout-reset'
+$vboxDir = Join-Path $env:DSHCW_TEST_TEMP 'vbox-timeout-reset'
 [void][IO.Directory]::CreateDirectory($vboxDir)
 $api = [pscustomobject]@{ launches = 0; terminatedCount = 0 }
 $api | Add-Member ScriptMethod FileOpen {
@@ -689,9 +689,9 @@ $api | Add-Member ScriptMethod ProcessCreate {
 }
 
 $session = [pscustomobject]@{ Api = $api; Worker = $null; Code = $null; Folder = $vboxDir }
-$origVboxTimeout = $env:WCU_VBOX_REPLY_TIMEOUT_MS
+$origVboxTimeout = $env:DSHCW_VBOX_REPLY_TIMEOUT_MS
 try {
-  $env:WCU_VBOX_REPLY_TIMEOUT_MS = '500'
+  $env:DSHCW_VBOX_REPLY_TIMEOUT_MS = '500'
   $slowScript = {
     param([int]$delayMs, [string]$tag)
     if ($delayMs -gt 0) { Start-Sleep -Milliseconds $delayMs }
@@ -712,14 +712,14 @@ try {
     throw 'Timed-out worker must be terminated'
   }
 
-  $env:WCU_VBOX_REPLY_TIMEOUT_MS = '10000'
+  $env:DSHCW_VBOX_REPLY_TIMEOUT_MS = '10000'
   $freshReply = Invoke-VBoxGuest $session $slowScript @(0, 'fresh-second-reply')
   if ($freshReply -cne 'fresh-second-reply' -or $api.launches -ne 2) {
     throw "Expected fresh reply from respawned worker (reply=$freshReply, launches=$($api.launches))"
   }
 } finally {
-  if ($null -eq $origVboxTimeout) { Remove-Item Env:WCU_VBOX_REPLY_TIMEOUT_MS -ErrorAction SilentlyContinue }
-  else { $env:WCU_VBOX_REPLY_TIMEOUT_MS = $origVboxTimeout }
+  if ($null -eq $origVboxTimeout) { Remove-Item Env:DSHCW_VBOX_REPLY_TIMEOUT_MS -ErrorAction SilentlyContinue }
+  else { $env:DSHCW_VBOX_REPLY_TIMEOUT_MS = $origVboxTimeout }
   Reset-VBoxWorker $session
 }
 
@@ -768,7 +768,7 @@ Write-Output ([ordered]@{
     'utf8'
   );
   const vboxRes = JSON.parse(
-    runPsFile(vboxTestPath, { WCU_TEST_REPO: repo, WCU_TEST_TEMP: tempRoot }).trim().split(/\r?\n/).at(-1)
+    runPsFile(vboxTestPath, { DSHCW_TEST_REPO: repo, DSHCW_TEST_TEMP: tempRoot }).trim().split(/\r?\n/).at(-1)
   );
   assert.equal(vboxRes.ok, true);
   assert.equal(vboxRes.framingVerified, true);
@@ -820,27 +820,27 @@ static class BgAdaptiveFixture {
       '-WindowStyle',
       'Hidden',
       '-Command',
-      'Add-Type -Path $env:WCU_SRC -OutputAssembly $env:WCU_OUT -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms',
+      'Add-Type -Path $env:DSHCW_SRC -OutputAssembly $env:DSHCW_OUT -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms',
     ],
     {
       windowsHide: true,
-      env: sanitizePs51Env(process.env, { WCU_SRC: bgFixtureCs, WCU_OUT: bgFixtureExe }),
+      env: sanitizePs51Env(process.env, { DSHCW_SRC: bgFixtureCs, DSHCW_OUT: bgFixtureExe }),
     }
   );
 
   async function runBgScenario(mode) {
-    const desktopName = 'Wincu-' + createHash('md5').update(`w6-${mode}-${Date.now()}-${Math.random()}`).digest('hex');
+    const desktopName = 'Dshcw-' + createHash('md5').update(`w6-${mode}-${Date.now()}-${Math.random()}`).digest('hex');
     const reportPath = path.join(tempRoot, `bg-w6-${mode}.json`);
     const readyFile = path.join(tempRoot, `bg-w6-${mode}.pid`);
-    // Explicitly unset WCU_BG_GENTLE_CLOSE_MS so the new default adaptive 1500ms budget is exercised!
+    // Explicitly unset DSHCW_BG_GENTLE_CLOSE_MS so the new default adaptive 1500ms budget is exercised!
     const owner = spawn(
       ps,
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', bgScript, '-DesktopName', desktopName, '-Own'],
       {
         windowsHide: true,
         env: sanitizePs51Env(process.env, {
-          WCU_BG_SHUTDOWN_REPORT_FILE: reportPath,
-          WCU_BG_GENTLE_CLOSE_MS: undefined,
+          DSHCW_BG_SHUTDOWN_REPORT_FILE: reportPath,
+          DSHCW_BG_GENTLE_CLOSE_MS: undefined,
         }),
       }
     );
@@ -1021,13 +1021,13 @@ child.on('exit', code => process.exit(code ?? 0));
       '-WindowStyle',
       'Hidden',
       '-Command',
-      '$ErrorActionPreference="Stop"; (Get-Acl -LiteralPath $env:WCU_ACL_TARGET).Path',
+      '$ErrorActionPreference="Stop"; (Get-Acl -LiteralPath $env:DSHCW_ACL_TARGET).Path',
     ],
     {
       windowsHide: true,
       encoding: 'utf8',
       timeout: 15000,
-      env: { ...process.env, PSModulePath: poisonedModulePath, WCU_ACL_TARGET: aclTarget },
+      env: { ...process.env, PSModulePath: poisonedModulePath, DSHCW_ACL_TARGET: aclTarget },
     }
   );
   assert.notEqual(
@@ -1037,7 +1037,7 @@ child.on('exit', code => process.exit(code ?? 0));
   );
 
   // Positive control: sanitized PS5.1 env strips PS7 paths and succeeds Get-Acl cleanly!
-  const cleanEnv = sanitizePs51Env({ ...process.env, PSModulePath: poisonedModulePath }, { WCU_ACL_TARGET: aclTarget });
+  const cleanEnv = sanitizePs51Env({ ...process.env, PSModulePath: poisonedModulePath }, { DSHCW_ACL_TARGET: aclTarget });
   assert.doesNotMatch(cleanEnv.PSModulePath, /\\PowerShell\\7/i);
   assert.doesNotMatch(cleanEnv.PSModulePath, /Documents\\PowerShell\\Modules/i);
   const posAcl = spawnSync(
@@ -1048,7 +1048,7 @@ child.on('exit', code => process.exit(code ?? 0));
       '-WindowStyle',
       'Hidden',
       '-Command',
-      '$ErrorActionPreference="Stop"; (Get-Acl -LiteralPath $env:WCU_ACL_TARGET).Path',
+      '$ErrorActionPreference="Stop"; (Get-Acl -LiteralPath $env:DSHCW_ACL_TARGET).Path',
     ],
     {
       windowsHide: true,

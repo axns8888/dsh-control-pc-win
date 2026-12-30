@@ -12,7 +12,7 @@ if (process.platform !== 'win32') throw new Error('These backend regression test
 const checkout = fileURLToPath(new URL('../', import.meta.url));
 const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 const listOnly = process.argv.includes('--list');
-const root = listOnly ? '' : await realpath(await mkdtemp(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-isolated-tests-')));
+const root = listOnly ? '' : await realpath(await mkdtemp(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-isolated-tests-')));
 const suites = [
   ['data-paths',process.execPath,['test/data-paths.mjs']],
   ['data-dirs-contract',process.execPath,['test/data-dirs-contract.mjs']],
@@ -90,7 +90,7 @@ const suites = [
   ['atomic-json', process.execPath, ['test/atomic-json.mjs']],
   ['takeover-cancellation', powershell, ['-NoProfile', '-File', 'test/takeover-cancellation.ps1']],
   ['selftest', process.execPath, ['mcp/server.mjs', '--self-test']],
-  ['mcp-roundtrip', process.execPath, ['test/mcp-test.mjs', 'mcp/server.mjs', 'windows_computer_use_wait', '{"milliseconds":1}']],
+  ['mcp-roundtrip', process.execPath, ['test/mcp-test.mjs', 'mcp/server.mjs', 'dsh_control_windows_wait', '{"milliseconds":1}']],
   ['profile-resolution', process.execPath, ['test/profile-resolution.mjs']],
   ['bundle-startup', process.execPath, ['test/bundle-startup.mjs']],
   ['backend-lifecycle', process.execPath, ['test/backend-lifecycle.mjs']],
@@ -145,6 +145,7 @@ const suites = [
   ['browser-option-intent', process.execPath, ['test/browser-option-intent.mjs']],
   ['browser-bidi-offline', process.execPath, ['test/browser-bidi.mjs']],
   ['browser-lane', process.execPath, ['test/browser-lane.mjs']],
+['browser-viewport', process.execPath, ['test/browser-viewport.mjs']],
   ['browser-crash-recovery', process.execPath, ['test/browser-crash-recovery.mjs']],
   ['browser-keypress-hold', process.execPath, ['test/browser-keypress-hold.mjs']],
   ['browser-visible', process.execPath, ['test/browser-visible.mjs']],
@@ -329,17 +330,17 @@ const suites = [
   ['usage-history', process.execPath, ['test/usage-history.mjs']]
 ];
 const results = [];
-const selected = process.env.WCU_TEST_SUITES?.split(',').filter(Boolean);
-if (selected?.some(name => !suites.some(suite => suite[0] === name))) throw new Error('Unknown WCU_TEST_SUITES selection');
-const spec = process.env.WCU_TEST_SHARD;
+const selected = process.env.DSHCW_TEST_SUITES?.split(',').filter(Boolean);
+if (selected?.some(name => !suites.some(suite => suite[0] === name))) throw new Error('Unknown DSHCW_TEST_SUITES selection');
+const spec = process.env.DSHCW_TEST_SHARD;
 let tasks = suites.filter(([name]) => !selected || selected.includes(name))
   .map(([name, command, args, timeout]) => ({name, suite:name, command, args, timeout}));
 if (spec !== undefined) {
   if (selected || !/^[1-9]\d*\/[1-9]\d*$/.test(spec))
-    throw new Error('WCU_TEST_SHARD requires k/n and cannot be combined with WCU_TEST_SUITES');
+    throw new Error('DSHCW_TEST_SHARD requires k/n and cannot be combined with DSHCW_TEST_SUITES');
   const [index, count] = spec.split('/').map(Number);
-  const hostSuite = process.env.WCU_HOST_SUITE;
-  if (hostSuite && !suites.some(([name]) => name === hostSuite)) throw new Error('Unknown WCU_HOST_SUITE');
+  const hostSuite = process.env.DSHCW_HOST_SUITE;
+  if (hostSuite && !suites.some(([name]) => name === hostSuite)) throw new Error('Unknown DSHCW_HOST_SUITE');
   const bin = planShards(suites.filter(([name]) => name !== hostSuite), count, powershell)[index - 1];
   if (!bin?.tasks.length) throw new Error('Invalid or empty shard ' + spec);
   tasks = bin.tasks;
@@ -372,7 +373,7 @@ for (const {name, suite, command, args, timeout = 180000} of tasks) {
       // refuses them. Like the plugin's own -ExecutionPolicy Bypass launches,
       // the suites bypass it in their own processes only. A policy set by
       // Group Policy still wins.
-      env: { ...process.env, TEMP: temp, TMP: temp, NODE_ENV: 'test', WCU_BROWSER_HEADLESS: '1', WCU_TEST_NO_TAKEOVER: '1', WCU_INDICATOR: '0', WINDOWS_CU_POWERSHELL: powershell, PSExecutionPolicyPreference: process.env.PSExecutionPolicyPreference || 'Bypass' },
+      env: { ...process.env, TEMP: temp, TMP: temp, NODE_ENV: 'test', DSHCW_BROWSER_HEADLESS: '1', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_INDICATOR: '0', WINDOWS_CU_POWERSHELL: powershell, PSExecutionPolicyPreference: process.env.PSExecutionPolicyPreference || 'Bypass' },
       windowsHide: true,
       encoding: 'utf8',
       timeout,

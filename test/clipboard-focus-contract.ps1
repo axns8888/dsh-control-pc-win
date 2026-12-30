@@ -11,9 +11,9 @@ public static class WindowsComputerUseNative {
  public static IntPtr FocusedWindow(IntPtr parent){if(parent.ToInt64()!=100)throw new Exception("Wrong parent");return NoFocus?IntPtr.Zero:new IntPtr(200);}
  public static uint GetWindowThreadProcessId(IntPtr window,out uint pid){pid=window.ToInt64()==200?42u:999u;return 1;}
 }
-public class WcuClipboardLease {
+public class DshcwClipboardLease {
  public int Target;
- public WcuClipboardLease(string text,bool restore,int target){Target=target;}
+ public DshcwClipboardLease(string text,bool restore,int target){Target=target;}
 }
 '@
 . ([scriptblock]::Create($function.Extent.Text))

@@ -6,7 +6,7 @@
 // 4) Host never-policy targeted deny (gated cleared, upstream veto preserved, neutral turn-report copy).
 // 5) Real stdio MCP server E2E with createHostTaintBridge taint-scope.json + activity.json covering
 //    multi-turn snapshot ordering (A6..A10, late A7, future B2 during B1), title-spoof matrix, and
-//    aligned desktop WCU_TAINT_ESCALATION_APPROVAL top-level & v7.recovery payloads.
+//    aligned desktop DSHCW_TAINT_ESCALATION_APPROVAL top-level & v7.recovery payloads.
 import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -29,9 +29,9 @@ import { buildDesktopV7 } from '../mcp/cross-lane-guard.mjs';
 import { buildOfflineTurnReport } from '../mcp/turn-report.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 // ============================================================================
 // 1. Natural-language QQ/QQNT extraction & strict anti-over-broadening
@@ -277,7 +277,7 @@ const PFX = 'windows_computer_use_';
   lHost.recordDesktopObservation('s-host', { processName: 'qq.exe', windowTitle: 'QQ' }, { turnId: 2 });
   const qqWin = { processName: 'QQ.exe', title: 'QQ: SecretChat999' };
   const execCall = {
-    name: 'mcp__wincu__windows_computer_use_set_value',
+    name: 'mcp__dshcw__dsh_control_windows_set_value',
     arguments: { elementId: 'uia:rt:42-900-1', value: 'SecretPayload888' },
     agent: { id: 's-host', session: { id: 's-host' }, phase: { kind: 'running', turn: 2 } },
   };
@@ -302,7 +302,7 @@ const PFX = 'windows_computer_use_';
       // Because gated.delete(exec) ran, tools/execute MUST still fail closed (no grant minted!)
       await assert.rejects(
         () => h.hooks['tools/execute'](execCall, async () => ({ ok: true })),
-        /WCU_TAINT_ESCALATION_APPROVAL/,
+        /DSHCW_TAINT_ESCALATION_APPROVAL/,
       );
     } finally {
       h.restore();
@@ -343,7 +343,7 @@ const PFX = 'windows_computer_use_';
         assert.equal(pre.reason.includes('SYNTHETIC_HOST_242'), false, 'Host never deny must not leak window title');
         await assert.rejects(
           () => h.hooks['tools/execute'](execCall, async () => ({ ok: true })),
-          /WCU_TAINT_ESCALATION_APPROVAL/,
+          /DSHCW_TAINT_ESCALATION_APPROVAL/,
         );
       } finally {
         h.restore();
@@ -366,7 +366,7 @@ const PFX = 'windows_computer_use_';
   const taintTurn = {
     sessionId: 's-rep',
     turn: 1,
-    steps: [{ index: 1, tool: 'windows_computer_use_set_value', ok: false, errorCode: TAINT_ESCALATION_CODE, error: `${TAINT_ESCALATION_CODE}: blocked` }],
+    steps: [{ index: 1, tool: 'dsh_control_windows_set_value', ok: false, errorCode: TAINT_ESCALATION_CODE, error: `${TAINT_ESCALATION_CODE}: blocked` }],
   };
   const repZh = buildOfflineTurnReport(taintTurn, { locale: 'zh' }).html;
   const repEn = buildOfflineTurnReport(taintTurn, { locale: 'en' }).html;
@@ -388,7 +388,7 @@ const MOCK_PS1 = `param([switch]$Persistent)
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -399,7 +399,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -460,7 +460,7 @@ async function stopClient(client) {
   clearTimeout(timer);
 }
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-issue242-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-issue242-'));
 try {
   await copyExtensionFixture(tmpRoot);
   await cp(new URL('../mcp', import.meta.url), path.join(tmpRoot, 'mcp'), {
@@ -497,16 +497,16 @@ try {
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_DATA_DIR: tmpRoot,
-      WCU_CONTROL_DIR: controlDir,
-      WCU_ACTIVITY_FILE: activityFile,
-      WCU_TAINT_SCOPE_FILE: scopeFile,
-      WCU_APPROVAL_SECRET: 'e2e-issue-242-secret',
-      WCU_APPROVAL_LEDGER: path.join(tmpRoot, 'approval-ledger.json'),
-      WCU_MOCK_STATE_FILE: statePath,
-      WCU_MOCK_LOG_FILE: logPath,
-      WCU_TEST_NO_TAKEOVER: '1',
-      WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || process.env.WCU_TEST_PS || 'powershell.exe',
+      DSHCW_DATA_DIR: tmpRoot,
+      DSHCW_CONTROL_DIR: controlDir,
+      DSHCW_ACTIVITY_FILE: activityFile,
+      DSHCW_TAINT_SCOPE_FILE: scopeFile,
+      DSHCW_APPROVAL_SECRET: 'e2e-issue-242-secret',
+      DSHCW_APPROVAL_LEDGER: path.join(tmpRoot, 'approval-ledger.json'),
+      DSHCW_MOCK_STATE_FILE: statePath,
+      DSHCW_MOCK_LOG_FILE: logPath,
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || process.env.DSHCW_TEST_PS || 'powershell.exe',
     },
   });
 
@@ -547,7 +547,7 @@ try {
     await setActivity('sess-A', 6);
     const a6Res = await observeQqAndTryWrite('A6 继续', 0);
     assert.equal(a6Res.isError, true);
-    assert.match(a6Res.content[0].text, /^WCU_TAINT_ESCALATION_APPROVAL:/);
+    assert.match(a6Res.content[0].text, /^DSHCW_TAINT_ESCALATION_APPROVAL:/);
     assert.match(a6Res.content[0].text, /not executed/i);
     assert.match(a6Res.content[0].text, /Name the target app/i);
     assert.equal(/user rejected|effectivePolicy|policy.*never/i.test(a6Res.content[0].text), false, 'Server must not fabricate host policy or user rejection');
@@ -665,7 +665,7 @@ try {
       const after = (await readMockLog(logPath)).filter(e => e.action === 'set_value').length;
       assert.equal(res.isError, true, `${label}: must fail`);
       assert.equal(after - before, 0, `${label}: must dispatch ZERO set_value`);
-      assert.match(res.content[0].text, /^WCU_TAINT_ESCALATION_APPROVAL:/, `${label}: unexpected error ${res.content[0].text}`);
+      assert.match(res.content[0].text, /^DSHCW_TAINT_ESCALATION_APPROVAL:/, `${label}: unexpected error ${res.content[0].text}`);
       assert.equal(JSON.stringify(res).includes('SYNTHETIC_RECORD_242'), false, `${label}: must NEVER echo raw window title`);
       if (unverified) {
         assert.equal(/Name the target app/i.test(res.content[0].text), false, `${label}: missing process identity must NOT blame user for not naming app`);
@@ -701,7 +701,7 @@ try {
     const confAfter = (await readMockLog(logPath)).filter(e => e.action === 'set_value').length;
     assert.equal(confRes.isError, true, 'Local confidential -> QQ must stay blocked even when QQ is declared');
     assert.equal(confAfter - confBefore, 0);
-    assert.match(confRes.content[0].text, /^WCU_TAINT_ESCALATION_APPROVAL:/);
+    assert.match(confRes.content[0].text, /^DSHCW_TAINT_ESCALATION_APPROVAL:/);
     assert.equal(/Name the target app/i.test(confRes.content[0].text), false, 'Confidential-source block must NOT suggest merely naming the target app');
     const confPayload = JSON.parse(confRes.content[1].text);
     assert.equal(confPayload.v7?.recovery?.suggestedAction, 'request_user_approval_before_retry');

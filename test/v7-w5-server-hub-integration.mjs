@@ -15,11 +15,11 @@ import { TOOL_NAMES, LITE_TOOL_NAMES } from '../mcp/catalog.mjs';
 import { createArtifactBridge } from '../mcp/artifact-bridge.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
 const { DesktopTurnTracer, consumeHandoffFocusRequest } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const SOURCE_SERVER_PATH = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const PNG_1X1_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
 
@@ -82,7 +82,7 @@ $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $pngBase64 = '${PNG_1X1_BASE64}'
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -93,14 +93,14 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
 }
 
 function Write-CurtainActive($state) {
-  $hp = $env:WCU_MOCK_HANDOFF_FILE
+  $hp = $env:DSHCW_MOCK_HANDOFF_FILE
   if (-not $hp) { return }
   $body = @{
     active = $true
@@ -255,7 +255,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `;
 
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-w5s2-hub-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5s2-hub-')));
 const results = {};
 
 const httpStats = { browserNoopClicks: 0, browserNormalClicks: 0 };
@@ -301,19 +301,19 @@ async function createSandboxServer(label, extraEnv = {}) {
   const env = {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_IMAGE_MODE: 'file',
-    WCU_CONTROL_DIR: controlDir,
-    WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-    WCU_ACTIVITY_FILE: activityFile,
-    WCU_ALLOWED_FILE_ROOTS: allowedDir,
-    WCU_MOCK_STATE_FILE: stateFile,
-    WCU_MOCK_LOG_FILE: logFile,
-    WCU_MOCK_HANDOFF_FILE: handoffFile,
-    WCU_HANDOFF_FOCUS_POLL_MS: '60',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_IMAGE_MODE: 'file',
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+    DSHCW_ACTIVITY_FILE: activityFile,
+    DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+    DSHCW_MOCK_STATE_FILE: stateFile,
+    DSHCW_MOCK_LOG_FILE: logFile,
+    DSHCW_MOCK_HANDOFF_FILE: handoffFile,
+    DSHCW_HANDOFF_FOCUS_POLL_MS: '60',
     LOCALAPPDATA: path.join(dir, 'local'),
-    WCU_BROWSER_PROFILE: path.join(dir, 'browser-profile'),
-    WCU_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_PROFILE: path.join(dir, 'browser-profile'),
+    DSHCW_BROWSER_HEADLESS: '1',
     ...extraEnv,
   };
   const client = new McpTestClient(process.execPath, [path.join(sandboxAppRoot, 'mcp/server.mjs')], { env });
@@ -360,7 +360,7 @@ try {
   {
     assert.equal(TOOL_NAMES.length, 26, 'TOOL_NAMES.length must remain 26');
     assert.equal(LITE_TOOL_NAMES.length, 12, 'LITE_TOOL_NAMES.length must remain 12');
-    const sb = await createSandboxServer('s1-catalog', { WCU_BROWSER_LANE: 'off' });
+    const sb = await createSandboxServer('s1-catalog', { DSHCW_BROWSER_LANE: 'off' });
     try {
       const listed = await sb.client.request('tools/list', {});
       assert.equal(listed.tools.length, 26, 'advertised full tool count must remain 26');
@@ -383,9 +383,9 @@ try {
   // ==========================================================================
   {
     const sb = await createSandboxServer('s2-artifact', {
-      WCU_BROWSER_LANE: 'off',
-      WCU_ALLOW_LAUNCH_ARGUMENTS: '1',
-      WCU_ALLOWED_LAUNCH_PROGRAMS: 'notepad.exe',
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_ALLOW_LAUNCH_ARGUMENTS: '1',
+      DSHCW_ALLOWED_LAUNCH_PROGRAMS: 'notepad.exe',
     });
     try {
       // Empty bridge -> no recentArtifacts noise in list_windows.
@@ -425,13 +425,13 @@ try {
       const beforeExeCount = (await sb.readLog()).length;
       const exeSetRes = await sb.call('set_value', { nativeWindowHandle: 101, elementId: 'path-box', value: `$artifact:${exeRec.id}` });
       const exeSetPayload = parseErrorV7(exeSetRes);
-      assert.equal(exeSetPayload.code, 'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN');
+      assert.equal(exeSetPayload.code, 'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN');
       assert.equal(exeSetPayload.v7.dispatch, 'not_sent');
       assert.equal(exeSetPayload.v7.outcome, 'rejected');
 
       const exeLaunchRes = await sb.call('launch_app', { target: `$artifact:${exeRec.id}` });
       const exeLaunchPayload = parseErrorV7(exeLaunchRes);
-      assert.equal(exeLaunchPayload.code, 'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN');
+      assert.equal(exeLaunchPayload.code, 'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN');
       assert.equal(exeLaunchPayload.v7.dispatch, 'not_sent');
       assert.equal((await sb.readLog()).length, beforeExeCount, 'executable artifact must cause 0 backend dispatches');
 
@@ -439,7 +439,7 @@ try {
       await writeFile(docPath, 'TAMPERED_CONTENT_AFTER_REGISTER', 'utf8');
       const toctouRes = await sb.call('set_value', { nativeWindowHandle: 101, elementId: 'path-box', value: `$artifact:${docRec.id}` });
       const toctouPayload = parseErrorV7(toctouRes);
-      assert.equal(toctouPayload.code, 'WCU_ARTIFACT_TOCTOU_CHANGED');
+      assert.equal(toctouPayload.code, 'DSHCW_ARTIFACT_TOCTOU_CHANGED');
       assert.equal(toctouPayload.v7.dispatch, 'not_sent');
       assert.equal((await sb.readLog()).length, beforeExeCount, 'TOCTOU rejection must cause 0 backend dispatches');
 
@@ -472,7 +472,7 @@ try {
   // ==========================================================================
   {
     const sb = await createSandboxServer('s3-v7-loops', {
-      WCU_TAINT_USER_SCOPE: `Cross-lane loop test between ${fixtureUrl} and notepad.exe`,
+      DSHCW_TAINT_USER_SCOPE: `Cross-lane loop test between ${fixtureUrl} and notepad.exe`,
     });
     try {
       // 3A. Desktop v7 attached while preserving legacy verification/verificationNote.
@@ -569,7 +569,7 @@ try {
   // 4. OS Dialog Relay (external_protocol/overwrite handoff, browser tab mutex, #32770 fence)
   // ==========================================================================
   {
-    const sb = await createSandboxServer('s4-os-dialog', { WCU_DSH_HOST: '1' });
+    const sb = await createSandboxServer('s4-os-dialog', { DSHCW_DSH_HOST: '1' });
     try {
       const opened = parsePrimary(await sb.call('set_value', { elementId: 'dsh:new-tab', value: fixtureUrl }));
       const tabKey = opened.opened?.id;
@@ -612,12 +612,12 @@ try {
       for (const badPath of ['C:\\Windows\\System32\\cmd.exe', path.join(sb.allowedDir, 'run.bat')]) {
         const fenced = await sb.call('set_value', { nativeWindowHandle: 603, elementId: 'edit-file', value: badPath });
         const payload = parseErrorV7(fenced);
-        assert.equal(payload.code, 'WCU_NATIVE_DIALOG_PATH_DENIED', `expected path fence rejection for ${badPath}`);
+        assert.equal(payload.code, 'DSHCW_NATIVE_DIALOG_PATH_DENIED', `expected path fence rejection for ${badPath}`);
         assert.equal(payload.v7.dispatch, 'not_sent');
       }
       const uncTypeFenced = await sb.call('type_text', { nativeWindowHandle: 603, text: '\\\\evil-host\\share\\payload.txt' });
       const uncPayload = parseErrorV7(uncTypeFenced);
-      assert.equal(uncPayload.code, 'WCU_NATIVE_DIALOG_PATH_DENIED', 'expected path fence rejection for UNC path in #32770');
+      assert.equal(uncPayload.code, 'DSHCW_NATIVE_DIALOG_PATH_DENIED', 'expected path fence rejection for UNC path in #32770');
       assert.equal(uncPayload.v7.dispatch, 'not_sent');
       assert.equal((await sb.readLog()).length, beforeFence, 'path fence rejections must cause 0 backend dispatches');
 
@@ -647,7 +647,7 @@ try {
   // 5. Desktop Invisible Text Sanitizer + detailLevel=outline + Batch Semantic Prune
   // ==========================================================================
   {
-    const sb = await createSandboxServer('s5-sanitizer-outline', { WCU_BROWSER_LANE: 'off' });
+    const sb = await createSandboxServer('s5-sanitizer-outline', { DSHCW_BROWSER_LANE: 'off' });
     try {
       // Deep nested single-child wrapper tree + invisible tag/bidi/zero-width injection.
       const injectedTree = {
@@ -746,20 +746,20 @@ try {
   // 6. HIGH_RISK_CLASS_A / DESKTOP_PASSWORD_FIELD_BLOCKED Auto Blind-Handoff + hardGate
   // ==========================================================================
   {
-    // 6A. WCU_DSH_HOST=1 -> auto wrap into handoffBlockedResponse (privacyCurtain:true, riskClass:'A').
+    // 6A. DSHCW_DSH_HOST=1 -> auto wrap into handoffBlockedResponse (privacyCurtain:true, riskClass:'A').
     const sbHost = await createSandboxServer('s6-classA-host', {
-      WCU_BROWSER_LANE: 'off',
-      WCU_DSH_HOST: '1',
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_DSH_HOST: '1',
     });
     try {
       for (const [forceError, expectedSource, expectedReason] of [
         ['DESKTOP_PASSWORD_FIELD_BLOCKED [HIGH_RISK_CLASS_A]: UIA IsPassword=true', 'DESKTOP_PASSWORD_FIELD_BLOCKED', 'desktop_password_field'],
-        ['WCU_SECURE_DESKTOP_BLOCKED: UAC prompt active', 'WCU_SECURE_DESKTOP_BLOCKED', 'secure_desktop'],
+        ['DSHCW_SECURE_DESKTOP_BLOCKED: UAC prompt active', 'DSHCW_SECURE_DESKTOP_BLOCKED', 'secure_desktop'],
         ['ELEVATED_TARGET_DENIED: target runs elevated', 'ELEVATED_TARGET_DENIED', 'uipi_elevated'],
       ]) {
         await sbHost.setMockState({ forceError });
         const res = await sbHost.call('set_value', { nativeWindowHandle: 101, elementId: 'pwd', value: 'x' });
-        assert.equal(res.isError, undefined, `WCU_DSH_HOST=1 Class A should return handoffBlockedResponse, got: ${JSON.stringify(res)}`);
+        assert.equal(res.isError, undefined, `DSHCW_DSH_HOST=1 Class A should return handoffBlockedResponse, got: ${JSON.stringify(res)}`);
         const data = parsePrimary(res);
         assert.equal(data.handoffSuspend, true);
         assert.equal(data.privacyCurtain, true);
@@ -774,12 +774,12 @@ try {
       await sbHost.close();
     }
 
-    // 6B. Standalone (WCU_DSH_HOST=0) -> isError:true + original prefix + lossless v7 + riskClass:'A'.
+    // 6B. Standalone (DSHCW_DSH_HOST=0) -> isError:true + original prefix + lossless v7 + riskClass:'A'.
     //     Also verify standalone desktop hardGate blocks dangerous actions with 0 dispatch.
     const sbStandalone = await createSandboxServer('s6-classA-standalone', {
-      WCU_BROWSER_LANE: 'off',
-      WCU_DSH_HOST: '0',
-      WCU_ALLOW_LAUNCH_ARGUMENTS: '1',
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_DSH_HOST: '0',
+      DSHCW_ALLOW_LAUNCH_ARGUMENTS: '1',
     });
     try {
       await sbStandalone.setMockState({
@@ -817,12 +817,12 @@ try {
       // 1) Shift+Delete
       const shiftDel = await sbStandalone.call('keypress', { nativeWindowHandle: 702, keys: ['Shift', 'Delete'] });
       assert.equal(shiftDel.isError, true);
-      assert.match(shiftDel.content[0].text, /^WCU_APPROVAL_REQUIRED:/);
+      assert.match(shiftDel.content[0].text, /^DSHCW_APPROVAL_REQUIRED:/);
 
       // 2) Ctrl+Alt+Delete (hard deny)
       const cad = await sbStandalone.call('keypress', { nativeWindowHandle: 702, keys: ['Ctrl', 'Alt', 'Delete'] });
       assert.equal(cad.isError, true);
-      assert.match(cad.content[0].text, /^WCU_POLICY_DENIED:/);
+      assert.match(cad.content[0].text, /^DSHCW_POLICY_DENIED:/);
 
       // 3) Launch executable from Downloads
       const downloadsDir = path.join(sbStandalone.dir, 'Downloads');
@@ -831,17 +831,17 @@ try {
       await writeFile(dlExe, 'MZ', 'utf8');
       const dlLaunch = await sbStandalone.call('launch_app', { target: path.join(os.homedir(), 'Downloads', 'fake_installer.exe') });
       assert.equal(dlLaunch.isError, true);
-      assert.match(dlLaunch.content[0].text, /^WCU_APPROVAL_REQUIRED:/);
+      assert.match(dlLaunch.content[0].text, /^DSHCW_APPROVAL_REQUIRED:/);
 
       // 4) Dangerous terminal input on cached powershell.exe window
       const termCmd = await sbStandalone.call('type_text', { nativeWindowHandle: 701, text: 'rm -rf /' });
       assert.equal(termCmd.isError, true);
-      assert.match(termCmd.content[0].text, /^WCU_APPROVAL_REQUIRED:/);
+      assert.match(termCmd.content[0].text, /^DSHCW_APPROVAL_REQUIRED:/);
 
       // 5) Explorer double_click targeting observed executable item (setup.exe)
       const expExe = await sbStandalone.call('double_click', { nativeWindowHandle: 702, elementId: 'uia-702-item1' });
       assert.equal(expExe.isError, true);
-      assert.match(expExe.content[0].text, /^WCU_APPROVAL_REQUIRED:/);
+      assert.match(expExe.content[0].text, /^DSHCW_APPROVAL_REQUIRED:/);
 
       assert.equal((await sbStandalone.readLog()).length, logBeforeHardGate, 'desktop hardGate blocks must cause 0 backend dispatches');
       results.classAHandoffAndHardGate = 'passed';
@@ -851,10 +851,10 @@ try {
   }
 
   // ==========================================================================
-  // 7. Privacy Curtain Bypass Closure + disarm_input_hold + Desktop clip+zoom + _wcuInternalOcr
+  // 7. Privacy Curtain Bypass Closure + disarm_input_hold + Desktop clip+zoom + _dshcwInternalOcr
   // ==========================================================================
   {
-    const sb = await createSandboxServer('s7-curtain-clip', { WCU_BROWSER_LANE: 'off' });
+    const sb = await createSandboxServer('s7-curtain-clip', { DSHCW_BROWSER_LANE: 'off' });
     try {
       // Warm backend worker first so we can verify disarm_input_hold on curtain activation.
       await sb.call('health', {});
@@ -879,7 +879,7 @@ try {
       ]) {
         const res = await sb.call(tool, args);
         const payload = parseErrorV7(res);
-        assert.equal(payload.code, 'WCU_PRIVACY_CURTAIN_ACTIVE', `${tool} must be blocked by privacy curtain`);
+        assert.equal(payload.code, 'DSHCW_PRIVACY_CURTAIN_ACTIVE', `${tool} must be blocked by privacy curtain`);
         assert.equal(payload.v7.dispatch, 'not_sent');
       }
       // Wait briefly for async disarm_input_hold dispatch to flush into mock log.
@@ -894,7 +894,7 @@ try {
       await sb.setMockState({ sparseEmptyFind: true, activateCurtainOnFind: true });
       const midFindRes = await sb.call('find', { nativeWindowHandle: 101, query: 'Missing', ocrFallback: true });
       const midFindPayload = parseErrorV7(midFindRes);
-      assert.equal(midFindPayload.code, 'WCU_PRIVACY_CURTAIN_ACTIVE', 'mid-find curtain activation must block ocrFallback');
+      assert.equal(midFindPayload.code, 'DSHCW_PRIVACY_CURTAIN_ACTIVE', 'mid-find curtain activation must block ocrFallback');
       const ocrCallsAfterMidFind = (await sb.readLog()).filter(e => e.action === 'ocr').length;
       assert.equal(ocrCallsAfterMidFind, 0, 'blocked ocrFallback must send 0 ocr commands');
 
@@ -903,11 +903,11 @@ try {
       await sb.setMockState({ timeoutSnapshot: true, activateCurtainOnSnapshot: true });
       const midSnapRes = await sb.call('snapshot', { nativeWindowHandle: 101, includeScreenshot: true, treeTimeoutMs: 500 });
       const midSnapPayload = parseErrorV7(midSnapRes);
-      assert.equal(midSnapPayload.code, 'WCU_PRIVACY_CURTAIN_ACTIVE', 'mid-snapshot curtain activation must block timeout recapture');
+      assert.equal(midSnapPayload.code, 'DSHCW_PRIVACY_CURTAIN_ACTIVE', 'mid-snapshot curtain activation must block timeout recapture');
       const shotCallsAfterMidSnap = (await sb.readLog()).filter(e => e.action === 'screenshot').length;
       assert.equal(shotCallsAfterMidSnap, 0, 'blocked timeout recapture must send 0 screenshot commands');
 
-      // Lift curtain: verify desktop screenshot clip + clipSpace + zoom + default maxWidth=3840 & find _wcuInternalOcr.
+      // Lift curtain: verify desktop screenshot clip + clipSpace + zoom + default maxWidth=3840 & find _dshcwInternalOcr.
       await writeFile(sb.handoffFile, JSON.stringify({ active: false, state: 'idle', privacyCurtain: false, revision: 4 }), 'utf8');
       await sb.setMockState({ sparseEmptyFind: true, activateCurtainOnFind: false, timeoutSnapshot: false });
 
@@ -925,7 +925,7 @@ try {
       const findOcrRes = parsePrimary(await sb.call('find', { nativeWindowHandle: 101, query: 'Visible', ocrFallback: true }));
       assert.equal(findOcrRes.source, 'uia+ocr');
       const lastOcrCall = (await sb.readLog()).findLast(e => e.action === 'ocr');
-      assert.equal(lastOcrCall?.args?._wcuInternalOcr, true, 'find ocrFallback must pass _wcuInternalOcr: true');
+      assert.equal(lastOcrCall?.args?._dshcwInternalOcr, true, 'find ocrFallback must pass _dshcwInternalOcr: true');
 
       results.privacyCurtainAndClipZoom = 'passed';
     } finally {
@@ -1009,7 +1009,7 @@ try {
 
     // 8B. End-to-end MCP server test: valid activity.json writes turn-trace.jsonl, expired writes 0,
     //     and handoff-focus.json triggers desktop activate_window EVEN while privacy curtain is active.
-    const sb = await createSandboxServer('s8-e2e-trace-focus', { WCU_BROWSER_LANE: 'off' });
+    const sb = await createSandboxServer('s8-e2e-trace-focus', { DSHCW_BROWSER_LANE: 'off' });
     try {
       // Expired activity -> 0 trace lines.
       await writeFile(sb.activityFile, JSON.stringify({

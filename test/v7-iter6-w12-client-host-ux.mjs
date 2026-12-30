@@ -7,9 +7,9 @@
 //    - BATCH_PARALLEL_IMAGE_BUDGET_EXCEEDED
 //    - BROWSER_NETWORK_UNAVAILABLE
 //    - BRIDGE_DIALOG_STILL_OPEN
-//    - WCU_MEMORY_WRITE_APPROVAL
-//    - WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
-//    - WCU_SCOPE_ENVELOPE_VIOLATION
+//    - DSHCW_MEMORY_WRITE_APPROVAL
+//    - DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
+//    - DSHCW_SCOPE_ENVELOPE_VIOLATION
 //    verified through humanizeError (string, error prefix, multiline untrusted page text,
 //    structured receipt/v7 objects) AND live HandoffCard rendering in both EN & ZH
 // 3. [I6-R3 #9] Native Extension Host fast reconnect cap (RetryMaxMs / RETRY_MAX_MS = 5000,
@@ -49,9 +49,9 @@ const ITER6_ERROR_CODES = [
   'BATCH_PARALLEL_IMAGE_BUDGET_EXCEEDED',
   'BROWSER_NETWORK_UNAVAILABLE',
   'BRIDGE_DIALOG_STILL_OPEN',
-  'WCU_MEMORY_WRITE_APPROVAL',
-  'WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL',
-  'WCU_SCOPE_ENVELOPE_VIOLATION',
+  'DSHCW_MEMORY_WRITE_APPROVAL',
+  'DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL',
+  'DSHCW_SCOPE_ENVELOPE_VIOLATION',
 ];
 
 function extractPlaceholders(str) {
@@ -317,8 +317,8 @@ async function loadClientRuntime() {
       getElementById() { return null; },
     },
     navigator: {},
-    __wcuEnableTestHooks: true,
-    __wcuUpdateDelayMs: -1,
+    __dshcwEnableTestHooks: true,
+    __dshcwUpdateDelayMs: -1,
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(built.source, sandbox, { filename: 'client/src/main.js (iter6 dryRun)' });
@@ -333,8 +333,8 @@ async function loadClientRuntime() {
     slots: { inject: () => {}, register: () => () => {} },
     inject: () => {},
   });
-  assert.ok(sandbox.__wcuTestHooks, 'Test hooks must be exposed');
-  return { hooks: sandbox.__wcuTestHooks, mountComponent, built };
+  assert.ok(sandbox.__dshcwTestHooks, 'Test hooks must be exposed');
+  return { hooks: sandbox.__dshcwTestHooks, mountComponent, built };
 }
 
 // =========================================================================
@@ -390,7 +390,7 @@ async function loadClientRuntime() {
   // Dry-run compile into os.tmpdir() & syntax check via node --check
   const built = await buildClient({ dryRun: true });
   assert.equal(built.localeKeys, zhKeys.length);
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter6-w12-client-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter6-w12-client-'));
   try {
     const tmpClient = path.join(tmpDir, 'client-dryrun.js');
     await writeFile(tmpClient, built.source, 'utf8');
@@ -437,19 +437,19 @@ async function loadClientRuntime() {
       zhReason: /对话框|未关闭/,
       zhNext: /对话框|手动|继续/,
     },
-    WCU_MEMORY_WRITE_APPROVAL: {
+    DSHCW_MEMORY_WRITE_APPROVAL: {
       enReason: /memory|notes|approval/i,
       enNext: /review|approve|discard/i,
       zhReason: /记忆|笔记|确认/,
       zhNext: /核对|放行|取消/,
     },
-    WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL: {
+    DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL: {
       enReason: /confidential|public/i,
       enNext: /destination|private|approve|stop/i,
       zhReason: /机密|公开/,
       zhNext: /目标网站|敏感|放行/,
     },
-    WCU_SCOPE_ENVELOPE_VIOLATION: {
+    DSHCW_SCOPE_ENVELOPE_VIOLATION: {
       enReason: /outside|allowed|blocked/i,
       enNext: /confirm|instructions|yourself/i,
       zhReason: /超出|范围|拦截/,
@@ -502,7 +502,7 @@ async function loadClientRuntime() {
 
   // 2c) Render HandoffCard with Iter-6 approval/dialog error codes in BOTH EN & ZH
   const store = rt.hooks.createHandoffClientStore();
-  for (const code of ['WCU_MEMORY_WRITE_APPROVAL', 'WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL', 'WCU_SCOPE_ENVELOPE_VIOLATION', 'BRIDGE_DIALOG_STILL_OPEN']) {
+  for (const code of ['DSHCW_MEMORY_WRITE_APPROVAL', 'DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL', 'DSHCW_SCOPE_ENVELOPE_VIOLATION', 'BRIDGE_DIALOG_STILL_OPEN']) {
     for (const [localeName, tFn, dict] of [['en', tEn, en], ['zh', tZh, zh]]) {
       const [rKey, nKey] = rt.hooks.ERROR_HELP_MAP[code];
       const rec = {
@@ -516,9 +516,9 @@ async function loadClientRuntime() {
         whatToDo: { headline: 'Approval needed' },
       };
       const card = rt.mountComponent(rt.hooks.HandoffCard, { record: rec, manualResume: null, t: tFn, store });
-      const whatRow = findAll(card.tree, (n) => n.props?.['data-wincu-handoff-what'] === true)[0];
-      assert.ok(whatRow, `HandoffCard must render [data-wincu-handoff-what] for ${code} (${localeName})`);
-      assert.equal(whatRow.props['data-wincu-error-code'], code);
+      const whatRow = findAll(card.tree, (n) => n.props?.['data-dshcw-handoff-what'] === true)[0];
+      assert.ok(whatRow, `HandoffCard must render [data-dshcw-handoff-what] for ${code} (${localeName})`);
+      assert.equal(whatRow.props['data-dshcw-error-code'], code);
       const renderedText = collectText(whatRow);
       assert.ok(renderedText.includes(dict[rKey]), `HandoffCard (${localeName}) includes reason for ${code}`);
       assert.ok(renderedText.includes(dict[nKey]), `HandoffCard (${localeName}) includes next step for ${code}`);
@@ -556,7 +556,7 @@ async function loadClientRuntime() {
   // 3b) Strict C# 5 dry-compile via csc.exe /warnaserror into os.tmpdir() + --probe
   const csc = cscPath();
   assert.ok(csc, 'Windows .NET Framework csc.exe must be present for browser-host.cs verification');
-  const tmpHostRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter6-w12-host-'));
+  const tmpHostRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter6-w12-host-'));
   const children = [];
   const servers = [];
   try {
@@ -624,7 +624,7 @@ async function loadClientRuntime() {
     const verifyFastReconnectForKind = async (kind) => {
       // Part 1: Cold saturated backoff (wait 11.5s with server down so delay hits the 5s cap;
       // previously backoff ramped to 8s/15s, now it must connect <= 6.5s after DSH starts!)
-      const pipe = `\\\\.\\pipe\\wcu-iter6-w12-${kind}-${crypto.randomBytes(6).toString('hex')}`;
+      const pipe = `\\\\.\\pipe\\dshcw-iter6-w12-${kind}-${crypto.randomBytes(6).toString('hex')}`;
       const secret = crypto.randomBytes(32);
       const host = await spawnFramedHost(kind, 'capped', pipe, secret);
       await waitUntil(

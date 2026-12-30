@@ -6,7 +6,7 @@
 // - Strict allowlisted progress copy (zero raw args/titles/URLs/thinking), quiet browser lane badge
 // - Disabling progressOverlayEnabled never disables Esc emergency stop
 // - No silent 30s or next-call auto-resume; explicit human resume signal only
-// - Real standalone MCP subprocess: toolPreset & workMode defaults without setting WCU_CONFIG_FILE/controlDir
+// - Real standalone MCP subprocess: toolPreset & workMode defaults without setting DSHCW_CONFIG_FILE/controlDir
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -40,11 +40,11 @@ async function waitUntil(fn, timeoutMs = 4000, stepMs = 35) {
   return Boolean(await fn());
 }
 
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-tierA-standalone-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-tierA-standalone-'));
 makePrivateTemp(scratch);
 const localApp = path.join(scratch, 'LocalAppData');
 mkdirSync(localApp, { recursive: true });
-const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'kilocode' };
+const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'kilocode' };
 
 // ============================================================================
 // 1. Standalone settings allowlist, validation, version conflict & isolation
@@ -65,7 +65,7 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
 
   // DSH host mode refuses standalone settings writes & never loads them
   await assert.rejects(
-    () => writeStandaloneSettingsPatch({ progressOverlayEnabled: false }, { env: { ...baseEnv, WCU_DSH_HOST: '1' } }),
+    () => writeStandaloneSettingsPatch({ progressOverlayEnabled: false }, { env: { ...baseEnv, DSHCW_DSH_HOST: '1' } }),
     /STANDALONE_SETTINGS_UNAVAILABLE/,
   );
 
@@ -84,7 +84,7 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
   // Legacy standalone settings.json carrying browserFirst:false must upgrade cleanly without
   // failing closed or rewriting computerUseEnabled/browserEnabled permissions.
   for (const [tag, cu, br] of [['both', true, true], ['br-only', false, true], ['dt-only', true, false], ['none', false, false]]) {
-    const legacyEnv = { ...baseEnv, WCU_HARNESS_ID: `legacy-bf-${tag}` };
+    const legacyEnv = { ...baseEnv, DSHCW_HARNESS_ID: `legacy-bf-${tag}` };
     const legacyFile = standaloneSettingsPath(legacyEnv);
     mkdirSync(path.dirname(legacyFile), { recursive: true });
     writeFileSync(legacyFile, JSON.stringify({
@@ -104,7 +104,7 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
     assert.equal(loadedLegacy.settings.browserEnabled, br);
     assert.equal(Object.hasOwn(loadedLegacy.settings, 'browserFirst'), false);
   }
-  const corruptLegacyEnv = { ...baseEnv, WCU_HARNESS_ID: 'legacy-bf-corrupt' };
+  const corruptLegacyEnv = { ...baseEnv, DSHCW_HARNESS_ID: 'legacy-bf-corrupt' };
   const corruptLegacyFile = standaloneSettingsPath(corruptLegacyEnv);
   mkdirSync(path.dirname(corruptLegacyFile), { recursive: true });
   writeFileSync(corruptLegacyFile, JSON.stringify({
@@ -128,7 +128,7 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
   const loadNoTarget = loadStandaloneStartupSettings(baseEnv);
   assert.equal(loadNoTarget.hasExplicitDesktopTarget, false);
   assert.equal(loadNoTarget.settings.progressOverlayOpacity, 75);
-  assert.equal(process.env.WCU_CONFIG_FILE, undefined);
+  assert.equal(process.env.DSHCW_CONFIG_FILE, undefined);
 
   // Restart-required field sets restartRequired === true
   const v2 = await writeStandaloneSettingsPatch({ toolPreset: 'lite', desktopTarget: 'quiet' }, { env: baseEnv, expectedVersion: 1 });
@@ -141,10 +141,10 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
   assert.equal(loadWithTarget.hasExplicitDesktopTarget, true);
   assert.equal(loadWithTarget.settings.toolPreset, 'lite');
 
-  // Explicit WCU_SETTINGS_JSON overrides standalone file; WCU_DSH_HOST=1 ignores standalone file
-  const loadOverride = loadStandaloneStartupSettings({ ...baseEnv, WCU_SETTINGS_JSON: JSON.stringify({ toolPreset: 'lazy' }) });
+  // Explicit DSHCW_SETTINGS_JSON overrides standalone file; DSHCW_DSH_HOST=1 ignores standalone file
+  const loadOverride = loadStandaloneStartupSettings({ ...baseEnv, DSHCW_SETTINGS_JSON: JSON.stringify({ toolPreset: 'lazy' }) });
   assert.equal(loadOverride.settings.toolPreset, 'lazy');
-  const loadDsh = loadStandaloneStartupSettings({ ...baseEnv, WCU_DSH_HOST: '1' });
+  const loadDsh = loadStandaloneStartupSettings({ ...baseEnv, DSHCW_DSH_HOST: '1' });
   assert.equal(loadDsh.standaloneFile, null);
   assert.equal(loadDsh.settings.toolPreset, undefined);
 
@@ -153,7 +153,7 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
   mkdirSync(realDir, { recursive: true });
   const juncDir = path.join(scratch, 'junc-s');
   symlinkSync(realDir, juncDir, 'junction');
-  await assert.rejects(() => writeStandaloneSettingsPatch({ indicatorEnabled: false }, { filePath: path.join(juncDir, 'settings.json') }), /INVALID_WCU_DATA_DIR|STANDALONE_SETTINGS_UNSAFE_PATH/);
+  await assert.rejects(() => writeStandaloneSettingsPatch({ indicatorEnabled: false }, { filePath: path.join(juncDir, 'settings.json') }), /INVALID_DSHCW_DATA_DIR|STANDALONE_SETTINGS_UNSAFE_PATH/);
 
   // Reset bumps version cleanly
   const v3 = await resetStandaloneSettings({ env: baseEnv, expectedVersion: 2 });
@@ -166,8 +166,8 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
 // 2. Allowlisted action labels (ZERO raw args / titles / URLs / thinking)
 // ============================================================================
 {
-  const browserClickZh = standaloneActionLabel('windows_computer_use_click', 'quiet_browser', 'zh');
-  const desktopClickZh = standaloneActionLabel('windows_computer_use_click', 'foreground_desktop', 'zh');
+  const browserClickZh = standaloneActionLabel('dsh_control_windows_click', 'quiet_browser', 'zh');
+  const desktopClickZh = standaloneActionLabel('dsh_control_windows_click', 'foreground_desktop', 'zh');
   assert.equal(browserClickZh, '点击页面元素');
   assert.equal(desktopClickZh, '点击');
   const unknownEn = standaloneActionLabel('not_a_real_tool_SECRET_TOKEN', 'quiet_background', 'en');
@@ -176,13 +176,13 @@ const baseEnv = { LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 
 }
 
 // ============================================================================
-// 3. Real C# helper tests (temporarily unmask WCU_TEST_NO_TAKEOVER)
+// 3. Real C# helper tests (temporarily unmask DSHCW_TEST_NO_TAKEOVER)
 // ============================================================================
-const origNoTakeover = process.env.WCU_TEST_NO_TAKEOVER;
-const origStopGroup = process.env.WCU_TEST_STOP_GROUP;
-const sharedGroup = `Local\\DSH-WCU-TestTierA-${process.pid}-${Date.now()}`;
-delete process.env.WCU_TEST_NO_TAKEOVER;
-process.env.WCU_TEST_STOP_GROUP = sharedGroup;
+const origNoTakeover = process.env.DSHCW_TEST_NO_TAKEOVER;
+const origStopGroup = process.env.DSHCW_TEST_STOP_GROUP;
+const sharedGroup = `Local\\DSH-DSHCW-TestTierA-${process.pid}-${Date.now()}`;
+delete process.env.DSHCW_TEST_NO_TAKEOVER;
+process.env.DSHCW_TEST_STOP_GROUP = sharedGroup;
 
 try {
   // 3A. Dual-instance StopBus isolation: floating button stops ONLY Instance A; Instance B keeps running!
@@ -444,14 +444,14 @@ try {
     }
   }
 } finally {
-  if (origNoTakeover === undefined) delete process.env.WCU_TEST_NO_TAKEOVER;
-  else process.env.WCU_TEST_NO_TAKEOVER = origNoTakeover;
-  if (origStopGroup === undefined) delete process.env.WCU_TEST_STOP_GROUP;
-  else process.env.WCU_TEST_STOP_GROUP = origStopGroup;
+  if (origNoTakeover === undefined) delete process.env.DSHCW_TEST_NO_TAKEOVER;
+  else process.env.DSHCW_TEST_NO_TAKEOVER = origNoTakeover;
+  if (origStopGroup === undefined) delete process.env.DSHCW_TEST_STOP_GROUP;
+  else process.env.DSHCW_TEST_STOP_GROUP = origStopGroup;
 }
 
 // ============================================================================
-// 4. Real standalone MCP subprocess: reads standalone settings without WCU_CONFIG_FILE
+// 4. Real standalone MCP subprocess: reads standalone settings without DSHCW_CONFIG_FILE
 // ============================================================================
 {
   const subData = path.join(scratch, 'sub-cursor-data');
@@ -463,9 +463,9 @@ try {
     env: {
       ...process.env,
       LOCALAPPDATA: localApp,
-      WCU_HARNESS_ID: 'cursor',
-      WCU_DATA_DIR: subData,
-      WCU_TEST_NO_TAKEOVER: '1',
+      DSHCW_HARNESS_ID: 'cursor',
+      DSHCW_DATA_DIR: subData,
+      DSHCW_TEST_NO_TAKEOVER: '1',
       NODE_ENV: 'test',
     },
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -503,15 +503,15 @@ try {
       capabilities: {},
       clientInfo: { name: 'Cursor', version: '0.50.0' },
     });
-    assert.equal(init.result?.serverInfo?.name, 'windows-computer-use');
+    assert.equal(init.result?.serverInfo?.name, 'dsh-control-windows');
 
-    // toolPreset: 'lite' from standalone settings.json applied without setting WCU_CONFIG_FILE!
+    // toolPreset: 'lite' from standalone settings.json applied without setting DSHCW_CONFIG_FILE!
     const list = await rpc('tools/list');
     const names = list.result?.tools?.map(t => t.name) ?? [];
     assert.equal(names.length < 20, true, `Expected lite preset tool count (<20), got ${names.length}`);
-    assert.equal(names.includes('windows_computer_use_tools'), true);
+    assert.equal(names.includes('dsh_control_windows_tools'), true);
 
-    const waitRes = await rpc('tools/call', { name: 'windows_computer_use_wait', arguments: { milliseconds: 5 } });
+    const waitRes = await rpc('tools/call', { name: 'dsh_control_windows_wait', arguments: { milliseconds: 5 } });
     assert.equal(waitRes.result?.isError, undefined);
 
     // No DSH controlDir artifacts (handoff.json / state.json / activity.json) created!
@@ -524,7 +524,7 @@ try {
 }
 
 // ============================================================================
-// 5. R1 Regressions: P1-1 corrupt settings fail-closed, P1-2 WCU_CONFIG_FILE
+// 5. R1 Regressions: P1-1 corrupt settings fail-closed, P1-2 DSHCW_CONFIG_FILE
 //    stop policy, P1-7 bare standalone experience isolation, P2-1 hot reset, P2-3 message
 // ============================================================================
 {
@@ -544,7 +544,7 @@ try {
     '{"schemaVersion":1,"settings":{"computerUseEnabled":',
   ]) {
     writeFileSync(corruptFile, badPayload, 'utf8');
-    const loadedBad = loadStandaloneStartupSettings({ LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_DATA_DIR: corruptDir });
+    const loadedBad = loadStandaloneStartupSettings({ LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_DATA_DIR: corruptDir });
     assert.ok(loadedBad.loadError, `Malformed payload "${badPayload}" must report loadError`);
     assert.equal(loadedBad.settings.computerUseEnabled, false, `Malformed payload "${badPayload}" must disable computerUse`);
     assert.equal(loadedBad.settings.browserEnabled, false, `Malformed payload "${badPayload}" must disable browser`);
@@ -558,8 +558,8 @@ try {
     env: {
       ...process.env,
       LOCALAPPDATA: localApp,
-      WCU_DATA_DIR: corruptDir,
-      WCU_TEST_NO_TAKEOVER: '1',
+      DSHCW_DATA_DIR: corruptDir,
+      DSHCW_TEST_NO_TAKEOVER: '1',
       NODE_ENV: 'test',
     },
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -594,15 +594,15 @@ try {
     await cRpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'TestClient', version: '1.0' } });
     const list = await cRpc('tools/list');
     const names = list.result?.tools?.map(t => t.name) ?? [];
-    assert.deepEqual(names, ['windows_computer_use_tools'], 'Corrupt settings MUST fail closed to tools-only (no click/desktop/browser)');
-    const toolsRes = await cRpc('tools/call', { name: 'windows_computer_use_tools', arguments: { operation: 'list' } });
+    assert.deepEqual(names, ['dsh_control_windows_tools'], 'Corrupt settings MUST fail closed to tools-only (no click/desktop/browser)');
+    const toolsRes = await cRpc('tools/call', { name: 'dsh_control_windows_tools', arguments: { operation: 'list' } });
     const parsedTools = JSON.parse(toolsRes.result?.content?.[0]?.text || '{}');
     assert.ok(parsedTools.standaloneSettingsError?.code, 'tools list must surface standaloneSettingsError');
   } finally {
     corruptProc.kill();
   }
 
-  // P1-2: Standalone stop policy decoupled from WCU_CONFIG_FILE (never 30s auto-resumes!)
+  // P1-2: Standalone stop policy decoupled from DSHCW_CONFIG_FILE (never 30s auto-resumes!)
   const dummyCfg = path.join(scratch, 'dummy-config.json');
   writeFileSync(dummyCfg, '{}', 'utf8');
   const cfgTakeover = new TakeoverControl({
@@ -645,7 +645,7 @@ try {
     await hotTakeover.close();
   }
 
-  // P2-1b: Explicit env override (WCU_SETTINGS_JSON) still takes precedence over disk hot overrides
+  // P2-1b: Explicit env override (DSHCW_SETTINGS_JSON) still takes precedence over disk hot overrides
   const envPrefFile = path.join(scratch, 'hot-env-pref.json');
   const envPrefTakeover = new TakeoverControl({
     testMode: true,
@@ -663,19 +663,19 @@ try {
     await envPrefTakeover.close();
   }
 
-  // P2-3 + R2 P2-2: Standalone stopped message is non-contradictory, includes exact --harness/--pid, and handles custom WCU_DATA_DIR without leaking paths
+  // P2-3 + R2 P2-2: Standalone stopped message is non-contradictory, includes exact --harness/--pid, and handles custom DSHCW_DATA_DIR without leaking paths
   const stopMsg = buildStandaloneStoppedMessage({ harnessId: 'cursor', pid: 48364 });
   assert.match(stopMsg, /^COMPUTER_USE_STOPPED_BY_USER:/);
-  assert.match(stopMsg, /wcu-settings resume --harness cursor --pid 48364/);
+  assert.match(stopMsg, /dshcw-settings resume --harness cursor --pid 48364/);
   assert.equal(/next user turn resumes automatically/i.test(stopMsg), false);
 
   const customDirStopMsg = buildStandaloneStoppedMessage({ harnessId: 'cursor', pid: 48364, customDataDir: true });
-  assert.match(customDirStopMsg, /WCU_DATA_DIR/);
-  assert.match(customDirStopMsg, /wcu-settings resume --pid 48364/);
-  assert.equal(customDirStopMsg.includes('--harness cursor'), false, 'Custom WCU_DATA_DIR hint must not tell user to pass --harness without WCU_DATA_DIR');
+  assert.match(customDirStopMsg, /DSHCW_DATA_DIR/);
+  assert.match(customDirStopMsg, /dshcw-settings resume --pid 48364/);
+  assert.equal(customDirStopMsg.includes('--harness cursor'), false, 'Custom DSHCW_DATA_DIR hint must not tell user to pass --harness without DSHCW_DATA_DIR');
   assert.equal(customDirStopMsg.includes(scratch), false, 'Must never leak local paths to the model');
 
-  // P1-7: Three-way mutual non-recall test (bare standalone "wincu" vs explicit "cursor" vs DSH ".dsh")
+  // P1-7: Three-way mutual non-recall test (bare standalone "dshcw" vs explicit "cursor" vs DSH ".dsh")
   const isoHome = path.join(scratch, 'iso-home');
   const isoLocal = path.join(isoHome, 'AppData', 'Local');
   mkdirSync(isoLocal, { recursive: true });
@@ -683,22 +683,22 @@ try {
   await createNote(
     { key: 'win:dshapp', label: 'DshApp' },
     { text: 'DSH_ONLY_EXPERIENCE_NOTE: save via Ctrl+S in DSH', provenance: 'user_explicit' },
-    { ...baseSeedEnv, WCU_DSH_HOST: '1' },
+    { ...baseSeedEnv, DSHCW_DSH_HOST: '1' },
   );
   await createNote(
-    { key: 'win:wincuapp', label: 'WincuApp' },
-    { text: 'WINCU_ONLY_EXPERIENCE_NOTE: save via Alt+W in bare standalone', provenance: 'user_explicit' },
-    { ...baseSeedEnv, WCU_HARNESS_ID: 'wincu' },
+    { key: 'win:dshcwapp', label: 'DshcwApp' },
+    { text: 'DSHCW_ONLY_EXPERIENCE_NOTE: save via Alt+W in bare standalone', provenance: 'user_explicit' },
+    { ...baseSeedEnv, DSHCW_HARNESS_ID: 'dshcw' },
   );
   await createNote(
     { key: 'win:cursorapp', label: 'CursorApp' },
     { text: 'CURSOR_ONLY_EXPERIENCE_NOTE: save via Alt+C in Cursor', provenance: 'user_explicit' },
-    { ...baseSeedEnv, WCU_HARNESS_ID: 'cursor' },
+    { ...baseSeedEnv, DSHCW_HARNESS_ID: 'cursor' },
   );
 
   const listExperienceInSubprocess = async extraEnv => {
-    const subEnv = { ...process.env, USERPROFILE: isoHome, HOME: isoHome, LOCALAPPDATA: isoLocal, WCU_TEST_NO_TAKEOVER: '1', NODE_ENV: 'test', ...extraEnv };
-    for (const k of ['DSH_HOME', 'WCU_DATA_DIR', 'WCU_HARNESS_ID', 'WCU_DSH_HOST', 'WCU_CONFIG_FILE', 'WCU_ACTIVITY_FILE']) {
+    const subEnv = { ...process.env, USERPROFILE: isoHome, HOME: isoHome, LOCALAPPDATA: isoLocal, DSHCW_TEST_NO_TAKEOVER: '1', NODE_ENV: 'test', ...extraEnv };
+    for (const k of ['DSH_HOME', 'DSHCW_DATA_DIR', 'DSHCW_HARNESS_ID', 'DSHCW_DSH_HOST', 'DSHCW_CONFIG_FILE', 'DSHCW_ACTIVITY_FILE']) {
       if (!(k in extraEnv)) delete subEnv[k];
     }
     const subProc = spawn(process.execPath, [path.join(ROOT, 'mcp', 'server.mjs')], {
@@ -735,7 +735,7 @@ try {
     try {
       await sRpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'IsoClient', version: '1.0' } });
       const expList = await sRpc('tools/call', {
-        name: 'windows_computer_use_batch',
+        name: 'dsh_control_windows_batch',
         arguments: { experience: { operation: 'list' } },
       });
       return expList.result?.content?.[0]?.text || '';
@@ -745,23 +745,23 @@ try {
   };
 
   const bareExpText = await listExperienceInSubprocess({});
-  assert.equal(bareExpText.includes('WINCU_ONLY_EXPERIENCE_NOTE'), true, 'Bare standalone server must recall its own wincu experience');
+  assert.equal(bareExpText.includes('DSHCW_ONLY_EXPERIENCE_NOTE'), true, 'Bare standalone server must recall its own dshcw experience');
   assert.equal(bareExpText.includes('DSH_ONLY_EXPERIENCE_NOTE'), false, 'Bare standalone server must NOT recall DSH experience');
   assert.equal(bareExpText.includes('CURSOR_ONLY_EXPERIENCE_NOTE'), false, 'Bare standalone server must NOT recall Cursor experience');
 
-  const cursorExpText = await listExperienceInSubprocess({ WCU_HARNESS_ID: 'cursor' });
+  const cursorExpText = await listExperienceInSubprocess({ DSHCW_HARNESS_ID: 'cursor' });
   assert.equal(cursorExpText.includes('CURSOR_ONLY_EXPERIENCE_NOTE'), true, 'Explicit Cursor server must recall its own cursor experience');
   assert.equal(cursorExpText.includes('DSH_ONLY_EXPERIENCE_NOTE'), false, 'Explicit Cursor server must NOT recall DSH experience');
-  assert.equal(cursorExpText.includes('WINCU_ONLY_EXPERIENCE_NOTE'), false, 'Explicit Cursor server must NOT recall bare wincu experience');
+  assert.equal(cursorExpText.includes('DSHCW_ONLY_EXPERIENCE_NOTE'), false, 'Explicit Cursor server must NOT recall bare dshcw experience');
 
-  const dshExpText = await listExperienceInSubprocess({ WCU_DSH_HOST: '1' });
+  const dshExpText = await listExperienceInSubprocess({ DSHCW_DSH_HOST: '1' });
   assert.equal(dshExpText.includes('DSH_ONLY_EXPERIENCE_NOTE'), true, 'DSH host server must keep recalling .dsh experience');
-  assert.equal(dshExpText.includes('WINCU_ONLY_EXPERIENCE_NOTE'), false, 'DSH host server must NOT recall bare wincu experience');
+  assert.equal(dshExpText.includes('DSHCW_ONLY_EXPERIENCE_NOTE'), false, 'DSH host server must NOT recall bare dshcw experience');
   assert.equal(dshExpText.includes('CURSOR_ONLY_EXPERIENCE_NOTE'), false, 'DSH host server must NOT recall Cursor experience');
 
-  // R2 P1-3: Inheriting DSH_HOME alone (without WCU_DSH_HOST / control files / explicit ID) MUST stay isolated in wincu!
+  // R2 P1-3: Inheriting DSH_HOME alone (without DSHCW_DSH_HOST / control files / explicit ID) MUST stay isolated in dshcw!
   const inheritedDshHomeExpText = await listExperienceInSubprocess({ DSH_HOME: path.join(isoHome, '.dsh') });
-  assert.equal(inheritedDshHomeExpText.includes('WINCU_ONLY_EXPERIENCE_NOTE'), true, 'Standalone inheriting DSH_HOME must recall wincu experience');
+  assert.equal(inheritedDshHomeExpText.includes('DSHCW_ONLY_EXPERIENCE_NOTE'), true, 'Standalone inheriting DSH_HOME must recall dshcw experience');
   assert.equal(inheritedDshHomeExpText.includes('DSH_ONLY_EXPERIENCE_NOTE'), false, 'Standalone inheriting DSH_HOME must NOT recall DSH experience');
   assert.equal(inheritedDshHomeExpText.includes('CURSOR_ONLY_EXPERIENCE_NOTE'), false, 'Standalone inheriting DSH_HOME must NOT recall Cursor experience');
 }

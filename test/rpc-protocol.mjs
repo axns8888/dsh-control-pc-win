@@ -32,13 +32,13 @@ assert.equal(negotiateProtocolVersion('2099-unimplemented'),'2025-06-18');
 assert.equal(negotiateProtocolVersion('2024-11-05'),'2024-11-05');
 assert.equal(validateRpcEnvelope({jsonrpc:'2.0',method:'ping',id:true}),false);
 assert.equal(validateRpcEnvelope([]),false);
-const client=new McpTestClient(process.execPath,[path.resolve(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'1'}});
+const client=new McpTestClient(process.execPath,[path.resolve(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'1'}});
 let output='';client.child.stdout.on('data',data=>output+=data);
 try{
  const initialized=await client.request('initialize',{protocolVersion:'2099-unimplemented'});assert.equal(initialized.protocolVersion,'2025-06-18');
  const before=output.length;
  client.child.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/unknown'})+'\n');
- client.child.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'windows_computer_use_launch_app',arguments:{target:'must-never-launch.exe'}}})+'\n');
+ client.child.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'tools/call',params:{name:'dsh_control_windows_launch_app',arguments:{target:'must-never-launch.exe'}}})+'\n');
  await client.request('ping');
  const responses=output.slice(before).trim().split('\n').filter(Boolean).map(JSON.parse);
  assert.equal(responses.length,1);assert(!responses[0].error);

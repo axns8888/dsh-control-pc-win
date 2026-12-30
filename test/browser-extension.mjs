@@ -63,7 +63,7 @@ assert.ok(!JSON.stringify(protectedTree).includes('fixture'),'Sensitive input va
 const repo = fileURLToPath(new URL('..', import.meta.url));
 {
   const popupSrc = readFileSync(path.join(repo, 'extension', 'popup.js'), 'utf8');
-  const startIdx = popupSrc.indexOf("const BRAND_PREFIX = 'Computer Use Win';");
+  const startIdx = popupSrc.indexOf("const BRAND_PREFIX = 'dsh-control-windows';");
   const callSnippet = "renderExtensionName($('extension-name'), text('name'));";
   const endIdx = popupSrc.indexOf(callSnippet, startIdx);
   assert.ok(startIdx >= 0 && endIdx > startIdx, 'extension/popup.js must define and invoke renderExtensionName');
@@ -80,16 +80,16 @@ const repo = fileURLToPath(new URL('..', import.meta.url));
     return nodes;
   };
   for (const [fullName, expectedSuffix] of [
-    ['Computer Use Win 浏览器连接扩展', '浏览器连接扩展'],
-    ['Computer Use Win Browser Connector', 'Browser Connector'],
+    ['dsh-control-windows 浏览器连接扩展', '浏览器连接扩展'],
+    ['dsh-control-windows Browser Connector', 'Browser Connector'],
   ]) {
     const nodes = runSplit(fullName);
     assert.equal(nodes.length, 3, `Expected 2 spans + space for "${fullName}"`);
-    assert.deepEqual(nodes[0], { tagName: 'SPAN', textContent: 'Computer Use Win' });
+    assert.deepEqual(nodes[0], { tagName: 'SPAN', textContent: 'dsh-control-windows' });
     assert.equal(nodes[1], ' ');
     assert.deepEqual(nodes[2], { tagName: 'SPAN', textContent: expectedSuffix });
   }
-  for (const unsplit of ['Computer Use Win', 'Custom Brand', 'Computer Use Windows']) {
+  for (const unsplit of ['dsh-control-windows', 'Custom Brand', 'dshcwdows']) {
     assert.deepEqual(runSplit(unsplit), [unsplit], `Must keep "${unsplit}" unsplit as single text node`);
   }
 }
@@ -97,23 +97,23 @@ const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter
   .map(dir => path.join(dir, 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find(file => existsSync(file));
 if (!edge) { console.log(JSON.stringify({ skipped: 'Microsoft Edge is not installed' })); process.exit(0); }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-extension-'));
-const HOST = `com.dsh.computer_use.test${randomBytes(4).toString('hex')}`;
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-extension-'));
+const HOST = `com.dsh.control_windows.test${randomBytes(4).toString('hex')}`;
 const REG = `HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\${HOST}`;
 const extension = path.join(root, 'extension'), host = path.join(root, 'host'), profile = path.join(root, 'profile');
 await mkdir(host, { recursive: true });
 await cp(path.join(repo, 'extension'), extension, { recursive: true });
 const sw = await readFile(path.join(extension, 'sw.js'), 'utf8');
-assert.ok(sw.includes("const HOST = 'com.dsh.computer_use';"));
+assert.ok(sw.includes("const HOST = 'com.dsh.control_windows';"));
 // After a Stop the copy refuses to attach for 1.5 s instead of 10 s, so the
 // test need not wait long before the next part.
 assert.ok(sw.includes('const USER_STOP_MS = 10000;'));
-await writeFile(path.join(extension, 'sw.js'), sw.replace("const HOST = 'com.dsh.computer_use';", `const HOST = '${HOST}';`).replace('const USER_STOP_MS = 10000;', 'const USER_STOP_MS = 1500;'));
+await writeFile(path.join(extension, 'sw.js'), sw.replace("const HOST = 'com.dsh.control_windows';", `const HOST = '${HOST}';`).replace('const USER_STOP_MS = 10000;', 'const USER_STOP_MS = 1500;'));
 const manifestFile = path.join(extension, 'manifest.json');
 const { key, version: shipped } = JSON.parse(await readFile(manifestFile, 'utf8'));
 const id = [...createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32)].map(c => String.fromCharCode(97 + parseInt(c, 16))).join('');
 
-const pipe = `\\\\.\\pipe\\wcu-extension-test-${randomBytes(6).toString('hex')}`;
+const pipe = `\\\\.\\pipe\\dshcw-extension-test-${randomBytes(6).toString('hex')}`;
 const secretFile = path.join(host, 'secret');
 await writeFile(secretFile, randomBytes(32));
 await cp(path.join(repo, 'extension-host', 'host.mjs'), path.join(host, 'host.mjs'));
@@ -174,10 +174,10 @@ const stateFile = path.join(root, 'control', 'browser-extension.json'), seenFile
 const fakeLocal = path.join(root, 'local');
 await mkdir(path.join(fakeLocal, 'Microsoft', 'Edge', 'User Data'), { recursive: true });
 await writeFile(path.join(fakeLocal, 'Microsoft', 'Edge', 'User Data', 'DevToolsActivePort'), '9\n/devtools/browser/00000000-0000-0000-0000-000000000000\n');
-const laneEnv = { ...process.env, WCU_BROWSER_APP: 'edge', WCU_BROWSER_ATTACH_USER: '1', LOCALAPPDATA: fakeLocal, WCU_BROWSER_EXTENSION_PIPE: pipe, WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-  WCU_BROWSER_EXTENSION_STATE_FILE: stateFile, WCU_BROWSER_EXTENSION_SEEN_FILE: seenFile,
-  WCU_USER_TABS_FILE: path.join(root, 'user-tabs.json'), WCU_ALLOWED_UPLOAD_ROOTS: root };
-delete laneEnv.WCU_BROWSER_CDP_URL;
+const laneEnv = { ...process.env, DSHCW_BROWSER_APP: 'edge', DSHCW_BROWSER_ATTACH_USER: '1', LOCALAPPDATA: fakeLocal, DSHCW_BROWSER_EXTENSION_PIPE: pipe, DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+  DSHCW_BROWSER_EXTENSION_STATE_FILE: stateFile, DSHCW_BROWSER_EXTENSION_SEEN_FILE: seenFile,
+  DSHCW_USER_TABS_FILE: path.join(root, 'user-tabs.json'), DSHCW_ALLOWED_UPLOAD_ROOTS: root };
+delete laneEnv.DSHCW_BROWSER_CDP_URL;
 const stops = [];
 const newLane = () => { const lane = new BrowserLane({ env: laneEnv }); lane.onUserStop = reason => stops.push(reason); return lane; };
 let lane = newLane();
@@ -369,7 +369,7 @@ try {
   assert.equal(pending.meta.status, 'pending');
   assert.equal(pending.text, undefined, 'Starting a search never shares a record');
   assert.ok(!existing.url.includes('token='), 'Addresses of the user\'s own tabs are listed without their query');
-  assert.equal(readJson(laneEnv.WCU_USER_TABS_FILE).tabs[existing.id].requiresApproval, false, 'The desktop delegates this tab to the browser popup');
+  assert.equal(readJson(laneEnv.DSHCW_USER_TABS_FILE).tabs[existing.id].requiresApproval, false, 'The desktop delegates this tab to the browser popup');
   await assert.rejects(lane.run('snapshot', { browserTab: existing.id }, {}), /TAB_APPROVAL_REQUIRED/, 'An existing tab asks in the extension before first access');
   await assert.rejects(lane.run('snapshot', { browserTab: existing.id }, { policyApproved:true }), /TAB_APPROVAL_REQUIRED/, 'The local companion cannot approve a browser tab for the user');
   tools = await devtools();
@@ -532,26 +532,26 @@ try {
   // The toolbar's Stop button interrupts the running MCP tool and the rest of the turn.
   lane.close(); lane = null;
   const { McpTestClient } = await import('./mcp-test-client.mjs');
-  const serverEnv = { ...laneEnv, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1' };
-  delete serverEnv.WCU_USER_TABS_FILE;
+  const serverEnv = { ...laneEnv, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1' };
+  delete serverEnv.DSHCW_USER_TABS_FILE;
   const toolText = result => result.content.filter(item => item.type === 'text').map(item => item.text).join('\n');
   const server = new McpTestClient(process.execPath, [path.join(repo, 'mcp', 'server.mjs')], { env: serverEnv });
   try {
     await server.init();
     const browser = await waitFor(async () => {
-      const list = await server.call('windows_computer_use_list_windows', {});
+      const list = await server.call('dsh_control_windows_list_windows', {});
       return JSON.parse(toolText(list).split('\n')[0]).browserLane?.browsers?.find(item => item.source === 'extension');
     });
     await sleep(USER_STOP_PAUSE_MS);
     const address = new URL('/second?toolbar-stop', url).href;
-    const opened = await server.call('windows_computer_use_set_value', { elementId: browser.id + ':new-tab', value: address });
+    const opened = await server.call('dsh_control_windows_set_value', { elementId: browser.id + ':new-tab', value: address });
     assert.ok(!opened.isError, toolText(opened));
     const browserTab = JSON.parse(toolText(opened).split('\n')[0]).opened.id;
-    const tree = await server.call('windows_computer_use_accessibility_tree', {browserTab, viewMode:'outline', detailLevel:'outline', maxNodes:400});
+    const tree = await server.call('dsh_control_windows_accessibility_tree', {browserTab, viewMode:'outline', detailLevel:'outline', maxNodes:400});
     assert.ok(!tree.isError, toolText(tree));
     assert.match(toolText(tree), /Second fixture/);
     let finished = false;
-    const waiting = server.call('windows_computer_use_wait_for', {
+    const waiting = server.call('dsh_control_windows_wait_for', {
       browserTab, condition: 'text', query: 'A marker absent from this fixture', timeoutMs: 30000, intervalMs: 100,
     }).then(result => { finished = true; return result; });
     await sleep(800);
@@ -560,7 +560,7 @@ try {
     const stopped = await waiting;
     assert.equal(stopped.isError, true);
     assert.match(toolText(stopped), /COMPUTER_USE_STOPPED_BY_USER/, 'Stop interrupts the running wait');
-    const refused = await server.call('windows_computer_use_snapshot', { browserTab });
+    const refused = await server.call('dsh_control_windows_snapshot', { browserTab });
     assert.equal(refused.isError, true);
     assert.match(toolText(refused), /COMPUTER_USE_STOPPED_BY_USER/, 'Stop applies to the rest of the turn');
   } finally {

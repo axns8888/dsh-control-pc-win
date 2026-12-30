@@ -5,7 +5,7 @@
 //   1. Starts a real Node http.createServer on 127.0.0.1:0 mounting the ACTUAL route
 //      handlers produced by mcp/dsh-plugin.mjs apply() (Doctor, Handoff + SSE Stream,
 //      TurnReport, Workflows, Recipes, Experience, BrowserExtension, SessionTools,
-//      with real x-wcu-request: 1 CSRF verification and real isolated controlDir/stores).
+//      with real x-dshcw-request: 1 CSRF verification and real isolated controlDir/stores).
 //   2. Spawns a hidden/offscreen Electron BrowserWindow (show: false, offscreen: true,
 //      focusable: false, skipTaskbar: true, windowsHide: true) loaded from
 //      http://127.0.0.1:<port>/ so Chromium's native window.fetch / ReadableStream SSE /
@@ -67,10 +67,10 @@ const SESSION_ID = 'sess-b5-e2e';
 
 function parseCliArgs(argv) {
   const opts = {
-    mode: process.env.WCU_BENCH_MODE || process.env.WCU_SOAK_MODE || 'quick',
+    mode: process.env.DSHCW_BENCH_MODE || process.env.DSHCW_SOAK_MODE || 'quick',
     rounds: null,
-    reportPath: process.env.WCU_B5_REPORT_PATH || null,
-    timeseriesPath: process.env.WCU_B5_TIMESERIES_PATH || null,
+    reportPath: process.env.DSHCW_B5_REPORT_PATH || null,
+    timeseriesPath: process.env.DSHCW_B5_TIMESERIES_PATH || null,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -83,7 +83,7 @@ function parseCliArgs(argv) {
     else if (arg.startsWith('--timeseries=')) opts.timeseriesPath = arg.slice(13).trim() || null;
     else if (arg === '--timeseries' && argv[i + 1]) opts.timeseriesPath = argv[++i].trim() || null;
   }
-  const envRounds = process.env.WCU_B5_ROUNDS ? Number.parseInt(process.env.WCU_B5_ROUNDS, 10) : NaN;
+  const envRounds = process.env.DSHCW_B5_ROUNDS ? Number.parseInt(process.env.DSHCW_B5_ROUNDS, 10) : NaN;
   const defaultRounds = opts.mode === 'full' ? 5 : opts.mode === 'standard' ? 3 : 2;
   const resolvedRounds = Number.isInteger(opts.rounds) && opts.rounds >= 1
     ? opts.rounds
@@ -134,7 +134,7 @@ function buildHarnessHtml() {
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <title>WCU Bench B5 Live HTTP Harness</title>
+  <title>DSHCW Bench B5 Live HTTP Harness</title>
   <link rel="icon" href="data:,">
   <style>
     body {
@@ -169,7 +169,7 @@ const path = require('node:path');
 app.commandLine.appendSwitch('disable-gpu');
 app.commandLine.appendSwitch('no-sandbox');
 
-const config = JSON.parse(process.env.WCU_B5_CONFIG || '{}');
+const config = JSON.parse(process.env.DSHCW_B5_CONFIG || '{}');
 const {
   serverUrl,
   benchToken,
@@ -198,8 +198,8 @@ async function benchPost(pathname, body = {}) {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      'x-wcu-request': '1',
-      'x-wcu-bench-token': benchToken,
+      'x-dshcw-request': '1',
+      'x-dshcw-bench-token': benchToken,
     },
     body: JSON.stringify(body),
   });
@@ -213,8 +213,8 @@ async function benchGet(pathname) {
   const res = await fetch(serverUrl + pathname, {
     method: 'GET',
     headers: {
-      'x-wcu-request': '1',
-      'x-wcu-bench-token': benchToken,
+      'x-dshcw-request': '1',
+      'x-dshcw-bench-token': benchToken,
     },
   });
   const data = await res.json();
@@ -276,10 +276,10 @@ async function main() {
         const diag = await evaluate(\`({
           url: window.location.href,
           pageErrors: window.__b5PageErrors || [],
-          settingsPresent: Boolean(document.querySelector('[data-wincu-settings]')),
-          doctorState: document.querySelector('[data-wincu-doctor]')?.getAttribute('data-wincu-doctor') || null,
-          handoffCard: Boolean(document.querySelector('[data-wincu-handoff]')),
-          extState: document.querySelector('[data-wincu-extension-state]')?.getAttribute('data-wincu-extension-state') || null,
+          settingsPresent: Boolean(document.querySelector('[data-dshcw-settings]')),
+          doctorState: document.querySelector('[data-dshcw-doctor]')?.getAttribute('data-dshcw-doctor') || null,
+          handoffCard: Boolean(document.querySelector('[data-dshcw-handoff]')),
+          extState: document.querySelector('[data-dshcw-extension-state]')?.getAttribute('data-dshcw-extension-state') || null,
           snapshotPath: window.snapshot?.value?.browserPath ?? null,
         })\`).catch(() => null);
         throw new Error('Condition timed out [' + label + ']: ' + expr + ' | diag=' + JSON.stringify(diag));
@@ -324,8 +324,8 @@ async function main() {
     window.__b5NativeFetchRef = window.fetch;
     window.__b5NativeEventSourceRef = window.EventSource;
     window.require = undefined;
-    window.__wcuUpdateDelayMs = -1;
-    window.__wcuEnableTestHooks = true;
+    window.__dshcwUpdateDelayMs = -1;
+    window.__dshcwEnableTestHooks = true;
     window.__ModuleLoader__ = {
       load: (entry) => {
         window.clientModule = entry.factory((name) => {
@@ -369,8 +369,8 @@ async function main() {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'x-wcu-request': '1',
-          'x-wcu-bench-token': window.__b5BenchToken,
+          'x-dshcw-request': '1',
+          'x-dshcw-bench-token': window.__b5BenchToken,
         },
         body: JSON.stringify({ patch }),
       });
@@ -459,7 +459,7 @@ async function main() {
 
     window.pageEntry = window.entries.find((x) => x.entry.name === 'settings.section');
     window.composerEntry = window.entries.find((x) => x.entry.name === 'conversation.input.left');
-    window.seriesEntry = window.entries.find((x) => x.entry.name === 'conversation.chat.node' && x.entry.key === 'wincu-series');
+    window.seriesEntry = window.entries.find((x) => x.entry.name === 'conversation.chat.node' && x.entry.key === 'dshcw-series');
 
     window.settingsRoot = window.__ReactDOMClient.createRoot(document.getElementById('app'));
     window.composerRoot = window.__ReactDOMClient.createRoot(document.getElementById('composer'));
@@ -518,8 +518,8 @@ async function main() {
     window.renderSeries = (roundNo, lang = 'zh') => {
       const t = (key) => window.dictionary?.[lang]?.[key] ?? key;
       const node = {
-        key: 'wincu-series-b5-r' + roundNo,
-        kind: 'wincu-series',
+        key: 'dshcw-series-b5-r' + roundNo,
+        kind: 'dshcw-series',
         id: '',
         visibility: 'visible',
         data: {
@@ -528,7 +528,7 @@ async function main() {
           calls: [
             {
               id: 'call-b5-' + roundNo + '-1',
-              name: 'mcp__wincu__windows_computer_use_snapshot',
+              name: 'mcp__dshcw__dsh_control_windows_snapshot',
               args: JSON.stringify({
                 browserTab: 't1',
                 url: 'https://erp.example.test/reports?token=secretTok999B5',
@@ -555,7 +555,7 @@ async function main() {
             },
             {
               id: 'call-b5-' + roundNo + '-2',
-              name: 'mcp__wincu__windows_computer_use_type_text',
+              name: 'mcp__dshcw__dsh_control_windows_type_text',
               args: JSON.stringify({
                 text: 'password=SuperSecretB5Pass ' + \${JSON.stringify(secretAuditPath)},
               }),
@@ -605,11 +605,11 @@ async function main() {
 
   // Initial mount of Settings + Composer + wait for live SSE stream connection
   await evaluate(\`window.renderSettings('zh'); window.renderComposer('zh'); void 0;\`);
-  await until(\`document.querySelectorAll('[data-wincu-settings] > section').length === 6\`, 'initial-settings-mount');
-  await until(\`Boolean(document.querySelector('[data-wincu-composer-toggle]'))\`, 'initial-composer-mount');
-  await until(\`Boolean(document.querySelector('[data-wincu-doctor]'))\`, 'initial-doctor-mount');
+  await until(\`document.querySelectorAll('[data-dshcw-settings] > section').length === 6\`, 'initial-settings-mount');
+  await until(\`Boolean(document.querySelector('[data-dshcw-composer-toggle]'))\`, 'initial-composer-mount');
+  await until(\`Boolean(document.querySelector('[data-dshcw-doctor]'))\`, 'initial-doctor-mount');
 
-  // Wait for real live SSE connection to /dsh-computer-use-win/api/handoff/stream from handoffClientStore
+  // Wait for real live SSE connection to /dsh-control-windows/api/handoff/stream from handoffClientStore
   {
     const sseDeadline = Date.now() + (stepTimeoutMs || 15000);
     let sseConnected = false;
@@ -641,41 +641,41 @@ async function main() {
       await evaluate(\`window.renderSettings('zh'); void 0;\`);
       await evaluate('window.__b5FlushCommit()');
       const zhCheck = await evaluate(\`({
-        title: document.querySelector('.wcu-title-row h2')?.textContent || '',
-        sections: [...document.querySelectorAll('[data-wincu-settings] > section')].map((s) => s.getAttribute('aria-labelledby')),
-        presetsBars: document.querySelectorAll('[data-wincu-presets]').length,
-        presetCount: document.querySelectorAll('[data-wincu-preset]').length,
-        densityCount: document.querySelectorAll('[data-wincu-density]').length,
-        titleLogoImg: document.querySelectorAll('.wcu-title-row h2 img').length,
-        hasDensityAttr: Boolean(document.querySelector('[data-wincu-settings]')?.hasAttribute('data-density')),
+        title: document.querySelector('.dshcw-title-row h2')?.textContent || '',
+        sections: [...document.querySelectorAll('[data-dshcw-settings] > section')].map((s) => s.getAttribute('aria-labelledby')),
+        presetsBars: document.querySelectorAll('[data-dshcw-presets]').length,
+        presetCount: document.querySelectorAll('[data-dshcw-preset]').length,
+        densityCount: document.querySelectorAll('[data-dshcw-density]').length,
+        titleLogoImg: document.querySelectorAll('.dshcw-title-row h2 img').length,
+        hasDensityAttr: Boolean(document.querySelector('[data-dshcw-settings]')?.hasAttribute('data-density')),
       })\`);
       assert.equal(zhCheck.title, '电脑操控', 'zh Settings title must render');
       assert.equal(zhCheck.sections.length, 6, 'Settings must keep exact 6 top-level <section> cards in zh');
       assert.equal(zhCheck.presetsBars, 0, 'Removed scene presets container must not render in zh');
       assert.equal(zhCheck.presetCount, 0, 'Removed scene preset buttons must not render in zh');
       assert.equal(zhCheck.densityCount, 0, 'Removed density controls must not render in zh');
-      assert.equal(zhCheck.titleLogoImg, 0, 'Title must not render cuwinLogo img in zh');
+      assert.equal(zhCheck.titleLogoImg, 0, 'Title must not render dshcwLogo img in zh');
       assert.equal(zhCheck.hasDensityAttr, false, 'Removed data-density attribute must not be present in zh');
 
       await evaluate(\`window.renderSettings('en'); void 0;\`);
       await evaluate('window.__b5FlushCommit()');
       const enCheck = await evaluate(\`({
-        title: document.querySelector('.wcu-title-row h2')?.textContent || '',
+        title: document.querySelector('.dshcw-title-row h2')?.textContent || '',
         expectedTitle: window.dictionary?.en?.title || '',
-        sections: [...document.querySelectorAll('[data-wincu-settings] > section')].map((s) => s.getAttribute('aria-labelledby')),
-        sectionTitles: [...document.querySelectorAll('[data-wincu-settings] > section h3')].map((h) => h.textContent || ''),
-        presetsBars: document.querySelectorAll('[data-wincu-presets]').length,
-        presetCount: document.querySelectorAll('[data-wincu-preset]').length,
-        densityCount: document.querySelectorAll('[data-wincu-density]').length,
-        titleLogoImg: document.querySelectorAll('.wcu-title-row h2 img').length,
-        hasDensityAttr: Boolean(document.querySelector('[data-wincu-settings]')?.hasAttribute('data-density')),
+        sections: [...document.querySelectorAll('[data-dshcw-settings] > section')].map((s) => s.getAttribute('aria-labelledby')),
+        sectionTitles: [...document.querySelectorAll('[data-dshcw-settings] > section h3')].map((h) => h.textContent || ''),
+        presetsBars: document.querySelectorAll('[data-dshcw-presets]').length,
+        presetCount: document.querySelectorAll('[data-dshcw-preset]').length,
+        densityCount: document.querySelectorAll('[data-dshcw-density]').length,
+        titleLogoImg: document.querySelectorAll('.dshcw-title-row h2 img').length,
+        hasDensityAttr: Boolean(document.querySelector('[data-dshcw-settings]')?.hasAttribute('data-density')),
       })\`);
       assert.equal(enCheck.title, enCheck.expectedTitle, 'en Settings title must match en.json');
       assert.equal(enCheck.sections.length, 6, 'Settings must keep exact 6 top-level <section> cards in en');
       assert.equal(enCheck.presetsBars, 0, 'Removed scene presets container must not render in en');
       assert.equal(enCheck.presetCount, 0, 'Removed scene preset buttons must not render in en');
       assert.equal(enCheck.densityCount, 0, 'Removed density controls must not render in en');
-      assert.equal(enCheck.titleLogoImg, 0, 'Title must not render cuwinLogo img in en');
+      assert.equal(enCheck.titleLogoImg, 0, 'Title must not render dshcwLogo img in en');
       assert.equal(enCheck.hasDensityAttr, false, 'Removed data-density attribute must not be present in en');
       assert.equal(
         enCheck.sectionTitles.some((txt) => /[\\u4e00-\\u9fff]/.test(txt)),
@@ -692,9 +692,9 @@ async function main() {
       // R3-06 Race Guard: rapid custom browser path switching under real out-of-order HTTP latency
       const tRace = performance.now();
       const beforeCustomStats = (await benchGet('/__bench/stats')).data;
-      await evaluate(\`window.setSelectVal(document.getElementById('wincu-page-browserApp'), 'custom'); void 0;\`);
-      await until(\`Boolean(document.getElementById('wincu-page-browserPath')) && window.snapshot.value.browserApp === 'custom'\`, 'custom-browser-selected');
-      await until(\`document.querySelector('[data-wincu-extension-state]')?.getAttribute('data-wincu-extension-state') !== 'extensionChecking'\`, 'custom-browser-initial-ext-settled');
+      await evaluate(\`window.setSelectVal(document.getElementById('dshcw-page-browserApp'), 'custom'); void 0;\`);
+      await until(\`Boolean(document.getElementById('dshcw-page-browserPath')) && window.snapshot.value.browserApp === 'custom'\`, 'custom-browser-selected');
+      await until(\`document.querySelector('[data-dshcw-extension-state]')?.getAttribute('data-dshcw-extension-state') !== 'extensionChecking'\`, 'custom-browser-initial-ext-settled');
 
       // Ensure the GET triggered by switching browserApp -> 'custom' has completely finished before arming latency
       {
@@ -716,12 +716,12 @@ async function main() {
 
       // Trigger Slow GET #1 (Path A): flush React 18 typed state before pressing Enter
       await evaluate(\`(() => {
-        const inp = document.getElementById('wincu-page-browserPath');
+        const inp = document.getElementById('dshcw-page-browserPath');
         window.setInputVal(inp, \${JSON.stringify(pathA)});
       })()\`);
       await evaluate('window.__b5FlushCommit()');
       await evaluate(\`(() => {
-        const inp = document.getElementById('wincu-page-browserPath');
+        const inp = document.getElementById('dshcw-page-browserPath');
         inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
       })()\`);
       await until(\`window.snapshot.value.browserPath === \${JSON.stringify(pathA)}\`, 'pathA-committed');
@@ -736,12 +736,12 @@ async function main() {
 
       // Immediately trigger Fast GET #2 (Path B) while GET #1 is still in flight on TCP
       await evaluate(\`(() => {
-        const inp = document.getElementById('wincu-page-browserPath');
+        const inp = document.getElementById('dshcw-page-browserPath');
         window.setInputVal(inp, \${JSON.stringify(pathB)});
       })()\`);
       await evaluate('window.__b5FlushCommit()');
       await evaluate(\`(() => {
-        const inp = document.getElementById('wincu-page-browserPath');
+        const inp = document.getElementById('dshcw-page-browserPath');
         inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
       })()\`);
       await until(\`window.snapshot.value.browserPath === \${JSON.stringify(pathB)}\`, 'pathB-committed');
@@ -770,11 +770,11 @@ async function main() {
       );
 
       const postRaceUi = await evaluate(\`({
-        inputValue: document.getElementById('wincu-page-browserPath')?.value || '',
+        inputValue: document.getElementById('dshcw-page-browserPath')?.value || '',
         snapshotPath: window.snapshot.value.browserPath || '',
-        extState: document.querySelector('[data-wincu-extension-state]')?.getAttribute('data-wincu-extension-state') || '',
-        syncing: Boolean(document.querySelector('[data-wincu-extension-syncing="true"]')),
-        failed: Boolean(document.querySelector('[data-wincu-extension-stale="failed"]')),
+        extState: document.querySelector('[data-dshcw-extension-state]')?.getAttribute('data-dshcw-extension-state') || '',
+        syncing: Boolean(document.querySelector('[data-dshcw-extension-syncing="true"]')),
+        failed: Boolean(document.querySelector('[data-dshcw-extension-stale="failed"]')),
       })\`);
       assert.equal(postRaceUi.inputValue, pathB, 'Stale slow GET must never revert custom browser path input');
       assert.equal(postRaceUi.snapshotPath, pathB, 'Snapshot browserPath must remain on Path B');
@@ -784,7 +784,7 @@ async function main() {
 
       // Reset browserApp back to default and let follow-up extension/doctor refreshes settle cleanly
       const beforeRestoreStats = (await benchGet('/__bench/stats')).data;
-      await evaluate(\`window.setSelectVal(document.getElementById('wincu-page-browserApp'), 'default'); void 0;\`);
+      await evaluate(\`window.setSelectVal(document.getElementById('dshcw-page-browserApp'), 'default'); void 0;\`);
       await until(\`window.snapshot.value.browserApp === 'default'\`, 'restore-browserApp-default');
       {
         const waitRestoreDone = Date.now() + 5000;
@@ -820,22 +820,22 @@ async function main() {
       // Wait for any 60ms configKey-debounced Doctor refresh from Flow 1 to settle before clicking recheck
       await new Promise((r) => setTimeout(r, 90));
       await until(
-        \`Boolean(document.querySelector('[data-wincu-doctor-recheck]')) && !document.querySelector('[data-wincu-doctor-recheck]').disabled\`,
+        \`Boolean(document.querySelector('[data-dshcw-doctor-recheck]')) && !document.querySelector('[data-dshcw-doctor-recheck]').disabled\`,
         'doctor-recheck-enabled',
       );
       await benchPost('/__bench/doctor-inject-stale', { round });
 
       const tProbe = performance.now();
-      await evaluate(\`document.querySelector('[data-wincu-doctor-recheck]').click(); void 0;\`);
+      await evaluate(\`document.querySelector('[data-dshcw-doctor-recheck]').click(); void 0;\`);
       await until(
-        \`document.querySelector('[data-wincu-doctor]')?.getAttribute('data-wincu-doctor') === 'error' &&
-         document.querySelectorAll('[data-wincu-doctor-layer]').length === 4 &&
-         document.querySelector('[data-wincu-doctor-layer="desktop_backend"]')?.getAttribute('data-status') === 'error' &&
-         document.querySelector('[data-wincu-doctor-layer="target_probe"]')?.getAttribute('data-status') === 'error' &&
-         Boolean(document.querySelector('[data-wincu-doctor-fix="evict_dead_browser"]'))\`,
+        \`document.querySelector('[data-dshcw-doctor]')?.getAttribute('data-dshcw-doctor') === 'error' &&
+         document.querySelectorAll('[data-dshcw-doctor-layer]').length === 4 &&
+         document.querySelector('[data-dshcw-doctor-layer="desktop_backend"]')?.getAttribute('data-status') === 'error' &&
+         document.querySelector('[data-dshcw-doctor-layer="target_probe"]')?.getAttribute('data-status') === 'error' &&
+         Boolean(document.querySelector('[data-dshcw-doctor-fix="evict_dead_browser"]'))\`,
         'doctor-4-layer-error-rendered',
       );
-      const layerIds = await evaluate(\`[...document.querySelectorAll('[data-wincu-doctor-layer]')].map((el) => el.getAttribute('data-wincu-doctor-layer'))\`);
+      const layerIds = await evaluate(\`[...document.querySelectorAll('[data-dshcw-doctor-layer]')].map((el) => el.getAttribute('data-dshcw-doctor-layer'))\`);
       assert.deepEqual(
         layerIds,
         ['desktop_backend', 'extension_pipe', 'extension_connection', 'target_probe'],
@@ -846,13 +846,13 @@ async function main() {
       await recordTelemetry('flow2_doctor_probe', probeMs, opsCount, { round });
 
       const tFix = performance.now();
-      await evaluate(\`document.querySelector('[data-wincu-doctor-fix="evict_dead_browser"]').click(); void 0;\`);
+      await evaluate(\`document.querySelector('[data-dshcw-doctor-fix="evict_dead_browser"]').click(); void 0;\`);
       await until(
-        \`document.querySelector('[data-wincu-doctor]')?.getAttribute('data-wincu-doctor') !== 'error' &&
-         document.querySelector('[data-wincu-doctor-layer="desktop_backend"], [data-wincu-doctor-pill="desktop_backend"]')?.getAttribute('data-status') === 'ok' &&
-         document.querySelector('[data-wincu-doctor-layer="target_probe"], [data-wincu-doctor-pill="target_probe"]')?.getAttribute('data-status') === 'ok' &&
-         !document.querySelector('[data-wincu-doctor-fix="evict_dead_browser"]') &&
-         !document.querySelector('[data-wincu-doctor-error]')\`,
+        \`document.querySelector('[data-dshcw-doctor]')?.getAttribute('data-dshcw-doctor') !== 'error' &&
+         document.querySelector('[data-dshcw-doctor-layer="desktop_backend"], [data-dshcw-doctor-pill="desktop_backend"]')?.getAttribute('data-status') === 'ok' &&
+         document.querySelector('[data-dshcw-doctor-layer="target_probe"], [data-dshcw-doctor-pill="target_probe"]')?.getAttribute('data-status') === 'ok' &&
+         !document.querySelector('[data-dshcw-doctor-fix="evict_dead_browser"]') &&
+         !document.querySelector('[data-dshcw-doctor-error]')\`,
         'doctor-fix-converged',
       );
       const afterDocStats = (await benchGet('/__bench/stats')).data;
@@ -882,20 +882,20 @@ async function main() {
       const beforeSseStats = (await benchGet('/__bench/stats')).data;
       assert.ok(beforeSseStats.activeSseClients >= 1, 'Live SSE client must stay connected to /api/handoff/stream');
 
-      // Mutate real HandoffStore on server via /wincu pause -> pushes live SSE event to Electron
+      // Mutate real HandoffStore on server via /dshcw pause -> pushes live SSE event to Electron
       const tSse = performance.now();
       const pauseRes = await benchPost('/__bench/handoff-pause', {
         round,
         sessionId,
         instruction: 'Bench B5 round ' + round + ' manual takeover check',
       });
-      assert.equal(pauseRes.ok, true, 'Server-side /wincu pause must succeed');
+      assert.equal(pauseRes.ok, true, 'Server-side /dshcw pause must succeed');
 
       await until(
-        \`Boolean(document.querySelector('[data-wincu-handoff-dock] [data-wincu-handoff]')) &&
-         document.querySelector('[data-wincu-handoff-dock] [data-wincu-handoff]')?.getAttribute('data-state') === 'paused_by_user' &&
-         document.querySelector('[data-wincu-handoff-dock] [data-wincu-handoff-privacy]')?.getAttribute('data-wincu-handoff-privacy') === 'on' &&
-         document.querySelector('[data-wincu-handoff-dock]').hidden === false\`,
+        \`Boolean(document.querySelector('[data-dshcw-handoff-dock] [data-dshcw-handoff]')) &&
+         document.querySelector('[data-dshcw-handoff-dock] [data-dshcw-handoff]')?.getAttribute('data-state') === 'paused_by_user' &&
+         document.querySelector('[data-dshcw-handoff-dock] [data-dshcw-handoff-privacy]')?.getAttribute('data-dshcw-handoff-privacy') === 'on' &&
+         document.querySelector('[data-dshcw-handoff-dock]').hidden === false\`,
         'handoff-dock-live-sse-pause',
       );
       opsCount += 1;
@@ -914,9 +914,9 @@ async function main() {
       );
 
       const activeHandoff = await evaluate(\`({
-        handoffId: document.querySelector('[data-wincu-handoff-dock] [data-wincu-handoff]')?.getAttribute('data-wincu-handoff') || '',
-        revision: window.__wcuTestHooks?.handoffClientStore?.getSnapshot()?.active?.revision ?? null,
-        privacyCurtain: window.__wcuTestHooks?.handoffClientStore?.getSnapshot()?.privacyCurtain === true,
+        handoffId: document.querySelector('[data-dshcw-handoff-dock] [data-dshcw-handoff]')?.getAttribute('data-dshcw-handoff') || '',
+        revision: window.__dshcwTestHooks?.handoffClientStore?.getSnapshot()?.active?.revision ?? null,
+        privacyCurtain: window.__dshcwTestHooks?.handoffClientStore?.getSnapshot()?.privacyCurtain === true,
       })\`);
       assert.ok(activeHandoff.handoffId.startsWith('hf_'), 'Active handoffId must be rendered in dock');
       assert.ok(Number.isInteger(activeHandoff.revision) && activeHandoff.revision > 0, 'Active revision must be positive integer');
@@ -938,9 +938,9 @@ async function main() {
 
       // Send resume from real HandoffDock UI button -> real POST /api/handoff
       const tResume = performance.now();
-      await evaluate(\`document.querySelector('[data-wincu-handoff-dock] [data-wincu-handoff-action="complete"]').click(); void 0;\`);
+      await evaluate(\`document.querySelector('[data-dshcw-handoff-dock] [data-dshcw-handoff-action="complete"]').click(); void 0;\`);
       await until(
-        \`!document.querySelector('[data-wincu-handoff-dock] [data-wincu-handoff]')\`,
+        \`!document.querySelector('[data-dshcw-handoff-dock] [data-dshcw-handoff]')\`,
         'handoff-dock-resumed-cleared',
       );
       opsCount += 1;
@@ -949,7 +949,7 @@ async function main() {
 
       // Verify server state converged to resuming_verify with privacyCurtain false, then reset to idle
       const serverSnapRes = await evaluate(\`
-        window.fetch('/dsh-computer-use-win/api/handoff', { headers: { 'x-wcu-request': '1' } })
+        window.fetch('/dsh-control-windows/api/handoff', { headers: { 'x-dshcw-request': '1' } })
           .then((r) => r.json())
       \`);
       assert.equal(serverSnapRes.state, 'resuming_verify', 'UI resume POST must transition HandoffStore to resuming_verify');
@@ -962,7 +962,7 @@ async function main() {
       assert.equal(resetRes.ok, true);
       assert.equal(resetRes.data.status, 200);
       await until(
-        \`window.__wcuTestHooks?.handoffClientStore?.getSnapshot()?.state === 'idle'\`,
+        \`window.__dshcwTestHooks?.handoffClientStore?.getSnapshot()?.state === 'idle'\`,
         'handoff-store-returned-idle',
       );
 
@@ -982,40 +982,40 @@ async function main() {
     // =========================================================================
     {
       const tAlias = performance.now();
-      const alreadyOpen = await evaluate(\`Boolean(document.querySelector('[data-wincu-notes]'))\`);
+      const alreadyOpen = await evaluate(\`Boolean(document.querySelector('[data-dshcw-notes]'))\`);
       if (!alreadyOpen) {
-        await until(\`Boolean(document.querySelector('[data-wincu-learned-view]'))\`, 'learned-view-btn');
-        await evaluate(\`document.querySelector('[data-wincu-learned-view]').click(); void 0;\`);
+        await until(\`Boolean(document.querySelector('[data-dshcw-learned-view]'))\`, 'learned-view-btn');
+        await evaluate(\`document.querySelector('[data-dshcw-learned-view]').click(); void 0;\`);
       }
       await until(
-        \`Boolean(document.querySelector('[data-wincu-workflow=\${JSON.stringify(workflowName)}]')) &&
-         Boolean(document.querySelector('[data-wincu-recipes]'))\`,
+        \`Boolean(document.querySelector('[data-dshcw-workflow=\${JSON.stringify(workflowName)}]')) &&
+         Boolean(document.querySelector('[data-dshcw-recipes]'))\`,
         'workflows-and-recipes-loaded',
       );
 
       // Edit workflow alias over real HTTP POST /api/experience (flush React 18 state before clicking Save)
       const newAlias = '财务导出R' + round;
-      await evaluate(\`document.querySelector('[data-wincu-workflow-alias=\${JSON.stringify(workflowName)}]').click(); void 0;\`);
-      await until(\`Boolean(document.querySelector('[data-wincu-workflow-alias-editor=\${JSON.stringify(workflowName)}] input'))\`, 'alias-editor-open');
+      await evaluate(\`document.querySelector('[data-dshcw-workflow-alias=\${JSON.stringify(workflowName)}]').click(); void 0;\`);
+      await until(\`Boolean(document.querySelector('[data-dshcw-workflow-alias-editor=\${JSON.stringify(workflowName)}] input'))\`, 'alias-editor-open');
       await evaluate(\`(() => {
-        const inp = document.querySelector('[data-wincu-workflow-alias-editor=\${JSON.stringify(workflowName)}] input');
+        const inp = document.querySelector('[data-dshcw-workflow-alias-editor=\${JSON.stringify(workflowName)}] input');
         window.setInputVal(inp, \${JSON.stringify('月报, ' + newAlias)});
       })()\`);
       await evaluate('window.__b5FlushCommit()');
-      await evaluate(\`document.querySelector('[data-wincu-workflow-alias-save=\${JSON.stringify(workflowName)}]').click(); void 0;\`);
+      await evaluate(\`document.querySelector('[data-dshcw-workflow-alias-save=\${JSON.stringify(workflowName)}]').click(); void 0;\`);
       await until(
-        \`!document.querySelector('[data-wincu-workflow-alias-editor=\${JSON.stringify(workflowName)}]') &&
-         (document.querySelector('[data-wincu-workflow=\${JSON.stringify(workflowName)}]')?.textContent || '').includes(\${JSON.stringify(newAlias)})\`,
+        \`!document.querySelector('[data-dshcw-workflow-alias-editor=\${JSON.stringify(workflowName)}]') &&
+         (document.querySelector('[data-dshcw-workflow=\${JSON.stringify(workflowName)}]')?.textContent || '').includes(\${JSON.stringify(newAlias)})\`,
         'workflow-alias-persisted',
       );
 
       // Filter search box on workflows list
-      await evaluate(\`window.setInputVal(document.querySelector('[data-wincu-wf-search]'), \${JSON.stringify(newAlias)}); void 0;\`);
-      await until(\`document.querySelectorAll('[data-wincu-workflow]').length === 1\`, 'wf-search-match');
-      await evaluate(\`window.setInputVal(document.querySelector('[data-wincu-wf-search]'), '__NO_MATCH_B5__'); void 0;\`);
-      await until(\`document.querySelectorAll('[data-wincu-workflow]').length === 0\`, 'wf-search-empty');
-      await evaluate(\`window.setInputVal(document.querySelector('[data-wincu-wf-search]'), ''); void 0;\`);
-      await until(\`document.querySelectorAll('[data-wincu-workflow]').length === 1\`, 'wf-search-restored');
+      await evaluate(\`window.setInputVal(document.querySelector('[data-dshcw-wf-search]'), \${JSON.stringify(newAlias)}); void 0;\`);
+      await until(\`document.querySelectorAll('[data-dshcw-workflow]').length === 1\`, 'wf-search-match');
+      await evaluate(\`window.setInputVal(document.querySelector('[data-dshcw-wf-search]'), '__NO_MATCH_B5__'); void 0;\`);
+      await until(\`document.querySelectorAll('[data-dshcw-workflow]').length === 0\`, 'wf-search-empty');
+      await evaluate(\`window.setInputVal(document.querySelector('[data-dshcw-wf-search]'), ''); void 0;\`);
+      await until(\`document.querySelectorAll('[data-dshcw-workflow]').length === 1\`, 'wf-search-restored');
 
       opsCount += 1;
       const aliasMs = performance.now() - tAlias;
@@ -1024,22 +1024,22 @@ async function main() {
       // Open WorkflowRunDialog -> real GET /api/workflows?op=detail -> mint valuesRef over real POST /api/workflows
       const tRunDlg = performance.now();
       const paramValue = '2026-Q4-Round' + round;
-      await evaluate(\`document.querySelector('[data-wincu-workflow-run=\${JSON.stringify(workflowName)}]').click(); void 0;\`);
+      await evaluate(\`document.querySelector('[data-dshcw-workflow-run=\${JSON.stringify(workflowName)}]').click(); void 0;\`);
       await until(
-        \`Boolean(document.querySelector('dialog[data-wincu-wf-run-dialog=\${JSON.stringify(workflowName)}]')) &&
-         Boolean(document.querySelector('[data-wincu-wf-param="report_period"]'))\`,
+        \`Boolean(document.querySelector('dialog[data-dshcw-wf-run-dialog=\${JSON.stringify(workflowName)}]')) &&
+         Boolean(document.querySelector('[data-dshcw-wf-param="report_period"]'))\`,
         'workflow-run-dialog-ready',
       );
       await evaluate(\`(() => {
-        const p = document.querySelector('[data-wincu-wf-param="report_period"]');
+        const p = document.querySelector('[data-dshcw-wf-param="report_period"]');
         window.setInputVal(p, \${JSON.stringify(paramValue)});
       })()\`);
       await evaluate('window.__b5FlushCommit()');
-      await evaluate(\`document.querySelector('[data-wincu-wf-mint]').click(); void 0;\`);
-      await until(\`Boolean(document.querySelector('[data-wincu-wf-issued]')) && Boolean(document.querySelector('[data-wincu-wf-trigger-prompt]'))\`, 'valuesref-minted');
+      await evaluate(\`document.querySelector('[data-dshcw-wf-mint]').click(); void 0;\`);
+      await until(\`Boolean(document.querySelector('[data-dshcw-wf-issued]')) && Boolean(document.querySelector('[data-dshcw-wf-trigger-prompt]'))\`, 'valuesref-minted');
       const minted = await evaluate(\`({
-        valuesRef: document.querySelector('[data-wincu-wf-issued]')?.getAttribute('data-wincu-wf-issued') || '',
-        promptText: document.querySelector('[data-wincu-wf-trigger-prompt]')?.textContent || '',
+        valuesRef: document.querySelector('[data-dshcw-wf-issued]')?.getAttribute('data-dshcw-wf-issued') || '',
+        promptText: document.querySelector('[data-dshcw-wf-trigger-prompt]')?.textContent || '',
       })\`);
       assert.ok(minted.valuesRef.length > 0, 'WorkflowRunDialog must mint non-empty valuesRef');
       assert.ok(minted.promptText.includes(minted.valuesRef), 'Trigger prompt must reference minted valuesRef');
@@ -1047,16 +1047,16 @@ async function main() {
 
       // Close WorkflowRunDialog cleanly
       await evaluate(\`(() => {
-        const dlg = document.querySelector('dialog[data-wincu-wf-run-dialog]');
-        const closeBtn = dlg?.querySelector(':scope > .wcu-dialog-actions > button:first-child');
+        const dlg = document.querySelector('dialog[data-dshcw-wf-run-dialog]');
+        const closeBtn = dlg?.querySelector(':scope > .dshcw-dialog-actions > button:first-child');
         if (closeBtn) closeBtn.click();
         else if (dlg && typeof dlg.close === 'function') dlg.close();
       })()\`);
-      await until(\`!document.querySelector('dialog[data-wincu-wf-run-dialog]')\`, 'workflow-run-dialog-closed');
+      await until(\`!document.querySelector('dialog[data-dshcw-wf-run-dialog]')\`, 'workflow-run-dialog-closed');
 
       // Fold Learned panel so subsequent rounds exercise full open + reload cycle
-      await evaluate(\`document.querySelector('[data-wincu-notes-fold]')?.click(); void 0;\`);
-      await until(\`!document.querySelector('[data-wincu-notes]')\`, 'learned-panel-folded');
+      await evaluate(\`document.querySelector('[data-dshcw-notes-fold]')?.click(); void 0;\`);
+      await until(\`!document.querySelector('[data-dshcw-notes]')\`, 'learned-panel-folded');
 
       opsCount += 1;
       const runDlgMs = performance.now() - tRunDlg;
@@ -1064,7 +1064,7 @@ async function main() {
 
       // Probe Ctrl+Shift+K quick command palette (if present) + exercise ComposerToggle quick menu, Escape close & /api/session-tools
       const tPalette = performance.now();
-      const paletteSel = 'dialog[data-wincu-cmd-palette="true"], [data-wincu-cmd-palette="true"], [data-wincu-palette], [data-wincu-command-palette]';
+      const paletteSel = 'dialog[data-dshcw-cmd-palette="true"], [data-dshcw-cmd-palette="true"], [data-dshcw-palette], [data-dshcw-command-palette]';
       await evaluate(\`
         window.dispatchEvent(new KeyboardEvent('keydown', {
           key: 'K',
@@ -1082,26 +1082,26 @@ async function main() {
       let paletteClosedOnEsc = null;
       let paletteFilteredDoctor = null;
       if (palettePresent) {
-        await until(\`Boolean(document.querySelector('[data-wincu-cmd-palette-input="true"], [data-wincu-palette] input, [data-wincu-command-palette] input'))\`, 'ctrl-shift-k-palette-input');
-        const beforeFilterCount = await evaluate(\`document.querySelectorAll('[data-wincu-cmd-item]').length\`);
+        await until(\`Boolean(document.querySelector('[data-dshcw-cmd-palette-input="true"], [data-dshcw-palette] input, [data-dshcw-command-palette] input'))\`, 'ctrl-shift-k-palette-input');
+        const beforeFilterCount = await evaluate(\`document.querySelectorAll('[data-dshcw-cmd-item]').length\`);
         await evaluate(\`(() => {
-          const inp = document.querySelector('[data-wincu-cmd-palette-input="true"], [data-wincu-palette] input, [data-wincu-command-palette] input');
+          const inp = document.querySelector('[data-dshcw-cmd-palette-input="true"], [data-dshcw-palette] input, [data-dshcw-command-palette] input');
           window.setInputVal(inp, 'doctor');
         })()\`);
         await evaluate('window.__b5FlushCommit()');
         await until(
-          \`Boolean(document.querySelector('[data-wincu-cmd-item="run-doctor"]')) || document.querySelectorAll('[data-wincu-cmd-item]').length >= 1\`,
+          \`Boolean(document.querySelector('[data-dshcw-cmd-item="run-doctor"]')) || document.querySelectorAll('[data-dshcw-cmd-item]').length >= 1\`,
           'ctrl-shift-k-palette-filtered',
         );
         const afterFilterInfo = await evaluate(\`({
-          hasRunDoctor: Boolean(document.querySelector('[data-wincu-cmd-item="run-doctor"]')),
-          count: document.querySelectorAll('[data-wincu-cmd-item]').length,
+          hasRunDoctor: Boolean(document.querySelector('[data-dshcw-cmd-item="run-doctor"]')),
+          count: document.querySelectorAll('[data-dshcw-cmd-item]').length,
         })\`);
         paletteFilteredDoctor = afterFilterInfo.hasRunDoctor && (beforeFilterCount === 0 || afterFilterInfo.count <= beforeFilterCount);
         assert.equal(paletteFilteredDoctor, true, 'QuickCommandPalette filter("doctor") must match run-doctor item');
 
         await evaluate(\`(() => {
-          const inp = document.querySelector('[data-wincu-cmd-palette-input="true"], [data-wincu-palette] input, [data-wincu-command-palette] input');
+          const inp = document.querySelector('[data-dshcw-cmd-palette-input="true"], [data-dshcw-palette] input, [data-dshcw-command-palette] input');
           if (inp) {
             inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
           }
@@ -1112,35 +1112,35 @@ async function main() {
       }
 
       // ComposerToggle quick menu open -> Escape close -> quick workflows dialog -> session-tools POST toggle
-      await evaluate(\`document.querySelector('[data-wincu-composer-toggle]').click(); void 0;\`);
-      await until(\`Boolean(document.querySelector('.wcu-composer-menu'))\`, 'composer-menu-opened');
+      await evaluate(\`document.querySelector('[data-dshcw-composer-toggle]').click(); void 0;\`);
+      await until(\`Boolean(document.querySelector('.dshcw-composer-menu'))\`, 'composer-menu-opened');
       await evaluate(\`
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
         void 0;
       \`);
-      await until(\`!document.querySelector('.wcu-composer-menu')\`, 'composer-menu-esc-closed');
+      await until(\`!document.querySelector('.dshcw-composer-menu')\`, 'composer-menu-esc-closed');
 
-      await evaluate(\`document.querySelector('[data-wincu-composer-toggle]').click(); void 0;\`);
-      await until(\`Boolean(document.querySelector('[data-wincu-composer-action="workflows"]'))\`, 'composer-menu-reopened');
-      await evaluate(\`document.querySelector('[data-wincu-composer-action="workflows"]').click(); void 0;\`);
+      await evaluate(\`document.querySelector('[data-dshcw-composer-toggle]').click(); void 0;\`);
+      await until(\`Boolean(document.querySelector('[data-dshcw-composer-action="workflows"]'))\`, 'composer-menu-reopened');
+      await evaluate(\`document.querySelector('[data-dshcw-composer-action="workflows"]').click(); void 0;\`);
       await until(
-        \`Boolean(document.querySelector('dialog[data-wincu-composer-workflows-dialog]')) &&
-         Boolean(document.querySelector('[data-wincu-composer-pick-wf=\${JSON.stringify(workflowName)}]'))\`,
+        \`Boolean(document.querySelector('dialog[data-dshcw-composer-workflows-dialog]')) &&
+         Boolean(document.querySelector('[data-dshcw-composer-pick-wf=\${JSON.stringify(workflowName)}]'))\`,
         'composer-quick-workflows-loaded',
       );
-      await evaluate(\`document.querySelector('dialog[data-wincu-composer-workflows-dialog] [data-wincu-dialog-close]').click(); void 0;\`);
-      await until(\`!document.querySelector('dialog[data-wincu-composer-workflows-dialog]')\`, 'composer-quick-workflows-closed');
+      await evaluate(\`document.querySelector('dialog[data-dshcw-composer-workflows-dialog] [data-dshcw-dialog-close]').click(); void 0;\`);
+      await until(\`!document.querySelector('dialog[data-dshcw-composer-workflows-dialog]')\`, 'composer-quick-workflows-closed');
 
       // Exercise real POST /api/session-tools toggle off -> on
-      await evaluate("document.querySelector('[data-wincu-composer-toggle]').click()");
-      await until("!!document.querySelector('[data-wincu-composer-master]')", "composer-menu-ready");
-      await evaluate(\`document.querySelector('[data-wincu-composer-master]').click(); void 0;\`);
-      await until(\`document.querySelector('[data-wincu-composer-toggle]')?.getAttribute('data-wincu-composer-toggle') === 'off' && !document.querySelector('[data-wincu-composer-toggle]').disabled\`, 'session-tools-off');
-      await evaluate(\`document.querySelector('[data-wincu-composer-master]').click(); void 0;\`);
-      await until(\`document.querySelector('[data-wincu-composer-toggle]')?.getAttribute('data-wincu-composer-toggle') === 'on' && !document.querySelector('[data-wincu-composer-toggle]').disabled\`, 'session-tools-on');
+      await evaluate("document.querySelector('[data-dshcw-composer-toggle]').click()");
+      await until("!!document.querySelector('[data-dshcw-composer-master]')", "composer-menu-ready");
+      await evaluate(\`document.querySelector('[data-dshcw-composer-master]').click(); void 0;\`);
+      await until(\`document.querySelector('[data-dshcw-composer-toggle]')?.getAttribute('data-dshcw-composer-toggle') === 'off' && !document.querySelector('[data-dshcw-composer-toggle]').disabled\`, 'session-tools-off');
+      await evaluate(\`document.querySelector('[data-dshcw-composer-master]').click(); void 0;\`);
+      await until(\`document.querySelector('[data-dshcw-composer-toggle]')?.getAttribute('data-dshcw-composer-toggle') === 'on' && !document.querySelector('[data-dshcw-composer-toggle]').disabled\`, 'session-tools-on');
 
       opsCount += 1;
-      await evaluate("document.querySelector('[data-wincu-composer-toggle]').click()");
+      await evaluate("document.querySelector('[data-dshcw-composer-toggle]').click()");
       const paletteMs = performance.now() - tPalette;
       await recordTelemetry('flow4_palette_and_composer', paletteMs, opsCount, { round, palettePresent });
 
@@ -1165,11 +1165,11 @@ async function main() {
     {
       const tReport = performance.now();
       await evaluate(\`window.renderSeries(\${round}, 'zh'); void 0;\`);
-      await until(\`Boolean(document.querySelector('[data-wincu-turn-report="idle"]'))\`, 'series-row-rendered');
-      await evaluate(\`document.querySelector('[data-wincu-turn-report]').click(); void 0;\`);
+      await until(\`Boolean(document.querySelector('[data-dshcw-turn-report="idle"]'))\`, 'series-row-rendered');
+      await evaluate(\`document.querySelector('[data-dshcw-turn-report]').click(); void 0;\`);
       await until(
-        \`Boolean(document.querySelector('[data-wincu-turn-report-status="saved"]')) &&
-         Boolean(document.querySelector('[data-wincu-turn-report-download]'))\`,
+        \`Boolean(document.querySelector('[data-dshcw-turn-report-status="saved"]')) &&
+         Boolean(document.querySelector('[data-dshcw-turn-report-download]'))\`,
         'series-turn-report-saved',
       );
 
@@ -1182,7 +1182,7 @@ async function main() {
         calls: [
           {
             id: 'direct-1',
-            name: 'mcp__wincu__windows_computer_use_snapshot',
+            name: 'mcp__dshcw__dsh_control_windows_snapshot',
             args: JSON.stringify({ browserTab: 't1', url: 'https://erp.example.test/pay?token=secretTok999B5' }),
             seq: 1,
             status: 'completed',
@@ -1190,7 +1190,7 @@ async function main() {
           },
           {
             id: 'direct-2',
-            name: 'mcp__wincu__windows_computer_use_type_text',
+            name: 'mcp__dshcw__dsh_control_windows_type_text',
             args: JSON.stringify({
               text: 'password=SuperSecretB5Pass Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJiNSJ9.secretSig999B5 ' + secretDocPath,
             }),
@@ -1201,9 +1201,9 @@ async function main() {
         ],
       };
       const directRes = await evaluate(\`
-        window.fetch('/dsh-computer-use-win/api/turn-report', {
+        window.fetch('/dsh-control-windows/api/turn-report', {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: \${JSON.stringify(JSON.stringify(directReportPayload))},
         }).then(async (r) => ({ status: r.status, ok: r.ok, data: await r.json() }))
       \`);
@@ -1291,9 +1291,9 @@ async function runBenchmark() {
   const gitSha = readGitShaSafe();
   const benchToken = randomBytes(16).toString('hex');
 
-  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-b5-e2e-'));
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-b5-e2e-'));
   const dshHome = path.join(tempRoot, 'dsh-home');
-  const dataRoot = path.join(dshHome, 'dsh-computer-use-win');
+  const dataRoot = path.join(dshHome, 'dsh-control-windows');
   const casesDir = path.join(tempRoot, 'test-cases');
   const expDir = path.join(tempRoot, 'experience');
   const indexFile = path.join(tempRoot, 'learned-index.json');
@@ -1308,18 +1308,18 @@ async function runBenchmark() {
 
   const prevEnv = {
     DSH_HOME: process.env.DSH_HOME,
-    WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-    WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-    WCU_LEARNED_INDEX_FILE: process.env.WCU_LEARNED_INDEX_FILE,
-    WCU_BROWSER_EXTENSION_SETUP: process.env.WCU_BROWSER_EXTENSION_SETUP,
-    WCU_IDLE_HIBERNATE_MS: process.env.WCU_IDLE_HIBERNATE_MS,
+    DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+    DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+    DSHCW_LEARNED_INDEX_FILE: process.env.DSHCW_LEARNED_INDEX_FILE,
+    DSHCW_BROWSER_EXTENSION_SETUP: process.env.DSHCW_BROWSER_EXTENSION_SETUP,
+    DSHCW_IDLE_HIBERNATE_MS: process.env.DSHCW_IDLE_HIBERNATE_MS,
   };
   process.env.DSH_HOME = dshHome;
-  process.env.WCU_TEST_CASE_DIR = casesDir;
-  process.env.WCU_EXPERIENCE_DIR = expDir;
-  process.env.WCU_LEARNED_INDEX_FILE = indexFile;
-  process.env.WCU_BROWSER_EXTENSION_SETUP = '0';
-  process.env.WCU_IDLE_HIBERNATE_MS = '0';
+  process.env.DSHCW_TEST_CASE_DIR = casesDir;
+  process.env.DSHCW_EXPERIENCE_DIR = expDir;
+  process.env.DSHCW_LEARNED_INDEX_FILE = indexFile;
+  process.env.DSHCW_BROWSER_EXTENSION_SETUP = '0';
+  process.env.DSHCW_IDLE_HIBERNATE_MS = '0';
 
   const telemetry = createTelemetrySession({
     runId,
@@ -1486,8 +1486,8 @@ async function runBenchmark() {
     };
 
     const isBenchAuthorized = (req) => (
-      req.headers['x-wcu-request'] === '1' &&
-      req.headers['x-wcu-bench-token'] === benchToken &&
+      req.headers['x-dshcw-request'] === '1' &&
+      req.headers['x-dshcw-bench-token'] === benchToken &&
       ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(String(req.socket?.remoteAddress || ''))
     );
 
@@ -1513,7 +1513,7 @@ async function runBenchmark() {
           return;
         }
 
-        // Bench control endpoints (authenticated by per-run random token + loopback + x-wcu-request)
+        // Bench control endpoints (authenticated by per-run random token + loopback + x-dshcw-request)
         if (pathname.startsWith('/__bench/')) {
           if (!isBenchAuthorized(req)) {
             return sendJson(res, 403, { ok: false, error: 'FORBIDDEN' });
@@ -1572,9 +1572,9 @@ async function runBenchmark() {
           }
           if (pathname === '/__bench/handoff-pause' && method === 'POST') {
             const body = await readJsonBody(req);
-            const wincuCmd = registeredCommands.get('wincu');
-            assert.ok(wincuCmd && typeof wincuCmd.handler === 'function', 'dsh-plugin /wincu command must be registered');
-            const out = await wincuCmd.handler({
+            const dshcwCmd = registeredCommands.get('dshcw');
+            assert.ok(dshcwCmd && typeof dshcwCmd.handler === 'function', 'dsh-plugin /dshcw command must be registered');
+            const out = await dshcwCmd.handler({
               rawInput: 'pause ' + String(body?.instruction || 'B5 live SSE pause'),
               sessionId: String(body?.sessionId || SESSION_ID),
               agent: { id: String(body?.sessionId || SESSION_ID), session: { id: String(body?.sessionId || SESSION_ID) } },
@@ -1588,7 +1588,7 @@ async function runBenchmark() {
               method: 'POST',
               headers: {
                 'content-type': 'application/json',
-                'x-wcu-request': '1',
+                'x-dshcw-request': '1',
                 origin,
                 'sec-fetch-site': 'same-origin',
               },
@@ -1610,7 +1610,7 @@ async function runBenchmark() {
               method: 'POST',
               headers: {
                 'content-type': 'application/json',
-                'x-wcu-request': '1',
+                'x-dshcw-request': '1',
                 origin,
                 'sec-fetch-site': 'same-origin',
               },
@@ -1656,7 +1656,7 @@ async function runBenchmark() {
         }
 
         // Instrument real SSE stream frame pushes without mutating any payload
-        if (pathname === HANDOFF_STREAM_ROUTE && method === 'GET' && req.headers['x-wcu-request'] === '1') {
+        if (pathname === HANDOFF_STREAM_ROUTE && method === 'GET' && req.headers['x-dshcw-request'] === '1') {
           activeSseResponses.add(res);
           httpMetrics.activeSseClients = activeSseResponses.size;
           if (httpMetrics.activeSseClients > httpMetrics.activeSseClientsPeak) {
@@ -1681,7 +1681,7 @@ async function runBenchmark() {
 
         // Inject real async TCP latency ONLY when explicitly queued for Flow 1 R3-06 race test,
         // then invoke the REAL dsh-plugin.mjs browser-extension handler untouched.
-        if (pathname === BROWSER_EXTENSION_ROUTE && method === 'GET' && req.headers['x-wcu-request'] === '1') {
+        if (pathname === BROWSER_EXTENSION_ROUTE && method === 'GET' && req.headers['x-dshcw-request'] === '1') {
           const reqId = ++extReqSeq;
           httpMetrics.extensionGetStarted += 1;
           const delayMs = extensionLatencyQueue.length > 0 ? extensionLatencyQueue.shift() : 0;
@@ -1719,10 +1719,10 @@ async function runBenchmark() {
     const fakeCtx = {
       logger: { info() {}, warn() {}, error() {}, debug() {} },
       tools: {
-        schemas: () => TOOL_NAMES.map((name) => ({ name: 'mcp__wincu__windows_computer_use_' + name })),
-        getAll: () => TOOL_NAMES.map((name) => ({ name: 'mcp__wincu__windows_computer_use_' + name })),
+        schemas: () => TOOL_NAMES.map((name) => ({ name: 'mcp__dshcw__dsh_control_windows_' + name })),
+        getAll: () => TOOL_NAMES.map((name) => ({ name: 'mcp__dshcw__dsh_control_windows_' + name })),
       },
-      fiber: { entry: { options: { id: 'mcp-dsh-computer-use-win', config: storedCfg } } },
+      fiber: { entry: { options: { id: 'mcp-dsh-control-windows', config: storedCfg } } },
       get: (serviceName) => {
         if (serviceName === 'profileContext') return { home: dshHome, dir: dshHome, name: 'desktop' };
         if (serviceName === 'agents') return { list: () => [] };
@@ -1798,9 +1798,9 @@ async function runBenchmark() {
       },
       plugin: (_bridge, options) => {
         httpMetrics.bridgeRestartCount += 1;
-        if (options?.env?.WCU_CONTROL_DIR) liveCtrlDir = options.env.WCU_CONTROL_DIR;
-        if (options?.env?.WCU_STATE_FILE) {
-          liveStateFile = options.env.WCU_STATE_FILE;
+        if (options?.env?.DSHCW_CONTROL_DIR) liveCtrlDir = options.env.DSHCW_CONTROL_DIR;
+        if (options?.env?.DSHCW_STATE_FILE) {
+          liveStateFile = options.env.DSHCW_STATE_FILE;
           writeHealthyStateFile(liveStateFile);
         }
         const p = Promise.resolve({ ok: true });
@@ -1810,8 +1810,8 @@ async function runBenchmark() {
       },
     };
 
-    fakeCtx.on('wincu/handoff-state', (snap) => { handoffStateEvents.push(snap); });
-    fakeCtx.on('wincu/handoff-focus', (payload) => { handoffFocusEvents.push(payload); });
+    fakeCtx.on('dshcw/handoff-state', (snap) => { handoffStateEvents.push(snap); });
+    fakeCtx.on('dshcw/handoff-focus', (payload) => { handoffFocusEvents.push(payload); });
 
     await adapter.apply(fakeCtx, storedCfg);
 
@@ -1831,7 +1831,7 @@ async function runBenchmark() {
     }
     assert.ok(liveCtrlDir && existsSync(liveCtrlDir), 'dsh-plugin.mjs apply() must create real controlDir');
 
-    // 5. Real CSRF / trusted-request verification (missing x-wcu-request: 1 MUST return 403)
+    // 5. Real CSRF / trusted-request verification (missing x-dshcw-request: 1 MUST return 403)
     const csrfTargets = [
       { method: 'GET', route: DOCTOR_ROUTE },
       { method: 'GET', route: HANDOFF_ROUTE },
@@ -1852,7 +1852,7 @@ async function runBenchmark() {
       assert.equal(
         resp.status,
         403,
-        `CSRF guard must reject ${target.method} ${target.route} without x-wcu-request: 1 (got ${resp.status})`,
+        `CSRF guard must reject ${target.method} ${target.route} without x-dshcw-request: 1 (got ${resp.status})`,
       );
       csrfResults.push({ method: target.method, route: target.route, status: resp.status });
     }
@@ -1885,7 +1885,7 @@ async function runBenchmark() {
     const childEnv = {
       ...process.env,
       ELECTRON_NO_ATTACH_CONSOLE: '1',
-      WCU_B5_CONFIG: JSON.stringify(electronConfig),
+      DSHCW_B5_CONFIG: JSON.stringify(electronConfig),
     };
     delete childEnv.ELECTRON_RUN_AS_NODE;
 

@@ -42,7 +42,7 @@ if (chrome.runtime.id === 'jjoeekfcdjepbhjbkfaepdjoaihdnkga') {
 }
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = text(node.dataset.text);
 document.documentElement.lang = chrome.i18n.getUILanguage();
-const BRAND_PREFIX = 'Computer Use Win';
+const BRAND_PREFIX = 'dsh-control-windows';
 function renderExtensionName(el, fullName) {
   if (!el) return;
   const raw = String(fullName || '').trim();

@@ -72,7 +72,7 @@ function makeScrollTestHarness({
   initialWindowScrollY = 0,
   shiftWindowOnScrollIntoView = false,
 } = {}) {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://vlist.example.test/list' });
   tab.ids.set(1, 9000);
@@ -394,7 +394,7 @@ test('1d. B15 P2-3(c): upward scroll_until (deltaY < 0) from atBottom=true uses 
 // 2. B10 P0: Extension Level-3 chooseOption (selectComboboxOption) reads extPicked.chose
 // ============================================================================
 test('2. B10 P0: Extension Level-3 selectComboboxOption prefers extPicked.chose over args.value', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser({
     source: 'extension',
     extCaps: { pageOpsLevel: 3, optionIntent: 1 },
@@ -452,7 +452,7 @@ test('2. B10 P0: Extension Level-3 selectComboboxOption prefers extPicked.chose 
 // 3. B10 P0: OOPIF readAX bounded concurrency (<= 4) & single-frame timeout degradation
 // ============================================================================
 test('3. B10 P0: BrowserFrames.readAX bounds child OOPIF concurrency to 4 and degrades timed-out/failed subframes into unreadFrames', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const frames = new BrowserFrames(lane);
   let inFlightChildren = 0;
   let maxInFlightChildren = 0;
@@ -540,7 +540,7 @@ test('3. B10 P0: BrowserFrames.readAX bounds child OOPIF concurrency to 4 and de
 // 4. B10 P0: attachSession slow-loading page is NOT misdiagnosed as BROWSER_DIALOG_OPEN
 // ============================================================================
 test('4. B10 P0: attachSession keeps slow-loading tab (>1.5s) attached without false BROWSER_DIALOG_OPEN, while catching real dialogs', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   let detachCount = 0;
   const slowBrowser = makeMockBrowser({
     cdp: {
@@ -601,7 +601,7 @@ test('4. B10 P0: attachSession keeps slow-loading tab (>1.5s) attached without f
 // 5. B10 P0: V8 Inspector RemoteObject objectGroup tagging on returnByValue:false
 // ============================================================================
 test('5. B10 P0: BrowserFrames.prepare tags returnByValue:false evaluate/callFunctionOn with objectGroup (CDP only) and cleans releaseObject', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const frames = new BrowserFrames(lane);
   const cdpBrowser = makeMockBrowser({ source: 'agent' });
   const extBrowser = makeMockBrowser({ key: 'ext-1', source: 'extension' });
@@ -610,10 +610,10 @@ test('5. B10 P0: BrowserFrames.prepare tags returnByValue:false evaluate/callFun
 
   await frames.scope(async () => {
     const evalPrep = frames.prepare(cdpTab, 'Runtime.evaluate', { expression: 'document.body', returnByValue: false });
-    assert.match(String(evalPrep.params.objectGroup || ''), /^wcu-call-\d+$/, 'CDP Runtime.evaluate(returnByValue:false) must receive scope objectGroup');
+    assert.match(String(evalPrep.params.objectGroup || ''), /^dshcw-call-\d+$/, 'CDP Runtime.evaluate(returnByValue:false) must receive scope objectGroup');
 
     const callPrep = frames.prepare(cdpTab, 'Runtime.callFunctionOn', { functionDeclaration: 'function(){return this;}', returnByValue: false });
-    assert.match(String(callPrep.params.objectGroup || ''), /^wcu-call-\d+$/, 'CDP Runtime.callFunctionOn(returnByValue:false) must receive scope objectGroup');
+    assert.match(String(callPrep.params.objectGroup || ''), /^dshcw-call-\d+$/, 'CDP Runtime.callFunctionOn(returnByValue:false) must receive scope objectGroup');
 
     const valPrep = frames.prepare(cdpTab, 'Runtime.evaluate', { expression: '1+1', returnByValue: true });
     assert.equal(valPrep.params.objectGroup, undefined, 'returnByValue:true does not need objectGroup');
@@ -622,7 +622,7 @@ test('5. B10 P0: BrowserFrames.prepare tags returnByValue:false evaluate/callFun
     const extCallPrep = frames.prepare(extTab, 'Runtime.callFunctionOn', { functionDeclaration: 'fn', returnByValue: false });
     assert.equal(extCallPrep.params.objectGroup, undefined, 'extension tab must NOT inject objectGroup into Runtime.callFunctionOn');
     const extResolvePrep = frames.prepare(extTab, 'DOM.resolveNode', { backendNodeId: 12 });
-    assert.match(String(extResolvePrep.params.objectGroup || ''), /^wcu-call-\d+$/, 'extension DOM.resolveNode keeps objectGroup');
+    assert.match(String(extResolvePrep.params.objectGroup || ''), /^dshcw-call-\d+$/, 'extension DOM.resolveNode keeps objectGroup');
 
     // Wrapping & explicit Runtime.releaseObject cleans up frames.objects entry.
     const wrapped = frames.wrap(cdpTab, 'Runtime.evaluate', { result: { objectId: 'raw-v8-1' } }, cdpTab.frames.get(cdpTab.mainFrameId));
@@ -638,7 +638,7 @@ test('5. B10 P0: BrowserFrames.prepare tags returnByValue:false evaluate/callFun
 // 6. B06/B10/B15: batch readAX skip, waitFor deadlineMs + slow SPA, stillLoading screenshotPromise, describeNode PUA, syncUserTabs debounce, markDirty
 // ============================================================================
 test('6a. B15 P2-1: waitFor honors request.deadlineMs, passes remaining budget to readAX/textContains, and returns structured timeout for slow SPA', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://spa.example.test/', loading: false, navigatingTo: null });
 
@@ -686,7 +686,7 @@ test('6a. B15 P2-1: waitFor honors request.deadlineMs, passes remaining budget t
 });
 
 test('6b. B15 P2-2: snapshot stillLoading early return swallows rejected in-flight screenshotPromise with 0 unhandled rejections', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://nav.example.test/', loading: true, navigatingTo: 'https://nav.example.test/next' });
   lane.guardPage = () => {};
@@ -715,10 +715,10 @@ test('6b. B15 P2-2: snapshot stillLoading early return swallows rejected in-flig
 });
 
 test('6c. describeNode filters icon-font PUA-only names, batchSuppressObservation skips redundant readAX, extension in-page click skips markDirty, syncUserTabs debounces async', async () => {
-  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w02-6c-'));
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w02-6c-'));
   try {
     const userTabsFile = path.join(tempDir, 'user-tabs.json');
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on', WCU_USER_TABS_FILE: userTabsFile } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on', DSHCW_USER_TABS_FILE: userTabsFile } });
     const browser = makeMockBrowser({ source: 'extension', extCaps: { pageOpsLevel: 3 } });
     const tab = makeMockTab(lane, browser, { url: 'https://ext.example.test/' });
     tab.ids.set(1, 77);
@@ -808,7 +808,7 @@ test('6c. describeNode filters icon-font PUA-only names, batchSuppressObservatio
 // 7. B07 Payload: preActionMeta omitted from JSON wire payload + publicTraceMeta dedup + verificationNote trim
 // ============================================================================
 test('7. B07 Payload: preActionMeta removed from serialized JSON, publicTraceMeta deduped, boilerplate verificationNote omitted', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://shop.example.test/cart' });
   tab.ids.set(1, 88);
@@ -905,7 +905,7 @@ test('8a. B13 P0: hasVisibleEffect requires before.verifiedValue !== undefined a
   );
 
   // Full act() check: stuck controlled input snaps back to 'locked' on set_value -> breaks on 3rd attempt with 0 dispatches!
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://stuck.example.test/' });
   tab.ids.set(1, 601);
@@ -954,9 +954,9 @@ test('8a. B13 P0: hasVisibleEffect requires before.verifiedValue !== undefined a
 });
 
 test('8b. B13 P0: type_text & drag are loop-guarded, and turn-trace.jsonl preserves double_click/type_text/select via lock-safe append', async () => {
-  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w02-trace-'));
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w02-trace-'));
   try {
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on', WCU_CONTROL_DIR: tempDir } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on', DSHCW_CONTROL_DIR: tempDir } });
     const browser = makeMockBrowser();
     const tab = makeMockTab(lane, browser, { url: 'https://trace.example.test/form' });
     tab.last = { url: tab.url, outlineHash: 'h-trace', lines: new Map() };
@@ -1034,7 +1034,7 @@ test('8b. B13 P0: type_text & drag are loop-guarded, and turn-trace.jsonl preser
 // 9. B11 P0-2 & P1-7 & P1-3: tab borrow broker hook, keptBrowser orphaned Chrome diagnosis, Beta/Dev/Canary userCandidate
 // ============================================================================
 test('9a. B11 P0-2: requestTabBorrow & returnTaskTabs notify browser.onTabBorrowed and extensionServer.broker', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const registered = [];
   const unregistered = [];
   const borrowedEvents = [];
@@ -1080,15 +1080,15 @@ test('9a. B11 P0-2: requestTabBorrow & returnTaskTabs notify browser.onTabBorrow
 });
 
 test('9b. B11 P1-7 & P1-3: keptBrowser diagnoses orphaned Chrome PID when hostPid dead & endpoint absent; userCandidate probes Beta/Dev/Canary', async () => {
-  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w02-b11-'));
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w02-b11-'));
   try {
     // 1. keptBrowser (!hostAlive && chromeAlive && isEndpointAbsent) -> clear PID diagnosis + preserves DevToolsActivePort.
     const profile = path.join(tempRoot, 'kept-profile');
     mkdirSync(profile, { recursive: true });
-    const fakeUrl = 'ws+pipe://127.0.0.1/devtools/pipe/dsh-wcu-cdp-deadhost/devtools/browser/test-guid';
+    const fakeUrl = 'ws+pipe://127.0.0.1/devtools/pipe/dsh-dshcw-cdp-deadhost/devtools/browser/test-guid';
     const portFile = path.join(profile, 'DevToolsActivePort');
     const hostMetaFile = path.join(profile, 'dsh-host-meta.json');
-    writeFileSync(portFile, '0\n/devtools/pipe/dsh-wcu-cdp-deadhost/devtools/browser/test-guid\n', 'utf8');
+    writeFileSync(portFile, '0\n/devtools/pipe/dsh-dshcw-cdp-deadhost/devtools/browser/test-guid\n', 'utf8');
     writeFileSync(hostMetaFile, JSON.stringify({
       url: fakeUrl,
       hostPid: 999998, // dead host bridge
@@ -1096,10 +1096,10 @@ test('9b. B11 P1-7 & P1-3: keptBrowser diagnoses orphaned Chrome PID when hostPi
       pidNs: 'win32',
     }), 'utf8');
 
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
     lane.pidNs = 'win32';
     lane.connect = async () => {
-      const err = new Error('connect ENOENT \\\\.\\pipe\\dsh-wcu-cdp-deadhost');
+      const err = new Error('connect ENOENT \\\\.\\pipe\\dsh-dshcw-cdp-deadhost');
       err.code = 'ENOENT';
       throw err;
     };
@@ -1126,9 +1126,9 @@ test('9b. B11 P1-7 & P1-3: keptBrowser diagnoses orphaned Chrome PID when hostPi
     const laneCanary = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_LANE: 'on',
-        WCU_BROWSER_ATTACH_USER: '1',
-        WCU_BROWSER_ATTACH_APP: 'edge',
+        DSHCW_BROWSER_LANE: 'on',
+        DSHCW_BROWSER_ATTACH_USER: '1',
+        DSHCW_BROWSER_ATTACH_APP: 'edge',
         LOCALAPPDATA: fakeLocalAppData,
       },
     });
@@ -1144,9 +1144,9 @@ test('9b. B11 P1-7 & P1-3: keptBrowser diagnoses orphaned Chrome PID when hostPi
     const laneBeta = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_LANE: 'on',
-        WCU_BROWSER_ATTACH_USER: '1',
-        WCU_BROWSER_ATTACH_APP: 'chrome',
+        DSHCW_BROWSER_LANE: 'on',
+        DSHCW_BROWSER_ATTACH_USER: '1',
+        DSHCW_BROWSER_ATTACH_APP: 'chrome',
         LOCALAPPDATA: fakeLocalAppData,
       },
     });
@@ -1164,7 +1164,7 @@ test('9b. B11 P1-7 & P1-3: keptBrowser diagnoses orphaned Chrome PID when hostPi
 // 10. Real Headless Chromium E2E: drag on <canvas> confirms via ROI visualDiff + new-tab opened dedup
 // ============================================================================
 test('10. Headless Chromium E2E: drag on <canvas> captures visualDiff and new-tab deduplicates opened title/url', async () => {
-  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w02-e2e-'));
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w02-e2e-'));
   const server = http.createServer((_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.end(`<!doctype html>
@@ -1201,11 +1201,11 @@ test('10. Headless Chromium E2E: drag on <canvas> captures visualDiff and new-ta
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_BROWSER_LANE: 'on',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_INDICATOR: '0',
-      WCU_BROWSER_PROFILE: path.join(tempRoot, 'profile'),
+      DSHCW_BROWSER_LANE: 'on',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_INDICATOR: '0',
+      DSHCW_BROWSER_PROFILE: path.join(tempRoot, 'profile'),
     },
   });
   try {
@@ -1244,7 +1244,7 @@ test('10. Headless Chromium E2E: drag on <canvas> captures visualDiff and new-ta
 // ============================================================================
 
 test('11a. resolveProgId honors preset lane.progId without overwriting with OS default', async () => {
-  const lane = new BrowserLane({ env: { WCU_BROWSER_APP: 'firefox', WCU_BROWSER_HEADLESS: '1' } });
+  const lane = new BrowserLane({ env: { DSHCW_BROWSER_APP: 'firefox', DSHCW_BROWSER_HEADLESS: '1' } });
   lane.progId = 'FirefoxURL-PRESET-TEST';
   assert.equal(await lane.resolveProgId(), 'FirefoxURL-PRESET-TEST');
   assert.equal(lane.progId, 'FirefoxURL-PRESET-TEST');
@@ -1387,11 +1387,11 @@ test('11b. R1 P1-1: rAF 1-frame settle catches async virtualizer recycling, bidi
 });
 
 test('11c. R1 P1-2: DSH.tabBorrowChanged syncs popup approve/return and extension disconnect releases Secondary borrowed tabs', async () => {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w3d-broker-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w3d-broker-'));
   const secretFile = path.join(tmpDir, 'secret');
   const secret = randomBytes(32);
   writeFileSync(secretFile, secret);
-  const pipe = `\\\\.\\pipe\\wcu-w3d-broker-${process.pid}-${Date.now()}-${randomBytes(4).toString('hex')}`;
+  const pipe = `\\\\.\\pipe\\dshcw-w3d-broker-${process.pid}-${Date.now()}-${randomBytes(4).toString('hex')}`;
   let primary = null;
   let secondary = null;
   let extClient = null;
@@ -1666,7 +1666,7 @@ test('11e. R1 P1-4: DSH.outlinePageMeta validates permittedFrame before using ca
 });
 
 test('11f. R1 P1-5 & P1-6: BrowserFrames detaches late-attaching orphan sessions, keeps frameCoverage clean across cached readAX with redacted URLs, and tracks subframe dialogSeq/session', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const frames = new BrowserFrames(lane);
   const detachedSessions = [];
   const pageEnableSessions = [];
@@ -1793,7 +1793,7 @@ test('11g. R1 P1-6 (BiDi): BidiBrowserLane.refresh() uses maxDepth:4 and populat
       return {};
     },
   };
-  const bidi = new BidiBrowserLane({ env: { WCU_BIDI_OFFLINE: '1' }, connection: mockConn });
+  const bidi = new BidiBrowserLane({ env: { DSHCW_BIDI_OFFLINE: '1' }, connection: mockConn });
   await bidi.refresh();
   const getTreeCall = seenParams.find(c => c.method === 'browsingContext.getTree');
   assert.equal(getTreeCall?.params?.maxDepth, 4, 'refresh() must query browsingContext.getTree with maxDepth: 4');
@@ -1818,7 +1818,7 @@ test('11h. R1 P1-7: batchSuppressObservation does not false-break consecutive wo
   assert.equal(guard.preCheck({ tabKey: 't1', action: 'click', targetKey: 'btn:+1', ...baseSnap }).allowed, true);
 
   // 2) Full BrowserLane.act batch test: 4 consecutive batchSuppressObservation clicks on working "+1" button MUST succeed!
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = makeMockBrowser();
   const tab = makeMockTab(lane, browser, { url: 'https://stepper.example.test/' });
   tab.ids.set(1, 701);

@@ -520,7 +520,7 @@ await test('5. Direct DOM viewMode:content skips getFullAXTree+redactNodes, enfo
   const blockedTab = { ...tab, url: 'https://docs.example/article', browser: { cdp: blockedCdp, source: 'agent', name: 'Chrome' } };
   await assert.rejects(
     () => lane.outline(blockedTab, 500, {}, { viewMode: 'content' }),
-    /BROWSER_URL_BLOCKED|WCU_POLICY_DENIED|blocked|chrome:/i,
+    /BROWSER_URL_BLOCKED|DSHCW_POLICY_DENIED|blocked|chrome:/i,
     'Direct DOM viewMode:content fast path MUST still enforce guardPage on redirected URLs',
   );
 });
@@ -530,7 +530,7 @@ await test('5. Direct DOM viewMode:content skips getFullAXTree+redactNodes, enfo
 // ============================================================================
 await test('6a. I6-R3 #5: .crdownload delayed rename backoff retry & uniquified report (1).pdf scan', async () => {
   assert.deepEqual([...DOWNLOAD_VERIFY_RETRY_BACKOFF_MS], [40, 80, 150, 250, 400]);
-  const dlDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-i6-dl-'));
+  const dlDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-i6-dl-'));
   try {
     const lane = new BrowserLane({ env: { ...process.env } });
     const browser = { key: 'b1', source: 'agent', downloadDir: dlDir };
@@ -964,17 +964,17 @@ const server = http.createServer((req, res) => {
 
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter6-w01-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter6-w01-'));
 
 const lane = new BrowserLane({
   env: {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_BIDI_OFFLINE: '1',
-    WCU_BROWSER_PROFILE: path.join(tmpRoot, 'profile'),
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_BIDI_OFFLINE: '1',
+    DSHCW_BROWSER_PROFILE: path.join(tmpRoot, 'profile'),
   },
 });
 

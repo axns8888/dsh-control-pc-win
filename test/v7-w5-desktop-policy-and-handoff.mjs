@@ -43,7 +43,7 @@ import {
   readPrivacyCurtain,
 } from '../mcp/handoff-store.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-policy-handoff-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-policy-handoff-'));
 
 try {
   // =========================================================================
@@ -105,7 +105,7 @@ try {
     USERPROFILE: customProfile,
     TEMP: customTemp,
     TMP: customTemp,
-    WCU_BROWSER_DOWNLOADS: customBrowserDl,
+    DSHCW_BROWSER_DOWNLOADS: customBrowserDl,
   };
   assert.equal(isDownloadOrTempExecutable('C:\\Users\\Alice\\Downloads\\payload.exe', customEnv), true);
   assert.equal(isDownloadOrTempExecutable('C:\\Users\\Alice\\Downloads\\sub\\setup.msi', customEnv), true);
@@ -150,7 +150,7 @@ try {
   assert.equal(dlLaunch.reason, 'executable_download_launch');
 
   const tempLaunch = classifyDesktopDangerousAction({
-    tool: 'windows_computer_use_launch_app',
+    tool: 'dsh_control_windows_launch_app',
     args: { target: 'C:\\Users\\Alice\\AppData\\Local\\Temp\\dropper.ps1' },
     env: customEnv,
   });
@@ -557,7 +557,7 @@ try {
 
   // 4a. Downloads payload.exe (no args) under Full Access -> ask + hardGate:true
   const faDownload = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_launch_app', arguments: { target: 'C:\\Users\\Alice\\Downloads\\payload.exe' }, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_launch_app', arguments: { target: 'C:\\Users\\Alice\\Downloads\\payload.exe' }, agent },
     allowNext,
   );
   assert.equal(faDownload.kind, 'ask', 'Downloads payload.exe must NOT be bypassed under Full Access');
@@ -567,7 +567,7 @@ try {
   // 4b. No-arg powershell.exe & cmd.exe under Full Access -> ask + hardGate:true
   for (const interp of ['powershell.exe', 'cmd.exe', 'regedit.exe']) {
     const faInterp = await preExecute(
-      { name: 'mcp__wincu__windows_computer_use_launch_app', arguments: { target: interp }, agent },
+      { name: 'mcp__dshcw__dsh_control_windows_launch_app', arguments: { target: interp }, agent },
       allowNext,
     );
     assert.equal(faInterp.kind, 'ask', `No-arg ${interp} must NOT be bypassed under Full Access`);
@@ -576,7 +576,7 @@ try {
 
   // 4c. Shift+Delete under Full Access -> ask + hardGate:true
   const faShiftDel = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_keypress', arguments: { keys: ['Shift', 'Delete'] }, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_keypress', arguments: { keys: ['Shift', 'Delete'] }, agent },
     allowNext,
   );
   assert.equal(faShiftDel.kind, 'ask', 'Shift+Delete must NOT be bypassed under Full Access');
@@ -584,7 +584,7 @@ try {
 
   // 4d. Ctrl+Shift+Esc under Full Access -> deny + hardGate:true
   const faCtrlShiftEsc = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_keypress', arguments: { keys: ['Ctrl', 'Shift', 'Esc'] }, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_keypress', arguments: { keys: ['Ctrl', 'Shift', 'Esc'] }, agent },
     allowNext,
   );
   assert.equal(faCtrlShiftEsc.kind, 'deny');
@@ -593,7 +593,7 @@ try {
   // 4e. Destructive terminal type_text under Full Access -> ask + hardGate:true
   activeTargetWindow = { processName: 'powershell.exe', title: 'Windows PowerShell' };
   const faTerm = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_type_text', arguments: { text: 'Remove-Item -Recurse -Force C:\\Users\\Alice' }, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_type_text', arguments: { text: 'Remove-Item -Recurse -Force C:\\Users\\Alice' }, agent },
     allowNext,
   );
   assert.equal(faTerm.kind, 'ask', 'Destructive terminal input must NOT be bypassed under Full Access');
@@ -602,7 +602,7 @@ try {
   // 4f. Explorer double_click on .exe under Full Access -> ask + hardGate:true
   activeTargetWindow = { processName: 'explorer.exe', title: 'Downloads', elementName: 'payload.exe' };
   const faExplorer = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_double_click', arguments: { x: 200, y: 300 }, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_double_click', arguments: { x: 200, y: 300 }, agent },
     allowNext,
   );
   assert.equal(faExplorer.kind, 'ask', 'Explorer double_click on .exe must NOT be bypassed under Full Access');
@@ -612,7 +612,7 @@ try {
   activeTargetWindow = null;
   const faBatch = await preExecute(
     {
-      name: 'mcp__wincu__windows_computer_use_batch',
+      name: 'mcp__dshcw__dsh_control_windows_batch',
       arguments: {
         steps: [
           { action: 'wait', arguments: { milliseconds: 10 } },
@@ -631,7 +631,7 @@ try {
   activeTargetWindow = { processName: 'notepad.exe', title: 'notes.txt - Notepad' };
   for (const bareApp of ['calc.exe', 'notepad.exe', 'mspaint.exe', 'explorer.exe']) {
     const faBareLaunch = await preExecute(
-      { name: 'mcp__wincu__windows_computer_use_launch_app', arguments: { target: bareApp }, agent },
+      { name: 'mcp__dshcw__dsh_control_windows_launch_app', arguments: { target: bareApp }, agent },
       allowNext,
     );
     assert.equal(faBareLaunch.kind, 'allow', `Normal ${bareApp} launch stays allowed under Full Access`);
@@ -642,14 +642,14 @@ try {
   assert.equal(faBareStats.liveQueries, 0, 'installHostPolicy bare app launches must cause 0 KnownFolders spawns');
 
   const faNotepadType = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_type_text', arguments: { text: 'Remove-Item -Recurse -Force notes' }, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_type_text', arguments: { text: 'Remove-Item -Recurse -Force notes' }, agent },
     allowNext,
   );
   assert.equal(faNotepadType.kind, 'allow', 'Ordinary Notepad typing stays allowed');
 
   activeTargetWindow = null;
   const faNormalArgs = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_launch_app', arguments: { target: 'app.exe', arguments: '--flag' }, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_launch_app', arguments: { target: 'app.exe', arguments: '--flag' }, agent },
     allowNext,
   );
   assert.equal(faNormalArgs.kind, 'allow', 'Non-hardGate Full Access skip remains preserved');
@@ -657,24 +657,24 @@ try {
   // 4i. assertOperation + mintGrant / consumeGrantSnapshot enforcement
   assert.throws(
     () => assertOperation('launch_app', { target: 'C:\\Users\\Alice\\Downloads\\payload.exe' }),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   assert.throws(
-    () => assertOperation('launch_app', { target: 'C:\\Users\\Alice\\Downloads\\payload.exe' }, { env: { WCU_ALLOW_LAUNCH_ARGUMENTS: '1' } }),
-    /WCU_APPROVAL_REQUIRED/,
-    'WCU_ALLOW_LAUNCH_ARGUMENTS must not bypass Downloads executable hard gate',
+    () => assertOperation('launch_app', { target: 'C:\\Users\\Alice\\Downloads\\payload.exe' }, { env: { DSHCW_ALLOW_LAUNCH_ARGUMENTS: '1' } }),
+    /DSHCW_APPROVAL_REQUIRED/,
+    'DSHCW_ALLOW_LAUNCH_ARGUMENTS must not bypass Downloads executable hard gate',
   );
   assert.throws(
     () => assertOperation('launch_app', { target: 'powershell.exe' }),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   assert.throws(
     () => assertOperation('keypress', { keys: ['Shift', 'Delete'] }),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   assert.throws(
     () => assertOperation('set_value', { value: 'reg delete HKCU\\Software\\Demo /f' }, { targetWindow: { processName: 'cmd.exe' } }),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   const shiftDelArgs = { keys: ['Shift', 'Delete'] };
   const shiftDelPrep = prepareApprovalCheck('keypress', shiftDelArgs);
@@ -688,7 +688,7 @@ try {
   // 4j. Standalone keypress + thenKeys dangerous terminal command under Full Access & assertOperation
   activeTargetWindow = { processName: 'powershell.exe', title: 'Windows PowerShell' };
   const faKeypressTerm = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_keypress', arguments: rmRfKeypressArgs, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_keypress', arguments: rmRfKeypressArgs, agent },
     allowNext,
   );
   assert.equal(faKeypressTerm.kind, 'ask', 'Standalone keypress+thenKeys rm -rf in terminal must NOT be bypassed under Full Access');
@@ -697,7 +697,7 @@ try {
 
   activeTargetWindow = null;
   const faKeypressUnknown = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_keypress', arguments: rmRfKeypressArgs, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_keypress', arguments: rmRfKeypressArgs, agent },
     allowNext,
   );
   assert.equal(faKeypressUnknown.kind, 'ask', 'Standalone keypress+thenKeys rm -rf on unknown window must NOT be bypassed under Full Access');
@@ -706,11 +706,11 @@ try {
 
   assert.throws(
     () => assertOperation('keypress', rmRfKeypressArgs, { targetWindow: { processName: 'cmd.exe' } }),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   assert.throws(
     () => assertOperation('keypress', rmRfKeypressArgs),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   const kpTermPrep = prepareApprovalCheck('keypress', rmRfKeypressArgs, { targetWindow: { processName: 'cmd.exe' } });
   assert.equal(kpTermPrep.hardGate, true);
@@ -753,7 +753,7 @@ try {
   // Full Access & assertOperation + grant round-trip for batch top-level step.target
   activeTargetWindow = explorerWin;
   const faExplorerBatch = await preExecute(
-    { name: 'mcp__wincu__windows_computer_use_batch', arguments: explorerBatchTargetArgs, agent },
+    { name: 'mcp__dshcw__dsh_control_windows_batch', arguments: explorerBatchTargetArgs, agent },
     allowNext,
   );
   assert.equal(faExplorerBatch.kind, 'ask', 'Explorer batch top-level step.target must NOT be bypassed under Full Access');
@@ -762,7 +762,7 @@ try {
 
   assert.throws(
     () => assertOperation('batch', explorerBatchTargetArgs, { targetWindow: explorerWin }),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   const explorerBatchPrep = prepareApprovalCheck('batch', explorerBatchTargetArgs, { targetWindow: explorerWin });
   assert.equal(explorerBatchPrep.hardGate, true);
@@ -787,7 +787,7 @@ try {
   );
   assert.throws(
     () => assertOperation('batch', uploadBatchArgs),
-    /WCU_APPROVAL_REQUIRED/,
+    /DSHCW_APPROVAL_REQUIRED/,
   );
   assert.equal(
     classifyOperation('batch', {

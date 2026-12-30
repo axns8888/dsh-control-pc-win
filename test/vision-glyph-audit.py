@@ -70,10 +70,10 @@ def main():
     args.output.mkdir(parents=True,exist_ok=True)
     source = Path(__file__).resolve().parents[1] / "scripts" / "visual-controls.py"
     sys.path.insert(0, str(source.parent))
-    spec = importlib.util.spec_from_file_location("wcu_parser", source)
+    spec = importlib.util.spec_from_file_location("dshcw_parser", source)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    parser = module.Parser(Path(os.environ["WCU_VISION_MODELS"]) if os.environ.get("WCU_VISION_MODELS") else None)
+    parser = module.Parser(Path(os.environ["DSHCW_VISION_MODELS"]) if os.environ.get("DSHCW_VISION_MODELS") else None)
     results = [audit(parser, args.output, theme) for theme in ("light","dark")]
     (args.output / "results.json").write_text(json.dumps(results,indent=2),encoding="utf-8")
     for row in results:

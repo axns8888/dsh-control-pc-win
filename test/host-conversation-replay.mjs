@@ -19,10 +19,10 @@ import vm from 'node:vm';
 const require=createRequire(import.meta.url);
 const modules={react:require('react'),'react/jsx-runtime':require('react/jsx-runtime')};
 const bundles=process.argv.slice(2);
-if(!bundles.length&&process.env.WCU_HOST_MODULES){
-  bundles.push(path.join(process.env.WCU_HOST_MODULES,'@deepseek-ai','dsh-client-ui-conversation','lib','client.js'));
+if(!bundles.length&&process.env.DSHCW_HOST_MODULES){
+  bundles.push(path.join(process.env.DSHCW_HOST_MODULES,'@deepseek-ai','dsh-client-ui-conversation','lib','client.js'));
 }
-if(!bundles.length)throw Error('Pass an assembler bundle path or set WCU_HOST_MODULES');
+if(!bundles.length)throw Error('Pass an assembler bundle path or set DSHCW_HOST_MODULES');
 
 const stub=new Proxy(function(){},{get:(_target,key)=>key==='__esModule'?true:stub,apply:()=>stub,construct:()=>({})});
 function load(file){
@@ -40,13 +40,13 @@ const plugin=load(fileURLToPath(new URL('../mcp/client.js',import.meta.url)));
 const slots={inject:()=>{},register:()=>()=>{}};
 plugin.apply({effect:fn=>fn(),slots,locale:{register:()=>()=>{},bind:()=>key=>key},
   inject:(names,fn)=>{if(names.includes('uiConversation'))fn({slots,uiConversation:{events:{register:definition=>{definitions.push(definition);return ()=>{};}}}});}});
-const series=definitions.find(definition=>definition.kind==='wincu-series');
-assert.ok(series,'client.js must register the wincu-series Definition');
-const tasks=definitions.find(definition=>definition.kind==='wincu-tasks');
-assert.ok(tasks,'client.js must register the wincu-tasks Definition');
+const series=definitions.find(definition=>definition.kind==='dshcw-series');
+assert.ok(series,'client.js must register the dshcw-series Definition');
+const tasks=definitions.find(definition=>definition.kind==='dshcw-tasks');
+assert.ok(tasks,'client.js must register the dshcw-tasks Definition');
 const previous={...series,match:event=>['turn/start','turn/end','tool/call','tool/result'].includes(event.type)&&Number.isInteger(event.data?.turn)?{id:String(event.data.turn),role:'start'}:null};
 
-const tool=name=>'mcp__wincu__windows_computer_use_'+name;
+const tool=name=>'mcp__dshcw__dsh_control_windows_'+name;
 // Results are built the way each host line's createToolResultMessage builds
 // them (@deepseek-ai/dsh-llm lib/types/message.js): DSH 0.1.7 and later send a
 // tool message with toolCallId, DSH 0.1.5 a user message holding one
@@ -84,7 +84,7 @@ const run=(host,definition,scenario,events)=>{
   const assembler=createAssembler(host,[definition]);
   scenario(assembler,(from,to)=>events.filter(event=>event.seq>=from&&event.seq<=to).map(record));
   // States come from the vm realm; compare them as plain JSON.
-  return JSON.parse(JSON.stringify(Object.fromEntries([...assembler.contexts.values()].filter(context=>context.kind==='wincu-series').map(context=>[context.id,context.state??null]))));
+  return JSON.parse(JSON.stringify(Object.fromEntries([...assembler.contexts.values()].filter(context=>context.kind==='dshcw-series').map(context=>[context.id,context.state??null]))));
 };
 
 function taskLifecycle(host,version){

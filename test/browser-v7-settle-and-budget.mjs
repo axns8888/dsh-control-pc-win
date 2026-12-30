@@ -444,7 +444,7 @@ test('budgetBrowserOutline preserves actionable controls, parent semantic anchor
   lines.push({ key: 'row2-title', id: '', depth: 2, role: 'StaticText', text: 'text "ORD-9922 Accelerometer"', plain: 'ORD-9922 Accelerometer' });
   lines.push({ key: 'row2-del', id: 't1:611', depth: 2, role: 'button', text: 'button "Delete"' });
 
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-outline-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-outline-'));
   try {
     const res = await budgetBrowserOutline(lines, {
       header: 'tab t1 · Chrome · "Orders" · https://shop.example/orders',

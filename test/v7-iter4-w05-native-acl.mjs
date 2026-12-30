@@ -3,7 +3,7 @@
 // 1. scripts/native/manifest.json 4/4 DLL SHA-256 binary integrity verification.
 // 2. scripts/windows-takeover.cs & scripts/windows-clipboard.cs C# 5 compatibility, Zero-CJK,
 //    and clean csc.exe /warnaserror dry-run compilation into os.tmpdir().
-// 3. WcuClipboardLease (I4-R3):
+// 3. DshcwClipboardLease (I4-R3):
 //    - Loadable in Windows PowerShell 5.1; exports SetFileDropListWithSuppression(string[])
 //      and SetHtmlWithSuppression(string, string) alongside all preserved legacy signatures.
 //    - Pure BuildFileDropPayload / FormatCfHtmlPayload / BuildCfHtmlBytes formatting & validation
@@ -197,7 +197,7 @@ function compileTempDll(csc, sourcePath, outPath, references) {
   assert.equal(combined, '', `Expected 0 errors/warnings for ${path.basename(sourcePath)}, got:\n${combined}`);
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter4-w05-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter4-w05-'));
 const summary = {};
 
 try {
@@ -213,7 +213,7 @@ try {
     const dllHashes = {};
     for (const name of expectedHelpers) {
       const entry = manifest.helpers[name];
-      assert.equal(entry.file, `wcu-${name}-netfx.dll`);
+      assert.equal(entry.file, `dshcw-${name}-netfx.dll`);
       const dllPath = path.join(nativeDir, entry.file);
       assert.equal(existsSync(dllPath), true, `Missing packaged DLL: ${entry.file}`);
       const actualSha256 = createHash('sha256').update(readFileSync(dllPath)).digest('hex');
@@ -248,8 +248,8 @@ try {
   );
 
   const csc = locateCsc();
-  const clipboardDll = path.join(root, 'wcu-iter4-w05-clipboard.dll');
-  const takeoverDll = path.join(root, 'wcu-iter4-w05-takeover.dll');
+  const clipboardDll = path.join(root, 'dshcw-iter4-w05-clipboard.dll');
+  const takeoverDll = path.join(root, 'dshcw-iter4-w05-takeover.dll');
   compileTempDll(csc, clipboardCsPath, clipboardDll, [
     'System.Windows.Forms.dll',
     'System.Drawing.dll',
@@ -267,7 +267,7 @@ try {
   summary.takeoverZeroCjk = true;
 
   // ===========================================================================
-  // 3. WcuClipboardLease (I4-R3) PS 5.1 Load, Pure Formatting/Validation &
+  // 3. DshcwClipboardLease (I4-R3) PS 5.1 Load, Pure Formatting/Validation &
   //    Private-WindowStation Zero-Pollution CF_HDROP / CF_HTML Lifecycle Tests
   // ===========================================================================
   const harnessPath = path.join(root, 'iter4-w05-clipboard-harness.ps1');
@@ -278,7 +278,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($ClipboardDll))
 
 # Verify PS 5.1 reflection surface (unambiguous single overloads + backward compatibility)
-$leaseType = [WcuClipboardLease]
+$leaseType = [DshcwClipboardLease]
 $mDrop = $leaseType.GetMethod('SetFileDropListWithSuppression')
 if ($null -eq $mDrop) { throw 'Missing SetFileDropListWithSuppression' }
 $dropParams = $mDrop.GetParameters()
@@ -343,7 +343,7 @@ public static class Iter4W05ClipboardHarness {
   static int? ReadDwordFormat(IntPtr owner, string formatName) {
     uint fmt = RegisterClipboardFormat(formatName);
     AssertTrue(fmt != 0, "RegisterClipboardFormat failed for " + formatName);
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
     try {
       IntPtr h = GetClipboardData(fmt);
       if (h == IntPtr.Zero) return null;
@@ -355,7 +355,7 @@ public static class Iter4W05ClipboardHarness {
   }
 
   static string ReadUnicode(IntPtr owner) {
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
     try {
       IntPtr h = GetClipboardData(CF_UNICODETEXT);
       if (h == IntPtr.Zero) return null;
@@ -367,7 +367,7 @@ public static class Iter4W05ClipboardHarness {
   }
 
   static string[] ReadFileDrop(IntPtr owner) {
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
     try {
       IntPtr h = GetClipboardData(CF_HDROP);
       if (h == IntPtr.Zero) return null;
@@ -386,7 +386,7 @@ public static class Iter4W05ClipboardHarness {
   static string ReadHtmlFormat(IntPtr owner) {
     uint fmt = RegisterClipboardFormat("HTML Format");
     AssertTrue(fmt != 0, "RegisterClipboardFormat(HTML Format) failed");
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
     try {
       IntPtr h = GetClipboardData(fmt);
       if (h == IntPtr.Zero) return null;
@@ -427,10 +427,10 @@ public static class Iter4W05ClipboardHarness {
   public static void RunPureChecks() {
     // 1. BuildFileDropPayload header + Unicode paths + validation
     string[] samplePaths = new string[] {
-      "C:/Temp/wcu-drop/report final.pdf",
-      "C:\\\\Temp\\\\wcu-drop\\\\\\u6d4b\\u8bd5\\u6587\\u4ef6.png"
+      "C:/Temp/dshcw-drop/report final.pdf",
+      "C:\\\\Temp\\\\dshcw-drop\\\\\\u6d4b\\u8bd5\\u6587\\u4ef6.png"
     };
-    byte[] drop = WcuClipboardLease.BuildFileDropPayload(samplePaths);
+    byte[] drop = DshcwClipboardLease.BuildFileDropPayload(samplePaths);
     AssertTrue(BitConverter.ToInt32(drop, 0) == 20, "DROPFILES.pFiles must be 20");
     AssertTrue(BitConverter.ToInt32(drop, 4) == 0 && BitConverter.ToInt32(drop, 8) == 0, "DROPFILES.pt must be (0,0)");
     AssertTrue(BitConverter.ToInt32(drop, 12) == 0, "DROPFILES.fNC must be 0");
@@ -439,19 +439,19 @@ public static class Iter4W05ClipboardHarness {
     AssertTrue(decoded.EndsWith("\\0\\0", StringComparison.Ordinal), "DROPFILES must end with UTF-16LE double NUL");
     string[] parts = decoded.TrimEnd('\\0').Split('\\0');
     AssertTrue(parts.Length == 2, "Expected 2 file paths in DROPFILES");
-    AssertTrue(parts[0] == "C:\\\\Temp\\\\wcu-drop\\\\report final.pdf", "Forward slash path must normalize to backslash");
-    AssertTrue(parts[1] == "C:\\\\Temp\\\\wcu-drop\\\\\\u6d4b\\u8bd5\\u6587\\u4ef6.png", "Unicode path must survive roundtrip");
+    AssertTrue(parts[0] == "C:\\\\Temp\\\\dshcw-drop\\\\report final.pdf", "Forward slash path must normalize to backslash");
+    AssertTrue(parts[1] == "C:\\\\Temp\\\\dshcw-drop\\\\\\u6d4b\\u8bd5\\u6587\\u4ef6.png", "Unicode path must survive roundtrip");
 
-    AssertThrowsArg(delegate { WcuClipboardLease.BuildFileDropPayload(null); }, "null paths must throw");
-    AssertThrowsArg(delegate { WcuClipboardLease.BuildFileDropPayload(new string[0]); }, "empty paths must throw");
-    AssertThrowsArg(delegate { WcuClipboardLease.BuildFileDropPayload(new string[] { "   " }); }, "whitespace path must throw");
-    AssertThrowsArg(delegate { WcuClipboardLease.BuildFileDropPayload(new string[] { "C:\\\\a.txt\\0C:\\\\evil.exe" }); }, "embedded NUL path must throw");
+    AssertThrowsArg(delegate { DshcwClipboardLease.BuildFileDropPayload(null); }, "null paths must throw");
+    AssertThrowsArg(delegate { DshcwClipboardLease.BuildFileDropPayload(new string[0]); }, "empty paths must throw");
+    AssertThrowsArg(delegate { DshcwClipboardLease.BuildFileDropPayload(new string[] { "   " }); }, "whitespace path must throw");
+    AssertThrowsArg(delegate { DshcwClipboardLease.BuildFileDropPayload(new string[] { "C:\\\\a.txt\\0C:\\\\evil.exe" }); }, "embedded NUL path must throw");
 
     // 2. FormatCfHtmlPayload + BuildCfHtmlBytes with CJK + surrogate-pair emoji
-    string richFrag = "<p>Hello <b>\\u4e16\\u754c \\ud83d\\ude80</b> &amp; WCU</p>";
-    string cfHtml = WcuClipboardLease.FormatCfHtmlPayload(richFrag);
+    string richFrag = "<p>Hello <b>\\u4e16\\u754c \\ud83d\\ude80</b> &amp; DSHCW</p>";
+    string cfHtml = DshcwClipboardLease.FormatCfHtmlPayload(richFrag);
     VerifyCfHtmlOffsets(cfHtml, richFrag);
-    byte[] cfHtmlBytes = WcuClipboardLease.BuildCfHtmlBytes(richFrag);
+    byte[] cfHtmlBytes = DshcwClipboardLease.BuildCfHtmlBytes(richFrag);
     AssertTrue(cfHtmlBytes.Length == Encoding.UTF8.GetByteCount(cfHtml) + 1, "BuildCfHtmlBytes must add 1 NUL terminator byte");
     AssertTrue(cfHtmlBytes[cfHtmlBytes.Length - 1] == 0, "BuildCfHtmlBytes must end with NUL byte");
     AssertTrue(!(cfHtmlBytes.Length >= 3 && cfHtmlBytes[0] == 0xEF && cfHtmlBytes[1] == 0xBB && cfHtmlBytes[2] == 0xBF),
@@ -459,16 +459,16 @@ public static class Iter4W05ClipboardHarness {
 
     // Pre-marked fragment preserves exact inner fragment offsets without double-wrapping
     string preMarked = "<html><body><!--StartFragment--><em>\\u4f60\\u597d</em><!--EndFragment--></body></html>";
-    VerifyCfHtmlOffsets(WcuClipboardLease.FormatCfHtmlPayload(preMarked), "<em>\\u4f60\\u597d</em>");
+    VerifyCfHtmlOffsets(DshcwClipboardLease.FormatCfHtmlPayload(preMarked), "<em>\\u4f60\\u597d</em>");
 
-    AssertThrowsArg(delegate { WcuClipboardLease.FormatCfHtmlPayload(null); }, "null html must throw");
-    AssertThrowsArg(delegate { WcuClipboardLease.FormatCfHtmlPayload(""); }, "empty html must throw");
-    AssertThrowsArg(delegate { WcuClipboardLease.FormatCfHtmlPayload("<b>bad\\0html</b>"); }, "NUL in html must throw");
+    AssertThrowsArg(delegate { DshcwClipboardLease.FormatCfHtmlPayload(null); }, "null html must throw");
+    AssertThrowsArg(delegate { DshcwClipboardLease.FormatCfHtmlPayload(""); }, "empty html must throw");
+    AssertThrowsArg(delegate { DshcwClipboardLease.FormatCfHtmlPayload("<b>bad\\0html</b>"); }, "NUL in html must throw");
   }
 
   public static void RunPrivateStationChecks() {
     IntPtr original = GetProcessWindowStation();
-    IntPtr station = CreateWindowStation("WCU-I4W05-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
+    IntPtr station = CreateWindowStation("DSHCW-I4W05-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
     AssertTrue(station != IntPtr.Zero && SetProcessWindowStation(station), "Private WindowStation unavailable");
     IntPtr desktop = IntPtr.Zero;
     Exception failure = null;
@@ -504,10 +504,10 @@ public static class Iter4W05ClipboardHarness {
       // Case 1: SetFileDropListWithSuppression full lifecycle + privacy flags + restore
       Clipboard.SetText("ORIG_USER_CLIPBOARD_HDROP");
       string[] dropPaths = new string[] {
-        "C:\\\\Temp\\\\wcu-iter4\\\\alpha.txt",
-        "C:\\\\Temp\\\\wcu-iter4\\\\\\u6d4b\\u8bd5.png"
+        "C:\\\\Temp\\\\dshcw-iter4\\\\alpha.txt",
+        "C:\\\\Temp\\\\dshcw-iter4\\\\\\u6d4b\\u8bd5.png"
       };
-      using (var lease = new WcuClipboardLease("", true, pid)) {
+      using (var lease = new DshcwClipboardLease("", true, pid)) {
         AssertTrue(lease.SetFileDropListWithSuppression(dropPaths), "SetFileDropListWithSuppression must succeed");
         AssertTrue(lease.IsStillValidForPaste(), "IsStillValidForPaste must remain true after SetFileDropListWithSuppression");
         AssertTrue(lease.PrivacyExclusionsWritten, "PrivacyExclusionsWritten must be true");
@@ -545,7 +545,7 @@ public static class Iter4W05ClipboardHarness {
       Clipboard.SetText("ORIG_USER_CLIPBOARD_HTML");
       string htmlFrag = "<p>Rich <b>\\u4e2d\\u6587</b></p>";
       string plainText = "Rich \\u4e2d\\u6587";
-      using (var lease = new WcuClipboardLease("", true, pid)) {
+      using (var lease = new DshcwClipboardLease("", true, pid)) {
         AssertTrue(lease.SetHtmlWithSuppression(htmlFrag, plainText), "SetHtmlWithSuppression must succeed");
         AssertTrue(lease.IsStillValidForPaste(), "IsStillValidForPaste must remain true after SetHtmlWithSuppression");
         AssertTrue(IsClipboardFormatAvailable(cfHtmlFmt), "CF_HTML must be advertised");
@@ -574,7 +574,7 @@ public static class Iter4W05ClipboardHarness {
 
       // Case 3: CreateHtmlLease with null plainFallback derives plain text & preserves PrePasteReadConfirmed
       Clipboard.SetText("ORIG_USER_PREPASTE_HTML");
-      using (var lease = WcuClipboardLease.CreateHtmlLease("<div>Alpha &amp; <b>Beta</b></div>", null, true, pid)) {
+      using (var lease = DshcwClipboardLease.CreateHtmlLease("<div>Alpha &amp; <b>Beta</b></div>", null, true, pid)) {
         AssertTrue(lease.IsStillValidForPaste(), "CreateHtmlLease must start valid for paste");
         string earlyPlain = ReadUnicode(hwnd);
         AssertTrue(earlyPlain == "Alpha & Beta", "Null plainFallback must derive decoded plain text, got: " + earlyPlain);
@@ -590,7 +590,7 @@ public static class Iter4W05ClipboardHarness {
 
       // Case 4: Preempted clipboard refuses SetFileDropListWithSuppression without overwriting user content
       Clipboard.SetText("ORIG_BEFORE_PREEMPT_HDROP");
-      using (var lease = new WcuClipboardLease("", true, pid)) {
+      using (var lease = new DshcwClipboardLease("", true, pid)) {
         Clipboard.SetText("USER_PREEMPTED_TEXT");
         Thread.Sleep(30);
         AssertTrue(!lease.IsStillValidForPaste(), "Preempted lease must report IsStillValidForPaste=false");
@@ -653,9 +653,9 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        '$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:WCU_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count',
+        '$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:DSHCW_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count',
       ],
-      { windowsHide: true, encoding: 'utf8', env: { ...process.env, WCU_PS_FILE: aclScriptPath } }
+      { windowsHide: true, encoding: 'utf8', env: { ...process.env, DSHCW_PS_FILE: aclScriptPath } }
     ).trim();
     assert.equal(parseCount, '0', 'scripts/check-extension-storage.ps1 must have 0 PS 5.1 syntax errors');
 
@@ -727,12 +727,12 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
     assert.equal(genericRes.ok, false, 'InheritOnly GenericRead ACE on root must still be rejected');
     assert.match(genericRes.stderr, /private NTFS/i);
     assert.match(genericRes.stderr, /explicit Allow rule on root for S-1-1-0 \(Everyone\)/i);
-    assert.match(genericRes.stderr, /\[WCU-ACL\]/);
+    assert.match(genericRes.stderr, /\[DSHCW-ACL\]/);
 
     // Issue #180: Orphan / unresolved SID inherited from parent (.dsh) MUST still fail closed,
     // pinpoint the exact SID + [unresolved/orphan SID], and pass after documented .NET Access-only removal.
     const orphanParent = path.join(root, 'orphan-sid-parent');
-    const orphanChild = path.join(orphanParent, 'dsh-computer-use-win');
+    const orphanChild = path.join(orphanParent, 'dsh-control-windows');
     mkdirSync(orphanChild, { recursive: true });
     makePrivateTemp(orphanParent);
     const orphanSid = 'S-1-5-21-1111111111-2222222222-3333333333-99999';
@@ -745,9 +745,9 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         '-Command',
         [
           '$ErrorActionPreference = "Stop"',
-          '$di = [IO.DirectoryInfo]::new($env:WCU_ORPHAN_PARENT)',
+          '$di = [IO.DirectoryInfo]::new($env:DSHCW_ORPHAN_PARENT)',
           '$sec = $di.GetAccessControl([Security.AccessControl.AccessControlSections]::Access)',
-          '$sid = [Security.Principal.SecurityIdentifier]::new($env:WCU_ORPHAN_SID)',
+          '$sid = [Security.Principal.SecurityIdentifier]::new($env:DSHCW_ORPHAN_SID)',
           '$allowRule = [Security.AccessControl.FileSystemAccessRule]::new($sid, "ReadAndExecute", "ContainerInherit,ObjectInherit", "None", "Allow")',
           '$denyRule = [Security.AccessControl.FileSystemAccessRule]::new($sid, "Write", "None", "None", "Deny")',
           '$sec.AddAccessRule($allowRule)',
@@ -755,21 +755,21 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
           '$di.SetAccessControl($sec)',
         ].join('; '),
       ],
-      { windowsHide: true, env: { ...process.env, WCU_ORPHAN_PARENT: orphanParent, WCU_ORPHAN_SID: orphanSid } }
+      { windowsHide: true, env: { ...process.env, DSHCW_ORPHAN_PARENT: orphanParent, DSHCW_ORPHAN_SID: orphanSid } }
     );
     const orphanRes = runAclCheck(orphanChild);
     assert.equal(orphanRes.ok, false, 'Unresolved SID inherited from parent MUST fail closed');
     assert.match(orphanRes.stderr, /inherited Allow rule on root/i);
     assert.ok(orphanRes.stderr.includes(`${orphanSid} [unresolved SID]`), `Expected exact unresolved SID marker, got: ${orphanRes.stderr}`);
-    assert.match(orphanRes.stderr, /\[WCU-ACL\]/);
+    assert.match(orphanRes.stderr, /\[DSHCW-ACL\]/);
 
-    // Verify makeRedactor redacts machine/domain & Entra account SIDs before sharing while preserving built-ins & [WCU-ACL]
+    // Verify makeRedactor redacts machine/domain & Entra account SIDs before sharing while preserving built-ins & [DSHCW-ACL]
     const redactor = makeRedactor();
     const redactedOrphan = redactor(orphanRes.stderr);
     assert.equal(redactedOrphan.includes(orphanSid), false, 'makeRedactor must redact S-1-5-21-* account SIDs');
     assert.ok(redactedOrphan.includes('<sid> [unresolved SID]'), `Expected redacted <sid> marker, got: ${redactedOrphan}`);
-    assert.match(redactedOrphan, /\[WCU-ACL\]/);
-    const redactedEntra = redactor(`Check explicit Allow rule on root for ${entraSid} [unresolved SID] and S-1-1-0 (Everyone) / S-1-5-32-545 (BUILTIN\\Users). See README [WCU-ACL].`);
+    assert.match(redactedOrphan, /\[DSHCW-ACL\]/);
+    const redactedEntra = redactor(`Check explicit Allow rule on root for ${entraSid} [unresolved SID] and S-1-1-0 (Everyone) / S-1-5-32-545 (BUILTIN\\Users). See README [DSHCW-ACL].`);
     assert.equal(redactedEntra.includes(entraSid), false, 'makeRedactor must redact S-1-12-1-* Entra SIDs');
     assert.ok(redactedEntra.includes('<sid> [unresolved SID]'));
     assert.ok(redactedEntra.includes('S-1-1-0 (Everyone)'), 'Well-known S-1-1-0 must remain readable');
@@ -784,17 +784,17 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         '-Command',
         [
           '$ErrorActionPreference = "Stop"',
-          '$di = [IO.DirectoryInfo]::new($env:WCU_ORPHAN_PARENT)',
+          '$di = [IO.DirectoryInfo]::new($env:DSHCW_ORPHAN_PARENT)',
           '$sec = $di.GetAccessControl([Security.AccessControl.AccessControlSections]::Access)',
-          '$matches = @($sec.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -eq $env:WCU_ORPHAN_SID -and $_.AccessControlType -eq "Allow" -and $_.FileSystemRights -eq [Security.AccessControl.FileSystemRights]"ReadAndExecute, Synchronize" -and $_.InheritanceFlags -eq [Security.AccessControl.InheritanceFlags]"ContainerInherit, ObjectInherit" -and $_.PropagationFlags -eq [Security.AccessControl.PropagationFlags]"None" })',
+          '$matches = @($sec.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -eq $env:DSHCW_ORPHAN_SID -and $_.AccessControlType -eq "Allow" -and $_.FileSystemRights -eq [Security.AccessControl.FileSystemRights]"ReadAndExecute, Synchronize" -and $_.InheritanceFlags -eq [Security.AccessControl.InheritanceFlags]"ContainerInherit, ObjectInherit" -and $_.PropagationFlags -eq [Security.AccessControl.PropagationFlags]"None" })',
           'if ($matches.Count -ne 1) { throw "Expected exactly 1 matching Allow ACE, got $($matches.Count)" }',
           '[void]$sec.RemoveAccessRuleSpecific($matches[0])',
           '$di.SetAccessControl($sec)',
           '$after = $di.GetAccessControl([Security.AccessControl.AccessControlSections]::Access)',
-          '@($after.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -eq $env:WCU_ORPHAN_SID -and $_.AccessControlType -eq "Deny" }).Count',
+          '@($after.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -eq $env:DSHCW_ORPHAN_SID -and $_.AccessControlType -eq "Deny" }).Count',
         ].join('\n'),
       ],
-      { windowsHide: true, encoding: 'utf8', env: { ...process.env, WCU_ORPHAN_PARENT: orphanParent, WCU_ORPHAN_SID: orphanSid } }
+      { windowsHide: true, encoding: 'utf8', env: { ...process.env, DSHCW_ORPHAN_PARENT: orphanParent, DSHCW_ORPHAN_SID: orphanSid } }
     ).trim();
     assert.equal(remainingDenyCount, '1', 'Exact-match RemoveAccessRuleSpecific MUST preserve the explicit Deny ACE on the same SID');
     const orphanFixedRes = runAclCheck(orphanChild);
@@ -837,7 +837,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       if (guestSid && guestNt && guestNt.includes('\\')) {
         const guestName = guestNt.split('\\')[1];
         const guestParent = path.join(root, 'guest-rx-parent');
-        const guestChild = path.join(guestParent, 'dsh-computer-use-win');
+        const guestChild = path.join(guestParent, 'dsh-control-windows');
         mkdirSync(guestChild, { recursive: true });
         makePrivateTemp(guestParent);
         execFileSync('icacls.exe', [guestParent, '/grant', `*${guestSid}:(OI)(CI)(RX)`], { windowsHide: true });
@@ -859,7 +859,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
     ).trim();
     if (codexSid && /^S-1-5-21-[0-9-]+$/.test(codexSid)) {
       const codexParent = path.join(root, 'codex-rx-parent');
-      const codexChild = path.join(codexParent, 'dsh-computer-use-win');
+      const codexChild = path.join(codexParent, 'dsh-control-windows');
       mkdirSync(codexChild, { recursive: true });
       makePrivateTemp(codexParent);
       execFileSync('icacls.exe', [codexParent, '/grant', `*${codexSid}:(OI)(CI)(RX)`], { windowsHide: true });
@@ -891,7 +891,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
 
       // Shared Everyone-readable plugin data folder is rejected by installExtensionHost ACL check
       const sharedDshHome = path.join(e2eBase, 'shared-dsh-home');
-      const sharedPluginDir = path.join(sharedDshHome, 'dsh-computer-use-win');
+      const sharedPluginDir = path.join(sharedDshHome, 'dsh-control-windows');
       mkdirSync(sharedPluginDir, { recursive: true });
       execFileSync('icacls.exe', [sharedPluginDir, '/grant', '*S-1-1-0:(OI)(CI)(RX)'], { windowsHide: true });
       process.env.DSH_HOME = sharedDshHome;
@@ -928,19 +928,19 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         'installExtensionHost MUST NOT call mkdir through an ancestor junction'
       );
 
-      // installExtensionHost when DSH_HOME\dsh-computer-use-win itself is a junction MUST reject BEFORE mkdir
+      // installExtensionHost when DSH_HOME\dsh-control-windows itself is a junction MUST reject BEFORE mkdir
       const rootJuncHome = path.join(e2eBase, 'root-junc-dsh-home');
       const rootJuncTarget = path.join(e2eBase, 'root-junc-target');
       mkdirSync(rootJuncHome, { recursive: true });
       mkdirSync(rootJuncTarget, { recursive: true });
       makePrivateTemp(rootJuncHome);
       makePrivateTemp(rootJuncTarget);
-      symlinkSync(rootJuncTarget, path.join(rootJuncHome, 'dsh-computer-use-win'), 'junction');
+      symlinkSync(rootJuncTarget, path.join(rootJuncHome, 'dsh-control-windows'), 'junction');
       process.env.DSH_HOME = rootJuncHome;
       await assert.rejects(
         installExtensionHost({ pluginRoot: repoRoot, native: false, browsers: [] }),
         err => err.code === 'ELOOP',
-        'installExtensionHost MUST reject a live junction at DSH_HOME\\dsh-computer-use-win'
+        'installExtensionHost MUST reject a live junction at DSH_HOME\\dsh-control-windows'
       );
       assert.equal(existsSync(path.join(rootJuncTarget, 'browser-host')), false);
 
@@ -963,7 +963,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       makePrivateTemp(childBase);
       process.env.DSH_HOME = childBase;
       await installExtensionHost({ pluginRoot: repoRoot, native: false, browsers: [] });
-      const childDataRoot = path.join(childBase, 'dsh-computer-use-win');
+      const childDataRoot = path.join(childBase, 'dsh-control-windows');
       const childExtDir = path.join(childDataRoot, 'browser-extension');
       const childHostDir = path.join(childDataRoot, 'browser-host');
       assert.equal(runAclCheck(childDataRoot).ok, true, 'Fresh installed tree must pass recursive ACL check');
@@ -1065,7 +1065,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
           return rename(src, dest);
         },
       });
-      const expectedStampDest = path.join(atomicLocal, 'dsh-computer-use-win', 'browser-host', 'extension-copy.json');
+      const expectedStampDest = path.join(atomicLocal, 'dsh-control-windows', 'browser-host', 'extension-copy.json');
       const stampRename = renameLog.find(r => path.resolve(r.dest).toLowerCase() === path.resolve(expectedStampDest).toLowerCase());
       assert.ok(stampRename, 'extension-copy.json MUST be written via atomic rename');
       assert.equal(
@@ -1076,7 +1076,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       assert.match(path.basename(stampRename.src), /^extension-copy\.json\.\d+\.[0-9a-f]{8}\.tmp$/);
       const hostLeftovers = readdirSync(path.dirname(expectedStampDest)).filter(f => f.endsWith('.tmp'));
       assert.deepEqual(hostLeftovers, [], 'No temp files may remain in browser-host after atomic write');
-      const extLeftovers = readdirSync(path.join(atomicLocal, 'dsh-computer-use-win', 'browser-extension')).filter(f => f.endsWith('.tmp'));
+      const extLeftovers = readdirSync(path.join(atomicLocal, 'dsh-control-windows', 'browser-extension')).filter(f => f.endsWith('.tmp'));
       assert.deepEqual(extLeftovers, [], 'No temp files may remain in browser-extension after refreshFolder');
 
       // Failed atomic rename cleans up temp file and preserves existing extension-copy.json intact
@@ -1131,9 +1131,9 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
           '-NoProfile',
           '-NonInteractive',
           '-Command',
-          '$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:WCU_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count',
+          '$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:DSHCW_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count',
         ],
-        { windowsHide: true, encoding: 'utf8', env: { ...process.env, WCU_PS_FILE: initAclScriptPath } }
+        { windowsHide: true, encoding: 'utf8', env: { ...process.env, DSHCW_PS_FILE: initAclScriptPath } }
       ).trim();
       assert.equal(initParseCount, '0', 'scripts/init-extension-storage.ps1 must have 0 PS 5.1 syntax errors');
 
@@ -1145,13 +1145,13 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
           '-Command',
           [
             '$ErrorActionPreference = "Stop"',
-            '$di = [IO.DirectoryInfo]::new($env:WCU_INSPECT_DIR)',
+            '$di = [IO.DirectoryInfo]::new($env:DSHCW_INSPECT_DIR)',
             '$sec = $di.GetAccessControl([Security.AccessControl.AccessControlSections]::Access)',
             '$rules = @($sec.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { @{ sid = $_.IdentityReference.Value; inherited = [bool]$_.IsInherited; type = $_.AccessControlType.ToString(); rights = $_.FileSystemRights.ToString() } })',
             '@{ protected = [bool]$sec.AreAccessRulesProtected; rules = $rules } | ConvertTo-Json -Depth 4 -Compress',
           ].join('; '),
         ],
-        { windowsHide: true, encoding: 'utf8', env: { ...process.env, WCU_INSPECT_DIR: dirPath } }
+        { windowsHide: true, encoding: 'utf8', env: { ...process.env, DSHCW_INSPECT_DIR: dirPath } }
       ).trim());
 
       // (1) Broad-ACL parent (BUILTIN\Users inherited Read + CodexSandboxUsers if present) with missing intermediate parents:
@@ -1166,7 +1166,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       }
       const missingMidDir = path.join(broadRootParent, 'missing-mid');
       const missingDshHome = path.join(missingMidDir, 'dsh-home');
-      const createdPrivateLeaf = path.join(missingDshHome, 'dsh-computer-use-win');
+      const createdPrivateLeaf = path.join(missingDshHome, 'dsh-control-windows');
       assert.equal(existsSync(missingMidDir), false);
       process.env.DSH_HOME = missingDshHome;
       process.env.LOCALAPPDATA = e2eFakeLocal;
@@ -1197,7 +1197,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
 
       // (2) Pre-existing broad-permission directory MUST still fail closed even with createPrivateAcl: true (never silent ACL mutation)
       const existingBroadHome = path.join(e2eBase, 'item1-existing-broad');
-      const existingBroadLeaf = path.join(existingBroadHome, 'dsh-computer-use-win');
+      const existingBroadLeaf = path.join(existingBroadHome, 'dsh-control-windows');
       mkdirSync(existingBroadLeaf, { recursive: true });
       makePrivateTemp(existingBroadHome);
       execFileSync('icacls.exe', [existingBroadHome, '/grant', '*S-1-5-32-545:(OI)(CI)(R)'], { windowsHide: true });
@@ -1223,13 +1223,13 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       // (3) resetExtensionStorageAcl: guardrails + scoped controlled-subtree reset + post-reset installExtensionHost pass
       await assert.rejects(
         resetExtensionStorageAcl({ pluginRoot: repoRoot, localAppData: existingBroadHome }),
-        err => err.code === 'WCU_ACL_RESET_CONFIRMATION_REQUIRED',
-        'Omitting confirmExplicit must throw WCU_ACL_RESET_CONFIRMATION_REQUIRED',
+        err => err.code === 'DSHCW_ACL_RESET_CONFIRMATION_REQUIRED',
+        'Omitting confirmExplicit must throw DSHCW_ACL_RESET_CONFIRMATION_REQUIRED',
       );
       await assert.rejects(
         resetExtensionStorageAcl({ pluginRoot: repoRoot, localAppData: existingBroadHome, confirmExplicit: false }),
-        err => err.code === 'WCU_ACL_RESET_CONFIRMATION_REQUIRED',
-        'confirmExplicit: false must throw WCU_ACL_RESET_CONFIRMATION_REQUIRED',
+        err => err.code === 'DSHCW_ACL_RESET_CONFIRMATION_REQUIRED',
+        'confirmExplicit: false must throw DSHCW_ACL_RESET_CONFIRMATION_REQUIRED',
       );
 
       // Target root is a junction -> throws ELOOP
@@ -1239,7 +1239,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       mkdirSync(resetJuncTarget, { recursive: true });
       makePrivateTemp(resetJuncHome);
       makePrivateTemp(resetJuncTarget);
-      symlinkSync(resetJuncTarget, path.join(resetJuncHome, 'dsh-computer-use-win'), 'junction');
+      symlinkSync(resetJuncTarget, path.join(resetJuncHome, 'dsh-control-windows'), 'junction');
       await assert.rejects(
         resetExtensionStorageAcl({
           pluginRoot: repoRoot,
@@ -1259,9 +1259,9 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         'resetExtensionStorageAcl must throw ELOOP when root is a junction (localAppData)',
       );
 
-      // Sensitive directory (LOCALAPPDATA itself, isolated via synthetic env so real LOCALAPPDATA is untouched) -> WCU_ACL_RESET_UNSAFE_PATH
+      // Sensitive directory (LOCALAPPDATA itself, isolated via synthetic env so real LOCALAPPDATA is untouched) -> DSHCW_ACL_RESET_UNSAFE_PATH
       const syntheticProtectedParent = path.join(e2eBase, 'item1-synthetic-protected');
-      const syntheticLocalAppData = path.join(syntheticProtectedParent, 'dsh-computer-use-win');
+      const syntheticLocalAppData = path.join(syntheticProtectedParent, 'dsh-control-windows');
       mkdirSync(syntheticLocalAppData, { recursive: true });
       makePrivateTemp(syntheticProtectedParent);
       await assert.rejects(
@@ -1270,8 +1270,8 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
           confirmExplicit: true,
           env: { ...process.env, DSH_HOME: syntheticProtectedParent, LOCALAPPDATA: syntheticLocalAppData },
         }),
-        err => err.code === 'WCU_ACL_RESET_UNSAFE_PATH',
-        'resetExtensionStorageAcl must refuse LOCALAPPDATA itself with WCU_ACL_RESET_UNSAFE_PATH',
+        err => err.code === 'DSHCW_ACL_RESET_UNSAFE_PATH',
+        'resetExtensionStorageAcl must refuse LOCALAPPDATA itself with DSHCW_ACL_RESET_UNSAFE_PATH',
       );
       const psUnsafeRes = spawnSync(
         powershell,
@@ -1282,9 +1282,9 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         { windowsHide: true, encoding: 'utf8', env: { ...process.env, LOCALAPPDATA: syntheticLocalAppData } },
       );
       assert.notEqual(psUnsafeRes.status, 0, 'init-extension-storage.ps1 must also reject LOCALAPPDATA itself');
-      assert.match(String(psUnsafeRes.stderr || ''), /\[WCU-ACL-UNSAFE-PATH\]/);
+      assert.match(String(psUnsafeRes.stderr || ''), /\[DSHCW-ACL-UNSAFE-PATH\]/);
 
-      // Red-team P1-2: Temporary Desktop directory must be refused with [WCU-ACL-UNSAFE-PATH] without altering DACL
+      // Red-team P1-2: Temporary Desktop directory must be refused with [DSHCW-ACL-UNSAFE-PATH] without altering DACL
       const tmpDesktopDir = path.join(e2eBase, 'Desktop');
       mkdirSync(tmpDesktopDir, { recursive: true });
       makePrivateTemp(tmpDesktopDir);
@@ -1299,10 +1299,10 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         { windowsHide: true, encoding: 'utf8', env: { ...process.env, USERPROFILE: e2eBase } },
       );
       assert.notEqual(psDesktopRes.status, 0, 'init-extension-storage.ps1 MUST refuse temporary Desktop directory');
-      assert.match(String(psDesktopRes.stderr || ''), /\[WCU-ACL-UNSAFE-PATH\]/);
+      assert.match(String(psDesktopRes.stderr || ''), /\[DSHCW-ACL-UNSAFE-PATH\]/);
       assert.deepEqual(inspectDirAcl(tmpDesktopDir), desktopAclBefore, 'Refused Desktop directory DACL must remain completely unchanged');
 
-      // P3-9: Unused win-computer-use\harnesses\<id> path must be rejected with [WCU-ACL-UNSAFE-PATH] (parity with Node)
+      // P3-9: Unused win-computer-use\harnesses\<id> path must be rejected with [DSHCW-ACL-UNSAFE-PATH] (parity with Node)
       const harnessesDir = path.join(e2eBase, 'win-computer-use', 'harnesses', 'codex');
       mkdirSync(harnessesDir, { recursive: true });
       makePrivateTemp(harnessesDir);
@@ -1321,7 +1321,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
           { windowsHide: true, encoding: 'utf8' },
         );
         assert.notEqual(psHarnessRes.status, 0, `init-extension-storage.ps1 MUST reject win-computer-use\\harnesses path (${modeArgs.join(' ')})`);
-        assert.match(String(psHarnessRes.stderr || ''), /\[WCU-ACL-UNSAFE-PATH\]/);
+        assert.match(String(psHarnessRes.stderr || ''), /\[DSHCW-ACL-UNSAFE-PATH\]/);
       }
       assert.deepEqual(inspectDirAcl(harnessesDir), harnessesAclBefore, 'Refused win-computer-use\\harnesses directory DACL must remain unchanged');
 
@@ -1335,13 +1335,13 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         powershell,
         [
           '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass',
-          '-File', initAclScriptPath, '-Mode', 'CreatePrivate', '-Root', path.join(initAncJunc, 'dsh-computer-use-win'),
+          '-File', initAclScriptPath, '-Mode', 'CreatePrivate', '-Root', path.join(initAncJunc, 'dsh-control-windows'),
         ],
         { windowsHide: true, encoding: 'utf8' },
       );
       assert.notEqual(psAncRes.status, 0, 'init-extension-storage.ps1 MUST reject ancestor junction');
       const psAncStderr = String(psAncRes.stderr || '');
-      assert.match(psAncStderr, /Reparse point is not allowed on ancestor \[WCU-ACL-REPARSE-DENIED\]\./);
+      assert.match(psAncStderr, /Reparse point is not allowed on ancestor \[DSHCW-ACL-REPARSE-DENIED\]\./);
       assert.equal(/[A-Za-z]:\\/.test(psAncStderr), false, `Ancestor rejection stderr must not leak raw drive path: ${psAncStderr}`);
       assert.equal(psAncStderr.includes('item1-init-anc-junc'), false, `Ancestor rejection stderr must not leak folder names: ${psAncStderr}`);
       const curUsername = os.userInfo().username;
@@ -1349,8 +1349,8 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         assert.equal(psAncStderr.toLowerCase().includes(curUsername.toLowerCase()), false, `Ancestor rejection stderr must not leak username: ${psAncStderr}`);
       }
 
-      // Red-team P3: ResetExisting on missing directory must report [WCU-ACL-UNSAFE-PATH] (not [WCU-ACL-REPARSE-DENIED])
-      const missingResetRoot = path.join(e2eBase, 'item1-missing-reset-parent', 'dsh-computer-use-win');
+      // Red-team P3: ResetExisting on missing directory must report [DSHCW-ACL-UNSAFE-PATH] (not [DSHCW-ACL-REPARSE-DENIED])
+      const missingResetRoot = path.join(e2eBase, 'item1-missing-reset-parent', 'dsh-control-windows');
       const psMissingRes = spawnSync(
         powershell,
         [
@@ -1360,8 +1360,8 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         { windowsHide: true, encoding: 'utf8' },
       );
       assert.notEqual(psMissingRes.status, 0, 'ResetExisting on missing directory must fail');
-      assert.match(String(psMissingRes.stderr || ''), /\[WCU-ACL-UNSAFE-PATH\]/);
-      assert.doesNotMatch(String(psMissingRes.stderr || ''), /\[WCU-ACL-REPARSE-DENIED\]/);
+      assert.match(String(psMissingRes.stderr || ''), /\[DSHCW-ACL-UNSAFE-PATH\]/);
+      assert.doesNotMatch(String(psMissingRes.stderr || ''), /\[DSHCW-ACL-REPARSE-DENIED\]/);
 
       // Red-team P1-3: createBrowserExtensionHandler POST setupError must be redacted (zero raw path/username/SID)
       {
@@ -1373,13 +1373,13 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
           reg: async () => ({ stdout: '' }),
           inWsl: false,
           setup: async () => {
-            throw new Error('Blocked on C:\\Users\\SecretBob\\AppData\\Local\\dsh-computer-use-win owned by S-1-5-21-111222333-444555666-777888999-1009 [WCU-ACL].');
+            throw new Error('Blocked on C:\\Users\\SecretBob\\AppData\\Local\\dsh-control-windows owned by S-1-5-21-111222333-444555666-777888999-1009 [DSHCW-ACL].');
           },
         });
         let capturedStatus = 0;
         let capturedBody = '';
         await handler(
-          { method: 'POST', url: '/dsh-computer-use-win/api/browser-extension', headers: { 'x-wcu-request': '1', host: '127.0.0.1:8080' }, socket: { remoteAddress: '127.0.0.1' } },
+          { method: 'POST', url: '/dsh-control-windows/api/browser-extension', headers: { 'x-dshcw-request': '1', host: '127.0.0.1:8080' }, socket: { remoteAddress: '127.0.0.1' } },
           {
             writeHead(status) { capturedStatus = status; },
             end(chunk) { capturedBody += String(chunk || ''); },
@@ -1394,7 +1394,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
 
       // Red-team P2-5: Child junction inside browser-host must fail BEFORE mutating root ACL (AreAccessRulesProtected unchanged)
       const hostSubJuncParent = path.join(e2eBase, 'item1-host-subjunc-parent');
-      const hostSubJuncRoot = path.join(hostSubJuncParent, 'dsh-computer-use-win');
+      const hostSubJuncRoot = path.join(hostSubJuncParent, 'dsh-control-windows');
       const hostSubDir = path.join(hostSubJuncRoot, 'browser-host');
       mkdirSync(hostSubDir, { recursive: true });
       makePrivateTemp(hostSubJuncParent);
@@ -1411,7 +1411,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         { windowsHide: true, encoding: 'utf8' },
       );
       assert.notEqual(psHostSubJuncRes.status, 0, 'ResetExisting must reject child junction inside browser-host');
-      assert.match(String(psHostSubJuncRes.stderr || ''), /\[WCU-ACL-REPARSE-DENIED\]/);
+      assert.match(String(psHostSubJuncRes.stderr || ''), /\[DSHCW-ACL-REPARSE-DENIED\]/);
       const hostSubRootAclAfter = inspectDirAcl(hostSubJuncRoot);
       assert.equal(hostSubRootAclAfter.protected, false, 'Root AreAccessRulesProtected must NOT be mutated when browser-host preflight rejects a child junction');
 
@@ -1427,15 +1427,15 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
         powershell,
         [
           '-NoProfile', '-NonInteractive', '-Command',
-          '(Get-Acl -LiteralPath $env:WCU_SDDL_FILE).Sddl',
+          '(Get-Acl -LiteralPath $env:DSHCW_SDDL_FILE).Sddl',
         ],
-        { windowsHide: true, encoding: 'utf8', env: { ...process.env, WCU_SDDL_FILE: filePath } },
+        { windowsHide: true, encoding: 'utf8', env: { ...process.env, DSHCW_SDDL_FILE: filePath } },
       ).trim();
       const outsideSddlBefore = readFileSddl(hlOutsideFile);
       assert.ok(outsideSddlBefore.length > 0, 'Pre-condition: outside target file SDDL must be readable');
 
       const hlHome = path.join(e2eBase, 'item1-hl-home');
-      const hlRoot = path.join(hlHome, 'dsh-computer-use-win');
+      const hlRoot = path.join(hlHome, 'dsh-control-windows');
       const hlHostDir = path.join(hlRoot, 'browser-host');
       mkdirSync(hlHostDir, { recursive: true });
       makePrivateTemp(hlHome);
@@ -1465,20 +1465,20 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       );
       assert.notEqual(psHlRes.status, 0, 'init-extension-storage.ps1 MUST reject hard link inside managed subtree');
       const psHlStderr = String(psHlRes.stderr || '');
-      assert.match(psHlStderr, /Hard link is not allowed inside managed subtree \[WCU-ACL-HARDLINK-DENIED\]\./);
+      assert.match(psHlStderr, /Hard link is not allowed inside managed subtree \[DSHCW-ACL-HARDLINK-DENIED\]\./);
       assert.equal(/[A-Za-z]:\\/.test(psHlStderr), false, `Hard-link rejection stderr must not leak raw drive path: ${psHlStderr}`);
       assert.equal(psHlStderr.includes('hl.txt'), false, `Hard-link rejection stderr must not leak file path/name: ${psHlStderr}`);
       if (curUsername && curUsername.length >= 3) {
         assert.equal(psHlStderr.toLowerCase().includes(curUsername.toLowerCase()), false, `Hard-link rejection stderr must not leak username: ${psHlStderr}`);
       }
       const hlRootAclAfter = inspectDirAcl(hlRoot);
-      assert.equal(hlRootAclAfter.protected, false, 'CUWin root AreAccessRulesProtected must NOT change when hard-link preflight rejects');
+      assert.equal(hlRootAclAfter.protected, false, 'DshControlPcWin root AreAccessRulesProtected must NOT change when hard-link preflight rejects');
       const outsideSddlAfter = readFileSddl(hlOutsideFile);
       assert.equal(outsideSddlAfter, outsideSddlBefore, 'External hard-link target file SDDL must remain 100% identical');
 
       // Child junction inside browser-extension-firefox -> throws ELOOP
       const fxSubJuncHome = path.join(e2eBase, 'item1-fx-subjunc-home');
-      const fxSubJuncRoot = path.join(fxSubJuncHome, 'dsh-computer-use-win');
+      const fxSubJuncRoot = path.join(fxSubJuncHome, 'dsh-control-windows');
       const fxSubDir = path.join(fxSubJuncRoot, 'browser-extension-firefox');
       mkdirSync(fxSubDir, { recursive: true });
       makePrivateTemp(fxSubJuncHome);
@@ -1497,7 +1497,7 @@ Write-Output 'ITER4_W05_CLIPBOARD_OK'
       // + unknown sibling directory -> reset succeeds, controlled subtrees pass check-extension-storage.ps1,
       // unknown sibling ACL & parent ACL stay untouched, and subsequent installExtensionHost succeeds.
       const dirtyResetHome = path.join(e2eBase, 'item1-dirty-reset-home');
-      const dirtyResetRoot = path.join(dirtyResetHome, 'dsh-computer-use-win');
+      const dirtyResetRoot = path.join(dirtyResetHome, 'dsh-control-windows');
       const dirtyHostDir = path.join(dirtyResetRoot, 'browser-host');
       const dirtyExtDir = path.join(dirtyResetRoot, 'browser-extension');
       const dirtyFxDir = path.join(dirtyResetRoot, 'browser-extension-firefox');

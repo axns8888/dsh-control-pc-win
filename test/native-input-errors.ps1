@@ -12,12 +12,12 @@ foreach ($name in $names) {
   if ($null -eq $function) { throw "Missing function: $name" }
   # Bind clipboard/keys to unambiguous test types. PowerShell 7 may resolve the
   # real WinForms assembly before a same-name Add-Type fixture on some runners.
-  $body = $function.Extent.Text.Replace('[System.Windows.Forms.Clipboard]', '[WcuTestClipboard]').Replace('[System.Windows.Forms.SendKeys]', '[WcuTestSendKeys]').Replace('System.Windows.Forms.DataObject', 'WcuTestDataObject')
+  $body = $function.Extent.Text.Replace('[System.Windows.Forms.Clipboard]', '[DshcwTestClipboard]').Replace('[System.Windows.Forms.SendKeys]', '[DshcwTestSendKeys]').Replace('System.Windows.Forms.DataObject', 'DshcwTestDataObject')
   Invoke-Expression $body
 }
 Add-Type -TypeDefinition @'
 public static class WindowsComputerUseNative {
- public static bool SendKeyChord(string[] keys){WcuTestSendKeys.SendWait("^"+keys[1]);return true;}
+ public static bool SendKeyChord(string[] keys){DshcwTestSendKeys.SendWait("^"+keys[1]);return true;}
   public struct POINT { public int x, y; }
   public static bool MoveOk = true, CursorOk = true;
   public static uint PressResult = 1, ReleaseResult = 1;
@@ -42,18 +42,18 @@ public static class WindowsComputerUseNative {
     Calls++; return flags == MOUSEEVENTF_LEFTDOWN ? PressResult : ReleaseResult;
   }
 }
-  public class WcuTestDataObject {
+  public class DshcwTestDataObject {
     public System.Collections.Generic.Dictionary<string, object> Data = new System.Collections.Generic.Dictionary<string, object>();
     public void SetData(string format, bool convert, object value) { Data[format] = value; }
   }
-  public static class WcuTestClipboard {
+  public static class DshcwTestClipboard {
     public static string LastText;
     public static object GetDataObject() { return null; }
     public static void SetText(string value) { LastText = value; }
-    public static void SetDataObject(object data, bool copy) { object text; ((WcuTestDataObject)data).Data.TryGetValue("UnicodeText", out text); LastText = text as string; }
+    public static void SetDataObject(object data, bool copy) { object text; ((DshcwTestDataObject)data).Data.TryGetValue("UnicodeText", out text); LastText = text as string; }
     public static void Clear() {}
   }
-  public static class WcuTestSendKeys {
+  public static class DshcwTestSendKeys {
     public static string LastKeys;
     public static void SendWait(string keys) { LastKeys = keys; }
   }
@@ -63,7 +63,7 @@ function Assert-PointOnTarget {param($X,$Y,$Target,$State)}
 function Test-Failsafe { return $true }
 function Begin-ClipboardLease {
   param($Text,$RestoreClipboard)
-  [WcuTestClipboard]::LastText=$Text
+  [DshcwTestClipboard]::LastText=$Text
   $lease=[pscustomobject]@{IsCompleted=$true;Restored=$true;RestorationFailed=$false;NativePasteCompleted=$false}
   $lease|Add-Member ScriptMethod Complete {param($Timeout) return $true}
   $lease|Add-Member ScriptMethod MarkPasteSent {param($Hwnd)}; $lease|Add-Member ScriptMethod Dispose {}
@@ -83,14 +83,14 @@ if ([WindowsComputerUseNative]::Calls -ne 0) { throw 'Mouse input was sent after
 [WindowsComputerUseNative]::MoveCalls = 0
 Type-Text 'test'
 if ([WindowsComputerUseNative]::MoveCalls -ne 0) { throw 'Typing must not reposition the shared pointer.' }
-if ([WcuTestClipboard]::LastText -ne 'test' -or [WcuTestSendKeys]::LastKeys -ne '^v') { throw 'Expected simulated paste without cursor movement.' }
+if ([DshcwTestClipboard]::LastText -ne 'test' -or [DshcwTestSendKeys]::LastKeys -ne '^v') { throw 'Expected simulated paste without cursor movement.' }
 $script:UseNativePaste=$true
-[WcuTestSendKeys]::LastKeys='no keyboard input'
+[DshcwTestSendKeys]::LastKeys='no keyboard input'
 Type-Text 'native test'
-if ([WcuTestSendKeys]::LastKeys -ne 'no keyboard input' -or -not $script:LastPasteInfo.clipboardPasteCompleted) { throw 'Native paste must complete without sending Ctrl+V again.' }
+if ([DshcwTestSendKeys]::LastKeys -ne 'no keyboard input' -or -not $script:LastPasteInfo.clipboardPasteCompleted) { throw 'Native paste must complete without sending Ctrl+V again.' }
 $script:NativePasteFails=$true
 Assert-Error {Type-Text 'native timeout'} 'NATIVE_PASTE_TIMEOUT'
-if ([WcuTestSendKeys]::LastKeys -ne 'no keyboard input') { throw 'An ambiguous native timeout must never replay the paste through the keyboard.' }
+if ([DshcwTestSendKeys]::LastKeys -ne 'no keyboard input') { throw 'An ambiguous native timeout must never replay the paste through the keyboard.' }
 $script:UseNativePaste=$false;$script:NativePasteFails=$false
 [WindowsComputerUseNative]::MoveOk = $true
 [WindowsComputerUseNative]::CursorOk = $false

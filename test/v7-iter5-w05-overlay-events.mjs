@@ -183,7 +183,7 @@ function compileTempDll(cscPath, sourcePath, outPath, references) {
   assert.equal(combined, '', `Expected 0 warnings/errors for ${path.basename(sourcePath)}, got:\n${combined}`);
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter5-w05-overlay-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter5-w05-overlay-'));
 const summary = {};
 
 try {
@@ -268,7 +268,7 @@ try {
   // 3. Dry-compile scripts/windows-takeover.cs with csc.exe /warnaserror
   // =========================================================================
   const cscPath = locateCsc();
-  const takeoverDll = path.join(root, 'wcu-iter5-w05-takeover.dll');
+  const takeoverDll = path.join(root, 'dshcw-iter5-w05-takeover.dll');
   compileTempDll(cscPath, takeoverCsPath, takeoverDll, [
     'System.Windows.Forms.dll',
     'System.Drawing.dll',
@@ -390,7 +390,7 @@ public static class Iter5W05Harness {
 
   public static void RunPrivateStationChecks(string stringsJson, string controlDir) {
     IntPtr original = GetProcessWindowStation();
-    IntPtr station = CreateWindowStation("WCU-I5W05-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
+    IntPtr station = CreateWindowStation("DSHCW-I5W05-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
     AssertTrue(station != IntPtr.Zero && SetProcessWindowStation(station), "Private WindowStation unavailable");
     IntPtr desktop = IntPtr.Zero;
     Exception failure = null;
@@ -416,11 +416,11 @@ public static class Iter5W05Harness {
   }
 
   static void ClearControlEnv() {
-    Environment.SetEnvironmentVariable("WCU_CONTROL_DIR", null);
-    Environment.SetEnvironmentVariable("WCU_STATE_FILE", null);
-    Environment.SetEnvironmentVariable("WCU_CONFIG_FILE", null);
-    Environment.SetEnvironmentVariable("WCU_ACTIVITY_FILE", null);
-    Environment.SetEnvironmentVariable("WCU_HANDOFF_INBOX_FILE", null);
+    Environment.SetEnvironmentVariable("DSHCW_CONTROL_DIR", null);
+    Environment.SetEnvironmentVariable("DSHCW_STATE_FILE", null);
+    Environment.SetEnvironmentVariable("DSHCW_CONFIG_FILE", null);
+    Environment.SetEnvironmentVariable("DSHCW_ACTIVITY_FILE", null);
+    Environment.SetEnvironmentVariable("DSHCW_HANDOFF_INBOX_FILE", null);
   }
 
   static void RunOverlayAndEventChecksInStation(string stringsJson, string controlDir) {
@@ -845,7 +845,7 @@ public static class Iter5W05Harness {
       stopBusType,
       BindingFlags.Instance | BindingFlags.NonPublic,
       null,
-      new object[] { "Local\\DSH-WCU-I5W05-" + Guid.NewGuid().ToString("N"), (Action)delegate { } },
+      new object[] { "Local\\DSH-DSHCW-I5W05-" + Guid.NewGuid().ToString("N"), (Action)delegate { } },
       null);
     var timer = new System.Windows.Forms.Timer();
     Form ctrlProgress = (Form)Activator.CreateInstance(
@@ -909,11 +909,11 @@ public static class Iter5W05Harness {
       mHandleKey.Invoke(ctrl, new object[] { 0x13, srcPhysical, false });
       AssertTrue(!unconfDown, "VK_PAUSE must not be swallowed when soft-pause inbox is unconfigured");
 
-      // C2. When WCU_CONTROL_DIR is configured, VK_PAUSE writes soft-pause cleanly without aborting turn!
+      // C2. When DSHCW_CONTROL_DIR is configured, VK_PAUSE writes soft-pause cleanly without aborting turn!
       string vkDir = Path.Combine(controlDir, "vk-pause-test");
       Directory.CreateDirectory(vkDir);
-      Environment.SetEnvironmentVariable("WCU_CONTROL_DIR", vkDir);
-      AssertTrue(DshTakeover.Host.IsSoftPauseInboxConfigured(), "Inbox must report configured when WCU_CONTROL_DIR is set");
+      Environment.SetEnvironmentVariable("DSHCW_CONTROL_DIR", vkDir);
+      AssertTrue(DshTakeover.Host.IsSoftPauseInboxConfigured(), "Inbox must report configured when DSHCW_CONTROL_DIR is set");
 
       // Own injected VK_PAUSE must be ignored
       bool ownPause = (bool)mHandleKey.Invoke(ctrl, new object[] { 0x13, srcOwn, true });
@@ -1050,7 +1050,7 @@ public static class Iter5W05Harness {
 '@
 
 [Iter5W05Harness]::RunPureChecks()
-[Iter5W05Harness]::RunPrivateStationChecks($env:WCU_I5W05_STRINGS_JSON, $ControlDir)
+[Iter5W05Harness]::RunPrivateStationChecks($env:DSHCW_I5W05_STRINGS_JSON, $ControlDir)
 Write-Output 'ITER5_W05_RUNTIME_OK'
 `;
 
@@ -1071,7 +1071,7 @@ Write-Output 'ITER5_W05_RUNTIME_OK'
       inboxRoot,
     ],
     {
-      env: { ...process.env, WCU_I5W05_STRINGS_JSON: stringsPayload },
+      env: { ...process.env, DSHCW_I5W05_STRINGS_JSON: stringsPayload },
       encoding: 'utf8',
       windowsHide: true,
       timeout: 60000,

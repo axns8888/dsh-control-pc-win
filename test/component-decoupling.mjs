@@ -24,7 +24,7 @@ import {
 import { bridgeConfig } from '../mcp/dsh-plugin.mjs';
 import { TakeoverControl } from '../mcp/takeover.mjs';
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const parseData = res => JSON.parse(res.content[0].text);
 const stripDescriptions = value => Array.isArray(value)
   ? value.map(stripDescriptions)
@@ -105,16 +105,16 @@ assert.doesNotMatch(browserOnlyInst, /Computer Use is the fallback|Fall back to 
 assert.match(browserOnlyInst, /Desktop Computer Use is disabled/i);
 
 const cfgCuOffVm = bridgeConfig({ computerUseEnabled: false, browserEnabled: true, desktopTarget: 'hyperv', vmBackend: 'wsb' });
-assert.equal(cfgCuOffVm.env.WCU_COMPUTER_USE_ENABLED, '0');
-assert.equal(cfgCuOffVm.env.WCU_BROWSER_ENABLED, '1');
+assert.equal(cfgCuOffVm.env.DSHCW_COMPUTER_USE_ENABLED, '0');
+assert.equal(cfgCuOffVm.env.DSHCW_BROWSER_ENABLED, '1');
 assert.ok(cfgCuOffVm.args[0].endsWith('server.mjs'), 'Disabled Computer Use must not launch hyperv-relay.mjs');
 
 const cfgBrOff = bridgeConfig({ computerUseEnabled: true, browserEnabled: false });
-assert.equal(cfgBrOff.env.WCU_COMPUTER_USE_ENABLED, '1');
-assert.equal(cfgBrOff.env.WCU_BROWSER_ENABLED, '0');
+assert.equal(cfgBrOff.env.DSHCW_COMPUTER_USE_ENABLED, '1');
+assert.equal(cfgBrOff.env.DSHCW_BROWSER_ENABLED, '0');
 
 // 3. TakeoverControl isolation + Server MCP stdio isolation across all 4 modes
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-decouple-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-decouple-'));
 try {
   await copyExtensionFixture(root);
   await cp(new URL('../mcp', import.meta.url), path.join(root, 'mcp'), {
@@ -166,9 +166,9 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const env = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_PROFILE: path.join(root, 'profiles'),
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_PROFILE: path.join(root, 'profiles'),
       ...extraEnv,
     };
     const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/server.mjs')], { env });
@@ -181,7 +181,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   };
 
   // Mode A: (true, true) backward compatibility
-  await withServer({ WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '1' }, async ({ client, init }) => {
+  await withServer({ DSHCW_COMPUTER_USE_ENABLED: '1', DSHCW_BROWSER_ENABLED: '1' }, async ({ client, init }) => {
     const listed = (await client.request('tools/list')).tools;
     assert.equal(listed.length, 26);
     assert.ok(listed.find(t => t.name === `${PFX}set_value`).inputSchema.properties.browserTab);
@@ -190,7 +190,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   });
 
   // Mode B: (false, true) Browser-only
-  await withServer({ WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '1' }, async ({ client, init }) => {
+  await withServer({ DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '1' }, async ({ client, init }) => {
     const listed = (await client.request('tools/list')).tools;
     assert.equal(listed.length, 23);
     for (const desktopOnly of ['launch_app', 'ocr', 'move_window']) {
@@ -230,46 +230,46 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     ]) {
       const res = await client.call(PFX + tool, args);
       assert.equal(res.isError, true, `${tool} must reject`);
-      assert.match(res.content[0].text, /WCU_COMPUTER_USE_DISABLED/);
+      assert.match(res.content[0].text, /DSHCW_COMPUTER_USE_DISABLED/);
     }
     const toolsList = parseData(await client.call(`${PFX}tools`, { operation: 'list' }));
     assert.equal(toolsList.mode, 'full');
     assert.equal(toolsList.tools.find(t => t.name === 'launch_app').available, false);
     assert.equal(toolsList.tools.find(t => t.name === 'set_value').available, true);
-    // Raw _wcuSessionTools cannot elevate permissions above server globals and rejects malformed scopes
-    const noElevateHealth = parseData(await client.call(`${PFX}health`, { _wcuSessionTools: { computerUse: true, browser: true } }));
+    // Raw _dshcwSessionTools cannot elevate permissions above server globals and rejects malformed scopes
+    const noElevateHealth = parseData(await client.call(`${PFX}health`, { _dshcwSessionTools: { computerUse: true, browser: true } }));
     assert.equal(noElevateHealth.computerUseEnabled, false);
-    const noElevateClick = await client.call(`${PFX}click`, { x: 10, y: 10, _wcuSessionTools: { computerUse: true, browser: true } });
+    const noElevateClick = await client.call(`${PFX}click`, { x: 10, y: 10, _dshcwSessionTools: { computerUse: true, browser: true } });
     assert.equal(noElevateClick.isError, true);
-    assert.match(noElevateClick.content[0].text, /WCU_COMPUTER_USE_DISABLED/);
-    const badScopeRes = await client.call(`${PFX}health`, { _wcuSessionTools: 'invalid' });
+    assert.match(noElevateClick.content[0].text, /DSHCW_COMPUTER_USE_DISABLED/);
+    const badScopeRes = await client.call(`${PFX}health`, { _dshcwSessionTools: 'invalid' });
     assert.equal(badScopeRes.isError, true);
-    assert.match(badScopeRes.content[0].text, /WCU_POLICY_DENIED/);
+    assert.match(badScopeRes.content[0].text, /DSHCW_POLICY_DENIED/);
     assert.equal(await countSpawns(), 0, 'Browser-only mode must spawn 0 PowerShell helpers');
   });
 
   // Mode B (bridgeConfig full vs custom selectionMode parity in (F, T))
   await withServer({
-    WCU_COMPUTER_USE_ENABLED: '0',
-    WCU_BROWSER_ENABLED: '1',
-    WCU_TOOL_MODE: 'full',
-    WCU_ENABLED_TOOLS: JSON.stringify(TOOL_NAMES.filter(n => !DESKTOP_ONLY_TOOLS.has(n))),
+    DSHCW_COMPUTER_USE_ENABLED: '0',
+    DSHCW_BROWSER_ENABLED: '1',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_ENABLED_TOOLS: JSON.stringify(TOOL_NAMES.filter(n => !DESKTOP_ONLY_TOOLS.has(n))),
   }, async ({ client }) => {
     const toolsList = parseData(await client.call(`${PFX}tools`, { operation: 'list' }));
     assert.equal(toolsList.mode, 'full', 'All 23 browser-capable tools in (F,T) must report mode full');
   });
   await withServer({
-    WCU_COMPUTER_USE_ENABLED: '0',
-    WCU_BROWSER_ENABLED: '1',
-    WCU_TOOL_MODE: 'full',
-    WCU_ENABLED_TOOLS: JSON.stringify(['health', 'set_value', 'tools']),
+    DSHCW_COMPUTER_USE_ENABLED: '0',
+    DSHCW_BROWSER_ENABLED: '1',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_ENABLED_TOOLS: JSON.stringify(['health', 'set_value', 'tools']),
   }, async ({ client }) => {
     const toolsList = parseData(await client.call(`${PFX}tools`, { operation: 'list' }));
     assert.equal(toolsList.mode, 'custom', 'True subset in (F,T) must still report mode custom');
   });
 
   // Mode C: (true, false) Desktop-only
-  await withServer({ WCU_COMPUTER_USE_ENABLED: '1', WCU_BROWSER_ENABLED: '0' }, async ({ client, init }) => {
+  await withServer({ DSHCW_COMPUTER_USE_ENABLED: '1', DSHCW_BROWSER_ENABLED: '0' }, async ({ client, init }) => {
     const listed = (await client.request('tools/list')).tools;
     assert.equal(listed.length, 26);
     for (const tool of listed) {
@@ -291,7 +291,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     ]) {
       const res = await client.call(PFX + tool, args);
       assert.equal(res.isError, true, `${tool} browser call must fail`);
-      assert.match(res.content[0].text, /WCU_BROWSER_DISABLED/);
+      assert.match(res.content[0].text, /DSHCW_BROWSER_DISABLED/);
     }
     assert.equal(await countReqs(), 2, 'Only health + list_windows should reach PS backend');
     const clickRes = await client.call(`${PFX}click`, { x: 10, y: 10 });
@@ -299,27 +299,27 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   });
 
   // Mode D: (false, false) Both off
-  await withServer({ WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '0' }, async ({ client, init }) => {
+  await withServer({ DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '0' }, async ({ client, init }) => {
     const listed = (await client.request('tools/list')).tools;
     assert.deepEqual(listed.map(t => t.name), [`${PFX}tools`]);
     assert.equal(Object.hasOwn(init, 'instructions'), false);
     const clickRes = await client.call(`${PFX}click`, { x: 1, y: 1 });
     assert.equal(clickRes.isError, true);
-    assert.match(clickRes.content[0].text, /WCU_COMPUTER_USE_DISABLED/);
+    assert.match(clickRes.content[0].text, /DSHCW_COMPUTER_USE_DISABLED/);
     const navRes = await client.call(`${PFX}set_value`, { elementId: 'new-tab', value: 'http://127.0.0.1:1/' });
     assert.equal(navRes.isError, true);
-    assert.match(navRes.content[0].text, /WCU_BROWSER_DISABLED/);
+    assert.match(navRes.content[0].text, /DSHCW_BROWSER_DISABLED/);
     const enableDesktopRes = await client.call(`${PFX}tools`, { operation: 'enable', names: ['launch_app'] });
     assert.equal(enableDesktopRes.isError, true);
-    assert.match(enableDesktopRes.content[0].text, /WCU_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled/);
+    assert.match(enableDesktopRes.content[0].text, /DSHCW_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled/);
     const enableSharedRes = await client.call(`${PFX}tools`, { operation: 'enable', names: ['click'] });
     assert.equal(enableSharedRes.isError, true);
-    assert.match(enableSharedRes.content[0].text, /WCU_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled/);
+    assert.match(enableSharedRes.content[0].text, /DSHCW_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled/);
     assert.equal(await countSpawns(), 0);
   });
 
-  // Legacy WCU_BROWSER_LANE='off' must keep browserEnabled=true and 26 tools
-  await withServer({ WCU_BROWSER_LANE: 'off' }, async ({ client }) => {
+  // Legacy DSHCW_BROWSER_LANE='off' must keep browserEnabled=true and 26 tools
+  await withServer({ DSHCW_BROWSER_LANE: 'off' }, async ({ client }) => {
     const listed = (await client.request('tools/list')).tools;
     assert.equal(listed.length, 26);
     const health = parseData(await client.call(`${PFX}health`, {}));

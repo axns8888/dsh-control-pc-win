@@ -11,7 +11,7 @@ import {backgroundDesktopArgs,startBackgroundDesktop} from '../mcp/background-de
 
 const repo=path.resolve(import.meta.dirname,'..');
 const ps=path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe');
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-vision-live-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-vision-live-'));
 const source=path.join(root,'toolbar.cs'), exe=path.join(root,'toolbar.exe');
 await writeFile(source,String.raw`
 using System;
@@ -27,7 +27,7 @@ class Toolbar : Form {
   int animationFrame;
   readonly Timer timer=new Timer();
   Toolbar() {
-    Text="Wincu visual fixture"; FormBorderStyle=FormBorderStyle.None; ClientSize=new Size(700,380);
+    Text="Dshcw visual fixture"; FormBorderStyle=FormBorderStyle.None; ClientSize=new Size(700,380);
     StartPosition=FormStartPosition.Manual; Location=new Point(80,90); DoubleBuffered=true;
     Controls.Add(new Button {Text="Export",Location=new Point(550,23),Size=new Size(95,32)});
     timer.Interval=60; timer.Tick+=(s,e)=>{
@@ -72,26 +72,26 @@ class Toolbar : Form {
   [STAThread] static void Main(){Application.Run(new Toolbar());}
 }`);
 execFileSync(ps,['-NoProfile','-NonInteractive','-Command',
-  'Add-Type -Path $env:WCU_SOURCE -OutputAssembly $env:WCU_EXE -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing'],
-  {windowsHide:true,env:{...process.env,WCU_SOURCE:source,WCU_EXE:exe}});
+  'Add-Type -Path $env:DSHCW_SOURCE -OutputAssembly $env:DSHCW_EXE -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing'],
+  {windowsHide:true,env:{...process.env,DSHCW_SOURCE:source,DSHCW_EXE:exe}});
 const owner=startBackgroundDesktop();
 let client;
 const call=async(name,args={})=>{
-  const raw=await client.call('windows_computer_use_'+name,args);
+  const raw=await client.call('dsh_control_windows_'+name,args);
   if (raw.isError) throw new Error(raw.content[0].text);
   return JSON.parse(raw.content[0].text);
 };
 try {
   await owner.ready;
-  client=new McpTestClient(ps,[...backgroundDesktopArgs(owner.name),'-Executable',process.execPath,'-EntryPath',process.env.WCU_TEST_MCP_SERVER || path.join(repo,'mcp/server.mjs')],{
-    env:{...process.env,WCU_IMAGE_MODE:'file',WCU_BROWSER_LANE:'off',WCU_SETTINGS_JSON:JSON.stringify({visualControlsEnabled:true,visualPython:process.env.WCU_VISION_PYTHON,progressOverlayEnabled:false,indicatorEnabled:false})}});
+  client=new McpTestClient(ps,[...backgroundDesktopArgs(owner.name),'-Executable',process.execPath,'-EntryPath',process.env.DSHCW_TEST_MCP_SERVER || path.join(repo,'mcp/server.mjs')],{
+    env:{...process.env,DSHCW_IMAGE_MODE:'file',DSHCW_BROWSER_LANE:'off',DSHCW_SETTINGS_JSON:JSON.stringify({visualControlsEnabled:true,visualPython:process.env.DSHCW_VISION_PYTHON,progressOverlayEnabled:false,indicatorEnabled:false})}});
   await client.init();
   const health=await call('health');
   assert.equal(health.sendInput,false);
   const launch=await call('launch_app',{target:exe,workingDirectory:root});
   let win;
   for (let i=0;i<40&&!win;i++) {
-    win=(await call('list_windows')).windows.find(w=>w.name==='Wincu visual fixture');
+    win=(await call('list_windows')).windows.find(w=>w.name==='Dshcw visual fixture');
     if (!win) await delay(150);
   }
   assert.ok(win,'Fixture appears on isolated desktop');
@@ -160,21 +160,21 @@ try {
   const canvasPixel=async()=>{
     const image=(await call('screenshot',target)).screenshot;
     return execFileSync(ps,['-NoProfile','-NonInteractive','-Command',
-      'Add-Type -AssemblyName System.Drawing; $b=[Drawing.Bitmap]::new($env:WCU_FIXTURE_PNG); try {$p=$b.GetPixel([int]($b.Width*530/700),[int]($b.Height*242/380)); "$($p.R),$($p.G),$($p.B)"} finally {$b.Dispose()}'],
-      {encoding:'utf8',windowsHide:true,env:{...process.env,WCU_FIXTURE_PNG:image.path}}).trim();
+      'Add-Type -AssemblyName System.Drawing; $b=[Drawing.Bitmap]::new($env:DSHCW_FIXTURE_PNG); try {$p=$b.GetPixel([int]($b.Width*530/700),[int]($b.Height*242/380)); "$($p.R),$($p.G),$($p.B)"} finally {$b.Dispose()}'],
+      {encoding:'utf8',windowsHide:true,env:{...process.env,DSHCW_FIXTURE_PNG:image.path}}).trim();
   };
   const before=await canvasPixel();
   assert.equal(before,'255,69,0');
   const obsolete=await selectUndo(await inspect());
   const undo=await selectUndo(await inspect());
-  await assert.rejects(call('click',{...target,elementId:obsolete.id}),/WCU_VISUAL_STALE/);
-  await assert.rejects(call('click',{...target,elementId:undo.id,dispatch:'foreground'}),/WCU_BACKGROUND_DESKTOP_LIMIT/);
+  await assert.rejects(call('click',{...target,elementId:obsolete.id}),/DSHCW_VISUAL_STALE/);
+  await assert.rejects(call('click',{...target,elementId:undo.id,dispatch:'foreground'}),/DSHCW_BACKGROUND_DESKTOP_LIMIT/);
   await command('move');
   await call('click',{...target,elementId:undo.id});
   assert.equal(await canvasPixel(),'255,255,255','Undo removed the rectangle after the window moved');
   const beforeSwap=await selectUndo(await inspect());
   await command('swap');
-  await assert.rejects(call('click',{...target,elementId:beforeSwap.id}),/WCU_VISUAL_STALE/);
+  await assert.rejects(call('click',{...target,elementId:beforeSwap.id}),/DSHCW_VISUAL_STALE/);
   assert.equal(await canvasPixel(),before,'Reordered toolbar refused the old ID without changing the drawing');
   const newUndo=await selectUndo(await inspect());
   await command('animate');

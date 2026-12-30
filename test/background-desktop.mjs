@@ -10,7 +10,7 @@ import { backgroundDesktopArgs, startBackgroundDesktop } from '../mcp/background
 
 const repo = path.resolve(import.meta.dirname, '..');
 const ps = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-background-desktop-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-background-desktop-'));
 const executable = path.join(root, 'fixture.exe');
 const expected = 'Local workspace file 中文';
 await writeFile(path.join(root, 'project.txt'), expected, 'utf8');
@@ -25,7 +25,7 @@ using System.IO;
 using System.Windows.Forms;
 static class Fixture {
   [STAThread] public static void Main() {
-    var window = new Form { Text="Wincu background desktop fixture", Width=550, Height=320, BackColor=Color.Magenta };
+    var window = new Form { Text="Dshcw background desktop fixture", Width=550, Height=320, BackColor=Color.Magenta };
     var field = new TextBox { AccessibleName="Background text field", Left=20, Top=22, Width=380 };
     var button = new Button { Text="Background action", Left=20, Top=64, Width=180 };
     var changed = new Button { Text="Review draft", Left=215, Top=64, Width=185 };
@@ -51,7 +51,7 @@ static class Fixture {
     button.Click += (sender, args) => {
       status.Text="Settings saved"; stored=field.Text!="from replay"; window.Invalidate(); window.Update();
       File.WriteAllText("result.txt", File.ReadAllText("project.txt") + "|" + field.Text + "|" +
-        Environment.GetEnvironmentVariable("WCU_FIXTURE_WORKSPACE") + "|" +
+        Environment.GetEnvironmentVariable("DSHCW_FIXTURE_WORKSPACE") + "|" +
         (Environment.GetEnvironmentVariable("ELECTRON_RUN_AS_NODE") ?? "app"));
     };
     window.Controls.Add(field);
@@ -64,9 +64,9 @@ static class Fixture {
 `;
 const sourcePath = path.join(root, 'fixture.cs');
 await writeFile(sourcePath, source);
-const build = "Add-Type -Path $env:WCU_SOURCE -OutputAssembly $env:WCU_BINARY -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing";
+const build = "Add-Type -Path $env:DSHCW_SOURCE -OutputAssembly $env:DSHCW_BINARY -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing";
 execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command', build], {
-  windowsHide: true, env: {...process.env, WCU_SOURCE:sourcePath, WCU_BINARY:executable},
+  windowsHide: true, env: {...process.env, DSHCW_SOURCE:sourcePath, DSHCW_BINARY:executable},
 });
 
 const owner = startBackgroundDesktop();
@@ -74,7 +74,7 @@ const connect = () => new McpTestClient(ps, [...backgroundDesktopArgs(owner.name
   '-Executable', process.execPath, '-EntryPath', path.join(repo, 'mcp/server.mjs')], {
   // DSH starts the server with ELECTRON_RUN_AS_NODE; apps launched here must
   // not inherit it, or Electron apps would start as Node with no window.
-  env: {...process.env, WCU_TEST_CASE_DIR:path.join(root,'cases'), WCU_FIXTURE_WORKSPACE: 'inherited', WCU_BROWSER_LANE: 'off', WCU_IMAGE_MODE: 'inline', ELECTRON_RUN_AS_NODE: '1'},
+  env: {...process.env, DSHCW_TEST_CASE_DIR:path.join(root,'cases'), DSHCW_FIXTURE_WORKSPACE: 'inherited', DSHCW_BROWSER_LANE: 'off', DSHCW_IMAGE_MODE: 'inline', ELECTRON_RUN_AS_NODE: '1'},
 });
 let client;
 async function closeWorker() {
@@ -87,7 +87,7 @@ async function closeWorker() {
   }
 }
 async function call(name,args,expectError) {
-  const outcome = await client.call('windows_computer_use_' + name,args);
+  const outcome = await client.call('dsh_control_windows_' + name,args);
   if (expectError) {
     assert.equal(outcome.isError,true);
     assert.match(outcome.content[0].text,expectError);
@@ -110,7 +110,7 @@ try {
   let fixture;
   for(let i=0; i<16 && !fixture; i++) {
     const {meta} = await call('list_windows');
-    fixture=meta.windows.find(window=>window.processId===fixturePid && window.name==='Wincu background desktop fixture');
+    fixture=meta.windows.find(window=>window.processId===fixturePid && window.name==='Dshcw background desktop fixture');
     if(!fixture) await delay(125);
   }
   assert.ok(fixture,'The launched app belongs to the background desktop');
@@ -121,16 +121,16 @@ try {
   // A write would change this very same button's label to "Send message".
   const draft = {action:'set_value',target:{name:'Background text field',controlType:'Edit'},arguments:{value:'not sent'}};
   for (const [last,why] of [
-    [{action:'bridge_wait_dialog',arguments:{expectedKind:'file_open',timeoutMs:250}},/WCU_BACKGROUND_DESKTOP_LIMIT.*bridge_wait_dialog/],
+    [{action:'bridge_wait_dialog',arguments:{expectedKind:'file_open',timeoutMs:250}},/DSHCW_BACKGROUND_DESKTOP_LIMIT.*bridge_wait_dialog/],
     [{action:'keypress',arguments:{keys:['Home'],dispatch:'background'}},/background_unavailable.*step 2/],
     [{action:'keypress',arguments:{keys:['a'],thenKeys:[['Home']],dispatch:'background'}},/thenKeys.*foreground/],
-    [{...draft,arguments:{value:'<b>draft</b>',format:'html'}},/WCU_BACKGROUND_DESKTOP_LIMIT.*step 2.*set_value/],
-    [{action:'click',target:draft.target,arguments:{clickCount:2}},/WCU_BACKGROUND_DESKTOP_LIMIT.*step 2.*click/],
-    [{action:'keypress',arguments:{keys:['Tab'],dispatch:'foreground'}},/WCU_BACKGROUND_DESKTOP_LIMIT/],
-    [{action:'focus',target:draft.target,arguments:{}},/WCU_BACKGROUND_DESKTOP_LIMIT.*step 2.*focus/],
-    [{action:'scroll_until',target:draft.target,arguments:{}},/WCU_BACKGROUND_DESKTOP_LIMIT.*step 2.*within/],
-    [{action:'click',target:draft.target,arguments:{dispatch:'foreground'}},/WCU_BACKGROUND_DESKTOP_LIMIT.*step 2.*click/],
-    [{...draft,arguments:{value:'unchanged',commit:'blur'}},/WCU_BACKGROUND_DESKTOP_LIMIT.*foreground commit/]
+    [{...draft,arguments:{value:'<b>draft</b>',format:'html'}},/DSHCW_BACKGROUND_DESKTOP_LIMIT.*step 2.*set_value/],
+    [{action:'click',target:draft.target,arguments:{clickCount:2}},/DSHCW_BACKGROUND_DESKTOP_LIMIT.*step 2.*click/],
+    [{action:'keypress',arguments:{keys:['Tab'],dispatch:'foreground'}},/DSHCW_BACKGROUND_DESKTOP_LIMIT/],
+    [{action:'focus',target:draft.target,arguments:{}},/DSHCW_BACKGROUND_DESKTOP_LIMIT.*step 2.*focus/],
+    [{action:'scroll_until',target:draft.target,arguments:{}},/DSHCW_BACKGROUND_DESKTOP_LIMIT.*step 2.*within/],
+    [{action:'click',target:draft.target,arguments:{dispatch:'foreground'}},/DSHCW_BACKGROUND_DESKTOP_LIMIT.*step 2.*click/],
+    [{...draft,arguments:{value:'unchanged',commit:'blur'}},/DSHCW_BACKGROUND_DESKTOP_LIMIT.*foreground commit/]
   ]) await call('batch',{...target,steps:[draft,last],finalObservation:'none'},why);
   assert.equal((await call('find',{...target,query:'Review draft',ocrFallback:false})).meta.results[0]?.id,review.id);
   const {meta:filled}=await call('batch',{...target,steps:[
@@ -158,9 +158,9 @@ try {
   const {meta:shot,parts}=await call('screenshot',target);
   assert.equal(shot.screenshot.method,'printwindow');
   assert.ok(parts.find(part=>part.type==='image' && part.mimeType==='image/png'));
-  await call('screenshot',{scope:'desktop'},/WCU_BACKGROUND_DESKTOP_LIMIT/);
-  await call('keypress',{...target,keys:['Ctrl','A']},/WCU_BACKGROUND_DESKTOP_LIMIT/);
-  await call('screenshot',{nativeWindowHandle:2},/WCU_BACKGROUND_DESKTOP_WINDOW_UNAVAILABLE/);
+  await call('screenshot',{scope:'desktop'},/DSHCW_BACKGROUND_DESKTOP_LIMIT/);
+  await call('keypress',{...target,keys:['Ctrl','A']},/DSHCW_BACKGROUND_DESKTOP_LIMIT/);
+  await call('screenshot',{nativeWindowHandle:2},/DSHCW_BACKGROUND_DESKTOP_WINDOW_UNAVAILABLE/);
   // DSH restarts MCP for tool and browser settings. Native application state
   // belongs to the desktop, so a fresh MCP worker must find the same draft.
   await closeWorker();
@@ -191,7 +191,7 @@ try {
   const drawn=await call('batch',{...target,testCase:{operation:'run',name:'Drawn control'}});
   assert.equal(drawn.meta.completed,2);
   assert.ok(drawn.meta.observations.ocr>=3);
-  const already=await client.call('windows_computer_use_batch',{...target,testCase:{operation:'run',name:'Drawn control'}});
+  const already=await client.call('dsh_control_windows_batch',{...target,testCase:{operation:'run',name:'Drawn control'}});
   assert.equal(JSON.parse(already.content[0].text).reason,'checkpointAlreadyPresent');
   assert.equal(await readFile(path.join(root,'visual-clicks.txt'),'utf8'),'1');
   // An unrelated executable can present the very same title, class and controls.
@@ -205,14 +205,14 @@ try {
     if (!twin) await delay(100);
   }
   assert.ok(twin);
-  const wrong=await client.call('windows_computer_use_batch',{nativeWindowHandle:twin.nativeWindowHandle,testCase:{operation:'run',name:'Native save',values:{message:'wrong app'}}});
+  const wrong=await client.call('dsh_control_windows_batch',{nativeWindowHandle:twin.nativeWindowHandle,testCase:{operation:'run',name:'Native save',values:{message:'wrong app'}}});
   assert.equal(JSON.parse(wrong.content[0].text).reason,'targetChanged');
   assert.equal(await readFile(path.join(root,'result.txt'),'utf8'),expected+'|from replay|inherited|app');
   // The replay's "Settings saved" is still showing, and nothing before the
   // button clears it: the run stops instead of passing on the old message.
   await save('Native button only',steps.slice(1));
   await writeFile(path.join(root,'result.txt'),'not pressed');
-  const stale=await client.call('windows_computer_use_batch',{...target,testCase:{operation:'run',name:'Native button only'}});
+  const stale=await client.call('dsh_control_windows_batch',{...target,testCase:{operation:'run',name:'Native button only'}});
   assert.equal(JSON.parse(stale.content[0].text).reason,'checkpointAlreadyPresent');
   assert.equal(await readFile(path.join(root,'result.txt'),'utf8'),'not pressed');
   await call('close_window',target);
@@ -307,7 +307,7 @@ static class Fields {
   assert.deepEqual(pair.readBack.map(f=>[f.step,f.value]),[[1,'Title'],[2,'正文']]);
   assert.equal(pair.steps[0].v7,undefined);
   assert.ok(pair.steps[1].v7.pendingCommit.uncommittedCount>=2);
-  const failed=await client.call('windows_computer_use_batch',fill('rewrite','MUST_NOT_RUN'));
+  const failed=await client.call('dsh_control_windows_batch',fill('rewrite','MUST_NOT_RUN'));
   const err=JSON.parse(failed.content[0].text);
   assert.equal(failed.isError,true);
   assert.equal(err.stopReason,'unconfirmed');
@@ -315,7 +315,7 @@ static class Fields {
   assert.equal(err.steps[0].ok,false);
   // A field added by the first edit has a visually identical name. A literal
   // hit alone cannot prove uniqueness, even after earlier successful lookups.
-  const duplicate=await client.call('windows_computer_use_batch',fill('duplicate','MUST_NOT_RUN'));
+  const duplicate=await client.call('dsh_control_windows_batch',fill('duplicate','MUST_NOT_RUN'));
   const ambiguous=JSON.parse(duplicate.content[0].text);
   assert.equal(duplicate.isError,true);
   assert.equal(ambiguous.stopReason,'ambiguous');

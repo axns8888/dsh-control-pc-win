@@ -586,7 +586,7 @@ function fromExtension(message) {
 // it reaches the extension, so a program that took the pipe name first
 // cannot pose as DSH.
 const macWithSecret = (secret, role, theirNonce, ownNonce) => createHmac('sha256', secret)
-  .update(['dsh-wincu-browser', role, theirNonce, ownNonce].join('\n')).digest('hex');
+  .update(['dsh-dshcw-browser', role, theirNonce, ownNonce].join('\n')).digest('hex');
 const sameMac = (given, expected) => {
   const a = Buffer.from(String(given ?? ''), 'hex'), b = Buffer.from(expected, 'hex');
   return a.length === b.length && timingSafeEqual(a, b);

@@ -25,7 +25,7 @@ const dshPluginMod = await import(pathToFileURL(path.join(REPO_ROOT, 'mcp/dsh-pl
 const diagnosticsMod = await import(pathToFileURL(path.join(REPO_ROOT, 'mcp/diagnostics.mjs')).href);
 const policyMod = await import(pathToFileURL(path.join(REPO_ROOT, 'mcp/policy.mjs')).href);
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 export const tier2Tests = [
   // =========================================================================
@@ -36,16 +36,16 @@ export const tier2Tests = [
     tier: 2,
     feature: 'F1',
     issues: [],
-    name: 'quiet mode refuses click with WCU_USER_INPUT_HELD when user keeps a key/button held',
+    name: 'quiet mode refuses click with DSHCW_USER_INPUT_HELD when user keeps a key/button held',
     async run() {
       await withFakeUiaSession({
-        WCU_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'quiet' }),
-        WCU_FAKE_HELD: '1',
-        WCU_TEST_HELD_LIMIT_MS: '500',
+        DSHCW_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'quiet' }),
+        DSHCW_FAKE_HELD: '1',
+        DSHCW_TEST_HELD_LIMIT_MS: '500',
       }, async ({ client, fake }) => {
         const res = await client.call(`${PFX}click`, { x: 10, y: 10 });
         assert.equal(res.isError, true);
-        assert.match(toolErrorText(res), /WCU_USER_INPUT_HELD/);
+        assert.match(toolErrorText(res), /DSHCW_USER_INPUT_HELD/);
         const reqs = await fake.readRequests();
         assert.equal(reqs.some(r => r.action === 'click'), false);
       });
@@ -56,17 +56,17 @@ export const tier2Tests = [
     tier: 2,
     feature: 'F1',
     issues: [],
-    name: 'quiet mode blocks click over unrelated fullscreen app (WCU_USER_FULLSCREEN) but allows targeting that handle',
+    name: 'quiet mode blocks click over unrelated fullscreen app (DSHCW_USER_FULLSCREEN) but allows targeting that handle',
     async run() {
       await withFakeUiaSession({
-        WCU_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'quiet' }),
-        WCU_FAKE_FULLSCREEN: '1',
-        WCU_FAKE_FOREGROUND: '4242',
-        WCU_TEST_FULLSCREEN_LIMIT_MS: '500',
+        DSHCW_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'quiet' }),
+        DSHCW_FAKE_FULLSCREEN: '1',
+        DSHCW_FAKE_FOREGROUND: '4242',
+        DSHCW_TEST_FULLSCREEN_LIMIT_MS: '500',
       }, async ({ client, fake }) => {
         const blocked = await client.call(`${PFX}click`, { x: 10, y: 10 });
         assert.equal(blocked.isError, true);
-        assert.match(toolErrorText(blocked), /WCU_USER_FULLSCREEN/);
+        assert.match(toolErrorText(blocked), /DSHCW_USER_FULLSCREEN/);
         assert.equal((await fake.readRequests()).some(r => r.action === 'click'), false);
 
         const targeted = await client.call(`${PFX}click`, { x: 10, y: 10, nativeWindowHandle: 4242 });
@@ -120,11 +120,11 @@ export const tier2Tests = [
     tier: 2,
     feature: 'F1',
     issues: [],
-    name: 'WCU_ADAPTER_NOTICES surfaces repaired settings inside tools({ operation: "list" }).notices',
+    name: 'DSHCW_ADAPTER_NOTICES surfaces repaired settings inside tools({ operation: "list" }).notices',
     async run() {
       const notice = { settingsRepaired: ['desktopTarget: "legacy_removed"', 'enabledTools: "ghost"'] };
       const env = dshPluginMod.bridgeConfig({}, { notices: notice }).env;
-      await withFakeUiaSession({ WCU_ADAPTER_NOTICES: env.WCU_ADAPTER_NOTICES }, async ({ client }) => {
+      await withFakeUiaSession({ DSHCW_ADAPTER_NOTICES: env.DSHCW_ADAPTER_NOTICES }, async ({ client }) => {
         const list = parseToolJson(await client.call(`${PFX}tools`, { operation: 'list' }));
         assert.deepEqual(list.notices, notice);
       });
@@ -139,10 +139,10 @@ export const tier2Tests = [
     tier: 2,
     feature: 'F2',
     issues: ['101'],
-    name: 'vmBackend() throws WCU_VM_BACKEND_UNKNOWN on unsupported backend ID',
+    name: 'vmBackend() throws DSHCW_VM_BACKEND_UNKNOWN on unsupported backend ID',
     async run() {
-      assert.throws(() => vmBackendsMod.vmBackend('vmware'), /WCU_VM_BACKEND_UNKNOWN/);
-      assert.throws(() => vmBackendsMod.vmBackend(''), /WCU_VM_BACKEND_UNKNOWN/);
+      assert.throws(() => vmBackendsMod.vmBackend('vmware'), /DSHCW_VM_BACKEND_UNKNOWN/);
+      assert.throws(() => vmBackendsMod.vmBackend(''), /DSHCW_VM_BACKEND_UNKNOWN/);
     },
   },
   {
@@ -154,7 +154,7 @@ export const tier2Tests = [
     async run() {
       const { parseRemoteHost } = vmBackendsMod;
       for (const bad of ['', '   ', '-flag', 'a b', 'host:0', 'host:65536', 'host\nnext', '[notipv6]:5985', null, 123]) {
-        assert.throws(() => parseRemoteHost(bad), /WCU_REMOTE_HOST_REQUIRED/, `Expected error for ${JSON.stringify(bad)}`);
+        assert.throws(() => parseRemoteHost(bad), /DSHCW_REMOTE_HOST_REQUIRED/, `Expected error for ${JSON.stringify(bad)}`);
       }
     },
   },
@@ -236,7 +236,7 @@ try { $th = (Get-Item WSMan:\\localhost\\Client\\TrustedHosts -ErrorAction Stop)
       const { createHypervSetupHandler, HYPERV_ROUTE } = hypervRelayMod;
       let current = { vmBackend: 'winrm', remoteHost: '10.0.0.5', hypervVm: '' };
       const reconnects = [];
-      let nextSetup = async () => ({ ok: true, missing: 'WCU_HYPERV_DESKTOP_REQUIRED' });
+      let nextSetup = async () => ({ ok: true, missing: 'DSHCW_HYPERV_DESKTOP_REQUIRED' });
       const handler = createHypervSetupHandler({
         settings: () => current,
         probe: async () => ({ ok: true, backend: 'winrm', available: true, reason: null }),
@@ -247,7 +247,7 @@ try { $th = (Get-Item WSMan:\\localhost\\Client\\TrustedHosts -ErrorAction Stop)
       try {
         const r1 = await fetch(`${srv.baseUrl}${HYPERV_ROUTE}`, { method: 'POST', headers: srv.trustedHeaders() });
         assert.equal(r1.status, 200);
-        assert.equal((await r1.json()).missing, 'WCU_HYPERV_DESKTOP_REQUIRED');
+        assert.equal((await r1.json()).missing, 'DSHCW_HYPERV_DESKTOP_REQUIRED');
         assert.equal(reconnects.length, 0, 'Missing prerequisite must not trigger reconnect');
 
         nextSetup = async () => {
@@ -295,7 +295,7 @@ try { $th = (Get-Item WSMan:\\localhost\\Client\\TrustedHosts -ErrorAction Stop)
           headers: srv.trustedHeaders(),
         });
         assert.equal(missingTarget.status, 400);
-        assert.equal((await missingTarget.json()).error, 'WCU_REMOTE_HOST_REQUIRED');
+        assert.equal((await missingTarget.json()).error, 'DSHCW_REMOTE_HOST_REQUIRED');
 
         current = { vmBackend: 'winrm', remoteHost: '10.0.0.9', hypervVm: '' };
         const p1 = fetch(`${srv.baseUrl}${HYPERV_ROUTE}`, { method: 'POST', headers: srv.trustedHeaders() });
@@ -319,9 +319,9 @@ try { $th = (Get-Item WSMan:\\localhost\\Client\\TrustedHosts -ErrorAction Stop)
     tier: 2,
     feature: 'F3',
     issues: ['101', '105'],
-    name: 'hyperv-relay.mjs blocks forged _wcuApproval token before reaching guest worker',
+    name: 'hyperv-relay.mjs blocks forged _dshcwApproval token before reaching guest worker',
     async run() {
-      await withTempDir('wcu-e2e-forged-', async root => {
+      await withTempDir('dshcw-e2e-forged-', async root => {
         await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true });
         await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
         await mkdir(path.join(root, 'scripts'), { recursive: true });
@@ -331,7 +331,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
   if (-not $line.Trim()) { continue }
   $msg = $line | ConvertFrom-Json
   if ($msg.method -eq 'initialize') {
-    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='wcu'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
+    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='dshcw'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
   } elseif ($msg.method -eq 'tools/call') {
     [IO.File]::AppendAllText('${guestCalls.replaceAll("'", "''")}', $line + [char]10)
     [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ content=@(@{ type='text'; text='{"ok":true}' }) } } | ConvertTo-Json -Compress -Depth 6))
@@ -341,17 +341,17 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
         const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/hyperv-relay.mjs')], {
           env: {
             ...process.env,
-            WCU_VM_BACKEND: 'winrm',
-            WCU_REMOTE_HOST: '10.1.2.6',
-            WCU_APPROVAL_SECRET: 'real-secret-32-bytes-minimum-len',
-            WCU_APPROVAL_LEDGER: path.join(root, 'ledger.json'),
+            DSHCW_VM_BACKEND: 'winrm',
+            DSHCW_REMOTE_HOST: '10.1.2.6',
+            DSHCW_APPROVAL_SECRET: 'real-secret-32-bytes-minimum-len',
+            DSHCW_APPROVAL_LEDGER: path.join(root, 'ledger.json'),
           },
         });
         try {
           await client.init();
-          const res = await client.call(`${PFX}launch_app`, { target: 'calc.exe', _wcuApproval: 'forged.signature' });
+          const res = await client.call(`${PFX}launch_app`, { target: 'calc.exe', _dshcwApproval: 'forged.signature' });
           assert.equal(res.isError, true);
-          assert.match(toolErrorText(res), /WCU_POLICY_DENIED/);
+          assert.match(toolErrorText(res), /DSHCW_POLICY_DENIED/);
           assert.equal(existsSync(guestCalls), false, 'Forged grant must never reach guest worker');
         } finally {
           await client.close();
@@ -364,9 +364,9 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
     tier: 2,
     feature: 'F3',
     issues: ['101', '105'],
-    name: 'hyperv-relay.mjs rejects replayed and argument-tampered _wcuApproval tokens',
+    name: 'hyperv-relay.mjs rejects replayed and argument-tampered _dshcwApproval tokens',
     async run() {
-      await withTempDir('wcu-e2e-replay-', async root => {
+      await withTempDir('dshcw-e2e-replay-', async root => {
         await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true });
         await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
         await mkdir(path.join(root, 'scripts'), { recursive: true });
@@ -376,7 +376,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
   if (-not $line.Trim()) { continue }
   $msg = $line | ConvertFrom-Json
   if ($msg.method -eq 'initialize') {
-    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='wcu'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
+    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='dshcw'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
   } elseif ($msg.method -eq 'tools/call') {
     [IO.File]::AppendAllText('${guestCalls.replaceAll("'", "''")}', $line + [char]10)
     [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ content=@(@{ type='text'; text='{"ok":true}' }) } } | ConvertTo-Json -Compress -Depth 6))
@@ -390,22 +390,22 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
         const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/hyperv-relay.mjs')], {
           env: {
             ...process.env,
-            WCU_VM_BACKEND: 'winrm',
-            WCU_REMOTE_HOST: '10.1.2.7',
-            WCU_APPROVAL_SECRET: secret,
-            WCU_APPROVAL_LEDGER: path.join(root, 'ledger.json'),
+            DSHCW_VM_BACKEND: 'winrm',
+            DSHCW_REMOTE_HOST: '10.1.2.7',
+            DSHCW_APPROVAL_SECRET: secret,
+            DSHCW_APPROVAL_LEDGER: path.join(root, 'ledger.json'),
           },
         });
         try {
           await client.init();
-          const first = await client.call(`${PFX}launch_app`, { ...args, _wcuApproval: token });
+          const first = await client.call(`${PFX}launch_app`, { ...args, _dshcwApproval: token });
           assert.notEqual(first.isError, true, toolErrorText(first));
-          const replay = await client.call(`${PFX}launch_app`, { ...args, _wcuApproval: token });
+          const replay = await client.call(`${PFX}launch_app`, { ...args, _dshcwApproval: token });
           assert.equal(replay.isError, true);
-          assert.match(toolErrorText(replay), /WCU_POLICY_DENIED/);
-          const tampered = await client.call(`${PFX}launch_app`, { target: 'cmd.exe', _wcuApproval: tamperToken });
+          assert.match(toolErrorText(replay), /DSHCW_POLICY_DENIED/);
+          const tampered = await client.call(`${PFX}launch_app`, { target: 'cmd.exe', _dshcwApproval: tamperToken });
           assert.equal(tampered.isError, true);
-          assert.match(toolErrorText(tampered), /WCU_POLICY_DENIED/);
+          assert.match(toolErrorText(tampered), /DSHCW_POLICY_DENIED/);
           const recorded = (await readFile(guestCalls, 'utf8')).trim().split('\n').filter(Boolean);
           assert.equal(recorded.length, 1, 'Only the first valid call may reach guest');
         } finally {
@@ -419,9 +419,9 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
     tier: 2,
     feature: 'F3',
     issues: ['101', '105'],
-    name: 'hyperv-relay.mjs rejects expired _wcuApproval token',
+    name: 'hyperv-relay.mjs rejects expired _dshcwApproval token',
     async run() {
-      await withTempDir('wcu-e2e-expired-', async root => {
+      await withTempDir('dshcw-e2e-expired-', async root => {
         await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true });
         await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
         await mkdir(path.join(root, 'scripts'), { recursive: true });
@@ -430,7 +430,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
   if (-not $line.Trim()) { continue }
   $msg = $line | ConvertFrom-Json
   if ($msg.method -eq 'initialize') {
-    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='wcu'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
+    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='dshcw'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
   }
 }
 `, 'utf8');
@@ -439,17 +439,17 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
         const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/hyperv-relay.mjs')], {
           env: {
             ...process.env,
-            WCU_VM_BACKEND: 'winrm',
-            WCU_REMOTE_HOST: '10.1.2.8',
-            WCU_APPROVAL_SECRET: secret,
-            WCU_APPROVAL_LEDGER: path.join(root, 'ledger.json'),
+            DSHCW_VM_BACKEND: 'winrm',
+            DSHCW_REMOTE_HOST: '10.1.2.8',
+            DSHCW_APPROVAL_SECRET: secret,
+            DSHCW_APPROVAL_LEDGER: path.join(root, 'ledger.json'),
           },
         });
         try {
           await client.init();
-          const res = await client.call(`${PFX}launch_app`, { target: 'notepad.exe', _wcuApproval: expiredToken });
+          const res = await client.call(`${PFX}launch_app`, { target: 'notepad.exe', _dshcwApproval: expiredToken });
           assert.equal(res.isError, true);
-          assert.match(toolErrorText(res), /WCU_POLICY_DENIED/);
+          assert.match(toolErrorText(res), /DSHCW_POLICY_DENIED/);
         } finally {
           await client.close();
         }
@@ -463,7 +463,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
     issues: ['101', '105'],
     name: 'hyperv-relay.mjs deliverImages rejects non-PNG magic bytes, wrong mimeType, and >24 MiB payloads',
     async run() {
-      await withTempDir('wcu-e2e-badimg-', async root => {
+      await withTempDir('dshcw-e2e-badimg-', async root => {
         await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true });
         await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
         await mkdir(path.join(root, 'scripts'), { recursive: true });
@@ -473,7 +473,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
   if (-not $line.Trim()) { continue }
   $msg = $line | ConvertFrom-Json
   if ($msg.method -eq 'initialize') {
-    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='wcu'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
+    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='dshcw'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
   } elseif ($msg.method -eq 'tools/call') {
     $case = $msg.params.arguments.target
     if ($case -eq 'bad-magic') {
@@ -488,7 +488,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `, 'utf8');
         const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/hyperv-relay.mjs')], {
-          env: { ...process.env, WCU_VM_BACKEND: 'winrm', WCU_REMOTE_HOST: '10.1.2.9' },
+          env: { ...process.env, DSHCW_VM_BACKEND: 'winrm', DSHCW_REMOTE_HOST: '10.1.2.9' },
         });
         try {
           await client.init();
@@ -510,7 +510,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
     issues: ['101', '105'],
     name: 'hyperv-relay.mjs returns JSON-RPC -32000 for pending requests when isolated worker disconnects unexpectedly',
     async run() {
-      await withTempDir('wcu-e2e-drop-', async root => {
+      await withTempDir('dshcw-e2e-drop-', async root => {
         await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true });
         await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
         await mkdir(path.join(root, 'scripts'), { recursive: true });
@@ -519,7 +519,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
   if (-not $line.Trim()) { continue }
   $msg = $line | ConvertFrom-Json
   if ($msg.method -eq 'initialize') {
-    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='wcu'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
+    [Console]::WriteLine((@{ jsonrpc='2.0'; id=$msg.id; result=@{ protocolVersion='2025-06-18'; capabilities=@{}; serverInfo=@{ name='dshcw'; version='0.6.4' } } } | ConvertTo-Json -Compress -Depth 6))
   } elseif ($msg.method -eq 'tools/call') {
     [Console]::Error.WriteLine('Simulated guest disconnect')
     exit 2
@@ -527,7 +527,7 @@ while($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `, 'utf8');
         const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/hyperv-relay.mjs')], {
-          env: { ...process.env, WCU_VM_BACKEND: 'winrm', WCU_REMOTE_HOST: '10.1.2.10' },
+          env: { ...process.env, DSHCW_VM_BACKEND: 'winrm', DSHCW_REMOTE_HOST: '10.1.2.10' },
         });
         try {
           await client.init();
@@ -637,10 +637,10 @@ function Get-Process { param($Name) [pscustomobject]@{ Name = 'WindowsSandbox' }
       const probeState = JSON.parse(probeOut.stdout.trim().split(/\r?\n/).at(-1));
       assert.equal(probeState.available, false);
       assert.equal(probeState.reason, 'already-running');
-      assert.equal(probeState.missing, 'WCU_WSB_ALREADY_RUNNING');
+      assert.equal(probeState.missing, 'DSHCW_WSB_ALREADY_RUNNING');
 
       // 2. Behavioral Relay-mode guard test: execute wsb-desktop.ps1 -Mode Relay under running WindowsSandbox.
-      await withTempDir('wcu-e2e-wsbdup-', async root => {
+      await withTempDir('dshcw-e2e-wsbdup-', async root => {
         const dummyExe = path.join(root, 'dummy-wsb.exe');
         await writeFile(dummyExe, '', 'utf8');
         const relayPs = `
@@ -657,12 +657,12 @@ exit $LASTEXITCODE
         const relayOut = await runPowerShell(relayPs, {
           env: {
             NODE_ENV: 'test',
-            WCU_WSB_TEST_EXE: dummyExe,
-            WCU_HOST_NODE: process.execPath,
+            DSHCW_WSB_TEST_EXE: dummyExe,
+            DSHCW_HOST_NODE: process.execPath,
           },
         });
         assert.notEqual(relayOut.code, 0, 'Relay mode must fail non-zero when WindowsSandbox is already running');
-        assert.match(relayOut.stderr, /WCU_WSB_ALREADY_RUNNING/);
+        assert.match(relayOut.stderr, /DSHCW_WSB_ALREADY_RUNNING/);
       });
     },
   },
@@ -675,7 +675,7 @@ exit $LASTEXITCODE
     async run() {
       const wsbPs = path.join(REPO_ROOT, 'scripts/wsb-desktop.ps1');
       assert.equal(existsSync(wsbPs), true, 'scripts/wsb-desktop.ps1 must exist');
-      await withTempDir('wcu-e2e-wsblease-', async root => {
+      await withTempDir('dshcw-e2e-wsblease-', async root => {
         const leaseFile = path.join(root, 'lease');
         await writeFile(leaseFile, '1', 'utf8');
         const old = new Date(Date.now() - 90_000);
@@ -711,14 +711,14 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
       assert.ok(wsb, 'wsb backend must exist');
       assert.equal(typeof wsb.start, 'function');
 
-      await withTempDir('wcu-e2e-wsbfail-', async root => {
+      await withTempDir('dshcw-e2e-wsbfail-', async root => {
         const shimExe = await createWsbTestShim(root);
         const runWsbRelayExpectError = envOverrides => new Promise((resolve, reject) => {
           const child = wsb.start('Relay', '', {
             ...process.env,
             NODE_ENV: 'test',
-            WCU_WSB_TEST_EXE: shimExe,
-            WCU_HOST_NODE: process.execPath,
+            DSHCW_WSB_TEST_EXE: shimExe,
+            DSHCW_HOST_NODE: process.execPath,
             ...envOverrides,
           });
           let stderr = '';
@@ -737,23 +737,23 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
           });
         });
 
-        // (a) Boot timeout: shim writes nothing to <MappedFolder>/ready within WCU_WSB_BOOT_TIMEOUT_MS=500.
+        // (a) Boot timeout: shim writes nothing to <MappedFolder>/ready within DSHCW_WSB_BOOT_TIMEOUT_MS=500.
         const timeoutRes = await runWsbRelayExpectError({
-          WCU_WSB_BOOT_TIMEOUT_MS: '500',
-          WCU_E2E_WSB_SHIM_MODE: 'timeout',
+          DSHCW_WSB_BOOT_TIMEOUT_MS: '500',
+          DSHCW_E2E_WSB_SHIM_MODE: 'timeout',
         });
         assert.notEqual(timeoutRes.code, 0, 'Boot timeout must exit non-zero');
-        assert.match(timeoutRes.stderr, /WCU_WSB_BOOT_TIMEOUT/);
+        assert.match(timeoutRes.stderr, /DSHCW_WSB_BOOT_TIMEOUT/);
 
         // (b) Guest failed signal: shim writes <MappedFolder>/failed with explicit error code.
         const failRes = await runWsbRelayExpectError({
-          WCU_WSB_BOOT_TIMEOUT_MS: '5000',
-          WCU_E2E_WSB_SHIM_MODE: 'failed',
-          WCU_E2E_WSB_FAIL_REASON: 'WCU_WSB_TEST_GUEST_FAILED: simulated guest error',
+          DSHCW_WSB_BOOT_TIMEOUT_MS: '5000',
+          DSHCW_E2E_WSB_SHIM_MODE: 'failed',
+          DSHCW_E2E_WSB_FAIL_REASON: 'DSHCW_WSB_TEST_GUEST_FAILED: simulated guest error',
         });
         assert.notEqual(failRes.code, 0, 'Guest failed file must exit non-zero');
-        assert.match(failRes.stderr, /WCU_WSB_TEST_GUEST_FAILED/);
-        assert.doesNotMatch(failRes.stderr, /WCU_WSB_UNAVAILABLE/);
+        assert.match(failRes.stderr, /DSHCW_WSB_TEST_GUEST_FAILED/);
+        assert.doesNotMatch(failRes.stderr, /DSHCW_WSB_UNAVAILABLE/);
       });
     },
   },
@@ -766,11 +766,11 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F5',
     issues: ['104'],
-    name: 'Calling desktop-only tool when computerUseEnabled=false returns WCU_COMPUTER_USE_DISABLED with 0 PS spawns',
+    name: 'Calling desktop-only tool when computerUseEnabled=false returns DSHCW_COMPUTER_USE_DISABLED with 0 PS spawns',
     async run() {
       await withFakeUiaSession({
-        WCU_COMPUTER_USE_ENABLED: '0',
-        WCU_BROWSER_ENABLED: '1',
+        DSHCW_COMPUTER_USE_ENABLED: '0',
+        DSHCW_BROWSER_ENABLED: '1',
       }, async ({ client, fake }) => {
         for (const [tool, args] of [
           ['launch_app', { target: 'notepad.exe' }],
@@ -779,7 +779,7 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
         ]) {
           const res = await client.call(`${PFX}${tool}`, args);
           assert.equal(res.isError, true, `${tool} must fail when computerUseEnabled=false`);
-          assert.match(toolErrorText(res), /WCU_COMPUTER_USE_DISABLED|TOOL_DISABLED_IN_SETTINGS/);
+          assert.match(toolErrorText(res), /DSHCW_COMPUTER_USE_DISABLED|TOOL_DISABLED_IN_SETTINGS/);
         }
         assert.equal(await fake.spawnCount(), 0);
       });
@@ -790,7 +790,7 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F5',
     issues: ['104'],
-    name: 'Calling browser tool when browserEnabled=false returns WCU_BROWSER_DISABLED with 0 browser spawns',
+    name: 'Calling browser tool when browserEnabled=false returns DSHCW_BROWSER_DISABLED with 0 browser spawns',
     async run() {
       const srv = await createHttpTestServer((_req, res) => {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -798,16 +798,16 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
       });
       try {
         await withFakeUiaSession({
-          WCU_COMPUTER_USE_ENABLED: '1',
-          WCU_BROWSER_ENABLED: '0',
-          WCU_BROWSER_LANE: undefined,
+          DSHCW_COMPUTER_USE_ENABLED: '1',
+          DSHCW_BROWSER_ENABLED: '0',
+          DSHCW_BROWSER_LANE: undefined,
         }, async ({ client, fake }) => {
           const navRes = await client.call(`${PFX}set_value`, { elementId: 'new-tab', value: `${srv.baseUrl}/page` });
           assert.equal(navRes.isError, true);
-          assert.match(toolErrorText(navRes), /WCU_BROWSER_DISABLED/);
+          assert.match(toolErrorText(navRes), /DSHCW_BROWSER_DISABLED/);
           const tabRes = await client.call(`${PFX}snapshot`, { browserTab: 't1' });
           assert.equal(tabRes.isError, true);
-          assert.match(toolErrorText(tabRes), /WCU_BROWSER_DISABLED/);
+          assert.match(toolErrorText(tabRes), /DSHCW_BROWSER_DISABLED/);
           assert.equal((await fake.readRequests()).length, 0);
         });
       } finally {
@@ -820,16 +820,16 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F5',
     issues: ['104'],
-    name: 'windows_computer_use_tools enable refuses disabled desktop tools when computerUseEnabled=false',
+    name: 'dsh_control_windows_tools enable refuses disabled desktop tools when computerUseEnabled=false',
     async run() {
       await withFakeUiaSession({
-        WCU_TOOL_MODE: 'lazy',
-        WCU_COMPUTER_USE_ENABLED: '0',
-        WCU_BROWSER_ENABLED: '1',
+        DSHCW_TOOL_MODE: 'lazy',
+        DSHCW_COMPUTER_USE_ENABLED: '0',
+        DSHCW_BROWSER_ENABLED: '1',
       }, async ({ client }) => {
         const res = await client.call(`${PFX}tools`, { operation: 'enable', names: ['launch_app'] });
         assert.equal(res.isError, true);
-        assert.match(toolErrorText(res), /WCU_COMPUTER_USE_DISABLED|TOOL_DISABLED_IN_SETTINGS/);
+        assert.match(toolErrorText(res), /DSHCW_COMPUTER_USE_DISABLED|TOOL_DISABLED_IN_SETTINGS/);
       });
     },
   },
@@ -838,11 +838,11 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F5',
     issues: ['104'],
-    name: 'windows_computer_use_tools list marks desktop-only tools available=false when computerUseEnabled=false',
+    name: 'dsh_control_windows_tools list marks desktop-only tools available=false when computerUseEnabled=false',
     async run() {
       await withFakeUiaSession({
-        WCU_COMPUTER_USE_ENABLED: '0',
-        WCU_BROWSER_ENABLED: '1',
+        DSHCW_COMPUTER_USE_ENABLED: '0',
+        DSHCW_BROWSER_ENABLED: '1',
       }, async ({ client }) => {
         const listed = parseToolJson(await client.call(`${PFX}tools`, { operation: 'list' }));
         const launch = listed.tools.find(t => t.name === 'launch_app');
@@ -876,8 +876,8 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     name: 'browserEnabled=false rejects batch containing a browserTab step before executing anything',
     async run() {
       await withFakeUiaSession({
-        WCU_COMPUTER_USE_ENABLED: '1',
-        WCU_BROWSER_ENABLED: '0',
+        DSHCW_COMPUTER_USE_ENABLED: '1',
+        DSHCW_BROWSER_ENABLED: '0',
       }, async ({ client, fake }) => {
         const res = await client.call(`${PFX}batch`, {
           steps: [
@@ -886,7 +886,7 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
           ],
         });
         assert.equal(res.isError, true);
-        assert.match(toolErrorText(res), /WCU_BROWSER_DISABLED/);
+        assert.match(toolErrorText(res), /DSHCW_BROWSER_DISABLED/);
         assert.equal((await fake.readRequests()).length, 0);
       });
     },
@@ -896,11 +896,11 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F6',
     issues: ['104'],
-    name: 'computerUseEnabled=false rejects batch containing a desktop-only step with WCU_COMPUTER_USE_DISABLED',
+    name: 'computerUseEnabled=false rejects batch containing a desktop-only step with DSHCW_COMPUTER_USE_DISABLED',
     async run() {
       await withFakeUiaSession({
-        WCU_COMPUTER_USE_ENABLED: '0',
-        WCU_BROWSER_ENABLED: '1',
+        DSHCW_COMPUTER_USE_ENABLED: '0',
+        DSHCW_BROWSER_ENABLED: '1',
       }, async ({ client, fake }) => {
         const res = await client.call(`${PFX}batch`, {
           steps: [
@@ -908,7 +908,7 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
           ],
         });
         assert.equal(res.isError, true);
-        assert.match(toolErrorText(res), /WCU_COMPUTER_USE_DISABLED|TOOL_DISABLED_IN_SETTINGS/);
+        assert.match(toolErrorText(res), /DSHCW_COMPUTER_USE_DISABLED|TOOL_DISABLED_IN_SETTINGS/);
         assert.equal(await fake.spawnCount(), 0);
       });
     },
@@ -933,8 +933,8 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     name: 'Both computerUseEnabled=false and browserEnabled=false reject wait/click/set_value with disabled error',
     async run() {
       await withFakeUiaSession({
-        WCU_COMPUTER_USE_ENABLED: '0',
-        WCU_BROWSER_ENABLED: '0',
+        DSHCW_COMPUTER_USE_ENABLED: '0',
+        DSHCW_BROWSER_ENABLED: '0',
       }, async ({ client, fake }) => {
         const click = await client.call(`${PFX}click`, { x: 1, y: 1 });
         assert.equal(click.isError, true);
@@ -949,15 +949,15 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F6',
     issues: ['104'],
-    name: 'MCP stdio rejects invalid WCU_TOOL_MODE cleanly at startup without hanging',
+    name: 'MCP stdio rejects invalid DSHCW_TOOL_MODE cleanly at startup without hanging',
     async run() {
       const client = new McpTestClient(process.execPath, [path.join(REPO_ROOT, 'mcp/server.mjs')], {
-        env: { ...process.env, WCU_TOOL_MODE: 'invalid-mode' },
+        env: { ...process.env, DSHCW_TOOL_MODE: 'invalid-mode' },
       });
       try {
         const { code } = await client.exited;
         assert.notEqual(code, 0);
-        assert.match(client.stderr, /WCU_TOOL_MODE/);
+        assert.match(client.stderr, /DSHCW_TOOL_MODE/);
       } finally {
         await client.close();
       }
@@ -976,9 +976,9 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     async run() {
       const host = await createDshHostFixture();
       try {
-        await until(() => host.wincuToolNames().length === 26, 20000, '26 tools');
+        await until(() => host.dshcwToolNames().length === 26, 20000, '26 tools');
         const { agent, session } = await host.createAgentSession('sess-fail-closed');
-        const resp = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+        const resp = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
           method: 'POST',
           headers: { ...host.trustedHeaders(), 'content-type': 'application/json' },
           body: JSON.stringify({ sessionId: session.id, computerUse: false, browser: false }),
@@ -987,7 +987,7 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
         assert.equal(resp.status, 200);
         const res = await host.executeTool(agent, 'click', { x: 10, y: 10 });
         assert.equal(res.isError, true);
-        assert.match(JSON.stringify(res), /UNKNOWN_TOOL|WCU_DISABLED_IN_SESSION|not found|restricted/i);
+        assert.match(JSON.stringify(res), /UNKNOWN_TOOL|DSHCW_DISABLED_IN_SESSION|not found|restricted/i);
         assert.equal((await host.readDispatches()).length, 0);
       } finally {
         await host.dispose();
@@ -999,13 +999,13 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F7',
     issues: ['104'],
-    name: 'tools/pre-execute waterfall denies with WCU_DISABLED_IN_SESSION when session has disabled Computer Use',
+    name: 'tools/pre-execute waterfall denies with DSHCW_DISABLED_IN_SESSION when session has disabled Computer Use',
     async run() {
       const host = await createDshHostFixture();
       try {
-        await until(() => host.wincuToolNames().length === 26, 20000, '26 tools');
+        await until(() => host.dshcwToolNames().length === 26, 20000, '26 tools');
         const { agent, session } = await host.createAgentSession('sess-preexec');
-        const resp = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+        const resp = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
           method: 'POST',
           headers: { ...host.trustedHeaders(), 'content-type': 'application/json' },
           body: JSON.stringify({ sessionId: session.id, computerUse: false, browser: false }),
@@ -1015,11 +1015,11 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
         const verdict = await host.ctx.waterfall(
           host.tools.ctx,
           'tools/pre-execute',
-          { callId: 'c1', name: 'mcp__wincu__windows_computer_use_click', arguments: { x: 1, y: 1 }, agent },
+          { callId: 'c1', name: 'mcp__dshcw__dsh_control_windows_click', arguments: { x: 1, y: 1 }, agent },
           () => Promise.resolve({ kind: 'allow' }),
         );
         assert.equal(verdict.kind, 'deny');
-        assert.match(verdict.reason, /WCU_DISABLED_IN_SESSION/);
+        assert.match(verdict.reason, /DSHCW_DISABLED_IN_SESSION/);
       } finally {
         await host.dispose();
       }
@@ -1030,32 +1030,32 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F7',
     issues: ['104'],
-    name: '/dsh-computer-use-win/api/session-tools rejects untrusted HTTP (403), invalid method (405), and malformed JSON (400)',
+    name: '/dsh-control-windows/api/session-tools rejects untrusted HTTP (403), invalid method (405), and malformed JSON (400)',
     async run() {
       const host = await createDshHostFixture();
       try {
-        await until(() => host.wincuToolNames().length === 26, 20000, '26 tools');
-        const noHdr = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+        await until(() => host.dshcwToolNames().length === 26, 20000, '26 tools');
+        const noHdr = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
           method: 'POST',
           headers: { connection: 'close' },
           body: JSON.stringify({ sessionId: 's1', computerUse: false }),
         });
         await noHdr.arrayBuffer();
         assert.equal(noHdr.status, 403);
-        const crossSite = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+        const crossSite = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
           method: 'POST',
           headers: { ...host.trustedHeaders({ 'sec-fetch-site': 'cross-site' }), 'content-type': 'application/json' },
           body: JSON.stringify({ sessionId: 's1', computerUse: false }),
         });
         await crossSite.arrayBuffer();
         assert.equal(crossSite.status, 403);
-        const badMethod = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+        const badMethod = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
           method: 'DELETE',
           headers: host.trustedHeaders(),
         });
         await badMethod.arrayBuffer();
         assert.equal(badMethod.status, 405);
-        const badJson = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+        const badJson = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
           method: 'POST',
           headers: { ...host.trustedHeaders(), 'content-type': 'application/json' },
           body: '{broken',
@@ -1080,10 +1080,10 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
         initialConfig: { indicatorEnabled: false, toolPreset: 'custom', enabledTools: ['wait'] },
       });
       try {
-        await until(() => host.wincuToolNames().length === 1, 20000, 'legacy 1 tool');
-        assert.match(host.wincuToolNames()[0], /windows_computer_use_wait$/);
-        await host.settingsService.update('windows-computer-use', { enabledTools: ['wait', 'health'] });
-        await until(() => host.wincuToolNames().length === 2, 15000, 'legacy 2 tools');
+        await until(() => host.dshcwToolNames().length === 1, 20000, 'legacy 1 tool');
+        assert.match(host.dshcwToolNames()[0], /dsh_control_windows_wait$/);
+        await host.settingsService.update('dsh-control-windows', { enabledTools: ['wait', 'health'] });
+        await until(() => host.dshcwToolNames().length === 2, 15000, 'legacy 2 tools');
       } finally {
         await host.dispose();
       }
@@ -1115,8 +1115,8 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
       assert.equal(fallbackRes.ok, true);
       assert.equal(fallbackRes.commandCalls.length, 0);
       assert.ok(
-        fallbackRes.fetchCalls.some(c => c.url.includes('/dsh-computer-use-win/api/session-tools') && c.headers['x-wcu-request'] === '1'),
-        'Must fall back to trusted POST /dsh-computer-use-win/api/session-tools',
+        fallbackRes.fetchCalls.some(c => c.url.includes('/dsh-control-windows/api/session-tools') && c.headers['x-dshcw-request'] === '1'),
+        'Must fall back to trusted POST /dsh-control-windows/api/session-tools',
       );
       const lockedRes = await runElectronUiScenario('composer-slot', { locked: true });
       assert.equal(lockedRes.disabledWhenLocked, true);
@@ -1167,11 +1167,11 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F8',
     issues: [],
-    name: 'installHostPolicy blocks SSRF/metadata/host-port URLs and caller-supplied _wcuApproval',
+    name: 'installHostPolicy blocks SSRF/metadata/host-port URLs and caller-supplied _dshcwApproval',
     async run() {
       const host = await createDshHostFixture({ withPolicy: true, withProjections: false, withCommands: false, withSessions: false });
       try {
-        await until(() => host.wincuToolNames().length === 26, 20000, '26 tools');
+        await until(() => host.dshcwToolNames().length === 26, 20000, '26 tools');
         const { agent } = await host.createAgentSession('policy-deny');
         const hostPort = await host.executeTool(agent, 'set_value', {
           elementId: 'new-tab',
@@ -1189,10 +1189,10 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
 
         const forged = await host.executeTool(agent, 'launch_app', {
           target: 'notepad.exe',
-          _wcuApproval: 'caller-supplied',
+          _dshcwApproval: 'caller-supplied',
         });
         assert.equal(forged.isError, true);
-        assert.match(JSON.stringify(forged), /WCU_POLICY_DENIED/);
+        assert.match(JSON.stringify(forged), /DSHCW_POLICY_DENIED/);
       } finally {
         await host.dispose();
       }
@@ -1203,17 +1203,17 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
     tier: 2,
     feature: 'F8',
     issues: [],
-    name: 'installHostPolicy denies with WCU_DESKTOP_SWITCHING when desktopRoutePending() and sweepControlDirs protects live pipes',
+    name: 'installHostPolicy denies with DSHCW_DESKTOP_SWITCHING when desktopRoutePending() and sweepControlDirs protects live pipes',
     async run() {
-      await withTempDir('wcu-e2e-sweep-', async tmp => {
-        const orphan = path.join(tmp, 'dsh-wcu-control-9999999-dead');
-        const live = path.join(tmp, `dsh-wcu-control-${process.pid}-live`);
+      await withTempDir('dshcw-e2e-sweep-', async tmp => {
+        const orphan = path.join(tmp, 'dsh-dshcw-control-9999999-dead');
+        const live = path.join(tmp, `dsh-dshcw-control-${process.pid}-live`);
         await mkdir(orphan);
         await mkdir(live);
         const release = await dshPluginMod.holdControlDir(live);
         try {
           const removed = await dshPluginMod.sweepControlDirs({ tmp, alive: () => false });
-          assert.deepEqual(removed, ['dsh-wcu-control-9999999-dead']);
+          assert.deepEqual(removed, ['dsh-dshcw-control-9999999-dead']);
           assert.equal(existsSync(live), true, 'Live pipe-owned directory must be preserved');
         } finally {
           release();
@@ -1222,7 +1222,7 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
 
       const host = await createDshHostFixture({ withPolicy: true, withProjections: false, withCommands: false, withSessions: false });
       try {
-        await until(() => host.wincuToolNames().length === 26, 20000, '26 tools');
+        await until(() => host.dshcwToolNames().length === 26, 20000, '26 tools');
         // Verify policy blocks during pending route via a local Policy unit check against Context.
         const runtimeMock = {
           approvalSecret: 'test-secret-32-bytes-minimum-1234',
@@ -1232,11 +1232,11 @@ $missing = Get-GuestLeaseState '${leaseFile.replaceAll("'", "''")}'
         const c2 = new (host.ctx.constructor)();
         const disposed = policyMod.installHostPolicy(c2, runtimeMock);
         const res = await c2.waterfall(c2, 'tools/pre-execute', {
-          name: 'mcp__wincu__windows_computer_use_click',
+          name: 'mcp__dshcw__dsh_control_windows_click',
           arguments: { x: 1, y: 1 },
         }, () => Promise.resolve({ kind: 'allow' }));
         assert.equal(res.kind, 'deny');
-        assert.match(res.reason, /WCU_DESKTOP_SWITCHING/);
+        assert.match(res.reason, /DSHCW_DESKTOP_SWITCHING/);
         disposed.disposePreExecute();
         await c2.fiber.dispose();
       } finally {

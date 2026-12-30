@@ -15,18 +15,18 @@ import { IN_WSL, linuxPath, atomicJson, writeFileAtomic } from './platform-env.m
 export { IN_WSL, linuxPath, atomicJson, writeFileAtomic };
 
 export const STOPPED = 'COMPUTER_USE_STOPPED_BY_USER: Stopped by user (Esc or custom shortcut). Do not retry desktop input in this turn; the next user turn resumes automatically with no settings change needed.';
-export function buildStandaloneStoppedMessage({ harnessId = 'wincu', pid = process.pid, customDataDir = false } = {}) {
-  const ns = typeof harnessId === 'string' && harnessId.trim() ? harnessId.trim() : 'wincu';
+export function buildStandaloneStoppedMessage({ harnessId = 'dshcw', pid = process.pid, customDataDir = false } = {}) {
+  const ns = typeof harnessId === 'string' && harnessId.trim() ? harnessId.trim() : 'dshcw';
   if (customDataDir) {
-    return `COMPUTER_USE_STOPPED_BY_USER: Stopped by user (standalone instance PID ${pid}, custom WCU_DATA_DIR). Do not run resume commands automatically; ask the user to run "wcu-settings resume --pid ${pid}" in a shell with the same WCU_DATA_DIR environment variable set, or restart this MCP server.`;
+    return `COMPUTER_USE_STOPPED_BY_USER: Stopped by user (standalone instance PID ${pid}, custom DSHCW_DATA_DIR). Do not run resume commands automatically; ask the user to run "dshcw-settings resume --pid ${pid}" in a shell with the same DSHCW_DATA_DIR environment variable set, or restart this MCP server.`;
   }
-  return `COMPUTER_USE_STOPPED_BY_USER: Stopped by user (standalone instance PID ${pid}, namespace "${ns}"). Do not run resume commands automatically; ask the user to run "wcu-settings resume --harness ${ns} --pid ${pid}" or restart this MCP server.`;
+  return `COMPUTER_USE_STOPPED_BY_USER: Stopped by user (standalone instance PID ${pid}, namespace "${ns}"). Do not run resume commands automatically; ask the user to run "dshcw-settings resume --harness ${ns} --pid ${pid}" or restart this MCP server.`;
 }
 const STANDALONE_DEFAULT_LINGER_MS = 25000;
 const STANDALONE_MAX_RECENT_STEPS = 6;
 
 function resolveDefaultStandaloneLingerMs(env = process.env) {
-  const raw = env?.WCU_STANDALONE_LINGER_MS;
+  const raw = env?.DSHCW_STANDALONE_LINGER_MS;
   if (raw !== undefined && raw !== '') {
     const n = Number(raw);
     if (Number.isFinite(n) && n >= 1000 && n <= 60000) return Math.trunc(n);
@@ -36,7 +36,7 @@ function resolveDefaultStandaloneLingerMs(env = process.env) {
 
 export function standaloneActionLabel(action, laneMode = 'quiet_background', locale = 'en', brand = null) {
   const table = overlayStrings(locale, brand);
-  const raw = typeof action === 'string' ? action.trim().replace(/^windows_computer_use_/, '') : '';
+  const raw = typeof action === 'string' ? action.trim().replace(/^dsh_control_windows_/, '') : '';
   if (raw === 'batch') {
     return formatText(table.batchOne || 'Run {0} action', 1).replace(/\b1\b/, '').replace(/\s+/g, ' ').trim() || table.standaloneGenericAction || 'Run action';
   }
@@ -261,8 +261,8 @@ export async function atomicJsonAsync(file, value) {
 }
 
 export class TakeoverControl {
-  constructor({ powershell = DEFAULT_POWERSHELL, onStop = () => {}, onHandoffAction = () => {}, configFile = process.env.WCU_CONFIG_FILE,
-    stateFile = process.env.WCU_STATE_FILE, activityFile=process.env.WCU_ACTIVITY_FILE, handoffFile = undefined, controlDir = undefined,
+  constructor({ powershell = DEFAULT_POWERSHELL, onStop = () => {}, onHandoffAction = () => {}, configFile = process.env.DSHCW_CONFIG_FILE,
+    stateFile = process.env.DSHCW_STATE_FILE, activityFile=process.env.DSHCW_ACTIVITY_FILE, handoffFile = undefined, controlDir = undefined,
     testMode = false, config = {}, locale, helperIdleMs = HELPER_IDLE_MS, computerUseDisabled = false, displayBrand = null,
     standaloneMode = false, standaloneStopPolicy = undefined, standaloneBaseConfig = null, standaloneSettingsFile = null, standaloneResumeFile = null, standaloneLingerMs = undefined } = {}) {
     this.powershell = powershell; this.onStop = onStop;
@@ -307,18 +307,18 @@ export class TakeoverControl {
     this.fixedLocale = locale; this.locale = overlayLocale(locale ?? systemLocale());
     this.testMode = testMode; this.config = normalizeSettings(config); this.active = 0; this.shown = 0; this.pendingForegroundCount = 0; this.paused = false;
     this.computerUseDisabled = Boolean(computerUseDisabled);
-    this.layoutFile=process.env.WCU_LAYOUT_FILE;
+    this.layoutFile=process.env.DSHCW_LAYOUT_FILE;
     this.layoutWrite=Promise.resolve();
     this.progressPreviewToken=this.config.progressPreviewToken;
     this.suppressedLingerKey=null;
     this.activityFile=activityFile;this.seriesHeld=false;this.seriesIndicator=false;this.seriesKey=null;this.stoppedSeriesKey=null;this.stopEventSeriesKey=null;this.blockedSeries=new Map();
-    this.eventName = `Local\\DSH-WCU-${randomUUID()}`; this.waiters = new Map(); this.nextId = 0;
+    this.eventName = `Local\\DSH-DSHCW-${randomUUID()}`; this.waiters = new Map(); this.nextId = 0;
     this.armedChild = null;
     this.helperIdleMs = helperIdleMs;
     this.previewUntil = 0;
     this.resumeToken = this.config.resumeToken; this.previewToken = this.config.previewToken; this.pauseMessage = STOPPED;
-    this.backgroundOnly = process.env.WCU_BACKGROUND_DESKTOP === '1';
-    this.disabledForTest = process.env.NODE_ENV === 'test' && process.env.WCU_TEST_NO_TAKEOVER === '1';
+    this.backgroundOnly = process.env.DSHCW_BACKGROUND_DESKTOP === '1';
+    this.disabledForTest = process.env.NODE_ENV === 'test' && process.env.DSHCW_TEST_NO_TAKEOVER === '1';
     this.recordingActive = false;
     this.downloadsActive = false;
     this.lastHibernatedAt = null;
@@ -351,7 +351,7 @@ export class TakeoverControl {
       this.lastStateKey = JSON.stringify(body);
       if (saved.active > 0) this.persist('previous-worker-ended');
     } catch (error) { if (this.stateFile && error.code !== 'ENOENT') throw error; }
-    if (this.configFile || this.activityFile || this.handoffFile || this.controlDir || (this.handoffFile !== null && (process.env.WCU_HANDOFF_FILE || process.env.WCU_CONTROL_DIR))) {
+    if (this.configFile || this.activityFile || this.handoffFile || this.controlDir || (this.handoffFile !== null && (process.env.DSHCW_HANDOFF_FILE || process.env.DSHCW_CONTROL_DIR))) {
       this.pollControls();
     }
   }
@@ -364,8 +364,8 @@ export class TakeoverControl {
     if (this.controlDir) return path.join(this.controlDir, 'handoff.json');
     const anchor = this.configFile || this.activityFile || this.stateFile;
     if (anchor) return path.join(path.dirname(anchor), 'handoff.json');
-    if (process.env.WCU_HANDOFF_FILE) return process.env.WCU_HANDOFF_FILE;
-    if (process.env.WCU_CONTROL_DIR) return path.join(process.env.WCU_CONTROL_DIR, 'handoff.json');
+    if (process.env.DSHCW_HANDOFF_FILE) return process.env.DSHCW_HANDOFF_FILE;
+    if (process.env.DSHCW_CONTROL_DIR) return path.join(process.env.DSHCW_CONTROL_DIR, 'handoff.json');
     return null;
   }
   get helperDisabled() { return this.backgroundOnly || this.disabledForTest || this.computerUseDisabled || this.config.computerUseEnabled === false; }
@@ -374,7 +374,7 @@ export class TakeoverControl {
   // desktop: under Less disruption the user keeps working on the screen, and
   // a VM target leaves the local window alone.
   get compactWindowWanted() {
-    return Number(process.env.WCU_HOST_UI_PID) > 0 && this.config.compactWindowEnabled !== false && this.config.allowDshHostControl !== true && this.config.desktopTarget === 'fast';
+    return Number(process.env.DSHCW_HOST_UI_PID) > 0 && this.config.compactWindowEnabled !== false && this.config.allowDshHostControl !== true && this.config.desktopTarget === 'fast';
   }
   get standaloneSessionActive() {
     return Boolean(
@@ -679,8 +679,8 @@ export class TakeoverControl {
       && !this.helperDisabled
       && !this.helperFailed
       && this.config.progressOverlayEnabled !== false
-      && process.env.WCU_PROGRESS_OVERLAY !== '0'
-      && (this.testMode || process.env.WCU_INDICATOR !== '0')
+      && process.env.DSHCW_PROGRESS_OVERLAY !== '0'
+      && (this.testMode || process.env.DSHCW_INDICATOR !== '0')
     );
   }
   buildStandaloneProgressPayload(status, { endedAt = 0 } = {}) {
@@ -1325,8 +1325,8 @@ export class TakeoverControl {
       this.helperPid = 0;
       const args = ['-NoLogo', '-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', windowsScript(helperScript), '-CancelEvent', this.eventName];
       if (this.testMode) args.push('-TestMode');
-      const helperEnv={...process.env};delete helperEnv.WCU_APPROVAL_SECRET;delete helperEnv.WCU_APPROVAL_LEDGER;
-      const child = this.child = spawn(this.powershell, args, { cwd: WORK_DIR, env:windowsEnv(helperEnv,Object.keys(helperEnv).filter(name=>name.startsWith('WCU_'))), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+      const helperEnv={...process.env};delete helperEnv.DSHCW_APPROVAL_SECRET;delete helperEnv.DSHCW_APPROVAL_LEDGER;
+      const child = this.child = spawn(this.powershell, args, { cwd: WORK_DIR, env:windowsEnv(helperEnv,Object.keys(helperEnv).filter(name=>name.startsWith('DSHCW_'))), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
       const startupFailure = error => {
         clearTimeout(deadline);
         reject(error);
@@ -1411,9 +1411,9 @@ export class TakeoverControl {
       // itself takes DSH's shape; Less disruption keeps the user's own.
       sent.replaceCursor = this.config.cursorIndicatorEnabled !== false && this.config.desktopTarget === 'fast';
       // DSH's window shrinks only on this desktop (not for a virtual machine).
-      const hostPid = Number(process.env.WCU_HOST_UI_PID) || 0;
+      const hostPid = Number(process.env.DSHCW_HOST_UI_PID) || 0;
       sent.compactWindow = this.compactWindowWanted;
-      if (hostPid > 0) { sent.hostWindowPid = hostPid; sent.hostWindowImage = process.env.WCU_HOST_UI_EXE ?? ''; }
+      if (hostPid > 0) { sent.hostWindowPid = hostPid; sent.hostWindowImage = process.env.DSHCW_HOST_UI_EXE ?? ''; }
     }
     return sent;
   }

@@ -10,7 +10,7 @@ foreach($name in @('Get-Prop','Invoke-Safe','Convert-Rect','Get-WindowProcessId'
 }
 Add-Type -TypeDefinition @'
 using System; using System.Collections.Generic;
-public static class WcuInputHold { public static bool Begin(long target){return false;} }
+public static class DshcwInputHold { public static bool Begin(long target){return false;} }
 public static class WindowsComputerUseNative {
  public sealed class ProcessIdentity { public bool Gone,TokenAccessDenied; public string ImagePath=@"C:\fixture\app.exe";public uint Integrity=8192; }
  public static ProcessIdentity ReadInputProcess(uint pid,bool checkImage){return new ProcessIdentity();}
@@ -51,13 +51,13 @@ function Set-WindowForeground {param($Element) if($script:FailActivate){return $
 function Assert-Equal {param($Actual,$Expected,$What) if($Actual -ne $Expected){throw "$What`: expected '$Expected', actual '$Actual'"}}
 function Expect-Error {param([scriptblock]$Body,[string]$Pattern) $hit=$false;try{& $Body}catch{$hit=$true;if($_.Exception.Message -notmatch $Pattern){throw}};if(-not $hit){throw "Expected failure $Pattern"}}
 # The user works in window 100 (process 1); DSH's target is window 200 (process 2).
-function Scene {$N::Reset();$N::Pids[100]=1;$N::Pids[200]=2;$N::Front=100;$N::CursorX=500;$N::CursorY=600;$script:FailActivate=$false;$script:WcuSeries='["s",1]';$script:InputWindow=@{series=$null;hwnd=[int64]0;at=0}}
+function Scene {$N::Reset();$N::Pids[100]=1;$N::Pids[200]=2;$N::Front=100;$N::CursorX=500;$N::CursorY=600;$script:FailActivate=$false;$script:DshcwSeries='["s",1]';$script:InputWindow=@{series=$null;hwnd=[int64]0;at=0}}
 $target=[pscustomobject]@{nativeWindowHandle=200}
 $checks=@()
 
 # 1. A Low disruption click: the target comes forward, then the pointer and the foreground go back.
 Scene
-$script:WcuLowDisruption=$true
+$script:DshcwLowDisruption=$true
 $state=Start-Input -InputObject $target -Hwnd 200
 Assert-Equal $N::Front 200 'target in front for the input'
 $N::CursorX=40;$N::CursorY=50;$state.moved=@{x=40;y=50}
@@ -76,7 +76,7 @@ Assert-Equal $result.pointer 'left where the user moved it' 'pointer'; Assert-Eq
 
 # Foreground leaves the cursor at the action and still gives the window back.
 Scene
-$script:WcuLowDisruption=$false
+$script:DshcwLowDisruption=$false
 $state=Start-Input -InputObject $target -Hwnd 200
 $N::CursorX=40;$N::CursorY=50;$state.moved=@{x=40;y=50}
 $result=[ordered]@{};Complete-Input $state $result
@@ -133,13 +133,13 @@ Scene
 Assert-Equal (Resolve-InputWindow ([pscustomobject]@{})) 100 'no history: the window in front'
 $script:InputWindow=@{series='["s",1]';hwnd=[int64]200;at=0}
 Assert-Equal (Resolve-InputWindow ([pscustomobject]@{})) 200 'same series: the last input window'
-$script:WcuSeries='["s",2]'
+$script:DshcwSeries='["s",2]'
 Assert-Equal (Resolve-InputWindow ([pscustomobject]@{})) 100 'next turn: the window in front'
-$script:WcuSeries=$null;$script:InputWindow=@{series=$null;hwnd=[int64]200;at=[DateTimeOffset]::Now.ToUnixTimeMilliseconds()}
+$script:DshcwSeries=$null;$script:InputWindow=@{series=$null;hwnd=[int64]200;at=[DateTimeOffset]::Now.ToUnixTimeMilliseconds()}
 Assert-Equal (Resolve-InputWindow ([pscustomobject]@{})) 200 'no host series: recent input window'
 $script:InputWindow.at=0
 Assert-Equal (Resolve-InputWindow ([pscustomobject]@{})) 100 'no host series: stale after two minutes'
-$script:WcuSeries='["s",1]';$script:InputWindow=@{series='["s",1]';hwnd=[int64]250;at=0}
+$script:DshcwSeries='["s",1]';$script:InputWindow=@{series='["s",1]';hwnd=[int64]250;at=0}
 Assert-Equal (Resolve-InputWindow ([pscustomobject]@{})) 100 'closed window: the window in front'; $checks+='targetless input follows DSH'
 
 # 7b. Each result can say how its window was chosen (issue #82).
@@ -177,21 +177,21 @@ $N::Pids[211]=2;$N::AtPoint=211; Assert-PointOnTarget 10 10 200
 $N::Pids[500]=4;$N::AtPoint=500; Expect-Error {Assert-PointOnTarget 10 10 200} 'POINT_COVERED'; $checks+='covered point refused'
 Assert-Equal $N::SentBack 0 'windows of other programs are never moved'
 # DSH's own window (process 9), on top in its corner, steps back for a point it covers.
-$hostBefore=$env:WCU_HOST_UI_PID
+$hostBefore=$env:DSHCW_HOST_UI_PID
 try {
-  $env:WCU_HOST_UI_PID='9'
+  $env:DSHCW_HOST_UI_PID='9'
   # Only while DSH's window is in its corner: otherwise it is left as it is.
-  $script:WcuHostCompact=$false
+  $script:DshcwHostCompact=$false
   Scene;$N::SentBack=0;$N::Stuck=$false;$N::Pids[900]=9;$N::AtPoint=900;$N::Beneath=200
   Expect-Error {Assert-PointOnTarget 10 10 200} 'POINT_COVERED'; Assert-Equal $N::SentBack 0 'DSH outside its corner is never moved'
-  $script:WcuHostCompact=$true
+  $script:DshcwHostCompact=$true
   Scene;$N::SentBack=0;$N::Stuck=$false;$N::Pids[900]=9;$N::AtPoint=900;$N::Beneath=200
   $N::Reported=0; Assert-PointOnTarget 10 10 200; Assert-Equal $N::SentBack 900 'DSH steps back for a point it covers'; Assert-Equal $N::Reported 1 'the helper hears of the point first'
   Scene;$N::SentBack=0;$N::Stuck=$true;$N::Pids[900]=9;$N::AtPoint=900;$N::Beneath=200
   Expect-Error {Assert-PointOnTarget 10 10 200} 'POINT_COVERED'; Assert-Equal $N::SentBack 900 'a DSH window that stays put still refuses the point'
   Scene;$N::SentBack=0;$N::Stuck=$false;$N::Pids[900]=9;$N::AtPoint=900;$N::Beneath=500;$N::Pids[500]=4
   Expect-Error {Assert-PointOnTarget 10 10 200} 'POINT_COVERED'; Assert-Equal $N::SentBack 900 'what shows beneath DSH must still be the target'
-} finally { $env:WCU_HOST_UI_PID=$hostBefore; $script:WcuHostCompact=$false }
+} finally { $env:DSHCW_HOST_UI_PID=$hostBefore; $script:DshcwHostCompact=$false }
 $checks+='DSH steps aside'
 
 # 9. Keys never go to a window that took the foreground in between.

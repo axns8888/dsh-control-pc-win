@@ -512,9 +512,9 @@ test('turn-report.mjs renders bilingual ZH/EN plain-language hints for all 6 Ite
     { code: 'BATCH_PARALLEL_IMAGE_BUDGET_EXCEEDED', tag: 'policy_limit', lane: 'browser' },
     { code: 'BROWSER_NETWORK_UNAVAILABLE', tag: 'connection_lost', lane: 'browser' },
     { code: 'BRIDGE_DIALOG_STILL_OPEN', tag: 'os_dialog', lane: 'bridge' },
-    { code: 'WCU_MEMORY_WRITE_APPROVAL', tag: 'approval_required', lane: 'desktop' },
-    { code: 'WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL', tag: 'approval_required', lane: 'browser' },
-    { code: 'WCU_SCOPE_ENVELOPE_VIOLATION', tag: 'security_blocked', lane: 'desktop' },
+    { code: 'DSHCW_MEMORY_WRITE_APPROVAL', tag: 'approval_required', lane: 'desktop' },
+    { code: 'DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL', tag: 'approval_required', lane: 'browser' },
+    { code: 'DSHCW_SCOPE_ENVELOPE_VIOLATION', tag: 'security_blocked', lane: 'desktop' },
   ];
 
   const xss = '<script>alert("xss")</script><img src=x onerror=alert(1)>';
@@ -522,7 +522,7 @@ test('turn-report.mjs renders bilingual ZH/EN plain-language hints for all 6 Ite
 
   const calls = iter6Codes.map((item, idx) => ({
     index: idx + 1,
-    tool: 'windows_computer_use_batch',
+    tool: 'dsh_control_windows_batch',
     lane: item.lane,
     ok: false,
     status: 'blocked',
@@ -534,11 +534,11 @@ test('turn-report.mjs renders bilingual ZH/EN plain-language hints for all 6 Ite
   // Privacy curtain step with an Iter-6 error code MUST suppress hint and error details
   calls.push({
     index: calls.length + 1,
-    tool: 'windows_computer_use_type_text',
+    tool: 'dsh_control_windows_type_text',
     lane: 'browser',
     privacyCurtain: true,
-    errorCode: 'WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL',
-    error: 'WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL: PRIVACY_LEAK_CANARY',
+    errorCode: 'DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL',
+    error: 'DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL: PRIVACY_LEAK_CANARY',
   });
 
   const zhBuilt = buildOfflineTurnReport({ sessionId: 'sess-i6', turnId: '6', locale: 'zh', calls }, { locale: 'zh' });
@@ -554,7 +554,7 @@ test('turn-report.mjs renders bilingual ZH/EN plain-language hints for all 6 Ite
     assert.equal(html.includes('C:\\Users\\Alice'), false, `${lang}: local user path must be redacted`);
     assert.equal(html.includes('PRIVACY_LEAK_CANARY'), false, `${lang}: privacy curtain must suppress error text`);
 
-    const explainMatches = [...html.matchAll(/<div class="wcu-err-explain" data-wcu-error-tag="([^"]+)">([\s\S]*?)<\/div>/g)];
+    const explainMatches = [...html.matchAll(/<div class="dshcw-err-explain" data-dshcw-error-tag="([^"]+)">([\s\S]*?)<\/div>/g)];
     assert.equal(explainMatches.length, 6, `${lang}: expected exactly 6 hints (privacy curtain step suppressed), got ${explainMatches.length}`);
     for (let i = 0; i < iter6Codes.length; i += 1) {
       assert.equal(explainMatches[i][1], iter6Codes[i].tag, `${lang}: ${iter6Codes[i].code} tag mismatch`);

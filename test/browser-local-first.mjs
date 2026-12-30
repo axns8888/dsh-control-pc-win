@@ -17,10 +17,10 @@ assert.equal(NEW_TAB.exec('b1f2e:new-tab')?.[1], 'b1f2e');
 assert.ok(isBrowserElementId('dsh:new-tab'), 'dsh:new-tab is a browser call');
 assert.equal(NEW_TAB.exec('desktop:new-tab'), null);
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-local-first-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-local-first-'));
 const env = { ...process.env };
-for (const key of ['WCU_BROWSER_EXTENSION_PIPE', 'WCU_BROWSER_EXTENSION_SEEN_FILE', 'WCU_BROWSER_CDP_URL', 'WCU_BROWSER_BIDI_URL']) delete env[key];
-const lane = new BrowserLane({ env: { ...env, WCU_BROWSER_APP: 'firefox' } });
+for (const key of ['DSHCW_BROWSER_EXTENSION_PIPE', 'DSHCW_BROWSER_EXTENSION_SEEN_FILE', 'DSHCW_BROWSER_CDP_URL', 'DSHCW_BROWSER_BIDI_URL']) delete env[key];
+const lane = new BrowserLane({ env: { ...env, DSHCW_BROWSER_APP: 'firefox' } });
 try {
   lane.defaultAppReady = Promise.resolve('chrome'); lane.defaultApp = 'chrome';
   const agent = { key: 'bagent', name: 'Edge (agent)', source: 'agent', status: 'connected', cdp: { closed: false, close() {} } };
@@ -89,7 +89,7 @@ try {
   // fallback only when the extension is installed or has connected before.
   edge.status = 'disconnected'; remote.status = 'disconnected'; calls.length = 0;
   const seen = path.join(root, 'seen.json');
-  lane.env = { ...lane.env, LOCALAPPDATA: root, WCU_BROWSER_EXTENSION_PIPE: 'pipe-for-test', WCU_BROWSER_EXTENSION_SEEN_FILE: seen };
+  lane.env = { ...lane.env, LOCALAPPDATA: root, DSHCW_BROWSER_EXTENSION_PIPE: 'pipe-for-test', DSHCW_BROWSER_EXTENSION_SEEN_FILE: seen };
   let result = await lane.run('set_value', { elementId: 'new-tab', value: 'https://example.com' }, {});
   assert.deepEqual(calls, [['bidi', 'new-tab']]);
   assert.equal(result.meta.note, undefined, 'An extension that was never installed leaves nothing to explain');
@@ -103,10 +103,10 @@ try {
   await writeFile(path.join(profile, 'Preferences'), JSON.stringify({
     extensions: { settings: { [EXTENSION_IDS[0]]: { path: root, state: 1 } } },
   }));
-  lane.env = { ...lane.env, WCU_BROWSER_EXTENSION_SEEN_FILE: path.join(root, 'not-connected-yet.json') };
+  lane.env = { ...lane.env, DSHCW_BROWSER_EXTENSION_SEEN_FILE: path.join(root, 'not-connected-yet.json') };
   result = await lane.run('set_value', { elementId: 'new-tab', value: 'https://example.com' }, {});
   assert.match(result.meta.note, /not connected now/, 'An installed extension that never connected still explains the fallback');
-  lane.env = { ...lane.env, WCU_BROWSER_EXTENSION_PIPE: undefined };
+  lane.env = { ...lane.env, DSHCW_BROWSER_EXTENSION_PIPE: undefined };
   assert.deepEqual(await lane.localFallbackNote(), {}, 'With the extension switched off, nothing to explain');
 
   lane.bidiBackend = async () => null;

@@ -61,7 +61,7 @@ export function isLocalPidAlive(pid, pidNs, opts = {}) {
 
 export function canSweepProfileDir(meta, opts = {}) {
   if (!meta || typeof meta !== 'object') return false;
-  if (meta.marker !== 'wcu-agent-profile') return false;
+  if (meta.marker !== 'dshcw-agent-profile') return false;
   const currentNs = opts.currentNs ?? currentPidNamespace(opts);
   if (!meta.ns || meta.ns !== currentNs) return false;
   const hasUid = opts.uid !== undefined || typeof process.getuid === 'function';
@@ -163,18 +163,18 @@ function isSafeCandidateDir(candidate, uid, opts = {}) {
 
 export function resolveWslAgentDir(env = process.env, opts = {}) {
   if (!isWslEnv({ ...opts, env })) {
-    return env.WCU_BROWSER_PROFILE || (opts.pluginDataRoot ? path.join(opts.pluginDataRoot, 'agent-browser') : '');
+    return env.DSHCW_BROWSER_PROFILE || (opts.pluginDataRoot ? path.join(opts.pluginDataRoot, 'agent-browser') : '');
   }
   const uid = opts.uid ?? (typeof process.getuid === 'function' ? process.getuid() : 0);
   const candidates = [];
-  const configured = env.WCU_BROWSER_PROFILE;
+  const configured = env.DSHCW_BROWSER_PROFILE;
   if (configured) candidates.push({ path: configured, custom: true });
   if (opts.pluginDataRoot) candidates.push({ path: path.posix.join(opts.pluginDataRoot, 'agent-browser'), custom: false });
   const xdg = String(env.XDG_RUNTIME_DIR ?? '').trim();
-  if (xdg) candidates.push({ path: path.posix.join(xdg, 'wincu-browser'), custom: false });
+  if (xdg) candidates.push({ path: path.posix.join(xdg, 'dshcw-browser'), custom: false });
   const tmp = String(opts.tmpdir ?? os.tmpdir());
-  candidates.push({ path: path.posix.join(tmp, `wincu-browser-${uid}`), custom: false });
-  candidates.push({ path: `/tmp/wincu-browser-${uid}`, custom: false });
+  candidates.push({ path: path.posix.join(tmp, `dshcw-browser-${uid}`), custom: false });
+  candidates.push({ path: `/tmp/dshcw-browser-${uid}`, custom: false });
 
   let chosen = null;
   let chosenIsCustom = false;
@@ -280,7 +280,7 @@ export function findLinuxBrowserExecutable(env = process.env, opts = {}) {
     return true;
   };
 
-  const override = String(env.WCU_BROWSER_EXE || env.WCU_BROWSER_PATH || '').trim();
+  const override = String(env.DSHCW_BROWSER_EXE || env.DSHCW_BROWSER_PATH || '').trim();
   if (override) {
     if (!isValidExe(override)) return null;
     return { key: 'custom', name: path.posix.basename(override), path: override };
@@ -345,7 +345,7 @@ export function checkWslDisplay(env = process.env, opts = {}) {
 
   return {
     ok: false,
-    reason: 'BROWSER_DISPLAY_UNAVAILABLE: No live WSLg display was detected (checked DISPLAY and WAYLAND_DISPLAY). Enable WSLg or check DISPLAY/WAYLAND_DISPLAY, or turn off "Show window" (browserVisible: false / WCU_BROWSER_HEADLESS=1) to run headless.',
+    reason: 'BROWSER_DISPLAY_UNAVAILABLE: No live WSLg display was detected (checked DISPLAY and WAYLAND_DISPLAY). Enable WSLg or check DISPLAY/WAYLAND_DISPLAY, or turn off "Show window" (browserVisible: false / DSHCW_BROWSER_HEADLESS=1) to run headless.',
   };
 }
 
@@ -385,7 +385,7 @@ export function parseSetLocalAppData(output) {
 }
 
 export async function resolveWindowsLocalAppData(env = process.env, opts = {}) {
-  const override = String(env.WCU_WIN_LOCALAPPDATA ?? '').trim();
+  const override = String(env.DSHCW_WIN_LOCALAPPDATA ?? '').trim();
   if (override) {
     return /^[A-Za-z]:[\\/]/.test(override)
       ? linuxPath(override, { wsl: true, convert: opts.convert })
@@ -475,7 +475,7 @@ export async function discoverWindowsUserBrowser({ env = process.env, selectedAp
   const winLocalAppData = await resolveWindowsLocalAppData(env, opts);
   if (!winLocalAppData) return { candidate: null, networkingMode, networkingConfirmed, networkingUnknown };
 
-  const selected = selectedApp ?? env.WCU_BROWSER_ATTACH_APP;
+  const selected = selectedApp ?? env.DSHCW_BROWSER_ATTACH_APP;
   const choices = selected === 'edge' || selected === 'chrome'
     ? [selected]
     : [defaultApp, 'chrome', 'edge', 'brave', 'chromium'];

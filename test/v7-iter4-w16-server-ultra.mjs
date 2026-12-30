@@ -22,9 +22,9 @@
 //   Group 5: I4-R3 + I4-R6 M1/M2/M6 Feature Wiring
 //            (declarative precondition reject_self_examine & skip_if_satisfied on standalone
 //            and batch.steps[], tools register_artifact/rename_artifact + MOTW/taint +
-//            WCU_ARTIFACT_CLOUD_PLACEHOLDER, bridge_wait_dialog overwrite_confirm immediate
+//            DSHCW_ARTIFACT_CLOUD_PLACEHOLDER, bridge_wait_dialog overwrite_confirm immediate
 //            handoff / Save As auto-extension candidate / Office Backstage F12 hint,
-//            forward stateGraph.isDeadEnd & k-cycle WCU_DEAD_END_LOOP, browser outline
+//            forward stateGraph.isDeadEnd & k-cycle DSHCW_DEAD_END_LOOP, browser outline
 //            axLabelDivergences taint escalation).
 //   Group 6: Cold-Start Static Import Audit, Fixed Prefix Slimming P1+P2,
 //            shortcuts Title-Agnostic Dedup, list_windows Slimming,
@@ -52,10 +52,10 @@ import { TOOL_NAMES, LITE_TOOL_NAMES } from '../mcp/catalog.mjs';
 import { saveCase } from '../mcp/test-cases.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_BROWSER_HEADLESS = '1';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
-process.env.WCU_INDICATOR = '0';
-process.env.WCU_BIDI_OFFLINE = '1';
+process.env.DSHCW_BROWSER_HEADLESS = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_INDICATOR = '0';
+process.env.DSHCW_BIDI_OFFLINE = '1';
 
 const {
   evaluateActionPrecondition,
@@ -68,7 +68,7 @@ const {
   handleRequest,
 } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const PNG_1X1_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
 
 function parsePrimary(res) {
@@ -112,7 +112,7 @@ $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $pngBase64 = '${PNG_1X1_BASE64}'
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -123,7 +123,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -136,7 +136,7 @@ $script:confirmDone = $false
 $script:sentOnce = $false
 $script:activatedHandles = @{}
 
-$caps = @{ batch_window_probe = ($env:WCU_MOCK_DISABLE_PROBE -ne '1') }
+$caps = @{ batch_window_probe = ($env:DSHCW_MOCK_DISABLE_PROBE -ne '1') }
 [Console]::WriteLine((@{ capabilities = $caps; type = 'ready'; protocol = 1; pid = $PID } | ConvertTo-Json -Compress))
 
 while ($null -ne ($line = [Console]::In.ReadLine())) {
@@ -191,7 +191,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   }
 
   if ($action -eq 'batch_window_probe') {
-    if ($env:WCU_MOCK_DISABLE_PROBE -eq '1') {
+    if ($env:DSHCW_MOCK_DISABLE_PROBE -eq '1') {
       [Console]::WriteLine((@{ id = $id; ok = $false; error = 'UNSUPPORTED_ACTION: batch_window_probe' } | ConvertTo-Json -Compress))
       continue
     }
@@ -371,7 +371,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     $errMsg = if ($st.dispatchedErrorMessage) {
       [string]$st.dispatchedErrorMessage
     } else {
-      'WCU_NEEDS_INPUT: UI Automation readback timed out after input was dispatched; inspect the target before retrying.'
+      'DSHCW_NEEDS_INPUT: UI Automation readback timed out after input was dispatched; inspect the target before retrying.'
     }
     [Console]::WriteLine((@{
       id = $id
@@ -443,9 +443,9 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 // with zero real Chrome/Edge launch and zero GUI windows.
 // ============================================================================
 const SANDBOX_BROWSER_HOOK = `
-    if (env.WCU_MOCK_BROWSER_STATE_FILE) {
-      const mockStatePath = env.WCU_MOCK_BROWSER_STATE_FILE;
-      const mockLogPath = env.WCU_MOCK_BROWSER_LOG_FILE || '';
+    if (env.DSHCW_MOCK_BROWSER_STATE_FILE) {
+      const mockStatePath = env.DSHCW_MOCK_BROWSER_STATE_FILE;
+      const mockLogPath = env.DSHCW_MOCK_BROWSER_LOG_FILE || '';
       const readMockBrowser = () => {
         try { return JSON.parse(readFileSync(mockStatePath, 'utf8')); } catch { return {}; }
       };
@@ -607,7 +607,7 @@ const SANDBOX_BROWSER_HOOK = `
     }
 `;
 
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-i4-w16-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-i4-w16-')));
 const sandboxAppRoot = path.join(root, 'app');
 const results = {};
 
@@ -626,7 +626,7 @@ async function prepareSandboxApp(dirPath, { planBacktrackOverride = null, enable
     const head = '  planBacktrack(sessionIdOrParams, maybeOptions) {';
     const graph = await readFile(graphFile, 'utf8');
     assert.ok(graph.includes(head), 'state-graph.mjs planBacktrack signature changed');
-    const injected = `${head}\n    if (process.env.WCU_MOCK_BACKTRACK_PLAN_FILE) { try { return JSON.parse(require('node:fs').readFileSync(process.env.WCU_MOCK_BACKTRACK_PLAN_FILE, 'utf8')); } catch {} }\n`;
+    const injected = `${head}\n    if (process.env.DSHCW_MOCK_BACKTRACK_PLAN_FILE) { try { return JSON.parse(require('node:fs').readFileSync(process.env.DSHCW_MOCK_BACKTRACK_PLAN_FILE, 'utf8')); } catch {} }\n`;
     // ESM-safe injection (state-graph.mjs is ESM; use readFileSync from existing node:fs or inline JSON plan)
     await writeFile(
       graphFile,
@@ -637,7 +637,7 @@ async function prepareSandboxApp(dirPath, { planBacktrackOverride = null, enable
 
   if (enableMockBrowser) {
     const browserFile = path.join(dirPath, 'mcp/browser.mjs');
-    const anchor = 'if (env.WCU_BROWSER_EXTENSION_PIPE && !this.disabled) this.extensionReady = this.serveExtension();';
+    const anchor = 'if (env.DSHCW_BROWSER_EXTENSION_PIPE && !this.disabled) this.extensionReady = this.serveExtension();';
     const src = await readFile(browserFile, 'utf8');
     assert.ok(src.includes(anchor), 'browser.mjs constructor anchor changed');
     await writeFile(browserFile, src.replace(anchor, `${anchor}\n${SANDBOX_BROWSER_HOOK}`), 'utf8');
@@ -660,19 +660,19 @@ async function createSandbox(label, { appRoot = sandboxAppRoot, extraEnv = {} } 
   const env = {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_BIDI_OFFLINE: '1',
-    WCU_TOOL_MODE: 'full',
-    WCU_CONTROL_DIR: controlDir,
-    WCU_ACTIVITY_FILE: activityFile,
-    WCU_HANDOFF_FILE: handoffFile,
-    WCU_ALLOWED_FILE_ROOTS: allowedDir,
-    WCU_ARTIFACT_ALLOWED_ROOTS: allowedDir,
-    WCU_BROWSER_DOWNLOADS: allowedDir,
-    WCU_MOCK_STATE_FILE: stateFile,
-    WCU_MOCK_LOG_FILE: logFile,
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_BIDI_OFFLINE: '1',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_ACTIVITY_FILE: activityFile,
+    DSHCW_HANDOFF_FILE: handoffFile,
+    DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+    DSHCW_ARTIFACT_ALLOWED_ROOTS: allowedDir,
+    DSHCW_BROWSER_DOWNLOADS: allowedDir,
+    DSHCW_MOCK_STATE_FILE: stateFile,
+    DSHCW_MOCK_LOG_FILE: logFile,
     ...extraEnv,
   };
   const client = new McpTestClient(process.execPath, [path.join(appRoot, 'mcp/server.mjs')], { env });
@@ -784,7 +784,7 @@ try {
       }
     }
 
-    // 1B: list_windows + tree fallback path (WCU_MOCK_DISABLE_PROBE=1)
+    // 1B: list_windows + tree fallback path (DSHCW_MOCK_DISABLE_PROBE=1)
     const fallbackCases = [
       ['unchanged', hw, uwpState([a], [c]), true, 2],
       ['pidChanged', hw, uwpState([recycled], [c]), false, 1],
@@ -794,7 +794,7 @@ try {
     ];
     for (const [label, target, nextSt, expectOk, expectWrites] of fallbackCases) {
       const sb = await createSandbox(`g1b-fallback-${label}`, {
-        extraEnv: { WCU_MOCK_DISABLE_PROBE: '1' },
+        extraEnv: { DSHCW_MOCK_DISABLE_PROBE: '1' },
       });
       try {
         await sb.setMockState({
@@ -827,7 +827,7 @@ try {
       ['pidChanged', 50030, false, 1],
     ]) {
       const sb = await createSandbox(`g1c-corehandle-${label}`, {
-        extraEnv: { WCU_MOCK_DISABLE_PROBE: '1' },
+        extraEnv: { DSHCW_MOCK_DISABLE_PROBE: '1' },
       });
       try {
         const initSt = uwpState([a], [c], { coreWindowHandle: 271408, uwpCorePid: 40988 }, { coreWindowHandle: 272000, uwpCorePid: 50030 });
@@ -1110,9 +1110,9 @@ try {
     assert.equal(isRetryableBrowserCode('BROWSER_LOCATE_PROBE_INCOMPLETE'), true);
     const requiredPreDispatch = [
       'BROWSER_LOCATE_PROBE_INCOMPLETE',
-      'WCU_ARTIFACT_CLOUD_PLACEHOLDER',
-      'WCU_PRECONDITION_FAILED',
-      'WCU_DEAD_END_LOOP',
+      'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER',
+      'DSHCW_PRECONDITION_FAILED',
+      'DSHCW_DEAD_END_LOOP',
       'STATE_CYCLE_DETECTED',
       'DEAD_END_ACTION_BLOCKED',
     ];
@@ -1126,11 +1126,11 @@ try {
     // 2B: Server-level batch step.target, expect(count:0), expect(count:1), cross_origin_frame, and outline()
     const sb = await createSandbox('g2-browser-p1-2', {
       extraEnv: {
-        WCU_MOCK_BROWSER_STATE_FILE: path.join(root, 'g2-browser-p1-2', 'mock-browser-state.json'),
-        WCU_MOCK_BROWSER_LOG_FILE: path.join(root, 'g2-browser-p1-2', 'mock-browser-log.jsonl'),
-        WCU_BROWSER_SIGNIN: '1',
-        WCU_BROWSER_SIGNIN_MODE: 'allowlist',
-        WCU_BROWSER_SIGNIN_SITES: 'app.example',
+        DSHCW_MOCK_BROWSER_STATE_FILE: path.join(root, 'g2-browser-p1-2', 'mock-browser-state.json'),
+        DSHCW_MOCK_BROWSER_LOG_FILE: path.join(root, 'g2-browser-p1-2', 'mock-browser-log.jsonl'),
+        DSHCW_BROWSER_SIGNIN: '1',
+        DSHCW_BROWSER_SIGNIN_MODE: 'allowlist',
+        DSHCW_BROWSER_SIGNIN_SITES: 'app.example',
       },
     });
     try {
@@ -1342,7 +1342,7 @@ try {
         precondition: { targetState: 'clean', onViolation: 'reject_self_examine' },
       });
       assert.equal(stillDirtyAfterSaveAs.isError, true, '3C-1 dirty ledger must NOT clear when #32770 Save As opened on Ctrl+S');
-      assert.match(stillDirtyAfterSaveAs.content[0].text, /WCU_PRECONDITION_FAILED/);
+      assert.match(stillDirtyAfterSaveAs.content[0].text, /DSHCW_PRECONDITION_FAILED/);
 
       // 3C-2: Office Backstage Save As on Ctrl+S -> MUST NOT clear dirty ledger & attaches officeBackstageSaveAs F12 hint!
       const wordWin = {
@@ -1404,14 +1404,14 @@ try {
       const ex4 = buildInvalidArgumentsRetryExample('click', { expectEffect: { kind: 'text_appear' } }, 'INVALID_ARGUMENTS: expectEffect text_appear requires match');
       assert.match(String(ex4 || ''), /kind:\s*"text_appear",\s*match:/);
       const ex5 = buildInvalidArgumentsRetryExample('accessibility_tree', { includeScreenshot: true }, "INVALID_ARGUMENTS: unknown property 'includeScreenshot'");
-      assert.match(String(ex5 || ''), /windows_computer_use_snapshot|windows_computer_use_screenshot/);
+      assert.match(String(ex5 || ''), /dsh_control_windows_snapshot|dsh_control_windows_screenshot/);
       const ex6 = buildInvalidArgumentsRetryExample('click', { browserTab: 't1' }, 'INVALID_ARGUMENTS: click requires elementId or x/y');
       assert.match(String(ex6 || ''), /elementId:.*or.*x:\s*100,\s*y:\s*200/);
 
       // Verify live MCP error responses embed shortest retry Example directly in content[0].text
       const badTreeRes = await sb.call('accessibility_tree', { nativeWindowHandle: 5050, includeScreenshot: true });
       assert.equal(badTreeRes.isError, true);
-      assert.match(badTreeRes.content[0].text, /Example:.*windows_computer_use_snapshot.*windows_computer_use_screenshot/);
+      assert.match(badTreeRes.content[0].text, /Example:.*dsh_control_windows_snapshot.*dsh_control_windows_screenshot/);
       const badBatchStepRes = await sb.call('batch', { nativeWindowHandle: 5050, steps: [{ action: 'click', elementId: 'uia:1' }] });
       assert.equal(badBatchStepRes.isError, true);
       assert.match(badBatchStepRes.content[0].text, /Example:.*arguments:\s*\{\s*elementId:/);
@@ -1627,8 +1627,8 @@ try {
 
       const sbPre = await createSandbox('g5a-precondition', {
         extraEnv: {
-          WCU_MOCK_BROWSER_STATE_FILE: path.join(root, 'g5a-precondition', 'mock-browser-state.json'),
-          WCU_MOCK_BROWSER_LOG_FILE: path.join(root, 'g5a-precondition', 'mock-browser-log.jsonl'),
+          DSHCW_MOCK_BROWSER_STATE_FILE: path.join(root, 'g5a-precondition', 'mock-browser-state.json'),
+          DSHCW_MOCK_BROWSER_LOG_FILE: path.join(root, 'g5a-precondition', 'mock-browser-log.jsonl'),
         },
       });
       try {
@@ -1639,14 +1639,14 @@ try {
         await sbPre.call('list_windows', {});
         const logBefore = (await sbPre.readLog()).length;
 
-        // Standalone reject_self_examine -> WCU_PRECONDITION_FAILED with ZERO writes
+        // Standalone reject_self_examine -> DSHCW_PRECONDITION_FAILED with ZERO writes
         const rejStandalone = await sbPre.call('keypress', {
           nativeWindowHandle: 8080,
           keys: ['a'],
           precondition: { windowTitleContains: 'Budget', onViolation: 'reject_self_examine' },
         });
         assert.equal(rejStandalone.isError, true);
-        assert.match(rejStandalone.content[0].text, /WCU_PRECONDITION_FAILED/);
+        assert.match(rejStandalone.content[0].text, /DSHCW_PRECONDITION_FAILED/);
 
         // Standalone skip_if_satisfied on WRONG context (windowTitleContains) MUST REJECT (never skip on wrong window!)
         const skipWrongTitleStandalone = await sbPre.call('keypress', {
@@ -1655,7 +1655,7 @@ try {
           precondition: { windowTitleContains: 'Budget', onViolation: 'skip_if_satisfied' },
         });
         assert.equal(skipWrongTitleStandalone.isError, true, '5A skip_if_satisfied on wrong windowTitleContains must reject');
-        assert.match(skipWrongTitleStandalone.content[0].text, /WCU_PRECONDITION_FAILED/);
+        assert.match(skipWrongTitleStandalone.content[0].text, /DSHCW_PRECONDITION_FAILED/);
 
         // Standalone skip_if_satisfied on positively verified opposite targetState (document is clean, precondition expects dirty) -> SKIPS cleanly!
         const skipAlreadyCleanStandalone = await sbPre.call('keypress', {
@@ -1682,7 +1682,7 @@ try {
         assert.equal(batchPreBody.stopReason, 'preconditionFailed');
         assert.equal(batchPreBody.steps[0].skipped, true);
         assert.equal(batchPreBody.steps[0].preconditionSatisfied, true);
-        assert.equal(batchPreBody.steps[1].code, 'WCU_PRECONDITION_FAILED');
+        assert.equal(batchPreBody.steps[1].code, 'DSHCW_PRECONDITION_FAILED');
 
         // Batch steps[]: wrong context OR unknown targetState with skip_if_satisfied MUST REJECT and NEVER run step 2!
         const batchWrongTitleSkip = await sbPre.call('batch', {
@@ -1697,7 +1697,7 @@ try {
         assert.equal(batchWrongTitleBody.ok, false);
         assert.equal(batchWrongTitleBody.stopReason, 'preconditionFailed');
         assert.equal(batchWrongTitleBody.steps.length, 1, '5A step 2 must NEVER run after wrong-title skip_if_satisfied rejection');
-        assert.equal(batchWrongTitleBody.steps[0].code, 'WCU_PRECONDITION_FAILED');
+        assert.equal(batchWrongTitleBody.steps[0].code, 'DSHCW_PRECONDITION_FAILED');
 
         const batchUnknownStateSkip = await sbPre.call('batch', {
           nativeWindowHandle: 8080,
@@ -1711,7 +1711,7 @@ try {
         assert.equal(batchUnknownStateBody.ok, false);
         assert.equal(batchUnknownStateBody.stopReason, 'preconditionFailed');
         assert.equal(batchUnknownStateBody.steps.length, 1, '5A step 2 must NEVER run after unknown-state skip_if_satisfied rejection');
-        assert.equal(batchUnknownStateBody.steps[0].code, 'WCU_PRECONDITION_FAILED');
+        assert.equal(batchUnknownStateBody.steps[0].code, 'DSHCW_PRECONDITION_FAILED');
         assert.equal(
           (await sbPre.readLog()).slice(logBefore).filter(e => e.action === 'dispatch').length,
           0,
@@ -1727,7 +1727,7 @@ try {
           precondition: { urlPrefix: 'https://app.example/checkout', onViolation: 'reject_self_examine' },
         });
         assert.equal(browserPre.isError, true);
-        assert.match(browserPre.content[0].text, /WCU_PRECONDITION_FAILED/);
+        assert.match(browserPre.content[0].text, /DSHCW_PRECONDITION_FAILED/);
 
         // Pre-dispatch rejection of precondition (both step.precondition & step.arguments.precondition)
         // on all 4 specialized batch actions (backtrack, bridge_wait_dialog, scroll_until, expect) + wait,
@@ -1775,7 +1775,7 @@ try {
       }
     }
 
-    // 5B: tools register_artifact & rename_artifact + MOTW/taint preservation + WCU_ARTIFACT_CLOUD_PLACEHOLDER
+    // 5B: tools register_artifact & rename_artifact + MOTW/taint preservation + DSHCW_ARTIFACT_CLOUD_PLACEHOLDER
     {
       const sbArt = await createSandbox('g5b-artifacts');
       try {
@@ -1815,8 +1815,8 @@ try {
         });
         assert.throws(
           () => bridgeCloud.registerArtifact({ filePath: cloudFile, sourceLane: 'desktop_file', origin: 'desktop:user_file', sessionId: 's1' }),
-          err => err?.code === CLOUD_PLACEHOLDER_ERROR_CODE && /WCU_ARTIFACT_CLOUD_PLACEHOLDER/.test(err.message),
-          '5B bridge must reject cloud placeholder with WCU_ARTIFACT_CLOUD_PLACEHOLDER',
+          err => err?.code === CLOUD_PLACEHOLDER_ERROR_CODE && /DSHCW_ARTIFACT_CLOUD_PLACEHOLDER/.test(err.message),
+          '5B bridge must reject cloud placeholder with DSHCW_ARTIFACT_CLOUD_PLACEHOLDER',
         );
 
         // Live server check with Windows attrib +O on OneDrive path
@@ -1827,12 +1827,12 @@ try {
         } catch {}
         if (offlineApplied) {
           const sbCloud = await createSandbox('g5b-cloud-live', {
-            extraEnv: { OneDrive: oneDriveDir, WCU_ALLOWED_FILE_ROOTS: sbArt.allowedDir, WCU_ARTIFACT_ALLOWED_ROOTS: sbArt.allowedDir },
+            extraEnv: { OneDrive: oneDriveDir, DSHCW_ALLOWED_FILE_ROOTS: sbArt.allowedDir, DSHCW_ARTIFACT_ALLOWED_ROOTS: sbArt.allowedDir },
           });
           try {
             const cloudRes = await sbCloud.call('tools', { operation: 'register_artifact', filePath: cloudFile });
             assert.equal(cloudRes.isError, true, '5B live register_artifact must reject OFFLINE cloud placeholder');
-            assert.match(cloudRes.content[0].text, /WCU_ARTIFACT_CLOUD_PLACEHOLDER/);
+            assert.match(cloudRes.content[0].text, /DSHCW_ARTIFACT_CLOUD_PLACEHOLDER/);
           } finally {
             await sbCloud.close();
           }
@@ -1975,7 +1975,7 @@ try {
       }
     }
 
-    // 5D: Forward stateGraph.isDeadEnd & k-cycle detectCycle -> WCU_DEAD_END_LOOP with ZERO writes
+    // 5D: Forward stateGraph.isDeadEnd & k-cycle detectCycle -> DSHCW_DEAD_END_LOOP with ZERO writes
     {
       const graph = await getServerStateGraph();
       const sid = 'default';
@@ -1986,7 +1986,7 @@ try {
       const checkDe = graph.isDeadEnd({ sessionId: sid, stateSig: exactStateSig, actionSig: exactActionSig });
       assert.equal(checkDe.deadEnd, true, `5D isDeadEnd must return deadEnd:true: ${JSON.stringify(checkDe)}`);
 
-      // Trigger in-process via handleRequest -> must reject BEFORE backend execution with WCU_DEAD_END_LOOP!
+      // Trigger in-process via handleRequest -> must reject BEFORE backend execution with DSHCW_DEAD_END_LOOP!
       const deadRes = await handleRequest({
         jsonrpc: '2.0',
         id: 901,
@@ -1997,7 +1997,7 @@ try {
         },
       });
       assert.equal(deadRes.result?.isError, true, `5D dead-end must reject: ${JSON.stringify(deadRes)}`);
-      assert.match(deadRes.result.content[0].text, /WCU_DEAD_END_LOOP/);
+      assert.match(deadRes.result.content[0].text, /DSHCW_DEAD_END_LOOP/);
 
       // k-cycle detection on stateGraph: push repeating A -> B -> A -> B transitions and verify
       // live server blocks ONLY the repeating cycle edge (stateSig, actionSig), NEVER unrelated buttons/windows!
@@ -2020,9 +2020,9 @@ try {
           arguments: { nativeWindowHandle: 8401, elementId: 'uia:rt:42-8401-cycle' },
         },
       });
-      assert.equal(cycRes.result?.isError, true, `5D repeating k-cycle edge must block live action with WCU_DEAD_END_LOOP: ${JSON.stringify(cycRes)}`);
-      assert.match(cycRes.result.content[0].text, /WCU_DEAD_END_LOOP.*2-state cycle/);
-      // Clicking a DIFFERENT button on the SAME window or a DIFFERENT window MUST NOT be blocked by WCU_DEAD_END_LOOP!
+      assert.equal(cycRes.result?.isError, true, `5D repeating k-cycle edge must block live action with DSHCW_DEAD_END_LOOP: ${JSON.stringify(cycRes)}`);
+      assert.match(cycRes.result.content[0].text, /DSHCW_DEAD_END_LOOP.*2-state cycle/);
+      // Clicking a DIFFERENT button on the SAME window or a DIFFERENT window MUST NOT be blocked by DSHCW_DEAD_END_LOOP!
       const otherBtnRes = await handleRequest({
         jsonrpc: '2.0',
         id: 903,
@@ -2036,7 +2036,7 @@ try {
           },
         },
       });
-      assert.doesNotMatch(String(otherBtnRes.result?.content?.[0]?.text ?? ''), /WCU_DEAD_END_LOOP/, '5D different button must NOT deadlock on cycle');
+      assert.doesNotMatch(String(otherBtnRes.result?.content?.[0]?.text ?? ''), /DSHCW_DEAD_END_LOOP/, '5D different button must NOT deadlock on cycle');
       graph.resetSession(sid);
     }
 
@@ -2044,8 +2044,8 @@ try {
     {
       const sbAx = await createSandbox('g5e-ax-divergence', {
         extraEnv: {
-          WCU_MOCK_BROWSER_STATE_FILE: path.join(root, 'g5e-ax-divergence', 'mock-browser-state.json'),
-          WCU_MOCK_BROWSER_LOG_FILE: path.join(root, 'g5e-ax-divergence', 'mock-browser-log.jsonl'),
+          DSHCW_MOCK_BROWSER_STATE_FILE: path.join(root, 'g5e-ax-divergence', 'mock-browser-state.json'),
+          DSHCW_MOCK_BROWSER_LOG_FILE: path.join(root, 'g5e-ax-divergence', 'mock-browser-log.jsonl'),
         },
       });
       try {
@@ -2115,7 +2115,7 @@ try {
     // 6B: Prefix measurements & schema slimming invariants (full & lite)
     let fullToolsChars = 0;
     let liteToolsChars = 0;
-    const sbFull = await createSandbox('g6b-prefix-full', { extraEnv: { WCU_TOOL_MODE: 'full' } });
+    const sbFull = await createSandbox('g6b-prefix-full', { extraEnv: { DSHCW_TOOL_MODE: 'full' } });
     try {
       const { tools: list } = await sbFull.client.request('tools/list');
       assert.equal(list.length, 26, `6B full must expose exact 26 persistent tools (got ${list.length})`);
@@ -2149,7 +2149,7 @@ try {
       await sbFull.close();
     }
 
-    const sbLite = await createSandbox('g6b-prefix-lite', { extraEnv: { WCU_TOOL_MODE: 'lite' } });
+    const sbLite = await createSandbox('g6b-prefix-lite', { extraEnv: { DSHCW_TOOL_MODE: 'lite' } });
     try {
       const { tools: list } = await sbLite.client.request('tools/list');
       assert.equal(list.length, 12, `6B lite must expose exact 12 tools (got ${list.length})`);
@@ -2295,8 +2295,8 @@ try {
     // 6F: R1 P1-2 Same-Document Landmark Folding vs Cross-Document & Back-Nav ID Preservation
     const sbLru = await createSandbox('g6f-browser-lru4', {
       extraEnv: {
-        WCU_MOCK_BROWSER_STATE_FILE: path.join(root, 'g6f-browser-lru4', 'mock-browser-state.json'),
-        WCU_MOCK_BROWSER_LOG_FILE: path.join(root, 'g6f-browser-lru4', 'mock-browser-log.jsonl'),
+        DSHCW_MOCK_BROWSER_STATE_FILE: path.join(root, 'g6f-browser-lru4', 'mock-browser-state.json'),
+        DSHCW_MOCK_BROWSER_LOG_FILE: path.join(root, 'g6f-browser-lru4', 'mock-browser-log.jsonl'),
       },
     });
     try {
@@ -2388,8 +2388,8 @@ try {
     {
       const sbCycle = await createSandbox('g7a-p0-1-cycle-deadend', {
         extraEnv: {
-          WCU_MOCK_BROWSER_STATE_FILE: path.join(root, 'g7a-p0-1-cycle-deadend', 'mock-browser-state.json'),
-          WCU_MOCK_BROWSER_LOG_FILE: path.join(root, 'g7a-p0-1-cycle-deadend', 'mock-browser-log.jsonl'),
+          DSHCW_MOCK_BROWSER_STATE_FILE: path.join(root, 'g7a-p0-1-cycle-deadend', 'mock-browser-state.json'),
+          DSHCW_MOCK_BROWSER_LOG_FILE: path.join(root, 'g7a-p0-1-cycle-deadend', 'mock-browser-log.jsonl'),
         },
       });
       try {
@@ -2412,11 +2412,11 @@ try {
         assert.notEqual(f1.isError, true, `7A 1st transient failure must not error-block: ${JSON.stringify(f1)}`);
         // 2nd attempt (retry after 1st transient failure) MUST be dispatched (not prematurely locked out!)
         const f2 = await sbCycle.call('click', { nativeWindowHandle: 7701, elementId: 'uia:rt:42-7701-retry' });
-        assert.doesNotMatch(String(f2.content?.[0]?.text ?? ''), /WCU_DEAD_END_LOOP/, '7A 1st failure must allow 1 retry before dead-end lock');
+        assert.doesNotMatch(String(f2.content?.[0]?.text ?? ''), /DSHCW_DEAD_END_LOOP/, '7A 1st failure must allow 1 retry before dead-end lock');
         // 3rd identical attempt on unchanged state MUST be blocked before dispatch!
         const f3 = await sbCycle.call('click', { nativeWindowHandle: 7701, elementId: 'uia:rt:42-7701-retry' });
         assert.equal(f3.isError, true, '7A 3rd attempt after 2 failures must block before dispatch');
-        assert.match(f3.content[0].text, /WCU_DEAD_END_LOOP|DESKTOP_LOOP_CIRCUIT_BREAKER/);
+        assert.match(f3.content[0].text, /DSHCW_DEAD_END_LOOP|DESKTOP_LOOP_CIRCUIT_BREAKER/);
         // A DIFFERENT button on the SAME window OR a DIFFERENT window MUST STILL BE ALLOWED!
         await sbCycle.setMockState({ windows: [winA, winB], windowTitle: 'Window A', noEffectMode: false });
         const diffBtn = await sbCycle.call('click', { nativeWindowHandle: 7701, elementId: 'uia:rt:42-7701-other' });
@@ -2448,9 +2448,9 @@ try {
       // 7B-1: browserOnly & disabled modes reject register_artifact / rename_artifact with TOOL_DISABLED_IN_SETTINGS
       const sbBrOnly = await createSandbox('g7b-browser-only', {
         extraEnv: {
-          WCU_COMPUTER_USE_ENABLED: '0',
-          WCU_BROWSER_ENABLED: '1',
-          WCU_SETTINGS_JSON: JSON.stringify({ computerUseEnabled: false, browserEnabled: true }),
+          DSHCW_COMPUTER_USE_ENABLED: '0',
+          DSHCW_BROWSER_ENABLED: '1',
+          DSHCW_SETTINGS_JSON: JSON.stringify({ computerUseEnabled: false, browserEnabled: true }),
         },
       });
       try {
@@ -2464,7 +2464,7 @@ try {
         await sbBrOnly.close();
       }
 
-      // 7B-2: Privacy curtain active -> blocks register_artifact & rename_artifact with WCU_PRIVACY_CURTAIN_ACTIVE
+      // 7B-2: Privacy curtain active -> blocks register_artifact & rename_artifact with DSHCW_PRIVACY_CURTAIN_ACTIVE
       const sbCurtain = await createSandbox('g7b-curtain');
       try {
         const validTxt = path.join(sbCurtain.allowedDir, 'ok.txt');
@@ -2476,10 +2476,10 @@ try {
         await writeFile(curtainFile, JSON.stringify({ state: 'awaiting_human', privacyCurtain: true, revision: 1, reason: 'human_auth' }), 'utf8');
         const regBlocked = await sbCurtain.call('tools', { operation: 'register_artifact', filePath: validTxt });
         assert.equal(regBlocked.isError, true);
-        assert.match(regBlocked.content[0].text, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+        assert.match(regBlocked.content[0].text, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
         const renBlocked = await sbCurtain.call('tools', { operation: 'rename_artifact', artifactId: regOk.id, newName: 'renamed.txt' });
         assert.equal(renBlocked.isError, true);
-        assert.match(renBlocked.content[0].text, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+        assert.match(renBlocked.content[0].text, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
         // Lift privacy curtain -> verify policy denies executables, UNC, ADS, sensitive dirs, reserved names, smuggling!
         await writeFile(curtainFile, JSON.stringify({ state: 'idle', privacyCurtain: false, revision: 2 }), 'utf8');
@@ -2503,7 +2503,7 @@ try {
         ]) {
           const denied = await sbCurtain.call('tools', badArgs);
           assert.equal(denied.isError, true, `7B-2 expected policy denial for ${JSON.stringify(badArgs)}: ${JSON.stringify(denied)}`);
-          assert.match(denied.content[0].text, /WCU_POLICY_DENIED/, `7B-2 must reject with WCU_POLICY_DENIED for ${JSON.stringify(badArgs)}: ${denied.content[0].text}`);
+          assert.match(denied.content[0].text, /DSHCW_POLICY_DENIED/, `7B-2 must reject with DSHCW_POLICY_DENIED for ${JSON.stringify(badArgs)}: ${denied.content[0].text}`);
         }
       } finally {
         await sbCurtain.close();
@@ -2604,10 +2604,10 @@ try {
             { action: 'click', controlType: 'Button', name: 'Seven' },
             { action: 'expect', controlType: 'Text', name: '7' },
           ],
-        }, true, { WCU_TEST_CASE_DIR: tcDir });
+        }, true, { DSHCW_TEST_CASE_DIR: tcDir });
 
         const sbTcRun = await createSandbox('g7d-v1-testcase-uwp-run', {
-          extraEnv: { WCU_TEST_CASE_DIR: tcDir },
+          extraEnv: { DSHCW_TEST_CASE_DIR: tcDir },
         });
         try {
           const uwpHost = { name: 'Calculator', className: 'ApplicationFrameWindow', processId: 47276, processName: 'ApplicationFrameHost.exe', nativeWindowHandle: 12264102, boundingBox: { x: 0, y: 0, width: 400, height: 500 } };
@@ -2735,7 +2735,7 @@ try {
           precondition: { targetState: 'clean', onViolation: 'reject_self_examine' },
         });
         assert.equal(stillDirty.isError, true, '7E Office Ctrl+S Backstage must keep dirty state intact');
-        assert.match(stillDirty.content[0].text, /WCU_PRECONDITION_FAILED/);
+        assert.match(stillDirty.content[0].text, /DSHCW_PRECONDITION_FAILED/);
 
         // Now normal Excel tree (already saved, no Backstage) -> Ctrl+S MUST clear dirty ledger!
         await sbOff.setMockState({
@@ -2830,8 +2830,8 @@ try {
       // Browser batch parity: isMinimized & isDirty must stay undefined (fail closed, never false)
       const sbBrPar = await createSandbox('g7g-browser-batch-parity', {
         extraEnv: {
-          WCU_MOCK_BROWSER_STATE_FILE: path.join(root, 'g7g-browser-batch-parity', 'mock-browser-state.json'),
-          WCU_MOCK_BROWSER_LOG_FILE: path.join(root, 'g7g-browser-batch-parity', 'mock-browser-log.jsonl'),
+          DSHCW_MOCK_BROWSER_STATE_FILE: path.join(root, 'g7g-browser-batch-parity', 'mock-browser-state.json'),
+          DSHCW_MOCK_BROWSER_LOG_FILE: path.join(root, 'g7g-browser-batch-parity', 'mock-browser-log.jsonl'),
         },
       });
       try {
@@ -2856,7 +2856,7 @@ try {
           });
           const parBody = parsePrimary(parRes);
           assert.equal(parBody.ok, false, `7G browser batch ${st} must fail closed (unknown), not treat as false: ${JSON.stringify(parBody)}`);
-          assert.match(String(parBody.steps?.[0]?.error || ''), /WCU_PRECONDITION_FAILED/);
+          assert.match(String(parBody.steps?.[0]?.error || ''), /DSHCW_PRECONDITION_FAILED/);
         }
       } finally {
         await sbBrPar.close();
@@ -2928,7 +2928,7 @@ try {
           precondition: { windowTitleContains: 'NO_SUCH_WINDOW', onViolation: 'reject_self_examine' },
         });
         assert.equal(dragRej.isError, true, '7H standalone drag precondition violation must reject');
-        assert.match(dragRej.content[0].text, /WCU_PRECONDITION_FAILED/);
+        assert.match(dragRej.content[0].text, /DSHCW_PRECONDITION_FAILED/);
         assert.equal((await sbScope.readLog()).slice(logBeforeDrag).filter(e => e.action === 'drag').length, 0);
 
         // Scoped noActiveModal: modal owned by win1 (8701) MUST block win1, MUST NOT block unrelated win2 (8702)!
@@ -2938,7 +2938,7 @@ try {
           precondition: { noActiveModal: true },
         });
         assert.equal(blockedWin1.isError, true, '7H noActiveModal must reject on win1 whose modal 8799 is active');
-        assert.match(blockedWin1.content[0].text, /WCU_PRECONDITION_FAILED/);
+        assert.match(blockedWin1.content[0].text, /DSHCW_PRECONDITION_FAILED/);
 
         const allowedWin2 = await sbScope.call('click', {
           nativeWindowHandle: 8702,
@@ -3154,7 +3154,7 @@ try {
           });
           if (expectedDirty) {
             assert.equal(chk.isError, true, `${label}: expected hwnd ${hwnd} to remain dirty`);
-            assert.match(chk.content[0].text, /WCU_PRECONDITION_FAILED/);
+            assert.match(chk.content[0].text, /DSHCW_PRECONDITION_FAILED/);
           } else {
             assert.notEqual(chk.isError, true, `${label}: expected hwnd ${hwnd} to be clean, got: ${JSON.stringify(chk)}`);
           }
@@ -3500,7 +3500,7 @@ try {
         assert.match(recycledBatch.content[0].text, /BATCH_TARGET_CHANGED/);
         assert.equal((await sbDrift.readLog()).slice(logBeforeRecycle).filter(e => e.action === 'set_value').length, 0, '8C recycled HWND must dispatch 0 stale writes');
 
-        // 8D-1: Readback timeout after input dispatched (even with WCU_NEEDS_INPUT prefix on quiet-upgradeable set_value) must NEVER replay a second write
+        // 8D-1: Readback timeout after input dispatched (even with DSHCW_NEEDS_INPUT prefix on quiet-upgradeable set_value) must NEVER replay a second write
         await sbDrift.setMockState({
           windows: [winB0, winARecycled],
           treeByHwnd: { '8902': treeBSparse },
@@ -3510,7 +3510,7 @@ try {
           windows: [winB0, winARecycled],
           treeByHwnd: { '8902': treeBSparse },
           dispatchedErrorOnAction: 'set_value',
-          dispatchedErrorMessage: 'WCU_NEEDS_INPUT: UI Automation readback timed out after input was dispatched; inspect the target before retrying.',
+          dispatchedErrorMessage: 'DSHCW_NEEDS_INPUT: UI Automation readback timed out after input was dispatched; inspect the target before retrying.',
         });
         const logBeforeSetTimeout = (await sbDrift.readLog()).length;
         const setTimeoutRes = await sbDrift.call('set_value', {

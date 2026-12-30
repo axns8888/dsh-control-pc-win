@@ -56,10 +56,10 @@ test('buildMetaV7 supports desktop backends while preserving default cdp fallbac
 test('all desktop & cross-lane pre-dispatch error codes map strictly to not_sent/rejected', () => {
   const desktopPreDispatchCodes = [
     'ELEVATED_TARGET_DENIED',
-    'WCU_ELEVATED_WINDOW_UIPI',
-    'WCU_SECURE_DESKTOP_BLOCKED',
-    'WCU_TARGET_MODAL_BLOCKED',
-    'WCU_WINDOW_ON_OTHER_VIRTUAL_DESKTOP',
+    'DSHCW_ELEVATED_WINDOW_UIPI',
+    'DSHCW_SECURE_DESKTOP_BLOCKED',
+    'DSHCW_TARGET_MODAL_BLOCKED',
+    'DSHCW_WINDOW_ON_OTHER_VIRTUAL_DESKTOP',
     'POINT_COVERED',
     'ELEMENT_OFFSCREEN',
     'ELEMENT_DISABLED',
@@ -67,8 +67,8 @@ test('all desktop & cross-lane pre-dispatch error codes map strictly to not_sent
     'CROSS_LANE_LOOP_CIRCUIT_BREAKER',
     'DESKTOP_LOOP_CIRCUIT_BREAKER',
     'BROWSER_OS_DIALOG_OPEN',
-    'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN',
-    'WCU_ARTIFACT_TOCTOU_CHANGED',
+    'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN',
+    'DSHCW_ARTIFACT_TOCTOU_CHANGED',
   ];
 
   for (const code of desktopPreDispatchCodes) {
@@ -219,11 +219,11 @@ test('buildDesktopV7 enforces strict four-state contract and retryable=false on 
   // 5. Pre-dispatch rejection -> not_sent / rejected
   const uipiBlocked = buildDesktopV7({
     action: 'click',
-    errorCode: 'WCU_ELEVATED_WINDOW_UIPI',
+    errorCode: 'DSHCW_ELEVATED_WINDOW_UIPI',
   });
   assert.equal(uipiBlocked.dispatch, 'not_sent');
   assert.equal(uipiBlocked.outcome, 'rejected');
-  assert.equal(uipiBlocked.reason, 'wcu_elevated_window_uipi');
+  assert.equal(uipiBlocked.reason, 'dshcw_elevated_window_uipi');
   assert.equal(uipiBlocked.recovery.retryable, false);
   assert.equal(uipiBlocked.recovery.suggestedAction, 'human_handoff_required');
   assert.equal(shouldBlockBatchNextWrite(uipiBlocked, true), true);

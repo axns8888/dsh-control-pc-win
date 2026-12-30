@@ -6,7 +6,7 @@
 //    - Expanded redaction: URL #fragment secrets, ws(s):// tokens, WSL /mnt/<drive>/... & ~/ paths,
 //      AWS ASIA temporary keys, PEM private key blocks (complete & truncated), Unicode Bidi control chars.
 //    - Strict zero-<script> CSP, x-content-type-options: nosniff, WCAG AA >= 4.5:1 dark/light active filter pills,
-//      .wcu-tree max-height scroll, bilingual zh/en parity, and droppedStepsCount visibility.
+//      .dshcw-tree max-height scroll, bilingual zh/en parity, and droppedStepsCount visibility.
 //    - Two-pass prioritized screenshot budget preserving first step, tail failure/anomaly steps, and last step.
 // 2. mcp/activity.mjs:
 //    - Zero-Chinese non-comment invariant & zero 150ms fs.watchFile polling.
@@ -16,7 +16,7 @@
 // 3. mcp/visual-controls.mjs:
 //    - Aligns visualRegion & extractWindowBounds to DWMWA_EXTENDED_FRAME_BOUNDS (ignoring GetWindowRect shadows).
 //    - Emits full local crop guard parameters (clip, clipSpace, maxWidth, windowBounds, windowLocalClip,
-//      windowDx, windowDy, scaleX, scaleY) compatible with Confirm-VisualPoint (eliminating false WCU_VISUAL_STALE).
+//      windowDx, windowDy, scaleX, scaleY) compatible with Confirm-VisualPoint (eliminating false DSHCW_VISUAL_STALE).
 //    - Anisotropic scaleX/scaleY mapping & zero-dependency 4K 4x3 grid regionSummary (edgeDensity, isDark, blind cells).
 
 import assert from 'node:assert/strict';
@@ -114,7 +114,7 @@ function wcagContrastRatio(hexA, hexB) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w6-rav-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w6-rav-'));
 const summary = {};
 
 try {
@@ -277,7 +277,7 @@ try {
   }
 
   // =========================================================================
-  // 2. Expanded redaction, dark/light WCAG contrast, .wcu-tree scroll, CSP & nosniff
+  // 2. Expanded redaction, dark/light WCAG contrast, .dshcw-tree scroll, CSP & nosniff
   // =========================================================================
   {
     const pemBlock = [
@@ -383,8 +383,8 @@ try {
     assert.ok(lightAccentRatio >= 4.5, `Light status pill contrast must be >= 4.5:1, got ${lightAccentRatio.toFixed(2)}`);
     assert.ok(lightBridgeRatio >= 4.5, `Light lane pill contrast must be >= 4.5:1, got ${lightBridgeRatio.toFixed(2)}`);
 
-    // Verify .wcu-tree sticky scroll container
-    assert.match(secReport.html, /\.wcu-tree\{[^}]*max-height:calc\(100vh - 32px\);overflow-y:auto/, '.wcu-tree must have bounded max-height and vertical scrollbar');
+    // Verify .dshcw-tree sticky scroll container
+    assert.match(secReport.html, /\.dshcw-tree\{[^}]*max-height:calc\(100vh - 32px\);overflow-y:auto/, '.dshcw-tree must have bounded max-height and vertical scrollbar');
 
     // Verify HTTP response carries x-content-type-options: nosniff
     const handler = createTurnReportHttpHandler({ allowedImageDirs: [] });
@@ -393,7 +393,7 @@ try {
     try {
       const resp = await fetch(`http://127.0.0.1:${srv.address().port}${TURN_REPORT_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: 's1', turnId: '1', format: 'html', saveToDisk: false, locale: 'en', calls: [] }),
       });
       assert.equal(resp.status, 200);
@@ -575,7 +575,7 @@ try {
           : { ok: true, deliveredTo: { title: 'Budget.xlsx - Excel', processName: 'EXCEL.EXE' } };
         await handlers['tools/execute'](
           {
-            name: 'mcp__wincu__windows_computer_use_click',
+            name: 'mcp__dshcw__dsh_control_windows_click',
             arguments: { elementId: `uia:rt:${i}` },
             agent,
             signal: new AbortController().signal,
@@ -733,7 +733,7 @@ try {
     // bbox [0.5..0.75, 0.5..0.75] inside { x: 1060, y: 640, w: 960, h: 540 } -> { x: 1540, y: 910, w: 240, h: 135 }
     assert.deepEqual(btn.boundingBox, { x: 1540, y: 910, width: 240, height: 135 });
 
-    // Tiny floating-point rounding jitter (1e-6) must NOT trigger false WCU_VISUAL_STALE
+    // Tiny floating-point rounding jitter (1e-6) must NOT trigger false DSHCW_VISUAL_STALE
     scaleJitter = 1e-6;
     const resolved = await visual.resolve('click', { elementId: btn.id });
     scaleJitter = 0;
@@ -759,9 +759,9 @@ try {
     const confirmedClick = { x: translatedWin.x + g.windowDx, y: translatedWin.y + g.windowDy };
     assert.deepEqual(confirmedClick, { x: resolved.args.x + 180, y: resolved.args.y - 40 });
 
-    // Resizing window while keeping clip dimensions MUST throw WCU_VISUAL_STALE
+    // Resizing window while keeping clip dimensions MUST throw DSHCW_VISUAL_STALE
     liveDwmBounds = { ...liveDwmBounds, width: liveDwmBounds.width + 100 };
-    await assert.rejects(visual.resolve('click', { elementId: btn.id }), /WCU_VISUAL_STALE/);
+    await assert.rejects(visual.resolve('click', { elementId: btn.id }), /DSHCW_VISUAL_STALE/);
 
     // 5d. Zero-dependency 4K 4x3 grid regionSummary (standalone & auto-attached in VisualControls.observe)
     const src4k = { x: 0, y: 0, width: 3840, height: 2160 };

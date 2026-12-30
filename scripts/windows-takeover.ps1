@@ -11,7 +11,7 @@ try {
   if ($precompiled) {
     # The packaged DLL was checked against this source and its SHA-256.
   } elseif ($PSVersionTable.PSEdition -eq 'Core') {
-    $coreSource = "#define WCU_CORE`n" + $source
+    $coreSource = "#define DSHCW_CORE`n" + $source
     $compile = {
       param([string]$out)
       $references = @(Get-ChildItem -LiteralPath (Join-Path $PSHOME 'ref') -Filter '*.dll' | ForEach-Object { $_.FullName })
@@ -27,7 +27,7 @@ try {
     }
     if (Get-Command Import-HelperAssembly -ErrorAction SilentlyContinue) {
       $runtime = [Environment]::Version
-      $file = 'wcu-takeover-core-clr{0}-{1}-{2}.dll' -f $runtime.Major,$runtime.Minor,(Get-NativeSourceHash $coreSource)
+      $file = 'dshcw-takeover-core-clr{0}-{1}-{2}.dll' -f $runtime.Major,$runtime.Minor,(Get-NativeSourceHash $coreSource)
       try {
         Import-HelperAssembly -Path (Join-Path (Get-HelperCacheDir) $file) -Compile $compile
       } catch {

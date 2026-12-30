@@ -13,6 +13,6 @@ const E=o.env??PE,l=o.platform??PP,t=o.now?.()??Date.now(),O=Object.fromEntries(
 const add=(b,v,z=l)=>{if(typeof v!=='string')return 0;const s=v.replace(/%([^%]+)%/g,(w,n)=>ev(n)??w).trim(),w=A.test(s);if(!s||/[\0\uFFFD]|^(?:[\\/]{2}|[\\/]\?)|(?:^|[\\/])\.\.(?:[\\/]|$)/.test(s)||(w?s.slice(2):s).includes(':')||(!w&&(z==='win32'||s[0]!=='/'))||F(s,z))return 0;const u=b+ck(s,z);return U.has(u)?0:(U.add(u),O[b].push(s),1);};
 if(l==='win32')try{const qf=o.psQuery,ef=o._execFileSync,u=!o.bypassCache&&!qf&&!ef&&E===PE;let d=u&&C&&t>=C.t&&t-C.t<6e5?C.v:null,f=!d,h=0;if(f){const q=qf?qf(PS):(ef||ex)((ev('SystemRoot')||'C:\\Windows')+'\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',['-NoP','-NonI','-C',PS],{encoding:'utf8',timeout:4e3,stdio:'pipe',windowsHide:!0});d=typeof q==='string'?JSON.parse(q):q;}for(const a in d){const x=M.findIndex(m=>m.test(a));if(x>=0)for(const y of[].concat(d[a]))h|=add(B[x],y,'win32');}if(u&&f&&h)C={t,v:d};}catch{}
 for(const b of[ev('USERPROFILE'),ev('HOME'),E===PE&&hd()])if(b)D.map((d,i)=>add(B[i],pi(b,l).join(b.trim(),d)));
-for(const k of['BROWSER_DOWNLOADS','DOWNLOADS_DIR','DOWNLOAD_DIR'])(ev('WCU_'+k)||'').split('|').map(p=>add('downloads',p));
+for(const k of['BROWSER_DOWNLOADS','DOWNLOADS_DIR','DOWNLOAD_DIR'])(ev('DSHCW_'+k)||'').split('|').map(p=>add('downloads',p));
 return O;
 }

@@ -10,8 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { trustedRequest } from './diagnostics.mjs';
 import { PLUGIN_ROOT, probeReplaceable } from './update-guard.mjs';
 
-export const NPM_UPDATE_ROUTE = '/dsh-computer-use-win/api/npm-update';
-export const NPM_PACKAGE_NAME = 'dsh-computer-use-win';
+export const NPM_UPDATE_ROUTE = '/dsh-control-windows/api/npm-update';
+export const NPM_PACKAGE_NAME = 'dsh-control-windows';
 export const OFFICIAL_NPM_REGISTRY = 'https://registry.npmjs.org';
 const name = NPM_PACKAGE_NAME;
 const officialRegistry = OFFICIAL_NPM_REGISTRY;
@@ -213,7 +213,7 @@ async function restoreEntry(current, saved, displaced, links) {
 async function replaceWithRecovery(profile, signal, replace) {
   const modules = path.join(profile.dir, 'node_modules');
   const physicalModules = realpathSync(modules);
-  const backup = await mkdtemp(path.join(profile.dir, '.wcu-update-'));
+  const backup = await mkdtemp(path.join(profile.dir, '.dshcw-update-'));
   const entries = [[physicalModules, 'node_modules']];
   for (const file of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) entries.push([path.join(profile.dir, file), file]);
   const links = new Map();

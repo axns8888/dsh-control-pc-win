@@ -6,7 +6,7 @@ import os from 'node:os';
 import { installActivity } from '../mcp/activity.mjs';
 import { TakeoverControl } from '../mcp/takeover.mjs';
 import { DEFAULT_SETTINGS } from '../mcp/settings.mjs';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-unicode-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-unicode-'));
 const file=path.join(root,'activity.json'),handlers={},disposers=[];
 const config={...DEFAULT_SETTINGS,progressOverlayEnabled:true,progressOverlayMode:'source'};
 const activity=installActivity({on:(name,fn)=>{handlers[name]=fn;},effect:fn=>disposers.push(fn()),logger:{error:error=>{throw error;}}},file,{getSettings:()=>config});
@@ -17,7 +17,7 @@ const control=new TakeoverControl({activityFile:file,testMode:true,config});cont
 function wellFormed(value){if(typeof value==='string')assert.equal(value.isWellFormed(),true,'No lone surrogates may reach .NET');else if(value&&typeof value==='object')Object.values(value).forEach(wellFormed);}
 const state=async()=>{activity.refresh();const result=JSON.parse(await readFile(file,'utf8'));wellFormed(result);return result;};
 try {
-  await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{},agent},async()=>true);
+  await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{},agent},async()=>true);
   event('step/start',{step:1});
   chunk(1,'reasoning-delta','x'.repeat(299)+'😀z');
   chunk(1,'text-delta','x'.repeat(1201)+'😀'+'y'.repeat(1199));
@@ -27,7 +27,7 @@ try {
   event('turn/end',{reason:{kind:'completed'}});
   saved=await state();assert.equal(saved.progress.reply,'q'.repeat(1198)+'…','Final reply prefix must not cut the emoji');
   agent.phase.turn=2;
-  await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{},agent},async()=>true);
+  await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{},agent},async()=>true);
   handlers['session/event'](session,{type:'assistant/chunk',data:{turn:2,step:1,chunk:{type:'text-delta',text:'\uD83D'}}});
   saved=await state();assert.equal(saved.progress.reply,'\uFFFD','A temporarily incomplete stream must serialize safely');
   handlers['session/event'](session,{type:'assistant/chunk',data:{turn:2,step:1,chunk:{type:'text-delta',text:'\uDE00'}}});

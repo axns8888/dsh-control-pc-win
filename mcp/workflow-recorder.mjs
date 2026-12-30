@@ -844,8 +844,8 @@ export function appendTurnTraceEntry(
   const resolvedTraceFile =
     (typeof traceFile === 'string' && traceFile.trim()) ||
     (typeof controlDir === 'string' && controlDir.trim() ? path.join(controlDir.trim(), 'turn-trace.jsonl') : '') ||
-    (typeof env?.WCU_CONTROL_DIR === 'string' && env.WCU_CONTROL_DIR.trim()
-      ? path.join(env.WCU_CONTROL_DIR.trim(), 'turn-trace.jsonl')
+    (typeof env?.DSHCW_CONTROL_DIR === 'string' && env.DSHCW_CONTROL_DIR.trim()
+      ? path.join(env.DSHCW_CONTROL_DIR.trim(), 'turn-trace.jsonl')
       : '');
   if (!resolvedTraceFile) {
     return { ok: false, reason: 'missing_trace_file' };
@@ -1004,8 +1004,8 @@ export function patchRecentTurnTraceArtifacts({
   const resolvedTraceFile =
     (typeof traceFile === 'string' && traceFile.trim()) ||
     (typeof controlDir === 'string' && controlDir.trim() ? path.join(controlDir.trim(), 'turn-trace.jsonl') : '') ||
-    (typeof env?.WCU_CONTROL_DIR === 'string' && env.WCU_CONTROL_DIR.trim()
-      ? path.join(env.WCU_CONTROL_DIR.trim(), 'turn-trace.jsonl')
+    (typeof env?.DSHCW_CONTROL_DIR === 'string' && env.DSHCW_CONTROL_DIR.trim()
+      ? path.join(env.DSHCW_CONTROL_DIR.trim(), 'turn-trace.jsonl')
       : '');
   if (!resolvedTraceFile) {
     return { ok: false, patched: 0, appended: 0, reason: 'missing_trace_file' };
@@ -1159,12 +1159,12 @@ export function buildRecorderScript(recordToken = '') {
   return `(() => {
   if (typeof window !== 'undefined' && window !== window.top) return;
   const TOKEN = ${JSON.stringify(String(recordToken))};
-  if (globalThis.__wcuRecorderInstalled) {
-    globalThis.__wcuRecorderActive = true;
+  if (globalThis.__dshcwRecorderInstalled) {
+    globalThis.__dshcwRecorderActive = true;
     return;
   }
-  globalThis.__wcuRecorderInstalled = true;
-  globalThis.__wcuRecorderActive = true;
+  globalThis.__dshcwRecorderInstalled = true;
+  globalThis.__dshcwRecorderActive = true;
 
   const DYNAMIC_ID_RE = ${DYNAMIC_ID_RE.toString()};
   const HASH_SUFFIX_RE = ${HASH_SUFFIX_RE.toString()};
@@ -1401,9 +1401,9 @@ export function buildRecorderScript(recordToken = '') {
   }
 
   function emit(payload) {
-    if (!globalThis.__wcuRecorderActive) return;
-    if (typeof globalThis.__wcuRecordEvent !== 'function') return;
-    try { globalThis.__wcuRecordEvent(JSON.stringify({ ...payload, token: TOKEN })); } catch {}
+    if (!globalThis.__dshcwRecorderActive) return;
+    if (typeof globalThis.__dshcwRecordEvent !== 'function') return;
+    try { globalThis.__dshcwRecordEvent(JSON.stringify({ ...payload, token: TOKEN })); } catch {}
   }
 
   function isEditableInput(el) {
@@ -1575,8 +1575,8 @@ export function buildRecorderScript(recordToken = '') {
   document.addEventListener('submit', onSubmit, { capture: true, passive: true });
   document.addEventListener('keydown', onKeyDown, { capture: true, passive: true });
 
-  globalThis.__wcuRecorderCleanup = () => {
-    globalThis.__wcuRecorderActive = false;
+  globalThis.__dshcwRecorderCleanup = () => {
+    globalThis.__dshcwRecorderActive = false;
     document.removeEventListener('compositionstart', onCompositionStart, true);
     document.removeEventListener('compositionend', onCompositionEnd, true);
     document.removeEventListener('click', onClick, true);
@@ -1585,8 +1585,8 @@ export function buildRecorderScript(recordToken = '') {
     document.removeEventListener('change', onInputOrChange, true);
     document.removeEventListener('submit', onSubmit, true);
     document.removeEventListener('keydown', onKeyDown, true);
-    delete globalThis.__wcuRecorderInstalled;
-    delete globalThis.__wcuRecorderCleanup;
+    delete globalThis.__dshcwRecorderInstalled;
+    delete globalThis.__dshcwRecorderCleanup;
   };
 })();`;
 }
@@ -1730,7 +1730,7 @@ export class WorkflowRecorder {
       }
       const source = tab.browser?.source;
       if (source !== 'agent' && source !== 'extension') {
-        throw Error('WCU_POLICY_DENIED: workflow recording is only allowed on the DSH dedicated browser or a connected DSH browser extension.');
+        throw Error('DSHCW_POLICY_DENIED: workflow recording is only allowed on the DSH dedicated browser or a connected DSH browser extension.');
       }
       if (source === 'extension') {
         if (tab.browser?.workflowRecording !== true) {
@@ -1897,7 +1897,7 @@ export class WorkflowRecorder {
       }
 
       const recordToken = randomBytes(16).toString('hex');
-      const worldName = `wcu_recorder_${recordToken.slice(0, 12)}`;
+      const worldName = `dshcw_recorder_${recordToken.slice(0, 12)}`;
       const scriptSource = buildRecorderScript(recordToken);
 
       let initialOrigin = '';
@@ -1968,7 +1968,7 @@ export class WorkflowRecorder {
       try {
         // Strict isolated-world instrumentation: fail closed with zero fallback to main world.
         await this.cdpSend(lane, tab, 'Runtime.addBinding', {
-          name: '__wcuRecordEvent',
+          name: '__dshcwRecordEvent',
           executionContextName: worldName
         });
         const added = await this.cdpSend(lane, tab, 'Page.addScriptToEvaluateOnNewDocument', {
@@ -2145,7 +2145,7 @@ export class WorkflowRecorder {
       return;
     }
 
-    if (method === 'Runtime.bindingCalled' && params.name === '__wcuRecordEvent') {
+    if (method === 'Runtime.bindingCalled' && params.name === '__dshcwRecordEvent') {
       if (automated) return;
       if (!session.isolatedContextIds.has(params.executionContextId)) return;
 
@@ -2480,7 +2480,7 @@ export class WorkflowRecorder {
       return;
     }
     if (tab.closed || !tab.sessionId) return;
-    const cleanupExpr = 'try { globalThis.__wcuRecorderCleanup?.(); } catch {}';
+    const cleanupExpr = 'try { globalThis.__dshcwRecorderCleanup?.(); } catch {}';
     for (const ctxId of isolatedContextIds) {
       await this.cdpSend(lane, tab, 'Runtime.evaluate', {
         contextId: ctxId,
@@ -2495,7 +2495,7 @@ export class WorkflowRecorder {
       }).catch(() => {});
     }
     await this.cdpSend(lane, tab, 'Runtime.removeBinding', {
-      name: '__wcuRecordEvent'
+      name: '__dshcwRecordEvent'
     }).catch(() => {});
   }
 

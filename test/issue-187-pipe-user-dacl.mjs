@@ -107,7 +107,7 @@ const until = async (fn, ms = 10000) => {
   throw new Error('Timed out waiting for condition');
 };
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-issue187-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-issue187-'));
 makePrivateTemp(root);
 const summary = {};
 const openServers = [];
@@ -531,7 +531,7 @@ try {
   // =========================================================================
   if (runningElevated) {
     // 1A. Baseline negative control: raw elevated net.createServer without hardening MUST deny Medium IL host
-    const rawPipe = `\\\\.\\pipe\\wcu-i187-raw-${randomBytes(5).toString('hex')}`;
+    const rawPipe = `\\\\.\\pipe\\dshcw-i187-raw-${randomBytes(5).toString('hex')}`;
     const rawSecret = randomBytes(32);
     const rawHost = await prepareHostDir('raw-deny', rawPipe, rawSecret);
     const rawServer = net.createServer(sock => { sock.on('error', () => {}); sock.end(); });
@@ -552,7 +552,7 @@ try {
     rawServer.close();
 
     // 1B. Hardened elevated serveExtension -> genuine Medium IL Node host.mjs AND C# browser-host.exe
-    const pipe = `\\\\.\\pipe\\wcu-i187-elev-${randomBytes(5).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-i187-elev-${randomBytes(5).toString('hex')}`;
     const secret = randomBytes(32);
     const hostNode = await prepareHostDir('elev-node', pipe, secret);
     const hostExe = await prepareHostDir('elev-exe', pipe, secret);
@@ -676,7 +676,7 @@ try {
       import { serveExtension } from ${JSON.stringify('file:///' + path.join(repoRoot, 'mcp', 'browser-extension.mjs').replace(/\\/g, '/'))};
       import { handshakeMac } from ${JSON.stringify('file:///' + path.join(repoRoot, 'mcp', 'browser-extension.mjs').replace(/\\/g, '/'))};
       import net from 'node:net';
-      const pipe = '\\\\\\\\.\\\\pipe\\\\wcu-i187-std-' + randomBytes(5).toString('hex');
+      const pipe = '\\\\\\\\.\\\\pipe\\\\dshcw-i187-std-' + randomBytes(5).toString('hex');
       const secret = randomBytes(32);
       const secretFile = ${JSON.stringify(path.join(root, 'std-secret'))};
       writeFileSync(secretFile, secret);
@@ -722,7 +722,7 @@ try {
   // 2. PID mismatch MUST refuse modification & leave target DACL untouched
   // =========================================================================
   {
-    const pipe = `\\\\.\\pipe\\wcu-i187-pid-${randomBytes(5).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-i187-pid-${randomBytes(5).toString('hex')}`;
     const srv = net.createServer(s => { s.on('error', () => {}); s.end(); });
     openServers.push(srv);
     await new Promise((resolve, reject) => srv.once('error', reject).listen(pipe, resolve));
@@ -744,7 +744,7 @@ try {
   // 3. Explicit Deny ACE MUST be preserved (never removed or bypassed)
   // =========================================================================
   {
-    const pipe = `\\\\.\\pipe\\wcu-i187-deny-${randomBytes(5).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-i187-deny-${randomBytes(5).toString('hex')}`;
     const srv = net.createServer(s => { s.on('error', () => {}); s.end(); });
     openServers.push(srv);
     await new Promise((resolve, reject) => srv.once('error', reject).listen(pipe, resolve));
@@ -767,11 +767,11 @@ try {
   //    without runtime compilation or false-claiming hardened success
   // =========================================================================
   {
-    const pipe = `\\\\.\\pipe\\wcu-i187-nodll-${randomBytes(5).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-i187-nodll-${randomBytes(5).toString('hex')}`;
     const srv = net.createServer(s => { s.on('error', () => {}); s.end(); });
     openServers.push(srv);
     await new Promise((resolve, reject) => srv.once('error', reject).listen(pipe, resolve));
-    const res = await execHardenScript(pipe, process.pid, { WCU_DISABLE_PRECOMPILED: '1' });
+    const res = await execHardenScript(pipe, process.pid, { DSHCW_DISABLE_PRECOMPILED: '1' });
     if (runningElevated) {
       assert.deepEqual(res, { ok: false, status: 'degraded', code: 'precompiled_native_unavailable', elevated: true });
     } else {
@@ -788,7 +788,7 @@ try {
       import { once } from 'node:events';
       import { randomBytes } from 'node:crypto';
       import { serveExtension } from ${JSON.stringify('file:///' + path.join(repoRoot, 'mcp', 'browser-extension.mjs').replace(/\\/g, '/'))};
-      const pipe = '\\\\\\\\.\\\\pipe\\\\wcu-i187-perm-' + randomBytes(6).toString('hex');
+      const pipe = '\\\\\\\\.\\\\pipe\\\\dshcw-i187-perm-' + randomBytes(6).toString('hex');
       const srv = serveExtension({ pipe, secretFile: 'unused', onBrowser: () => {} });
       await once(srv, 'listening');
       const acl = await srv.pipeAclReady;
@@ -826,7 +826,7 @@ try {
     await writeFile(secretFile, randomBytes(32));
 
     // 5A. Synchronous close inside onStatus('listening') -> immediate same-PID net.Server reuse
-    const syncPipe = `\\\\.\\pipe\\wcu-i187-sync-reopen-${randomBytes(5).toString('hex')}`;
+    const syncPipe = `\\\\.\\pipe\\dshcw-i187-sync-reopen-${randomBytes(5).toString('hex')}`;
     let syncSuccessorOpens = 0;
     const syncSuccessor = net.createServer(s => { syncSuccessorOpens++; s.on('error', () => {}); s.end(); });
     openServers.push(syncSuccessor);
@@ -863,7 +863,7 @@ try {
     syncSuccessor.close();
 
     // 5B. Mid-flight async close (after microtask spawned helper) -> helper must exit BEFORE pipe release
-    const midPipe = `\\\\.\\pipe\\wcu-i187-mid-reopen-${randomBytes(5).toString('hex')}`;
+    const midPipe = `\\\\.\\pipe\\dshcw-i187-mid-reopen-${randomBytes(5).toString('hex')}`;
     let midSuccessorOpens = 0;
     const midSuccessor = net.createServer(s => { midSuccessorOpens++; s.on('error', () => {}); s.end(); });
     openServers.push(midSuccessor);
@@ -893,7 +893,7 @@ try {
 
     // 5C. Mid-flight close MUST reject immediate Secondary attach & fire close(cb) promptly
     {
-      const racePipe = `\\\\.\\pipe\\wcu-i187-close-sec-${randomBytes(5).toString('hex')}`;
+      const racePipe = `\\\\.\\pipe\\dshcw-i187-close-sec-${randomBytes(5).toString('hex')}`;
       let secondaryAttaches = 0;
       const closingSrv = serveExtension({
         pipe: racePipe,
@@ -931,7 +931,7 @@ try {
 
       // Also verify an already-connected pending-handshake socket (received challenge, never sent hello)
       // is torn down immediately on close() so multiple close(cb) callbacks fire without waiting on the peer.
-      const pendPipe = `\\\\.\\pipe\\wcu-i187-close-pend-${randomBytes(5).toString('hex')}`;
+      const pendPipe = `\\\\.\\pipe\\dshcw-i187-close-pend-${randomBytes(5).toString('hex')}`;
       const pendSrv = serveExtension({ pipe: pendPipe, secretFile, onBrowser: () => {} });
       openServers.push(pendSrv);
       await until(() => pendSrv.broker.role === 'primary');
@@ -951,7 +951,7 @@ try {
     }
 
     // 5D. Reopen serveExtension cleanly on a fresh pipe after churn
-    const reopenPipe = `\\\\.\\pipe\\wcu-i187-reopen-${randomBytes(5).toString('hex')}`;
+    const reopenPipe = `\\\\.\\pipe\\dshcw-i187-reopen-${randomBytes(5).toString('hex')}`;
     const statuses2 = [];
     const srv2 = serveExtension({ pipe: reopenPipe, secretFile, onBrowser: () => {}, onStatus: s => statuses2.push(s) });
     openServers.push(srv2);
@@ -1037,19 +1037,19 @@ try {
 
     // Real 6B-0: Live BrowserLane (auto-starts serveExtension) -> browser-extension.json -> createHostDoctorProbes -> Doctor L2
     {
-      const livePipe = `\\\\.\\pipe\\wcu-i187-lane-${randomBytes(5).toString('hex')}`;
-      const prevDisablePrecompiled = process.env.WCU_DISABLE_PRECOMPILED;
-      process.env.WCU_DISABLE_PRECOMPILED = '1';
+      const livePipe = `\\\\.\\pipe\\dshcw-i187-lane-${randomBytes(5).toString('hex')}`;
+      const prevDisablePrecompiled = process.env.DSHCW_DISABLE_PRECOMPILED;
+      process.env.DSHCW_DISABLE_PRECOMPILED = '1';
       let lane = null;
       try {
         lane = new BrowserLane({
           enableBrokerMux: false,
           env: {
             ...process.env,
-            WCU_BROWSER_PROFILE: path.join(probeDir, 'agent-browser'),
-            WCU_BROWSER_EXTENSION_PIPE: livePipe,
-            WCU_BROWSER_EXTENSION_SECRET_FILE: runtime.browserExtension.secretFile,
-            WCU_BROWSER_EXTENSION_STATE_FILE: runtime.browserExtension.stateFile,
+            DSHCW_BROWSER_PROFILE: path.join(probeDir, 'agent-browser'),
+            DSHCW_BROWSER_EXTENSION_PIPE: livePipe,
+            DSHCW_BROWSER_EXTENSION_SECRET_FILE: runtime.browserExtension.secretFile,
+            DSHCW_BROWSER_EXTENSION_STATE_FILE: runtime.browserExtension.stateFile,
           },
         });
         await until(() => lane.extensionServer?.broker?.role === 'primary');
@@ -1088,8 +1088,8 @@ try {
           assert.equal(liveDoc.layers[1].facts.pipeAclCode, 'precompiled_native_unavailable');
         }
       } finally {
-        if (prevDisablePrecompiled === undefined) delete process.env.WCU_DISABLE_PRECOMPILED;
-        else process.env.WCU_DISABLE_PRECOMPILED = prevDisablePrecompiled;
+        if (prevDisablePrecompiled === undefined) delete process.env.DSHCW_DISABLE_PRECOMPILED;
+        else process.env.DSHCW_DISABLE_PRECOMPILED = prevDisablePrecompiled;
         if (lane) {
           lane._closing = true;
           lane.extensionServer?.close();

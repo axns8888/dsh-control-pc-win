@@ -26,7 +26,7 @@ await writeFile(path.join(directory,'package.json'),JSON.stringify({private:true
 const npm=process.env.npm_execpath||path.join(path.dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');
 // Cache package-lock only, never node_modules or a user's profile. An invalid
 // cached graph must fail npm ci rather than silently re-resolving dependencies.
-const cache=process.env.WCU_FIXTURE_LOCK;
+const cache=process.env.DSHCW_FIXTURE_LOCK;
 const lock=path.join(directory,'package-lock.json');
 const cached=cache && await readFile(cache).catch(error=>{if(error.code!=='ENOENT')throw error;});
 if(cached)await writeFile(lock,cached,{flag:'wx'});

@@ -55,7 +55,7 @@ const {
 } = dshPlugin;
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const root = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter5-w11-'));
+const root = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter5-w11-'));
 const results = {};
 
 function makeMockRes() {
@@ -86,7 +86,7 @@ function makeMockReq({ method = 'GET', url, headers = {}, body = '' } = {}) {
     headers: {
       host: '127.0.0.1:43120',
       origin: 'http://127.0.0.1:43120',
-      'x-wcu-request': '1',
+      'x-dshcw-request': '1',
       'sec-fetch-site': 'same-origin',
       ...headers,
     },
@@ -98,7 +98,7 @@ function makeMockReq({ method = 'GET', url, headers = {}, body = '' } = {}) {
 }
 
 function makeToolPair(callId, toolShort, args, payload, { isError = false } = {}) {
-  const fullName = `mcp__wincu__windows_computer_use_${toolShort}`;
+  const fullName = `mcp__dshcw__dsh_control_windows_${toolShort}`;
   return [
     {
       role: 'assistant',
@@ -123,7 +123,7 @@ function makeToolPair(callId, toolShort, args, payload, { isError = false } = {}
 function makeNavSnapshot(step, { tool = 'snapshot', url, title } = {}) {
   return {
     role: 'tool',
-    toolName: `mcp__wincu__windows_computer_use_${tool}`,
+    toolName: `mcp__dshcw__dsh_control_windows_${tool}`,
     content: [
       {
         type: 'text',
@@ -806,8 +806,8 @@ try {
 
     const wfEnv = {
       ...process.env,
-      WCU_TEST_CASE_DIR: path.join(wfDataDir, 'cases'),
-      WCU_EXPERIENCE_DIR: path.join(wfDataDir, 'exp'),
+      DSHCW_TEST_CASE_DIR: path.join(wfDataDir, 'cases'),
+      DSHCW_EXPERIENCE_DIR: path.join(wfDataDir, 'exp'),
     };
     const wfRoute = createHostWorkflowRoute({
       env: wfEnv,
@@ -816,7 +816,7 @@ try {
       getLocale: () => 'zh-CN',
     });
     const listRes1 = makeMockRes();
-    await wfRoute(makeMockReq({ method: 'GET', url: '/dsh-computer-use-win/api/workflows?op=list' }), listRes1);
+    await wfRoute(makeMockReq({ method: 'GET', url: '/dsh-control-windows/api/workflows?op=list' }), listRes1);
     assert.equal(listRes1.status, 200);
     const listJson1 = JSON.parse(listRes1.body);
     assert.equal(listJson1.ok, true);
@@ -826,7 +826,7 @@ try {
     writeFileSync(path.join(wfCtrlDir, 'active-recording.json'), JSON.stringify({ active: false, state: 'stopped' }), 'utf8');
     assert.equal(readActiveRecordingFile(wfCtrlDir), null);
     const listRes2 = makeMockRes();
-    await wfRoute(makeMockReq({ method: 'GET', url: '/dsh-computer-use-win/api/workflows?op=list' }), listRes2);
+    await wfRoute(makeMockReq({ method: 'GET', url: '/dsh-control-windows/api/workflows?op=list' }), listRes2);
     assert.equal(JSON.parse(listRes2.body).activeRecording, null);
 
     // Source audit: apply() passes BOTH getActiveRecording and getLocale: statusLocale to createHostWorkflowRoute
@@ -837,9 +837,9 @@ try {
     assert.ok(wfRegSlice.includes('getActiveRecording:'), 'apply() must pass getActiveRecording to createHostWorkflowRoute');
     assert.ok(wfRegSlice.includes('getLocale: statusLocale'), 'apply() must pass getLocale: statusLocale to createHostWorkflowRoute');
 
-    // bridgeConfig passes WCU_COMPACTION_EPOCH_FILE when provided on runtime
+    // bridgeConfig passes DSHCW_COMPACTION_EPOCH_FILE when provided on runtime
     const bc = bridgeConfig({}, { controlDir: wfCtrlDir, compactionEpochFile: path.join(wfCtrlDir, 'compaction-epoch.json') });
-    assert.equal(bc.env.WCU_COMPACTION_EPOCH_FILE, path.join(wfCtrlDir, 'compaction-epoch.json'));
+    assert.equal(bc.env.DSHCW_COMPACTION_EPOCH_FILE, path.join(wfCtrlDir, 'compaction-epoch.json'));
 
     results.weixinAndWorkflowRouteWiring = { passed: true };
   }
@@ -882,10 +882,10 @@ try {
         env: {
           ...process.env,
           NODE_ENV: 'test',
-          WCU_BROWSER_HEADLESS: '1',
-          WCU_TEST_NO_TAKEOVER: '1',
-          WCU_INDICATOR: '0',
-          WCU_BIDI_OFFLINE: '1',
+          DSHCW_BROWSER_HEADLESS: '1',
+          DSHCW_TEST_NO_TAKEOVER: '1',
+          DSHCW_INDICATOR: '0',
+          DSHCW_BIDI_OFFLINE: '1',
         },
       }).trim(),
     );
@@ -1099,17 +1099,17 @@ try {
         progressOverlayEnabled: false,
         taskListMode: 'auto',
       });
-      assert.ok(capturedBridgeEnv?.WCU_CONTROL_DIR, 'apply() must pass WCU_CONTROL_DIR to bridge');
-      assert.ok(capturedBridgeEnv?.WCU_COMPACTION_EPOCH_FILE, 'apply() must pass WCU_COMPACTION_EPOCH_FILE to bridge');
+      assert.ok(capturedBridgeEnv?.DSHCW_CONTROL_DIR, 'apply() must pass DSHCW_CONTROL_DIR to bridge');
+      assert.ok(capturedBridgeEnv?.DSHCW_COMPACTION_EPOCH_FILE, 'apply() must pass DSHCW_COMPACTION_EPOCH_FILE to bridge');
 
       // Write active-recording.json in live controlDir -> GET /api/workflows?op=list returns it!
-      const liveCtrl = capturedBridgeEnv.WCU_CONTROL_DIR;
+      const liveCtrl = capturedBridgeEnv.DSHCW_CONTROL_DIR;
       const liveRec = { active: true, recordingId: 'rec-live-55', stepCount: 2 };
       writeFileSync(path.join(liveCtrl, 'active-recording.json'), JSON.stringify(liveRec), 'utf8');
-      const liveWfHandler = routes.get('/dsh-computer-use-win/api/workflows');
+      const liveWfHandler = routes.get('/dsh-control-windows/api/workflows');
       assert.equal(typeof liveWfHandler, 'function', 'WORKFLOWS_ROUTE must be registered');
       const liveWfRes = makeMockRes();
-      await liveWfHandler(makeMockReq({ method: 'GET', url: '/dsh-computer-use-win/api/workflows?op=list' }), liveWfRes);
+      await liveWfHandler(makeMockReq({ method: 'GET', url: '/dsh-control-windows/api/workflows?op=list' }), liveWfRes);
       assert.equal(liveWfRes.status, 200);
       assert.deepEqual(JSON.parse(liveWfRes.body).activeRecording, liveRec);
 
@@ -1126,7 +1126,7 @@ try {
       await runChain(
         'tools/execute',
         [{
-          name: 'mcp__wincu__windows_computer_use_snapshot',
+          name: 'mcp__dshcw__dsh_control_windows_snapshot',
           arguments: { browserTab: 't1' },
           agent: fakeAgent,
           signal: new AbortController().signal,
@@ -1166,9 +1166,9 @@ try {
       // right after agent/pre-step completes the stride-6 fold (deterministic flush, zero sleep race).
       const actAfterFold1 = JSON.parse(readFileSync(liveActivityFile, 'utf8'));
       assert.equal(actAfterFold1.compactionEpoch, 1, 'live activity.json must emit compactionEpoch === 1 right after stride-6 fold');
-      assert.equal(existsSync(capturedBridgeEnv.WCU_COMPACTION_EPOCH_FILE), true, 'live compaction-epoch.json must be persisted by fold 1');
+      assert.equal(existsSync(capturedBridgeEnv.DSHCW_COMPACTION_EPOCH_FILE), true, 'live compaction-epoch.json must be persisted by fold 1');
       assert.equal(
-        JSON.parse(readFileSync(capturedBridgeEnv.WCU_COMPACTION_EPOCH_FILE, 'utf8')).sessions['sess-live-ep'].epoch,
+        JSON.parse(readFileSync(capturedBridgeEnv.DSHCW_COMPACTION_EPOCH_FILE, 'utf8')).sessions['sess-live-ep'].epoch,
         1,
         'live compaction-epoch.json must immediately reflect epoch 1 after fold 1',
       );
@@ -1195,8 +1195,8 @@ try {
       assert.equal(actAfterFold2.compactionEpoch, 2, 'live activity.json must monotonically advance to compactionEpoch === 2 on second fold');
 
       // agent/pre-step awaits compactionEpochStore.flush() when epoch advances -> deterministic persistence with zero sleep!
-      assert.equal(existsSync(capturedBridgeEnv.WCU_COMPACTION_EPOCH_FILE), true, 'live compaction-epoch.json must be written');
-      const liveEpochJson = JSON.parse(readFileSync(capturedBridgeEnv.WCU_COMPACTION_EPOCH_FILE, 'utf8'));
+      assert.equal(existsSync(capturedBridgeEnv.DSHCW_COMPACTION_EPOCH_FILE), true, 'live compaction-epoch.json must be written');
+      const liveEpochJson = JSON.parse(readFileSync(capturedBridgeEnv.DSHCW_COMPACTION_EPOCH_FILE, 'utf8'));
       assert.equal(liveEpochJson.sessions['sess-live-ep'].epoch, 2);
     } finally {
       for (const dispose of disposers) {

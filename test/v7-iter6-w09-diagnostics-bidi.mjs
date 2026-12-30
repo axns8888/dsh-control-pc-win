@@ -941,9 +941,9 @@ await test('browser-errors.mjs registers all 6 new structured error codes with a
     { code: 'BATCH_PARALLEL_IMAGE_BUDGET_EXCEEDED', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: false, approval: false, handoff: false },
     { code: 'BROWSER_NETWORK_UNAVAILABLE', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: true, approval: false, handoff: false },
     { code: 'BRIDGE_DIALOG_STILL_OPEN', preDispatch: false, dispatch: 'sent', outcome: 'unconfirmed', retryable: false, approval: false, handoff: false },
-    { code: 'WCU_MEMORY_WRITE_APPROVAL', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: false, approval: true, handoff: true },
-    { code: 'WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: false, approval: true, handoff: true },
-    { code: 'WCU_SCOPE_ENVELOPE_VIOLATION', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: false, approval: false, handoff: false },
+    { code: 'DSHCW_MEMORY_WRITE_APPROVAL', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: false, approval: true, handoff: true },
+    { code: 'DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: false, approval: true, handoff: true },
+    { code: 'DSHCW_SCOPE_ENVELOPE_VIOLATION', preDispatch: true, dispatch: 'not_sent', outcome: 'rejected', retryable: false, approval: false, handoff: false },
   ];
 
   for (const s of specs) {

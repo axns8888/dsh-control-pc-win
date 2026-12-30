@@ -6,12 +6,12 @@ import os from 'node:os';
 import {McpTestClient} from './mcp-test-client.mjs';
 // An inherited module path must not replace the backend's built-in JSON or
 // compiler commands. Legacy PS5.1 startup selected this shadow Add-Type.
-const moduleRoot=await mkdtemp(path.join(os.tmpdir(),'wcu-shadow-utility-'));
+const moduleRoot=await mkdtemp(path.join(os.tmpdir(),'dshcw-shadow-utility-'));
 const utility=path.join(moduleRoot,'Microsoft.PowerShell.Utility');await mkdir(utility);
 await writeFile(path.join(utility,'Microsoft.PowerShell.Utility.psd1'),"@{ModuleVersion='99.0.0';RootModule='Microsoft.PowerShell.Utility.psm1';FunctionsToExport=@('Add-Type','ConvertFrom-Json');CmdletsToExport=@();AliasesToExport=@()}\n");
 await writeFile(path.join(utility,'Microsoft.PowerShell.Utility.psm1'),"function Add-Type { throw 'SHADOW_UTILITY_SELECTED' }; function ConvertFrom-Json { throw 'SHADOW_UTILITY_SELECTED' }\n");
 const client=new McpTestClient(process.execPath,[fileURLToPath(new URL('../mcp/server.mjs',import.meta.url))],{env:{...process.env,PSModulePath:moduleRoot,WINDOWS_CU_POWERSHELL:process.env.WINDOWS_CU_POWERSHELL||'pwsh'}});
-const call=(name,args)=>client.request('tools/call',{name:'windows_computer_use_'+name,arguments:args},15000);
+const call=(name,args)=>client.request('tools/call',{name:'dsh_control_windows_'+name,arguments:args},15000);
 try{
   await client.init();
   let sample;

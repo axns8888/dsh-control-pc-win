@@ -8,7 +8,7 @@ import { BrowserLane } from '../mcp/browser.mjs';
 import { bridgeConfig } from '../mcp/dsh-plugin.mjs';
 import { normalizeSettings, toolSelectionKey, browserRoutingInstructions } from '../mcp/settings.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-attach-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-attach-'));
 const profile = app => path.join(root, app === 'chrome' ? 'Google/Chrome/User Data' : 'Microsoft/Edge/User Data');
 for (const app of ['chrome','edge']) await mkdir(profile(app), { recursive: true });
 const portFile = (app, port, route = 'fixture') => writeFile(path.join(profile(app), 'DevToolsActivePort'), `${port}\n/devtools/browser/${route}`);
@@ -17,11 +17,11 @@ const sockets = new Set();
 const held = net.createServer(socket => { handshakes++; sockets.add(socket); socket.on('close', () => sockets.delete(socket)); });
 await new Promise(resolve => held.listen(0, '127.0.0.1', resolve));
 await portFile('chrome', held.address().port); await portFile('edge', held.address().port, 'edge');
-const env = { ...process.env, LOCALAPPDATA: root, WCU_BROWSER_APP: 'chrome', WCU_BROWSER_ATTACH_USER: '1', WCU_BROWSER_ATTACH_TIMEOUT_MS: '200' };
-const selectedEdgeEnv = { ...env, WCU_BROWSER_ATTACH_APP: 'edge' };
+const env = { ...process.env, LOCALAPPDATA: root, DSHCW_BROWSER_APP: 'chrome', DSHCW_BROWSER_ATTACH_USER: '1', DSHCW_BROWSER_ATTACH_TIMEOUT_MS: '200' };
+const selectedEdgeEnv = { ...env, DSHCW_BROWSER_ATTACH_APP: 'edge' };
   const explicitEdge = new BrowserLane({env:selectedEdgeEnv});
   try { assert.equal((await explicitEdge.userCandidate())?.app,'edge','The fallback uses the explicit browser independently of the dedicated choice'); } finally { explicitEdge.close(); }
-delete env.WCU_BROWSER_CDP_URL;
+delete env.DSHCW_BROWSER_CDP_URL;
 const lane = new BrowserLane({ env });
 // The Windows default browser is read from the registry; tests set it.
 lane.defaultAppReady = Promise.resolve('chrome');
@@ -29,12 +29,12 @@ try {
   // Remote debugging offers the user's browser in which it is turned on, the
   // Windows default one first; which browser DSH starts plays no part.
   for (const [defaultApp, app, expected] of [['edge','chrome','edge'], ['chrome','firefox','chrome'], ['firefox','edge','chrome'], [null,'custom','chrome']]) {
-    const probe = new BrowserLane({ env: { ...env, WCU_BROWSER_APP: app } });
+    const probe = new BrowserLane({ env: { ...env, DSHCW_BROWSER_APP: app } });
     probe.defaultAppReady = Promise.resolve(defaultApp);
     try { assert.equal((await probe.userCandidate())?.name, expected + ' (user)', `default ${defaultApp}, DSH browser ${app}`); }
     finally { probe.close(); }
   }
-  assert.equal(bridgeConfig({ browserAttachUser: true }).env.WCU_BROWSER_ATTACH_USER, '1');
+  assert.equal(bridgeConfig({ browserAttachUser: true }).env.DSHCW_BROWSER_ATTACH_USER, '1');
   assert.equal(normalizeSettings({ browserAttachUser: true, browserApp: 'firefox' }).browserAttachUser, true, 'Firefox as the DSH browser leaves remote debugging alone');
   assert.equal(normalizeSettings({ browserAttachUser: true, desktopTarget: 'hyperv' }).browserAttachUser, false, 'A VM work mode cannot reach the user\'s browser');
   assert.notEqual(toolSelectionKey({}), toolSelectionKey({ browserAttachUser: true }));
@@ -66,13 +66,13 @@ try {
   await portFile('chrome', 70000); assert.match((await lane.userCandidate()).name, /edge/, 'A broken file falls through to the next browser');
   await portFile('edge', 0); assert.equal(await lane.userCandidate(), null);
   await portFile('chrome', held.address().port, 'changed-after-restart'); await portFile('edge', held.address().port, 'edge');
-  const off = new BrowserLane({ env: { ...env, WCU_BROWSER_ATTACH_USER: '0' } });
+  const off = new BrowserLane({ env: { ...env, DSHCW_BROWSER_ATTACH_USER: '0' } });
   try { assert.equal(await off.userCandidate(), null); } finally { off.close(); }
 } finally { lane.close(); for (const socket of sockets) socket.destroy(); await new Promise(r => held.close(r)); }
 
 // A real, task-owned headless browser behind a counted TCP proxy. It models
 // the consent-success case without touching the user's actual profile.
-const owner = new BrowserLane({ env: { ...process.env, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_SIGNIN:'1', WCU_BROWSER_PROFILE: path.join(root, 'agent'), WCU_BROWSER_APP: 'chrome', WCU_BROWSER_ATTACH_USER: '0' } });
+const owner = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_SIGNIN:'1', DSHCW_BROWSER_PROFILE: path.join(root, 'agent'), DSHCW_BROWSER_APP: 'chrome', DSHCW_BROWSER_ATTACH_USER: '0' } });
 let proxy, user, site;
 const proxySockets = new Set(); let connections = 0;
 try {
@@ -86,7 +86,7 @@ try {
   const url = `http://127.0.0.1:${site.address().port}/?token=fixture#fragment`;
   await owner.openTab(browser.key, url, {});
   const userTabsFile = path.join(root, 'user-tabs.json');
-  user = new BrowserLane({ env: { ...env, WCU_BROWSER_ATTACH_TIMEOUT_MS: '3000', WCU_USER_TABS_FILE: userTabsFile } });
+  user = new BrowserLane({ env: { ...env, DSHCW_BROWSER_ATTACH_TIMEOUT_MS: '3000', DSHCW_USER_TABS_FILE: userTabsFile } });
   user.defaultAppReady = Promise.resolve('chrome');
   const first = (await user.annotateWindows({ windows: [] })).browserLane.browsers[0];
   assert.equal(connections, 0);
@@ -108,7 +108,7 @@ try {
   const existingTab = listed.tabs.find(tab => tab.url.startsWith(`http://127.0.0.1:${site.address().port}`));
   assert.ok(existingTab, 'Existing user tab is listed');
   assert.equal(JSON.parse(await readFile(userTabsFile, 'utf8')).tabs[existingTab.id]?.approved, false);
-  await assert.rejects(user.run('snapshot', { browserTab: existingTab.id }, {}), /WCU_APPROVAL_REQUIRED/);
+  await assert.rejects(user.run('snapshot', { browserTab: existingTab.id }, {}), /DSHCW_APPROVAL_REQUIRED/);
   await user.run('snapshot', { browserTab: existingTab.id }, { policyApproved: true });
   assert.equal(JSON.parse(await readFile(userTabsFile, 'utf8')).tabs[existingTab.id]?.approved, true);
   await user.run('set_value', { elementId: first.id + ':new-tab', value: url }, {});

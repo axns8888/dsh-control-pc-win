@@ -1,8 +1,8 @@
 // W5-14 Client Workbench UX Polish end-to-end Electron acceptance suite:
 // Verifies all 7 high-impact UX fixes against built mcp/client.js:
-// 1. DoctorPanel WSL2 dedicated diagnostics card (pure Windows hidden, NAT warn + .wslconfig copy + pipe boundary, Mirrored ok, /wincu doctor passthrough)
+// 1. DoctorPanel WSL2 dedicated diagnostics card (pure Windows hidden, NAT warn + .wslconfig copy + pipe boundary, Mirrored ok, /dshcw doctor passthrough)
 // 2. Doctor jump to extension guide smooth scrollIntoView + highlight + 1-second redacted troubleshoot summary copy (DoctorPanel & failed SeriesRow)
-// 3. Settings slim contract (removed presets/density/logo, promo above title in default & [data-wincu-native], lane notes hidden) and green DoctorPanel two-way auto-collapse
+// 3. Settings slim contract (removed presets/density/logo, promo above title in default & [data-dshcw-native], lane notes hidden) and green DoctorPanel two-way auto-collapse
 // 4. TaskCard inline HandoffCard vs global HandoffDock mutual exclusion (zero double-display) + STALE_REVISION silent refresh + TaskCard soft pause button
 // 5. SeriesRow -> POST /api/turn-report preserves server rich timeline (omits calls on primary request, passes sessionId/turn/turnId, falls back only when server has 0 steps)
 // 6. Actionable bilingual (zh/en) friendly error mapping across SeriesRow, TaskCard, and HandoffCard for all required desktop/cross-lane error codes
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import electron from 'electron';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w5-ux-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w5-ux-'));
 
 function electronRunner() {
   const { app, BrowserWindow } = require('electron');
@@ -25,7 +25,7 @@ function electronRunner() {
   const assert = require('node:assert/strict');
 
   app.commandLine.appendSwitch('disable-gpu');
-  app.setPath('userData', path.join(process.env.WCU_W5_TEST_ROOT, 'user-data'));
+  app.setPath('userData', path.join(process.env.DSHCW_W5_TEST_ROOT, 'user-data'));
 
   app.whenReady().then(async () => {
     const win = new BrowserWindow({
@@ -62,24 +62,24 @@ function electronRunner() {
 
     await evalJs(
       'const nativeRequire = window.require;' +
-      'window.__React = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_ENTRY) + ');' +
-      'window.__ReactDOM = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_DOM_BASE) + ');' +
-      'window.__ReactDOMClient = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_DOM_CLIENT) + ');' +
+      'window.__React = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_ENTRY) + ');' +
+      'window.__ReactDOM = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_DOM_BASE) + ');' +
+      'window.__ReactDOMClient = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_DOM_CLIENT) + ');' +
       'window.require = undefined;' +
-      'window.__wcuUpdateDelayMs = -1;' +
-      'window.__wcuEnableTestHooks = true;' +
+      'window.__dshcwUpdateDelayMs = -1;' +
+      'window.__dshcwEnableTestHooks = true;' +
       'const lsMap = new Map();' +
       'Object.defineProperty(window, "localStorage", { value: { getItem: k => lsMap.has(k) ? lsMap.get(k) : null, setItem: (k, v) => lsMap.set(k, String(v)), removeItem: k => lsMap.delete(k), clear: () => lsMap.clear() }, configurable: true });' +
       'window.__copiedTexts = [];' +
       'Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { window.__copiedTexts.push(String(t)); } }, configurable: true });' +
       'window.__scrollCalls = [];' +
       'const origScrollIntoView = Element.prototype.scrollIntoView;' +
-      'Element.prototype.scrollIntoView = function(opts) { window.__scrollCalls.push({ tag: this.tagName, guide: this.getAttribute("data-wincu-extension-guide"), personal: this.hasAttribute("data-wincu-personal-browser"), opts: opts || null }); if (origScrollIntoView) try { origScrollIntoView.call(this, opts); } catch {} };' +
+      'Element.prototype.scrollIntoView = function(opts) { window.__scrollCalls.push({ tag: this.tagName, guide: this.getAttribute("data-dshcw-extension-guide"), personal: this.hasAttribute("data-dshcw-personal-browser"), opts: opts || null }); if (origScrollIntoView) try { origScrollIntoView.call(this, opts); } catch {} };' +
       'window.__ModuleLoader__ = { load: entry => { window.clientModule = entry.factory(name => name === "react" ? window.__React : name === "react-dom" ? window.__ReactDOM : name === "react-dom/client" ? window.__ReactDOMClient : nativeRequire(name)); } };' +
       'void 0;'
     );
 
-    await evalJs(fs.readFileSync(path.join(process.env.WCU_REPO_ROOT, 'mcp/client.js'), 'utf8'));
+    await evalJs(fs.readFileSync(path.join(process.env.DSHCW_REPO_ROOT, 'mcp/client.js'), 'utf8'));
 
     await evalJs(`
       window.__apiCalls = [];
@@ -133,18 +133,18 @@ function electronRunner() {
         window.__apiCalls.push({ url: u, method, headers, body });
         const jsonRes = (status, data) => ({ status, ok: status >= 200 && status < 300, json: async () => data });
 
-        if (u.startsWith('/dsh-computer-use-win/api/npm-update')) return jsonRes(404, {});
-        if (u.startsWith('/dsh-computer-use-win/api/browser-signin')) return jsonRes(404, {});
-        if (u.startsWith('/dsh-computer-use-win/api/browser-extension')) return jsonRes(window.__extensionStatus ?? 200, window.__extensionState);
-        if (u.startsWith('/dsh-computer-use-win/api/handoff/stream')) return { status: 404, ok: false, body: null, json: async () => ({}) };
+        if (u.startsWith('/dsh-control-windows/api/npm-update')) return jsonRes(404, {});
+        if (u.startsWith('/dsh-control-windows/api/browser-signin')) return jsonRes(404, {});
+        if (u.startsWith('/dsh-control-windows/api/browser-extension')) return jsonRes(window.__extensionStatus ?? 200, window.__extensionState);
+        if (u.startsWith('/dsh-control-windows/api/handoff/stream')) return { status: 404, ok: false, body: null, json: async () => ({}) };
 
-        if (u.startsWith('/dsh-computer-use-win/api/doctor')) {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/doctor')) {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           return jsonRes(window.__doctorStatus ?? 200, window.__doctorState);
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/handoff')) {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/handoff')) {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           if (method === 'GET') return jsonRes(200, window.__handoffSnapshot);
           if (method === 'POST') {
             if (window.__nextHandoffPostReply) {
@@ -173,16 +173,16 @@ function electronRunner() {
           }
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/turn-report') && method === 'POST') {
-          if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+        if (u.startsWith('/dsh-control-windows/api/turn-report') && method === 'POST') {
+          if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
           if (window.__turnReportMode === 'server_timeline') {
             // Simulate rich backend timeline when calls is omitted
             const hasServerData = !('calls' in body);
             return jsonRes(200, {
               ok: true,
               format: 'html',
-              fileName: 'wincu-report-rich.html',
-              filePath: 'C:/Reports/wincu-report-rich.html',
+              fileName: 'dshcw-report-rich.html',
+              filePath: 'C:/Reports/dshcw-report-rich.html',
               stepCount: hasServerData ? 3 : body.calls.length,
               embeddedScreenshots: hasServerData ? 2 : 0,
               totalDurationMs: hasServerData ? 1450 : 0,
@@ -194,7 +194,7 @@ function electronRunner() {
             return jsonRes(200, {
               ok: true,
               format: 'html',
-              fileName: 'wincu-report-empty.html',
+              fileName: 'dshcw-report-empty.html',
               stepCount: 0,
               embeddedScreenshots: 0,
               totalDurationMs: 0,
@@ -204,8 +204,8 @@ function electronRunner() {
           return jsonRes(200, {
             ok: true,
             format: 'html',
-            fileName: 'wincu-report-fallback.html',
-            filePath: 'C:/Reports/wincu-report-fallback.html',
+            fileName: 'dshcw-report-fallback.html',
+            filePath: 'C:/Reports/dshcw-report-fallback.html',
             stepCount: body.calls.length,
             embeddedScreenshots: body.calls.filter((c) => Boolean(c.screenshotPath)).length,
             totalDurationMs: 0,
@@ -213,7 +213,7 @@ function electronRunner() {
           });
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/workflows') && method === 'POST' && body.op === 'draft-from-turn') {
+        if (u.startsWith('/dsh-control-windows/api/workflows') && method === 'POST' && body.op === 'draft-from-turn') {
           if (window.__nextDraftFromTurnReply) {
             const r = window.__nextDraftFromTurnReply;
             window.__nextDraftFromTurnReply = null;
@@ -227,13 +227,13 @@ function electronRunner() {
           });
         }
 
-        if (u.startsWith('/dsh-computer-use-win/api/workflows') && method === 'GET') {
+        if (u.startsWith('/dsh-control-windows/api/workflows') && method === 'GET') {
           return jsonRes(200, { ok: true, workflows: [], drafts: [], pendingDriftTotal: 0 });
         }
-        if (u.startsWith('/dsh-computer-use-win/api/experience')) {
+        if (u.startsWith('/dsh-control-windows/api/experience')) {
           return jsonRes(200, { ok: true, notes: 0, pending: 0, reviewing: false, apps: [], workflows: [] });
         }
-        if (u.startsWith('/dsh-computer-use-win/api/recipes')) {
+        if (u.startsWith('/dsh-control-windows/api/recipes')) {
           return jsonRes(200, { ok: true, recipes: [] });
         }
         return jsonRes(404, {});
@@ -280,9 +280,9 @@ function electronRunner() {
       window.settingsRoot = window.__ReactDOMClient.createRoot(document.getElementById('app'));
       window.chatRoot = window.__ReactDOMClient.createRoot(document.getElementById('chat'));
       window.settingsSlot = window.slotsMap.get('settings.section:computer-use');
-      window.TaskCard = window.slotsMap.get('conversation.chat.node:wincu-tasks').component;
-      window.SeriesRow = window.slotsMap.get('conversation.chat.node:wincu-series').component;
-      window.WincuCmd = window.slotsMap.get('conversation.chat.commandview:wincu').component;
+      window.TaskCard = window.slotsMap.get('conversation.chat.node:dshcw-tasks').component;
+      window.SeriesRow = window.slotsMap.get('conversation.chat.node:dshcw-series').component;
+      window.DshcwCmd = window.slotsMap.get('conversation.chat.commandview:dshcw').component;
       window.settingsRoot.render(window.__React.createElement(window.settingsSlot.component, { ...window.settingsSlot.entry.inject(), t: window.tZh }));
       void 0;
     `);
@@ -290,18 +290,18 @@ function electronRunner() {
     // =========================================================================
     // Suite 3 & 1a: Pure Windows + healthy Doctor -> auto-collapsed; slim CSS active; removed presets/density/logo + no WSL2 card
     // =========================================================================
-    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-computer-use-win/api/doctor') && document.querySelectorAll('[data-wincu-settings] > section').length === 6");
+    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/doctor') && document.querySelectorAll('[data-dshcw-settings] > section').length === 6");
     const slimState = await evalJs(`(() => {
-      const root = document.querySelector('[data-wincu-settings]');
-      const doc = document.querySelector('[data-wincu-doctor]');
-      const laneNote = document.querySelector('.wcu-lane-note');
-      const intro = document.querySelector('.wcu-header > p:not(.wcu-notice)');
-      const sec = document.querySelector('[data-wincu-settings] > section');
-      const community = document.querySelector('[data-wincu-community]');
-      const titleRow = document.querySelector('.wcu-title-row');
+      const root = document.querySelector('[data-dshcw-settings]');
+      const doc = document.querySelector('[data-dshcw-doctor]');
+      const laneNote = document.querySelector('.dshcw-lane-note');
+      const intro = document.querySelector('.dshcw-header > p:not(.dshcw-notice)');
+      const sec = document.querySelector('[data-dshcw-settings] > section');
+      const community = document.querySelector('[data-dshcw-community]');
+      const titleRow = document.querySelector('.dshcw-title-row');
       const promoAboveTitleDefault = Boolean(community && titleRow && community.getBoundingClientRect().bottom <= titleRow.getBoundingClientRect().top);
-      const hadNative = root.hasAttribute('data-wincu-native');
-      root.setAttribute('data-wincu-native', 'true');
+      const hadNative = root.hasAttribute('data-dshcw-native');
+      root.setAttribute('data-dshcw-native', 'true');
       let nativeTitleOrder = null;
       let promoAboveTitleNative = false;
       let nativeCommunityBorder = null;
@@ -310,20 +310,20 @@ function electronRunner() {
         promoAboveTitleNative = Boolean(community && titleRow && community.getBoundingClientRect().bottom <= titleRow.getBoundingClientRect().top);
         nativeCommunityBorder = getComputedStyle(community).borderTopStyle;
       } finally {
-        if (!hadNative) root.removeAttribute('data-wincu-native');
+        if (!hadNative) root.removeAttribute('data-dshcw-native');
       }
       return {
-        sections: document.querySelectorAll('[data-wincu-settings] > section').length,
+        sections: document.querySelectorAll('[data-dshcw-settings] > section').length,
         hasDoctorCard: Boolean(doc),
-        hasWsl2Card: Boolean(document.querySelector('[data-wincu-doctor-wsl2]')),
+        hasWsl2Card: Boolean(document.querySelector('[data-dshcw-doctor-wsl2]')),
         laneNoteDisplay: getComputedStyle(laneNote).display,
         hasIntro: Boolean(intro),
         sectionMarginBottom: getComputedStyle(sec).marginBottom,
-        presetsBars: document.querySelectorAll('[data-wincu-presets]').length,
-        presetButtons: document.querySelectorAll('[data-wincu-preset]').length,
-        densityControls: document.querySelectorAll('[data-wincu-density]').length,
+        presetsBars: document.querySelectorAll('[data-dshcw-presets]').length,
+        presetButtons: document.querySelectorAll('[data-dshcw-preset]').length,
+        densityControls: document.querySelectorAll('[data-dshcw-density]').length,
         hasDensityAttr: root.hasAttribute('data-density'),
-        titleLogoImg: document.querySelectorAll('.wcu-title-row h2 img').length,
+        titleLogoImg: document.querySelectorAll('.dshcw-title-row h2 img').length,
         promoAboveTitleDefault,
         nativeTitleOrder,
         promoAboveTitleNative,
@@ -340,44 +340,44 @@ function electronRunner() {
     assert.equal(slimState.presetButtons, 0, 'Removed scene preset buttons must not render');
     assert.equal(slimState.densityControls, 0, 'Removed density controls must not render');
     assert.equal(slimState.hasDensityAttr, false, 'Removed data-density attribute must not be present');
-    assert.equal(slimState.titleLogoImg, 0, 'Title must not render cuwinLogo img');
+    assert.equal(slimState.titleLogoImg, 0, 'Title must not render dshcwLogo img');
     assert.equal(slimState.promoAboveTitleDefault, true, 'Star/Issue promo stays above title row by default');
-    assert.notEqual(slimState.nativeTitleOrder, '-1', 'Native host mode must not reorder .wcu-title-row above .wcu-community');
-    assert.equal(slimState.promoAboveTitleNative, true, 'Native host mode keeps Star/Issue promo above .wcu-title-row');
-    assert.equal(slimState.nativeCommunityBorder, 'none', 'Native host mode renders borderless .wcu-community');
+    assert.notEqual(slimState.nativeTitleOrder, '-1', 'Native host mode must not reorder .dshcw-title-row above .dshcw-community');
+    assert.equal(slimState.promoAboveTitleNative, true, 'Native host mode keeps Star/Issue promo above .dshcw-title-row');
+    assert.equal(slimState.nativeCommunityBorder, 'none', 'Native host mode renders borderless .dshcw-community');
 
     // A successful probe collapses detail, not the manual entry. Both requests must be read-only.
-    await waitFor("document.querySelector('[data-wincu-check-bar] [data-wincu-check-details]')");
+    await waitFor("document.querySelector('[data-dshcw-check-bar] [data-dshcw-check-details]')");
     // A failed probe must replace stale success. Never imply that an extension is connected from a healthy desktop alone.
-    const refreshWith = (doctor, extension) => evalJs(`window.__doctorStatus=${doctor};window.__extensionStatus=${extension};document.querySelector('[data-wincu-doctor-recheck]').click()`);
-    await waitFor("document.querySelector('[data-wincu-check-bar]').textContent.includes(window.tZh('checkNoneConnected'))");
+    const refreshWith = (doctor, extension) => evalJs(`window.__doctorStatus=${doctor};window.__extensionStatus=${extension};document.querySelector('[data-dshcw-doctor-recheck]').click()`);
+    await waitFor("document.querySelector('[data-dshcw-check-bar]').textContent.includes(window.tZh('checkNoneConnected'))");
     await refreshWith(503, 200);
-    await waitFor("document.querySelector('[data-wincu-check-bar]').textContent.includes(window.tZh('doctorLoadFailed'))");
+    await waitFor("document.querySelector('[data-dshcw-check-bar]').textContent.includes(window.tZh('doctorLoadFailed'))");
     await refreshWith(200, 503);
-    await waitFor("document.querySelector('[data-wincu-check-bar]').textContent.includes(window.tZh('checkBrowserUnknown'))");
-    assert.equal(await evalJs("document.querySelector('[data-wincu-check-bar]').dataset.state"),'error','Desktop success must not turn a failed browser read green');
-    assert.equal(await evalJs("document.querySelectorAll('[data-wincu-browser-link]').length"),0);
-    await evalJs("window.__extensionStatus=200;window.__apiCalls=[];document.querySelector('[data-wincu-doctor-recheck]').click()");
-    await waitFor("window.__apiCalls.some(c=>c.url.endsWith('/doctor?fresh=1')) && !!document.querySelector('[data-wincu-check-details]')");
-    await waitFor("document.querySelector('[data-wincu-check-bar]').textContent.includes(window.tZh('checkNoneConnected'))");
-    assert.equal(await evalJs("document.querySelector('[data-wincu-check-bar]').dataset.state"),'idle','No active extension is a neutral state');
+    await waitFor("document.querySelector('[data-dshcw-check-bar]').textContent.includes(window.tZh('checkBrowserUnknown'))");
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-check-bar]').dataset.state"),'error','Desktop success must not turn a failed browser read green');
+    assert.equal(await evalJs("document.querySelectorAll('[data-dshcw-browser-link]').length"),0);
+    await evalJs("window.__extensionStatus=200;window.__apiCalls=[];document.querySelector('[data-dshcw-doctor-recheck]').click()");
+    await waitFor("window.__apiCalls.some(c=>c.url.endsWith('/doctor?fresh=1')) && !!document.querySelector('[data-dshcw-check-details]')");
+    await waitFor("document.querySelector('[data-dshcw-check-bar]').textContent.includes(window.tZh('checkNoneConnected'))");
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-check-bar]').dataset.state"),'idle','No active extension is a neutral state');
     assert.ok(await evalJs("window.__apiCalls.some(c=>c.url.endsWith('/browser-extension')&&c.method==='GET')"));
     assert.ok(await evalJs("window.__apiCalls.every(c=>!c.url.match(/(doctor|browser-extension)/)||c.method==='GET')"));
-    await evalJs("document.querySelector('[data-wincu-check-details]').click()");
-    await waitFor("document.querySelectorAll('[data-wincu-doctor-layer]').length===4");
-    await evalJs("document.querySelector('[data-wincu-doctor-close]').click()");
-    await waitFor("!!document.querySelector('[data-wincu-check-bar]')");
+    await evalJs("document.querySelector('[data-dshcw-check-details]').click()");
+    await waitFor("document.querySelectorAll('[data-dshcw-doctor-layer]').length===4");
+    await evalJs("document.querySelector('[data-dshcw-doctor-close]').click()");
+    await waitFor("!!document.querySelector('[data-dshcw-check-bar]')");
     await refreshWith(404, 200);
-    await waitFor("document.querySelector('[data-wincu-check-bar]').textContent.includes(window.tZh('checkUnsupported'))");
-    assert.equal(await evalJs("document.querySelector('[data-wincu-check-bar]').dataset.state"),'idle','Unsupported doctor route must render neutral gray state (not error)');
-    assert.equal(await evalJs("!!document.querySelector('[data-wincu-doctor-recheck]')"),false,'Unsupported doctor route must hide refresh button');
+    await waitFor("document.querySelector('[data-dshcw-check-bar]').textContent.includes(window.tZh('checkUnsupported'))");
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-check-bar]').dataset.state"),'idle','Unsupported doctor route must render neutral gray state (not error)');
+    assert.equal(await evalJs("!!document.querySelector('[data-dshcw-doctor-recheck]')"),false,'Unsupported doctor route must hide refresh button');
     await evalJs("window.__doctorStatus=200;void 0");
 
     // On-demand Quick Command event opens DoctorPanel when healthy, and Collapse hides it back
-    await evalJs("window.dispatchEvent(new CustomEvent(window.__wcuTestHooks.DOCTOR_RUN_EVENT))");
-    await waitFor("document.querySelector('[data-wincu-doctor=\"ok\"]') && document.querySelectorAll('[data-wincu-doctor-layer]').length === 4");
-    await evalJs("document.querySelector('[data-wincu-doctor-close]').click()");
-    await waitFor("!document.querySelector('[data-wincu-doctor]')");
+    await evalJs("window.dispatchEvent(new CustomEvent(window.__dshcwTestHooks.DOCTOR_RUN_EVENT))");
+    await waitFor("document.querySelector('[data-dshcw-doctor=\"ok\"]') && document.querySelectorAll('[data-dshcw-doctor-layer]').length === 4");
+    await evalJs("document.querySelector('[data-dshcw-doctor-close]').click()");
+    await waitFor("!document.querySelector('[data-dshcw-doctor]')");
 
     // =========================================================================
     // Suite 1b & 2: WSL2 NAT diagnostics card + issues-only filtering + .wslconfig copy + Doctor scrollIntoView + Doctor summary copy
@@ -417,14 +417,14 @@ function electronRunner() {
       // Trigger config refresh via settings re-render or explicit doctor run; first test background auto-appear with issues-only filtering:
       window.settingsRoot.render(window.__React.createElement(window.settingsSlot.component, { ...window.settingsSlot.entry.inject(), t: window.tZh, key: 'recheck-wsl2' }));
     `);
-    await waitFor("document.querySelector('[data-wincu-doctor-wsl2=\"warn\"]')");
+    await waitFor("document.querySelector('[data-dshcw-doctor-wsl2=\"warn\"]')");
     const wslNatCheck = await evalJs(`({
-      expanded: document.querySelector('[data-wincu-doctor]').getAttribute('data-expanded'),
-      layerIds: [...document.querySelectorAll('[data-wincu-doctor-layer]')].map(n => n.getAttribute('data-wincu-doctor-layer')),
-      networking: document.querySelector('[data-wincu-wsl2-networking]').getAttribute('data-wincu-wsl2-networking'),
-      wslg: document.querySelector('[data-wincu-wsl2-wslg]').getAttribute('data-wincu-wsl2-wslg'),
-      configText: document.querySelector('[data-wincu-wsl2-config] code').textContent,
-      pipeText: document.querySelector('[data-wincu-wsl2-pipe-boundary]').textContent,
+      expanded: document.querySelector('[data-dshcw-doctor]').getAttribute('data-expanded'),
+      layerIds: [...document.querySelectorAll('[data-dshcw-doctor-layer]')].map(n => n.getAttribute('data-dshcw-doctor-layer')),
+      networking: document.querySelector('[data-dshcw-wsl2-networking]').getAttribute('data-dshcw-wsl2-networking'),
+      wslg: document.querySelector('[data-dshcw-wsl2-wslg]').getAttribute('data-dshcw-wsl2-wslg'),
+      configText: document.querySelector('[data-dshcw-wsl2-config] code').textContent,
+      pipeText: document.querySelector('[data-dshcw-wsl2-pipe-boundary]').textContent,
     })`);
     assert.equal(wslNatCheck.expanded, 'true', 'DoctorPanel auto-appears when WSL2/Layer warns');
     assert.deepEqual(wslNatCheck.layerIds, ['extension_connection'], 'DoctorPanel renders only the problematic layer by default');
@@ -434,24 +434,24 @@ function electronRunner() {
     assert.match(wslNatCheck.pipeText, /Named Pipe|命名管道/, 'WSL2 card explains cross-OS pipe boundary');
 
     // Click copy .wslconfig snippet
-    await evalJs("window.__copiedTexts = []; document.querySelector('[data-wincu-wsl2-copy-config]').click()");
-    await waitFor("document.querySelector('[data-wincu-wsl2-copy-config]').getAttribute('data-copied') === 'true'");
+    await evalJs("window.__copiedTexts = []; document.querySelector('[data-dshcw-wsl2-copy-config]').click()");
+    await waitFor("document.querySelector('[data-dshcw-wsl2-copy-config]').getAttribute('data-copied') === 'true'");
     assert.match(await evalJs("window.__copiedTexts.at(-1)"), /\[wsl2\]\nnetworkingMode=mirrored/, 'Copied .wslconfig snippet matches');
 
     // Click Doctor "Copy summary" -> <= 10 lines, includes version + layers + WSL2
-    await evalJs("window.__copiedTexts = []; document.querySelector('[data-wincu-doctor-copy-summary]').click()");
-    await waitFor("document.querySelector('[data-wincu-doctor-copy-summary]').getAttribute('data-copied') === 'true'");
+    await evalJs("window.__copiedTexts = []; document.querySelector('[data-dshcw-doctor-copy-summary]').click()");
+    await waitFor("document.querySelector('[data-dshcw-doctor-copy-summary]').getAttribute('data-copied') === 'true'");
     const doctorSummary = await evalJs("window.__copiedTexts.at(-1)");
     assert.ok(doctorSummary.split('\n').length <= 10, 'Doctor troubleshoot summary is concise (<= 10 lines)');
-    const pkgVersion = JSON.parse(fs.readFileSync(path.join(process.env.WCU_REPO_ROOT, 'package.json'), 'utf8')).version;
+    const pkgVersion = JSON.parse(fs.readFileSync(path.join(process.env.DSHCW_REPO_ROOT, 'package.json'), 'utf8')).version;
     assert.ok(doctorSummary.includes(`DSH Computer Use v${pkgVersion}`), 'Summary includes version');
     assert.match(doctorSummary, /EXT_NOT_CONNECTED/, 'Summary includes layer diagnostic code');
     assert.match(doctorSummary, /WSL2:.*net=nat.*wslg=off/, 'Summary includes WSL2 state');
 
     // Click Doctor "Open extension guide" -> expands guide AND scrolls it into view with highlight!
-    await evalJs("window.__scrollCalls = []; document.querySelector('[data-wincu-doctor-fix=\"open_extension_guide\"]').click()");
-    await waitFor("document.querySelector('[data-wincu-extension-guide]') && window.__scrollCalls.length >= 1");
-    const scrollInfo = await evalJs("({ call: window.__scrollCalls.at(-1), highlighted: document.querySelector('[data-wincu-extension-guide]').getAttribute('data-wincu-highlight') })");
+    await evalJs("window.__scrollCalls = []; document.querySelector('[data-dshcw-doctor-fix=\"open_extension_guide\"]').click()");
+    await waitFor("document.querySelector('[data-dshcw-extension-guide]') && window.__scrollCalls.length >= 1");
+    const scrollInfo = await evalJs("({ call: window.__scrollCalls.at(-1), highlighted: document.querySelector('[data-dshcw-extension-guide]').getAttribute('data-dshcw-highlight') })");
     assert.equal(scrollInfo.call.opts.behavior, 'smooth', 'Doctor jump calls scrollIntoView smooth');
     assert.equal(scrollInfo.call.opts.block, 'nearest', 'Doctor jump calls scrollIntoView nearest');
     assert.equal(scrollInfo.highlighted, 'true', 'Target extension guide receives temporary highlight');
@@ -473,19 +473,19 @@ function electronRunner() {
           recommendations: [],
         },
       };
-      document.querySelector('[data-wincu-doctor-recheck]').click();
+      document.querySelector('[data-dshcw-doctor-recheck]').click();
     `);
-    await waitFor("document.querySelector('[data-wincu-doctor=\"ok\"]') && document.querySelectorAll('[data-wincu-doctor-layer]').length === 4");
-    assert.equal(await evalJs("!!document.querySelector('[data-wincu-doctor-toggle]')"),false,'All healthy checks already visible');
-    await waitFor("document.querySelector('[data-wincu-wsl2-networking=\"mirrored\"]') && document.querySelector('[data-wincu-wsl2-wslg=\"ok\"]')");
-    assert.match(await evalJs("document.querySelector('[data-wincu-wsl2-wslg=\"ok\"]').textContent"), /wayland/i, 'WSL2 Mirrored displays wayland WSLg status');
+    await waitFor("document.querySelector('[data-dshcw-doctor=\"ok\"]') && document.querySelectorAll('[data-dshcw-doctor-layer]').length === 4");
+    assert.equal(await evalJs("!!document.querySelector('[data-dshcw-doctor-toggle]')"),false,'All healthy checks already visible');
+    await waitFor("document.querySelector('[data-dshcw-wsl2-networking=\"mirrored\"]') && document.querySelector('[data-dshcw-wsl2-wslg=\"ok\"]')");
+    assert.match(await evalJs("document.querySelector('[data-dshcw-wsl2-wslg=\"ok\"]').textContent"), /wayland/i, 'WSL2 Mirrored displays wayland WSLg status');
 
-    // WincuCommandRow (/wincu doctor) also passes wsl2 through to inline DoctorPanel
+    // DshcwCommandRow (/dshcw doctor) also passes wsl2 through to inline DoctorPanel
     await evalJs(`
-      const block = '<!--wcu-cmd:v1:' + JSON.stringify({ cmd: 'doctor', overall: 'warn', layers: window.__baseOkLayers(), wsl2: { id: 'wsl2', applicable: true, status: 'warn', summary: 'WSL2 NAT', facts: { networkingMode: 'nat', wslg: { ok: false }, wslConfigSuggestion: { snippet: '[wsl2]\\nnetworkingMode=mirrored' } } } }) + '-->';
-      window.chatRoot.render(window.__React.createElement(window.WincuCmd, { node: { outcome: { kind: 'success', text: 'Doctor\\n' + block } }, t: window.tZh }));
+      const block = '<!--dshcw-cmd:v1:' + JSON.stringify({ cmd: 'doctor', overall: 'warn', layers: window.__baseOkLayers(), wsl2: { id: 'wsl2', applicable: true, status: 'warn', summary: 'WSL2 NAT', facts: { networkingMode: 'nat', wslg: { ok: false }, wslConfigSuggestion: { snippet: '[wsl2]\\nnetworkingMode=mirrored' } } } }) + '-->';
+      window.chatRoot.render(window.__React.createElement(window.DshcwCmd, { node: { outcome: { kind: 'success', text: 'Doctor\\n' + block } }, t: window.tZh }));
     `);
-    await waitFor("document.querySelector('#chat [data-wincu-doctor-wsl2=\"warn\"]')");
+    await waitFor("document.querySelector('#chat [data-dshcw-doctor-wsl2=\"warn\"]')");
 
     // =========================================================================
     // Suite 4: TaskCard soft pause + TaskCard/HandoffDock mutual exclusion + STALE_REVISION silent refresh
@@ -494,38 +494,38 @@ function electronRunner() {
       // Switch viewport from Settings view to Chat view so TaskCard is visibly on-screen.
       document.getElementById('app').style.display = 'none';
       window.__apiCalls = [];
-      window.__wcuTestHooks.handoffClientStore.resetForTest({});
+      window.__dshcwTestHooks.handoffClientStore.resetForTest({});
       const runningNode = {
         visibility: 'visible',
         data: {
           sessionId: 'sess-ux-1',
           ended: false,
-          calls: [{ id: 'c1', name: 'mcp__wincu__windows_computer_use_click', args: { plan: ['Open app', 'Save file'], task: 1 }, seq: 1, status: 'working' }],
+          calls: [{ id: 'c1', name: 'mcp__dshcw__dsh_control_windows_click', args: { plan: ['Open app', 'Save file'], task: 1 }, seq: 1, status: 'working' }],
         },
       };
       window.__runningTaskNode = runningNode;
       window.chatRoot.render(window.__React.createElement(window.TaskCard, { node: runningNode, t: window.tZh }));
     `);
-    await waitFor("document.querySelector('[data-wincu-task-pause]')");
-    await evalJs("document.querySelector('[data-wincu-task-pause]').click()");
-    await waitFor("document.querySelector('[data-wincu-tasks] [data-wincu-handoff=\"hf-ux-1\"]')");
-    const pauseApi = await evalJs("window.__apiCalls.find(c => c.url === '/dsh-computer-use-win/api/handoff' && c.method === 'POST' && c.body?.op === 'pause')");
+    await waitFor("document.querySelector('[data-dshcw-task-pause]')");
+    await evalJs("document.querySelector('[data-dshcw-task-pause]').click()");
+    await waitFor("document.querySelector('[data-dshcw-tasks] [data-dshcw-handoff=\"hf-ux-1\"]')");
+    const pauseApi = await evalJs("window.__apiCalls.find(c => c.url === '/dsh-control-windows/api/handoff' && c.method === 'POST' && c.body?.op === 'pause')");
     assert.equal(pauseApi.body.source, 'chat_card', 'TaskCard soft pause sends chat_card pause op');
     assert.equal(pauseApi.body.sessionId, 'sess-ux-1', 'TaskCard soft pause forwards sessionId');
 
     // Verify mutual exclusion: while TaskCard renders hf-ux-1 inline, HandoffDock is suppressed & invisible!
-    await waitFor("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-dock]')?.getAttribute('data-wincu-handoff-suppressed') === 'inline'");
+    await waitFor("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-dock]')?.getAttribute('data-dshcw-handoff-suppressed') === 'inline'");
     const dedupCheck = await evalJs(`(() => {
-      const dock = document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-dock]');
-      const inline = document.querySelector('[data-wincu-tasks] [data-wincu-handoff="hf-ux-1"]');
+      const dock = document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-dock]');
+      const inline = document.querySelector('[data-dshcw-tasks] [data-dshcw-handoff="hf-ux-1"]');
       return {
-        inlineTracked: window.__wcuTestHooks.hasInlineHandoff('hf-ux-1'),
+        inlineTracked: window.__dshcwTestHooks.hasInlineHandoff('hf-ux-1'),
         dockHidden: dock.hidden,
         dockAriaHidden: dock.getAttribute('aria-hidden'),
         dockDisplay: getComputedStyle(dock).display,
         dockWidth: dock.getBoundingClientRect().width,
         inlineWidth: inline.getBoundingClientRect().width,
-        softPauseHiddenDuringHandoff: !document.querySelector('[data-wincu-task-pause]'),
+        softPauseHiddenDuringHandoff: !document.querySelector('[data-dshcw-task-pause]'),
       };
     })()`);
     assert.equal(dedupCheck.inlineTracked, true);
@@ -555,14 +555,14 @@ function electronRunner() {
         data: { ok: false, error: 'STALE_REVISION' },
         nextSnapshot: { ok: true, state: 'awaiting_human', privacyCurtain: true, active: updatedRec, current: updatedRec, bySession: {}, revision: 9 },
       };
-      document.querySelector('[data-wincu-tasks] [data-wincu-handoff-action="complete"]').click();
+      document.querySelector('[data-dshcw-tasks] [data-dshcw-handoff-action="complete"]').click();
     `);
-    await waitFor("document.querySelector('[data-wincu-tasks] .wcu-handoff-title')?.textContent === 'Refreshed headline'");
+    await waitFor("document.querySelector('[data-dshcw-tasks] .dshcw-handoff-title')?.textContent === 'Refreshed headline'");
     const staleCheck = await evalJs(`({
-      hasErrorDom: Boolean(document.querySelector('[data-wincu-handoff-error]')),
-      storeError: window.__wcuTestHooks.handoffClientStore.getSnapshot().error,
-      refreshedRevision: window.__wcuTestHooks.handoffClientStore.getSnapshot().revision,
-      getRefreshCalled: window.__apiCalls.some(c => c.url === '/dsh-computer-use-win/api/handoff' && c.method === 'GET'),
+      hasErrorDom: Boolean(document.querySelector('[data-dshcw-handoff-error]')),
+      storeError: window.__dshcwTestHooks.handoffClientStore.getSnapshot().error,
+      refreshedRevision: window.__dshcwTestHooks.handoffClientStore.getSnapshot().revision,
+      getRefreshCalled: window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/handoff' && c.method === 'GET'),
     })`);
     assert.equal(staleCheck.hasErrorDom, false, 'STALE_REVISION never flashes red error text');
     assert.equal(staleCheck.storeError, '', 'STALE_REVISION clears store error');
@@ -571,11 +571,11 @@ function electronRunner() {
 
     // Unmount TaskCard -> HandoffDock immediately reappears cleanly!
     await evalJs("window.chatRoot.render(window.__React.createElement('div', { id: 'empty-chat' }))");
-    await waitFor("!document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-dock]')?.hasAttribute('data-wincu-handoff-suppressed')");
+    await waitFor("!document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-dock]')?.hasAttribute('data-dshcw-handoff-suppressed')");
     const dockRestored = await evalJs(`(() => {
-      const dock = document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-dock]');
+      const dock = document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-dock]');
       return {
-        inlineTracked: window.__wcuTestHooks.hasInlineHandoff('hf-ux-1'),
+        inlineTracked: window.__dshcwTestHooks.hasInlineHandoff('hf-ux-1'),
         dockHidden: dock.hidden,
         dockDisplay: getComputedStyle(dock).display,
         dockWidth: dock.getBoundingClientRect().width,
@@ -589,12 +589,12 @@ function electronRunner() {
     // Non-STALE_REVISION HandoffCard error -> friendly bilingual mapping!
     await evalJs(`
       window.__nextHandoffPostReply = { status: 403, data: { ok: false, error: 'HANDOFF_SESSION_MISMATCH' } };
-      document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-action="complete"]').click();
+      document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-action="complete"]').click();
     `);
-    await waitFor("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-error=\"HANDOFF_SESSION_MISMATCH\"]')");
-    const hfErrText = await evalJs("document.querySelector('#wcu-handoff-dock-root [data-wincu-handoff-error=\"HANDOFF_SESSION_MISMATCH\"]').textContent");
+    await waitFor("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-error=\"HANDOFF_SESSION_MISMATCH\"]')");
+    const hfErrText = await evalJs("document.querySelector('#dshcw-handoff-dock-root [data-dshcw-handoff-error=\"HANDOFF_SESSION_MISMATCH\"]').textContent");
     assert.match(hfErrText, /另一个对话/, 'HandoffCard maps HANDOFF_SESSION_MISMATCH to plain Chinese reason & action');
-    await evalJs("window.__wcuTestHooks.handoffClientStore.resetForTest({})");
+    await evalJs("window.__dshcwTestHooks.handoffClientStore.resetForTest({})");
 
     // =========================================================================
     // Suite 5: SeriesRow -> POST /api/turn-report preserves server timeline (and falls back only when 0 steps)
@@ -610,19 +610,19 @@ function electronRunner() {
           ended: true,
           reason: 'completed',
           calls: [
-            { id: 'r1', name: 'mcp__wincu__windows_computer_use_snapshot', args: {}, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'r1', content: [{ type: 'text', text: JSON.stringify({ ok: true, verification: 'observed', screenshot: { delivery: 'file', path: 'C:/tmp/windows-computer-use-0123456789abcdef0123456789abcdef.png' } }) }] } },
-            { id: 'r2', name: 'mcp__wincu__windows_computer_use_click', args: { x: 20, y: 30 }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'r2', content: [{ type: 'text', text: '{"ok":true,"verification":"observed"}' }] } },
+            { id: 'r1', name: 'mcp__dshcw__dsh_control_windows_snapshot', args: {}, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'r1', content: [{ type: 'text', text: JSON.stringify({ ok: true, verification: 'observed', screenshot: { delivery: 'file', path: 'C:/tmp/dsh-control-windows-0123456789abcdef0123456789abcdef.png' } }) }] } },
+            { id: 'r2', name: 'mcp__dshcw__dsh_control_windows_click', args: { x: 20, y: 30 }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'r2', content: [{ type: 'text', text: '{"ok":true,"verification":"observed"}' }] } },
           ],
         },
       };
       window.__richNode = richNode;
       window.chatRoot.render(window.__React.createElement(window.SeriesRow, { node: richNode, t: window.tZh }));
     `);
-    await waitFor("document.querySelector('[data-wincu-turn-report=\"idle\"]')");
-    assert.equal(await evalJs("Boolean(document.querySelector('[data-wincu-series-copy-summary]'))"), false, 'Successful SeriesRow does not clutter summary with troubleshoot button');
-    await evalJs("document.querySelector('[data-wincu-turn-report]').click()");
-    await waitFor("document.querySelector('[data-wincu-turn-report-status=\"saved\"]')");
-    const richPosts = await evalJs("window.__apiCalls.filter(c => c.url === '/dsh-computer-use-win/api/turn-report')");
+    await waitFor("document.querySelector('[data-dshcw-turn-report=\"idle\"]')");
+    assert.equal(await evalJs("Boolean(document.querySelector('[data-dshcw-series-copy-summary]'))"), false, 'Successful SeriesRow does not clutter summary with troubleshoot button');
+    await evalJs("document.querySelector('[data-dshcw-turn-report]').click()");
+    await waitFor("document.querySelector('[data-dshcw-turn-report-status=\"saved\"]')");
+    const richPosts = await evalJs("window.__apiCalls.filter(c => c.url === '/dsh-control-windows/api/turn-report')");
     assert.equal(richPosts.length, 1, 'When server timeline returns steps, only 1 POST is sent');
     assert.equal(richPosts[0].body.sessionId, 'sess-rep-1');
     assert.equal(richPosts[0].body.turn, 7);
@@ -635,25 +635,25 @@ function electronRunner() {
       window.__turnReportMode = 'empty_timeline_fallback';
       window.chatRoot.render(window.__React.createElement(window.SeriesRow, { node: { ...window.__richNode, id: '8' }, t: window.tZh }));
     `);
-    await waitFor("document.querySelector('[data-wincu-turn-report]')");
-    await evalJs("document.querySelector('[data-wincu-turn-report]').click()");
-    await waitFor("window.__apiCalls.filter(c => c.url === '/dsh-computer-use-win/api/turn-report').length === 2 && document.querySelector('[data-wincu-turn-report-status=\"saved\"]')");
-    const fbPosts = await evalJs("window.__apiCalls.filter(c => c.url === '/dsh-computer-use-win/api/turn-report')");
+    await waitFor("document.querySelector('[data-dshcw-turn-report]')");
+    await evalJs("document.querySelector('[data-dshcw-turn-report]').click()");
+    await waitFor("window.__apiCalls.filter(c => c.url === '/dsh-control-windows/api/turn-report').length === 2 && document.querySelector('[data-dshcw-turn-report-status=\"saved\"]')");
+    const fbPosts = await evalJs("window.__apiCalls.filter(c => c.url === '/dsh-control-windows/api/turn-report')");
     assert.equal('calls' in fbPosts[0].body, false, 'First attempt still asks server timeline without calls');
     assert.equal(Array.isArray(fbPosts[1].body.calls), true, 'Second fallback attempt supplies enriched calls');
-    assert.match(fbPosts[1].body.calls[0].screenshotPath, /windows-computer-use-0123456789abcdef0123456789abcdef\.png$/);
+    assert.match(fbPosts[1].body.calls[0].screenshotPath, /dsh-control-windows-0123456789abcdef0123456789abcdef\.png$/);
 
     // =========================================================================
     // Suite 6: All 7 required structured error codes mapped cleanly in zh & en across SeriesRow & TaskCard + Failed SeriesRow summary copy
     // =========================================================================
     const requiredCodes = [
-      { code: 'WCU_ELEVATED_WINDOW_UIPI', zhRe: /管理员权限/, enRe: /administrator|UIPI/i },
+      { code: 'DSHCW_ELEVATED_WINDOW_UIPI', zhRe: /管理员权限/, enRe: /administrator|UIPI/i },
       { code: 'ELEVATED_TARGET_DENIED', zhRe: /管理员权限/, enRe: /administrator|UIPI/i },
       { code: 'DESKTOP_PASSWORD_FIELD_BLOCKED', zhRe: /密码框|高敏感/, enRe: /password|high-sensitivity/i },
       { code: 'HIGH_RISK_CLASS_A', zhRe: /密码框|高敏感/, enRe: /password|high-sensitivity/i },
       { code: 'BROWSER_LOOP_CIRCUIT_BREAKER', zhRe: /熔断|死循环/, enRe: /loop|no visible effect/i },
       { code: 'CROSS_LANE_LOOP_CIRCUIT_BREAKER', zhRe: /桌面与浏览器|熔断/, enRe: /desktop-browser|no progress/i },
-      { code: 'WCU_TARGET_MODAL_BLOCKED', zhRe: /模态弹窗|阻塞/, enRe: /modal dialog/i },
+      { code: 'DSHCW_TARGET_MODAL_BLOCKED', zhRe: /模态弹窗|阻塞/, enRe: /modal dialog/i },
       { code: 'POINT_COVERED', zhRe: /遮挡/, enRe: /covered/i },
       { code: 'BROWSER_OS_DIALOG_OPEN', zhRe: /对话框|文件选择/, enRe: /system dialog|file picker/i },
     ];
@@ -664,7 +664,7 @@ function electronRunner() {
           const tFn = ${locale === 'zh' ? 'window.tZh' : 'window.tEn'};
           const failedCall = {
             id: 'err-${item.code}',
-            name: 'mcp__wincu__windows_computer_use_click',
+            name: 'mcp__dshcw__dsh_control_windows_click',
             args: { x: 100, y: 200 },
             seq: 3,
             status: 'failed',
@@ -684,10 +684,10 @@ function electronRunner() {
           return true;
         })()`);
         assert.equal(res, true);
-        await waitFor(`document.querySelector('[data-wincu-series] [data-wincu-error-code="${item.code}"]') && document.querySelector('[data-wincu-tasks] [data-wincu-error-code="${item.code}"]')`);
+        await waitFor(`document.querySelector('[data-dshcw-series] [data-dshcw-error-code="${item.code}"]') && document.querySelector('[data-dshcw-tasks] [data-dshcw-error-code="${item.code}"]')`);
         const texts = await evalJs(`({
-          seriesText: document.querySelector('[data-wincu-series] [data-wincu-error-code="${item.code}"]').textContent,
-          taskText: document.querySelector('[data-wincu-tasks] [data-wincu-error-code="${item.code}"]').textContent,
+          seriesText: document.querySelector('[data-dshcw-series] [data-dshcw-error-code="${item.code}"]').textContent,
+          taskText: document.querySelector('[data-dshcw-tasks] [data-dshcw-error-code="${item.code}"]').textContent,
         })`);
         const re = locale === 'zh' ? item.zhRe : item.enRe;
         assert.match(texts.seriesText, re, `SeriesRow ${locale} text for ${item.code}`);
@@ -698,8 +698,8 @@ function electronRunner() {
     }
 
     // Failed SeriesRow 1-second redacted troubleshoot summary copy
-    await evalJs("window.__copiedTexts = []; document.querySelector('[data-wincu-series-copy-summary]').click()");
-    await waitFor("document.querySelector('[data-wincu-series-copy-summary]').getAttribute('data-copied') === 'true'");
+    await evalJs("window.__copiedTexts = []; document.querySelector('[data-dshcw-series-copy-summary]').click()");
+    await waitFor("document.querySelector('[data-dshcw-series-copy-summary]').getAttribute('data-copied') === 'true'");
     const seriesSummary = await evalJs("window.__copiedTexts.at(-1)");
     assert.ok(seriesSummary.split('\n').length <= 10, 'Series troubleshoot summary <= 10 lines');
     assert.match(seriesSummary, /BROWSER_OS_DIALOG_OPEN/, 'Series troubleshoot summary records structured error code');
@@ -723,18 +723,18 @@ function electronRunner() {
           ended: true,
           reason: 'completed',
           calls: [
-            { id: 'd1', name: 'mcp__wincu__windows_computer_use_click', args: { x: 50, y: 80 }, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'd1', content: [{ type: 'text', text: '{"ok":true}' }] } },
-            { id: 'd2', name: 'mcp__wincu__windows_computer_use_type_text', args: { text: 'hello' }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'd2', content: [{ type: 'text', text: '{"ok":true}' }] } },
+            { id: 'd1', name: 'mcp__dshcw__dsh_control_windows_click', args: { x: 50, y: 80 }, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'd1', content: [{ type: 'text', text: '{"ok":true}' }] } },
+            { id: 'd2', name: 'mcp__dshcw__dsh_control_windows_type_text', args: { text: 'hello' }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'd2', content: [{ type: 'text', text: '{"ok":true}' }] } },
           ],
         },
       };
       window.__deskNode = deskNode;
       window.chatRoot.render(window.__React.createElement(window.SeriesRow, { node: deskNode, t: window.tZh }));
     `);
-    await waitFor("document.querySelector('[data-wincu-save-workflow][data-wincu-workflow-lane=\"desktop\"]')");
-    await evalJs("document.querySelector('[data-wincu-save-workflow]').click()");
-    await waitFor("document.querySelector('[data-wincu-save-workflow-status=\"saved\"][data-wincu-workflow-saved-kind=\"desktop\"]')");
-    assert.match(await evalJs("document.querySelector('[data-wincu-save-workflow-status=\"saved\"]').textContent"), /桌面工作流草稿.*3 步/);
+    await waitFor("document.querySelector('[data-dshcw-save-workflow][data-dshcw-workflow-lane=\"desktop\"]')");
+    await evalJs("document.querySelector('[data-dshcw-save-workflow]').click()");
+    await waitFor("document.querySelector('[data-dshcw-save-workflow-status=\"saved\"][data-dshcw-workflow-saved-kind=\"desktop\"]')");
+    assert.match(await evalJs("document.querySelector('[data-dshcw-save-workflow-status=\"saved\"]').textContent"), /桌面工作流草稿.*3 步/);
 
     // (b) Hybrid desktop + browser turn -> saved as mixed/hybrid workflow draft (matches mcp/workflow-http.mjs mixed_workflow_draft)
     await evalJs(`
@@ -750,27 +750,27 @@ function electronRunner() {
           ended: true,
           reason: 'completed',
           calls: [
-            { id: 'h1', name: 'mcp__wincu__windows_computer_use_click', args: { browserTab: 't1' }, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'h1', content: [{ type: 'text', text: '{"ok":true}' }] } },
-            { id: 'h2', name: 'mcp__wincu__windows_computer_use_click', args: { x: 400, y: 300 }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'h2', content: [{ type: 'text', text: '{"ok":true}' }] } },
+            { id: 'h1', name: 'mcp__dshcw__dsh_control_windows_click', args: { browserTab: 't1' }, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'h1', content: [{ type: 'text', text: '{"ok":true}' }] } },
+            { id: 'h2', name: 'mcp__dshcw__dsh_control_windows_click', args: { x: 400, y: 300 }, seq: 2, status: 'completed', message: { role: 'tool', toolCallId: 'h2', content: [{ type: 'text', text: '{"ok":true}' }] } },
           ],
         },
       };
       window.chatRoot.render(window.__React.createElement(window.SeriesRow, { node: hybridNode, t: window.tEn }));
     `);
-    await waitFor("document.querySelector('[data-wincu-save-workflow][data-wincu-workflow-lane=\"hybrid\"]')");
-    await evalJs("document.querySelector('[data-wincu-save-workflow]').click()");
-    await waitFor("document.querySelector('[data-wincu-save-workflow-status=\"saved\"][data-wincu-workflow-saved-kind=\"hybrid\"]')");
-    assert.match(await evalJs("document.querySelector('[data-wincu-save-workflow-status=\"saved\"]').textContent"), /hybrid workflow draft \(5 steps\)/i);
+    await waitFor("document.querySelector('[data-dshcw-save-workflow][data-dshcw-workflow-lane=\"hybrid\"]')");
+    await evalJs("document.querySelector('[data-dshcw-save-workflow]').click()");
+    await waitFor("document.querySelector('[data-dshcw-save-workflow-status=\"saved\"][data-dshcw-workflow-saved-kind=\"hybrid\"]')");
+    assert.match(await evalJs("document.querySelector('[data-dshcw-save-workflow-status=\"saved\"]').textContent"), /hybrid workflow draft \(5 steps\)/i);
 
     // (c) Desktop-only turn when server returns NO_RECORDABLE_STEPS -> clear desktop guidance
     await evalJs(`
       window.__nextDraftFromTurnReply = { status: 400, data: { ok: false, error: 'NO_RECORDABLE_STEPS' } };
       window.chatRoot.render(window.__React.createElement(window.SeriesRow, { node: { ...window.__deskNode, id: '13' }, t: window.tZh }));
     `);
-    await waitFor("document.querySelector('[data-wincu-save-workflow][data-wincu-workflow-lane=\"desktop\"]')");
-    await evalJs("document.querySelector('[data-wincu-save-workflow]').click()");
-    await waitFor("document.querySelector('[data-wincu-save-workflow-status=\"failed\"]')");
-    assert.match(await evalJs("document.querySelector('[data-wincu-save-workflow-status=\"failed\"]').textContent"), /纯桌面操作|固定工作流/);
+    await waitFor("document.querySelector('[data-dshcw-save-workflow][data-dshcw-workflow-lane=\"desktop\"]')");
+    await evalJs("document.querySelector('[data-dshcw-save-workflow]').click()");
+    await waitFor("document.querySelector('[data-dshcw-save-workflow-status=\"failed\"]')");
+    assert.match(await evalJs("document.querySelector('[data-dshcw-save-workflow-status=\"failed\"]').textContent"), /纯桌面操作|固定工作流/);
 
     console.log(JSON.stringify({
       passed: true,
@@ -799,11 +799,11 @@ try {
   const env = {
     ...process.env,
     ELECTRON_NO_ATTACH_CONSOLE: '1',
-    WCU_W5_TEST_ROOT: root,
-    WCU_REPO_ROOT: REPO_ROOT,
-    WCU_REACT_ENTRY: fileURLToPath(import.meta.resolve('react')),
-    WCU_REACT_DOM_BASE: fileURLToPath(import.meta.resolve('react-dom')),
-    WCU_REACT_DOM_CLIENT: fileURLToPath(import.meta.resolve('react-dom/client')),
+    DSHCW_W5_TEST_ROOT: root,
+    DSHCW_REPO_ROOT: REPO_ROOT,
+    DSHCW_REACT_ENTRY: fileURLToPath(import.meta.resolve('react')),
+    DSHCW_REACT_DOM_BASE: fileURLToPath(import.meta.resolve('react-dom')),
+    DSHCW_REACT_DOM_CLIENT: fileURLToPath(import.meta.resolve('react-dom/client')),
   };
   delete env.ELECTRON_RUN_AS_NODE;
   const result = spawnSync(electron, [runnerPath], {

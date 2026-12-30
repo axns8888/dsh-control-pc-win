@@ -51,9 +51,9 @@ const summary = {};
   assert.match(src, /public static bool TryRestoreImeForWindow\(/);
   assert.match(src, /public static byte\[\] BuildCfHtmlPayload\(/);
   assert.match(src, /public static byte\[\] BuildCfHdropPayload\(/);
-  assert.match(src, /\[WcuClipboardLease\]::CreateFileDropLease\(/);
-  assert.match(src, /\[WcuClipboardLease\]::CreateHtmlLease\(/);
-  assert.doesNotMatch(src, /\('WcuClipboard'\s*-as\s*\[type\]\)/, 'Nonexistent WcuClipboard type must be replaced by real WcuClipboardLease');
+  assert.match(src, /\[DshcwClipboardLease\]::CreateFileDropLease\(/);
+  assert.match(src, /\[DshcwClipboardLease\]::CreateHtmlLease\(/);
+  assert.doesNotMatch(src, /\('DshcwClipboard'\s*-as\s*\[type\]\)/, 'Nonexistent DshcwClipboard type must be replaced by real DshcwClipboardLease');
 
   // TrySuspendImeForWindow resolves UWP CoreWindow thread via FindUwpCoreWindowThreadId
   const imeStart = src.indexOf('public static int TrySuspendImeForWindow(');
@@ -61,7 +61,7 @@ const summary = {};
   assert.ok(imeStart > 0 && imeEnd > imeStart, 'TrySuspendImeForWindow method must exist');
   assert.match(src.slice(imeStart, imeEnd), /FindUwpCoreWindowThreadId\(targetHwnd\)/);
 
-  // R3 P2-5a: single-pass wordHeights in WcuOcrCs (no redundant ExtractWordHeights / ScoreResult / QualityScore passes)
+  // R3 P2-5a: single-pass wordHeights in DshcwOcrCs (no redundant ExtractWordHeights / ScoreResult / QualityScore passes)
   assert.match(src, /private static void EvaluateOcrResult\(/);
   assert.doesNotMatch(src, /private static List<double> ExtractWordHeights\(/, 'Redundant ExtractWordHeights pass must be removed');
   assert.doesNotMatch(src, /private static int ScoreResult\(/, 'Redundant ScoreResult pass must be removed');
@@ -78,7 +78,7 @@ const summary = {};
 // ============================================================================
 // 2. Headless PS 5.1 AST + Real csc.exe /warnaserror + Compiled C# Contracts
 // ============================================================================
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter4-w04-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter4-w04-'));
 try {
   const nativeHarnessPath = path.join(scratch, 'w04-native-harness.ps1');
   const psNativeHarness = String.raw`
@@ -100,29 +100,29 @@ if ($parseErrors.Count -gt 0) {
   throw "windows-uia.ps1 PS 5.1 AST errors: $msgs"
 }
 
-# 2.2 Compile BOTH $script:WcuCs and $script:WcuOcrCs with /warnaserror into temp dir
-__WCU_CORE_REFS__
+# 2.2 Compile BOTH $script:DshcwCs and $script:DshcwOcrCs with /warnaserror into temp dir
+__DSHCW_CORE_REFS__
 $fw = Get-NetFxFrameworkDir
 $csc = Join-Path $fw 'csc.exe'
-$wcuCsVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuCs' }, $true).Right.Expression.Value
-$wcuOcrVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuOcrCs' }, $true).Right.Expression.Value
+$dshcwCsVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwCs' }, $true).Right.Expression.Value
+$dshcwOcrVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwOcrCs' }, $true).Right.Expression.Value
 
-$nativeCs = Join-Path $ScratchDir 'wcu_native.cs'
-$nativeDll = Join-Path $ScratchDir 'wcu_native.dll'
-[IO.File]::WriteAllText($nativeCs, $wcuCsVal, [Text.Encoding]::UTF8)
+$nativeCs = Join-Path $ScratchDir 'dshcw_native.cs'
+$nativeDll = Join-Path $ScratchDir 'dshcw_native.dll'
+[IO.File]::WriteAllText($nativeCs, $dshcwCsVal, [Text.Encoding]::UTF8)
 $cOut1 = & $csc /nologo /warnaserror /target:library /optimize+ /codepage:65001 "/out:$nativeDll" $nativeCs 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuCs csc /warnaserror failed: " + ($cOut1 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwCs csc /warnaserror failed: " + ($cOut1 -join '; ')) }
 
-$ocrCs = Join-Path $ScratchDir 'wcu_ocr.cs'
-$ocrDll = Join-Path $ScratchDir 'wcu_ocr.dll'
-[IO.File]::WriteAllText($ocrCs, $wcuOcrVal, [Text.Encoding]::UTF8)
+$ocrCs = Join-Path $ScratchDir 'dshcw_ocr.cs'
+$ocrDll = Join-Path $ScratchDir 'dshcw_ocr.dll'
+[IO.File]::WriteAllText($ocrCs, $dshcwOcrVal, [Text.Encoding]::UTF8)
 $wd = Join-Path $env:SystemRoot 'System32\WinMetadata'
 $winmds = @('Windows.Media.winmd','Windows.Storage.winmd','Windows.Graphics.winmd','Windows.Foundation.winmd','Windows.Globalization.winmd') | ForEach-Object { '/r:' + (Join-Path $wd $_) }
 $fRefs = @('System.Runtime.dll','System.dll','System.Runtime.WindowsRuntime.dll') | ForEach-Object { '/r:' + (Join-Path $fw $_) }
 $cOut2 = & $csc (@('/nologo','/warnaserror','/target:library','/optimize+','/codepage:65001',"/out:$ocrDll") + $winmds + $fRefs + @($ocrCs)) 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuOcrCs csc /warnaserror failed: " + ($cOut2 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwOcrCs csc /warnaserror failed: " + ($cOut2 -join '; ')) }
 
-# 2.3 Load compiled WcuCs assembly and verify pure C# helper logic (ZERO live desktop calls)
+# 2.3 Load compiled DshcwCs assembly and verify pure C# helper logic (ZERO live desktop calls)
 [void][Reflection.Assembly]::LoadFrom($nativeDll)
 
 # 2.3a Mixed-DPI 2-pass SetCursorPosCheckedCore & ButtonClickPacket
@@ -257,41 +257,41 @@ $kp = [WindowsComputerUseNative]::KeyChordPacket([string[]]@('ctrl', 'h'), 0, $h
 Assert-Eq $kp.Length 4 'Ctrl+H packet has 4 events'
 Assert-True ($kp[1].U.ki.wScan -ne 0) 'Ctrl+H main key receives non-zero scan code via MapVirtualKeyExW'
 
-# 2.3e R3 P2-5b: WcuInputHold.Snapshot() preserves user window during Returning state
+# 2.3e R3 P2-5b: DshcwInputHold.Snapshot() preserves user window during Returning state
 $bf = [Reflection.BindingFlags]'NonPublic,Static'
-$userField = [WcuInputHold].GetField('user', $bf)
-$pendingUserField = [WcuInputHold].GetField('pendingUser', $bf)
-$beforeField = [WcuInputHold].GetField('before', $bf)
-$pendingBeforeField = [WcuInputHold].GetField('pendingBefore', $bf)
-[WcuInputHold]::Decisions.State = [WcuInputHold]::Returning
+$userField = [DshcwInputHold].GetField('user', $bf)
+$pendingUserField = [DshcwInputHold].GetField('pendingUser', $bf)
+$beforeField = [DshcwInputHold].GetField('before', $bf)
+$pendingBeforeField = [DshcwInputHold].GetField('pendingBefore', $bf)
+[DshcwInputHold]::Decisions.State = [DshcwInputHold]::Returning
 $userField.SetValue($null, [IntPtr]4444)
 $pendingUserField.SetValue($null, [IntPtr]::Zero)
 $mockSet = New-Object 'System.Collections.Generic.HashSet[long]'
 [void]$mockSet.Add([int64]4444)
 $beforeField.SetValue($null, $mockSet)
 $pendingBeforeField.SetValue($null, $null)
-[WcuInputHold]::Snapshot()
+[DshcwInputHold]::Snapshot()
 $capturedPending = [IntPtr]$pendingUserField.GetValue($null)
-Assert-Eq $capturedPending.ToInt64() 4444 'WcuInputHold.Snapshot() in Returning state must preserve user window (4444) into pendingUser'
-Assert-True ($null -ne $pendingBeforeField.GetValue($null)) 'WcuInputHold.Snapshot() in Returning state preserves pendingBefore set'
+Assert-Eq $capturedPending.ToInt64() 4444 'DshcwInputHold.Snapshot() in Returning state must preserve user window (4444) into pendingUser'
+Assert-True ($null -ne $pendingBeforeField.GetValue($null)) 'DshcwInputHold.Snapshot() in Returning state preserves pendingBefore set'
 # Reset static state cleanly
-[WcuInputHold]::Decisions.State = [WcuInputHold]::Idle
+[DshcwInputHold]::Decisions.State = [DshcwInputHold]::Idle
 $userField.SetValue($null, [IntPtr]::Zero)
 $pendingUserField.SetValue($null, [IntPtr]::Zero)
 
 @{
   astZeroErrors = $true
-  cscWcuCsZeroWarnings = $true
-  cscWcuOcrCsZeroWarnings = $true
+  cscDshcwCsZeroWarnings = $true
+  cscDshcwOcrCsZeroWarnings = $true
   setCursorPosChecked2Pass = $true
   buttonClickPacketNoAbsolute = $true
   surrogatePairAtomicAndChunkSafe = $true
   cfHtmlAndCfHdropPayloads = $true
   uwpKeyboardLayoutAndMapVirtualKeyEx = $true
-  wcuInputHoldSnapshotReturningFix = $true
+  dshcwInputHoldSnapshotReturningFix = $true
 } | ConvertTo-Json -Compress
 `;
-  writeFileSync(nativeHarnessPath, '\ufeff' + psNativeHarness.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+  writeFileSync(nativeHarnessPath, '\ufeff' + psNativeHarness.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
   const nativeRun = spawnSync(
     powershell,
     ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', nativeHarnessPath, '-UiaPath', uiaPath, '-ScratchDir', scratch],
@@ -301,10 +301,10 @@ $pendingUserField.SetValue($null, [IntPtr]::Zero)
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );
@@ -346,7 +346,7 @@ function Assert-Throws {
   if (-not $threw) { throw "ASSERT_THROWS ($Msg): expected exception /$Pattern/, but succeeded" }
 }
 
-# Build deterministic fake Win32 + UIA + WcuClipboard + WcuInputHold types (ZERO live desktop calls)
+# Build deterministic fake Win32 + UIA + DshcwClipboard + DshcwInputHold types (ZERO live desktop calls)
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -486,7 +486,7 @@ namespace W04Fix.Automation {
   }
 }
 
-public sealed class WcuClipboardLease : IDisposable {
+public sealed class DshcwClipboardLease : IDisposable {
   public static string[] LastDropFiles = null;
   public static string LastHtml = null;
   public static string LastPlain = null;
@@ -519,11 +519,11 @@ public sealed class WcuClipboardLease : IDisposable {
     NextValidForPaste = true; NextRequested = true; NextRestored = true; NextNativePaste = false;
   }
 
-  public static WcuClipboardLease CreateFileDropLease(string[] paths, bool restoreClipboard, int targetProcessId) {
+  public static DshcwClipboardLease CreateFileDropLease(string[] paths, bool restoreClipboard, int targetProcessId) {
     DropCalls++;
     LastDropFiles = paths;
     LastTargetPid = targetProcessId;
-    return new WcuClipboardLease {
+    return new DshcwClipboardLease {
       isHtml = false,
       restore = restoreClipboard,
       RequestProcessId = targetProcessId > 0 ? (uint)targetProcessId : 200u,
@@ -532,12 +532,12 @@ public sealed class WcuClipboardLease : IDisposable {
     };
   }
 
-  public static WcuClipboardLease CreateHtmlLease(string htmlFragment, string plainFallback, bool restoreClipboard, int targetProcessId) {
+  public static DshcwClipboardLease CreateHtmlLease(string htmlFragment, string plainFallback, bool restoreClipboard, int targetProcessId) {
     HtmlCalls++;
     LastHtml = htmlFragment;
     LastPlain = plainFallback;
     LastTargetPid = targetProcessId;
-    return new WcuClipboardLease {
+    return new DshcwClipboardLease {
       isHtml = true,
       restore = restoreClipboard,
       RequestProcessId = targetProcessId > 0 ? (uint)targetProcessId : 200u,
@@ -564,7 +564,7 @@ public sealed class WcuClipboardLease : IDisposable {
   public void Dispose() { DisposeCalls++; IsCompleted = true; }
 }
 
-public static class WcuInputHold {
+public static class DshcwInputHold {
   public const string GuardNote = "Guarding active";
   public static int State = 0;
   public static int SnapshotCalls = 0;
@@ -758,7 +758,7 @@ function Get-ObservationWindow {
 }
 function Resolve-InputWindow { param($InputObject) $script:InputWindowVia = 'window target'; return [int64](Get-Prop $InputObject 'nativeWindowHandle' 2000) }
 function Set-WindowForeground { param($Window) if ($null -ne $Window -and $Window.nativeWindowHandle) { [WindowsComputerUseNative]::Front = [int64]$Window.nativeWindowHandle }; return $true }
-function Stop-InputHold { param($Windows = @()) $script:WcuHolding = $false; return ([WcuInputHold]::End([long[]]$Windows)) }
+function Stop-InputHold { param($Windows = @()) $script:DshcwHolding = $false; return ([DshcwInputHold]::End([long[]]$Windows)) }
 function Click-At { param([int]$X, [int]$Y, [string]$Button = 'left', [int]$Count = 1, [hashtable]$State, [string[]]$Modifiers = @()) $script:MockClickAtCount++ }
 function Get-ButtonFlags { param([string]$Button = 'left') return @(2, 4) }
 function Set-ElementValue { param($Element, [string]$Value) $script:MockSetElementValueCalls++; return 'ValuePattern' }
@@ -793,12 +793,12 @@ function Begin-ClipboardLease {
 $results = [ordered]@{}
 
 # ============================================================================
-# TEST 1: I4-R3 Desktop drag with files + includeActionDiffCrop + rich formats (real WcuClipboardLease)
+# TEST 1: I4-R3 Desktop drag with files + includeActionDiffCrop + rich formats (real DshcwClipboardLease)
 # ============================================================================
 [WindowsComputerUseNative]::Reset()
-[WcuClipboardLease]::Reset()
-$script:WcuLowDisruption = $false
-$script:WcuHolding = $false
+[DshcwClipboardLease]::Reset()
+$script:DshcwLowDisruption = $false
+$script:DshcwHolding = $false
 $script:MockClickAtCount = 0
 $dropZoneEl = New-Object W04Fix.Automation.AutomationElement
 $dropZoneEl.Current.ControlType = [W04Fix.Automation.ControlType]::Pane
@@ -812,14 +812,14 @@ $script:MockResolvedElement = $dropZoneEl
 # 1a: Missing file rejected
 Assert-Throws {
   Invoke-Action -Action 'drag' -InputObject ([pscustomobject]@{ nativeWindowHandle = 2000; files = @('C:\definitely-missing-w04-file.xyz'); toElementId = 'uia:rt:42-1' })
-} 'WCU_DRAG_FILE_NOT_FOUND' 'Missing file must throw WCU_DRAG_FILE_NOT_FOUND'
+} 'DSHCW_DRAG_FILE_NOT_FOUND' 'Missing file must throw DSHCW_DRAG_FILE_NOT_FOUND'
 
 # 1b: Combining files + fromElementId rejected
 Assert-Throws {
   Invoke-Action -Action 'drag' -InputObject ([pscustomobject]@{ nativeWindowHandle = 2000; files = @($DropFile1); fromElementId = 'uia:rt:42-9'; toElementId = 'uia:rt:42-1' })
 } 'INVALID_ARGUMENTS' 'files + fromElementId must be rejected'
 
-# 1c: Valid multi-file drop via real WcuClipboardLease::CreateFileDropLease + includeActionDiffCrop + restore
+# 1c: Valid multi-file drop via real DshcwClipboardLease::CreateFileDropLease + includeActionDiffCrop + restore
 $dragRes = Invoke-Action -Action 'drag' -InputObject ([pscustomobject]@{
   nativeWindowHandle = 2000
   files = @($DropFile1, $DropFile2)
@@ -830,8 +830,8 @@ Assert-True $dragRes.ok 'drag.files succeeds'
 Assert-Eq $dragRes.method 'clipboard-file-drop' 'drag.files reports clipboard-file-drop method'
 Assert-Eq $dragRes.dropCount 2 'drag.files dropCount == 2'
 Assert-Eq $dragRes.verification 'sent' 'drag.files verification == sent'
-Assert-Eq ([WcuClipboardLease]::DropCalls) 1 'WcuClipboardLease.CreateFileDropLease called'
-Assert-Eq ([WcuClipboardLease]::DisposeCalls) 1 'WcuClipboardLease disposed after file drop'
+Assert-Eq ([DshcwClipboardLease]::DropCalls) 1 'DshcwClipboardLease.CreateFileDropLease called'
+Assert-Eq ([DshcwClipboardLease]::DisposeCalls) 1 'DshcwClipboardLease disposed after file drop'
 Assert-True ($dragRes.clipboardLeaseUsed -eq $true) 'drag.files reports clipboardLeaseUsed=true'
 Assert-True ($dragRes.clipboardRequested -eq $true) 'drag.files reports clipboardRequested=true'
 Assert-True ($dragRes.clipboardRestored -eq $true) 'drag.files reports clipboardRestored=true'
@@ -840,20 +840,20 @@ Assert-True ($dragRes.Contains('actionDiff') -and $dragRes.actionDiff.changed -e
 
 # 1d: Lease still disposed in finally even if SendKeyChord fails
 [WindowsComputerUseNative]::Reset()
-[WcuClipboardLease]::Reset()
+[DshcwClipboardLease]::Reset()
 [WindowsComputerUseNative]::FailSendKeyChord = $true
 Assert-Throws {
   Invoke-RichClipboardPaste -Format 'files' -Files @($DropFile1) -RestoreClipboard $true
 } 'COMPUTER_USE_INPUT_UNAVAILABLE' 'Failed Ctrl+V throws'
-Assert-Eq ([WcuClipboardLease]::DropCalls) 1 'CreateFileDropLease acquired before failed Ctrl+V'
-Assert-Eq ([WcuClipboardLease]::DisposeCalls) 1 'Lease disposed in finally even when Ctrl+V fails'
+Assert-Eq ([DshcwClipboardLease]::DropCalls) 1 'CreateFileDropLease acquired before failed Ctrl+V'
+Assert-Eq ([DshcwClipboardLease]::DisposeCalls) 1 'Lease disposed in finally even when Ctrl+V fails'
 
 # 1e: Rich clipboard format='html' on Type-Text & set_value + type_text verification against stripped plain text
 [WindowsComputerUseNative]::Reset()
-[WcuClipboardLease]::Reset()
+[DshcwClipboardLease]::Reset()
 Type-Text -Text '<p>Hello <b>World</b></p>' -RestoreClipboard $true -Format 'html'
-Assert-Eq ([WcuClipboardLease]::HtmlCalls) 1 'Type-Text -Format html calls WcuClipboardLease.CreateHtmlLease'
-Assert-Eq ([WcuClipboardLease]::LastPlain) 'Hello World' 'HTML plain fallback strips markup cleanly'
+Assert-Eq ([DshcwClipboardLease]::HtmlCalls) 1 'Type-Text -Format html calls DshcwClipboardLease.CreateHtmlLease'
+Assert-Eq ([DshcwClipboardLease]::LastPlain) 'Hello World' 'HTML plain fallback strips markup cleanly'
 Assert-True ($script:LastPasteInfo.clipboardLeaseUsed -eq $true) 'LastPasteInfo records clipboardLeaseUsed=true'
 Assert-True ($script:LastPasteInfo.clipboardRequested -eq $true) 'LastPasteInfo records clipboardRequested=true'
 Assert-True ($script:LastPasteInfo.clipboardRestored -eq $true) 'LastPasteInfo records clipboardRestored=true'
@@ -862,7 +862,7 @@ Assert-Throws { Type-Text -Text 'x' -Format 'rtf' } 'INVALID_ARGUMENTS' 'Invalid
 
 # type_text with format='html' verifies plain-text readback from rich editor -> verified:true / observed
 [WindowsComputerUseNative]::Reset()
-[WcuClipboardLease]::Reset()
+[DshcwClipboardLease]::Reset()
 $richEdit = New-Object W04Fix.Automation.AutomationElement
 $richEdit.Current.ControlType = [W04Fix.Automation.ControlType]::Document
 $richEdit.Current.Name = 'Rich Editor'
@@ -881,9 +881,9 @@ Assert-Eq $ttHtml.verification 'observed' 'type_text format=html reports verific
 Assert-True ($ttHtml.clipboardLeaseUsed -eq $true) 'type_text format=html reports clipboardLeaseUsed=true'
 [W04Fix.Automation.AutomationElement]::FocusedElement = $null
 
-# set_value with format='html' skips plain ValuePattern and pastes CF_HTML via WcuClipboardLease
+# set_value with format='html' skips plain ValuePattern and pastes CF_HTML via DshcwClipboardLease
 [WindowsComputerUseNative]::Reset()
-[WcuClipboardLease]::Reset()
+[DshcwClipboardLease]::Reset()
 $script:MockSetElementValueCalls = 0
 $svHtml = Invoke-Action -Action 'set_value' -InputObject ([pscustomobject]@{
   nativeWindowHandle = 2000
@@ -893,7 +893,7 @@ $svHtml = Invoke-Action -Action 'set_value' -InputObject ([pscustomobject]@{
   allowSelectAll = $true
 })
 Assert-Eq $script:MockSetElementValueCalls 0 'set_value format=html must bypass plain ValuePattern'
-Assert-Eq ([WcuClipboardLease]::HtmlCalls) 1 'set_value format=html pastes CF_HTML via WcuClipboardLease'
+Assert-Eq ([DshcwClipboardLease]::HtmlCalls) 1 'set_value format=html pastes CF_HTML via DshcwClipboardLease'
 Assert-Eq $svHtml.format 'html' 'set_value result reports format=html'
 $results.dragFilesAndRichClipboard = $true
 
@@ -1070,9 +1070,9 @@ $results.excerptOutlineAndExplorerHeader = $true
 # TEST 5: UWP / WinUI 3 LightDismiss popup retention in Complete-BorrowedInput
 # ============================================================================
 [WindowsComputerUseNative]::Reset()
-[WcuInputHold]::Reset()
-$script:WcuLowDisruption = $true
-$script:WcuHolding = $false
+[DshcwInputHold]::Reset()
+$script:DshcwLowDisruption = $true
+$script:DshcwHolding = $false
 [WindowsComputerUseNative]::Front = 3100
 [WindowsComputerUseNative]::Classes[3100] = 'IDEWin'
 [WindowsComputerUseNative]::Pids[3100] = 310
@@ -1090,7 +1090,7 @@ function Capture-PostFocusMicroSnapshot {
     fRootClass = 'WinUIDesktopWin32WindowClass'; inProcessDialogOpened = $null; inProcessOverlayOpened = $null
   }
 }
-$ldState = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 5000; _wcuBatchStep = $true }) -Hwnd 5000 -Baseline @{ hwnd = 5000; procId = [uint32]500; windowClass = 'WinUIDesktopWin32WindowClass'; beforeFocusSig = 'sig' }
+$ldState = Start-Input -InputObject ([pscustomobject]@{ nativeWindowHandle = 5000; _dshcwBatchStep = $true }) -Hwnd 5000 -Baseline @{ hwnd = 5000; procId = [uint32]500; windowClass = 'WinUIDesktopWin32WindowClass'; beforeFocusSig = 'sig' }
 $ldState.borrowed = $true
 [WindowsComputerUseNative]::Front = 5000
 $ldRes = [ordered]@{ ok = $true; action = 'click' }
@@ -1098,11 +1098,11 @@ Complete-Input $ldState $ldRes
 Assert-Eq ([WindowsComputerUseNative]::Front) 5000 'LightDismiss popup keeps WinUI window in front (does not collapse popup)'
 Assert-True ($ldRes['foreground'] -match 'LightDismiss') 'Foreground note reports LightDismiss retention'
 Assert-Eq ([WindowsComputerUseNative]::GiveCalls) 0 'GiveForeground NOT called while LightDismiss popup active'
-Assert-Eq ([WcuInputHold]::CurrentState()) 2 'Guard armed cleanly after Stop-InputHold'
+Assert-Eq ([DshcwInputHold]::CurrentState()) 2 'Guard armed cleanly after Stop-InputHold'
 
 # Bare Escape dismisses popup retention
 [WindowsComputerUseNative]::Reset()
-[WcuInputHold]::Reset()
+[DshcwInputHold]::Reset()
 [WindowsComputerUseNative]::Classes[3100] = 'IDEWin'; [WindowsComputerUseNative]::Pids[3100] = 310
 [WindowsComputerUseNative]::Classes[5000] = 'WinUIDesktopWin32WindowClass'; [WindowsComputerUseNative]::Pids[5000] = 500
 [WindowsComputerUseNative]::FocusedChild = 5005
@@ -1152,8 +1152,8 @@ Assert-True (Test-ShouldGuardImeForKeySequence @(,@('tab'))) 'Tab triggers IME g
 Assert-True (-not (Test-ShouldGuardImeForKeySequence @(,@('a')))) 'Bare letter does not trigger shortcut/nav IME guard'
 
 [WindowsComputerUseNative]::Reset()
-$script:WcuLowDisruption = $false
-$script:WcuHolding = $false
+$script:DshcwLowDisruption = $false
+$script:DshcwHolding = $false
 [WindowsComputerUseNative]::Front = 2000
 $kpRes = Invoke-Action -Action 'keypress' -InputObject ([pscustomobject]@{ nativeWindowHandle = 2000; keys = @('ctrl', 'h') })
 Assert-True $kpRes.ok 'keypress Ctrl+H succeeds'
@@ -1234,10 +1234,10 @@ $results | ConvertTo-Json -Compress
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );
@@ -1248,7 +1248,7 @@ $results | ConvertTo-Json -Compress
   summary.behavioral = JSON.parse(behavLines[behavLines.length - 1]);
 
   // ==========================================================================
-  // 4. Fallback Rich Clipboard Snapshot-Failure Wipe Prevention (No WcuClipboardLease)
+  // 4. Fallback Rich Clipboard Snapshot-Failure Wipe Prevention (No DshcwClipboardLease)
   // ==========================================================================
   const fbHarnessPath = path.join(scratch, 'w04-clipboard-fallback-harness.ps1');
   const psFbHarness = String.raw`
@@ -1293,10 +1293,10 @@ if ($info.clipboardRestored -ne $false -or $info.clipboardRestoreFailed -ne $tru
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );

@@ -29,7 +29,7 @@ if (process.platform !== 'win32') {
 
 const repo = path.resolve(import.meta.dirname, '..');
 const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w5-vm-bg-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w5-vm-bg-'));
 
 function runPsScript(scriptPath, env = process.env) {
   return execFileSync(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], {
@@ -82,7 +82,7 @@ try {
   const hypervTestPs = path.join(tempRoot, 'hyperv-lock-and-chunk.ps1');
   await writeFile(hypervTestPs, String.raw`
 $ErrorActionPreference = 'Stop'
-$relayPath = Join-Path $env:WCU_TEST_REPO 'scripts\hyperv-desktop.ps1'
+$relayPath = Join-Path $env:DSHCW_TEST_REPO 'scripts\hyperv-desktop.ps1'
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($relayPath, [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw ($errors | Out-String) }
@@ -107,11 +107,11 @@ $ctxAst = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.As
     }
   }
   $res = & $guestContext
-  if ($res.missing -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or $res.guestLocked -ne $true -or $res.lockSource -ne 'logonui') {
+  if ($res.missing -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or $res.guestLocked -ne $true -or $res.lockSource -ne 'logonui') {
     throw ("Expected LogonUI lock detection, got: " + ($res | ConvertTo-Json -Compress))
   }
-  if ($res.message -notlike 'WCU_HYPERV_DESKTOP_LOCKED:*') {
-    throw "Lock message must start with WCU_HYPERV_DESKTOP_LOCKED:"
+  if ($res.message -notlike 'DSHCW_HYPERV_DESKTOP_LOCKED:*') {
+    throw "Lock message must start with DSHCW_HYPERV_DESKTOP_LOCKED:"
   }
 }
 
@@ -123,9 +123,9 @@ $ctxAst = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.As
       [pscustomobject]@{ Id = $PID; SessionId = 84; ProcessName = 'explorer' }
     }
   }
-  function Get-WcuTestSessionLockState([int]$sid) { return 'locked' }
+  function Get-DshcwTestSessionLockState([int]$sid) { return 'locked' }
   $res = & $guestContext
-  if ($res.missing -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or $res.guestLocked -ne $true -or $res.lockSource -ne 'wts') {
+  if ($res.missing -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or $res.guestLocked -ne $true -or $res.lockSource -ne 'wts') {
     throw ("Expected WTS lock detection, got: " + ($res | ConvertTo-Json -Compress))
   }
 }
@@ -140,9 +140,9 @@ $ctxAst = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.As
       [pscustomobject]@{ Id = 99999; SessionId = 84; ProcessName = 'LogonUI' }
     }
   }
-  function Get-WcuTestSessionLockState([int]$sid) { return 'locked' }
+  function Get-DshcwTestSessionLockState([int]$sid) { return 'locked' }
   $res = & $guestContext
-  if ($res.missing -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or $res.lockSource -ne 'wts+logonui') {
+  if ($res.missing -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or $res.lockSource -ne 'wts+logonui') {
     throw ("Expected combined wts+logonui lock detection, got: " + ($res | ConvertTo-Json -Compress))
   }
 }
@@ -155,7 +155,7 @@ $ctxAst = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.As
       [pscustomobject]@{ Id = $PID; SessionId = 84; ProcessName = 'explorer' }
     }
   }
-  function Get-WcuTestSessionLockState([int]$sid) { return 'unlocked' }
+  function Get-DshcwTestSessionLockState([int]$sid) { return 'unlocked' }
   $res = & $guestContext
   if ($null -ne $res.missing -or $res.guestLocked -ne $false) {
     throw ("Expected unlocked guest readiness pass, got: " + ($res | ConvertTo-Json -Compress))
@@ -164,25 +164,25 @@ $ctxAst = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.As
 
 # Real Win32 WTSSessionInfoEx API + InterpretSessionFlags matrix
 $currentSid = (Get-Process -Id $PID).SessionId
-$liveWts = [WcuGuestSessionState]::GetSessionLockState($currentSid)
+$liveWts = [DshcwGuestSessionState]::GetSessionLockState($currentSid)
 if ($liveWts -notin @('unlocked', 'unknown')) {
   throw "Unexpected live WTSSessionInfoEx state for active interactive session: $liveWts"
 }
-if ([WcuGuestSessionState]::GetSessionLockState(999999) -ne 'unknown') {
+if ([DshcwGuestSessionState]::GetSessionLockState(999999) -ne 'unknown') {
   throw 'Non-existent session must return unknown'
 }
-if ([WcuGuestSessionState]::InterpretSessionFlags(1, 0, 10, 0) -ne 'locked') { throw 'Win10/11 flag 0 must be locked' }
-if ([WcuGuestSessionState]::InterpretSessionFlags(1, 1, 10, 0) -ne 'unlocked') { throw 'Win10/11 flag 1 must be unlocked' }
-if ([WcuGuestSessionState]::InterpretSessionFlags(1, -1, 10, 0) -ne 'unknown') { throw 'Flag -1 must be unknown' }
-if ([WcuGuestSessionState]::InterpretSessionFlags(1, 1, 6, 1) -ne 'locked') { throw 'Win7 reversed flag 1 must be locked' }
-if ([WcuGuestSessionState]::InterpretSessionFlags(1, 0, 6, 1) -ne 'unlocked') { throw 'Win7 reversed flag 0 must be unlocked' }
-if ([WcuGuestSessionState]::InterpretSessionFlags(2, 0, 10, 0) -ne 'unknown') { throw 'Non-level-1 WTSINFOEX must be unknown' }
+if ([DshcwGuestSessionState]::InterpretSessionFlags(1, 0, 10, 0) -ne 'locked') { throw 'Win10/11 flag 0 must be locked' }
+if ([DshcwGuestSessionState]::InterpretSessionFlags(1, 1, 10, 0) -ne 'unlocked') { throw 'Win10/11 flag 1 must be unlocked' }
+if ([DshcwGuestSessionState]::InterpretSessionFlags(1, -1, 10, 0) -ne 'unknown') { throw 'Flag -1 must be unknown' }
+if ([DshcwGuestSessionState]::InterpretSessionFlags(1, 1, 6, 1) -ne 'locked') { throw 'Win7 reversed flag 1 must be locked' }
+if ([DshcwGuestSessionState]::InterpretSessionFlags(1, 0, 6, 1) -ne 'unlocked') { throw 'Win7 reversed flag 0 must be unlocked' }
+if ([DshcwGuestSessionState]::InterpretSessionFlags(2, 0, 10, 0) -ne 'unknown') { throw 'Non-level-1 WTSINFOEX must be unknown' }
 
-# Configure mode preserves WCU_HYPERV_DESKTOP_LOCKED in JSON output
+# Configure mode preserves DSHCW_HYPERV_DESKTOP_LOCKED in JSON output
 & {
   $origDsh = $env:DSH_HOME
   try {
-    $env:DSH_HOME = Join-Path $env:WCU_TEST_TEMP 'cfg-dsh'
+    $env:DSH_HOME = Join-Path $env:DSHCW_TEST_TEMP 'cfg-dsh'
     $sec = [Security.SecureString]::new(); $sec.AppendChar('p'); $sec.MakeReadOnly()
     $cred = [pscredential]::new('GuestUser', $sec)
     function Get-Credential { param($Message) return $cred }
@@ -191,7 +191,7 @@ if ([WcuGuestSessionState]::InterpretSessionFlags(2, 0, 10, 0) -ne 'unknown') { 
     function Invoke-Command {
       [CmdletBinding()]
       param($Session, $ScriptBlock)
-      return @{ missing = 'WCU_HYPERV_DESKTOP_LOCKED'; guestLocked = $true }
+      return @{ missing = 'DSHCW_HYPERV_DESKTOP_LOCKED'; guestLocked = $true }
     }
     function Remove-PSSession { param($Session) }
     $origOut = [Console]::Out
@@ -204,8 +204,8 @@ if ([WcuGuestSessionState]::InterpretSessionFlags(2, 0, 10, 0) -ne 'unknown') { 
     }
     $cfgJson = $writer.ToString().Trim()
     $cfg = $cfgJson | ConvertFrom-Json
-    if (-not $cfg.ok -or $cfg.missing -ne 'WCU_HYPERV_DESKTOP_LOCKED' -or $cfg.guestLocked -ne $true) {
-      throw ("Configure must report WCU_HYPERV_DESKTOP_LOCKED and guestLocked=true, got: " + $cfgJson)
+    if (-not $cfg.ok -or $cfg.missing -ne 'DSHCW_HYPERV_DESKTOP_LOCKED' -or $cfg.guestLocked -ne $true) {
+      throw ("Configure must report DSHCW_HYPERV_DESKTOP_LOCKED and guestLocked=true, got: " + $cfgJson)
     }
   } finally {
     if ($null -eq $origDsh) { Remove-Item Env:DSH_HOME -ErrorAction SilentlyContinue } else { $env:DSH_HOME = $origDsh }
@@ -213,7 +213,7 @@ if ([WcuGuestSessionState]::InterpretSessionFlags(2, 0, 10, 0) -ne 'unknown') { 
 }
 
 # 2b. 1 MB chunking speedup & backward-compatible 128 KB chunk reading
-Remove-Item Env:WCU_VM_RELAY_CHUNK_BYTES -ErrorAction SilentlyContinue
+Remove-Item Env:DSHCW_VM_RELAY_CHUNK_BYTES -ErrorAction SilentlyContinue
 if ((Get-RelayChunkSize) -ne 1048576) { throw 'Default relay chunk size must be 1 MB (1048576)' }
 if ((Get-RelayChunkSize 131072) -ne 131072) { throw 'Explicit 128 KB chunk size must remain supported' }
 
@@ -241,12 +241,12 @@ function Invoke-ChunkReadAll([string]$FilePath, [int]$ChunkSize) {
   } finally { $ms.Dispose() }
 }
 
-$fast = Invoke-ChunkReadAll $env:WCU_TEST_LARGE_FILE 1048576
-$compat = Invoke-ChunkReadAll $env:WCU_TEST_LARGE_FILE 131072
-if ($fast.rounds -ne 3 -or $fast.sha256 -ne $env:WCU_TEST_EXPECTED_SHA) {
+$fast = Invoke-ChunkReadAll $env:DSHCW_TEST_LARGE_FILE 1048576
+$compat = Invoke-ChunkReadAll $env:DSHCW_TEST_LARGE_FILE 131072
+if ($fast.rounds -ne 3 -or $fast.sha256 -ne $env:DSHCW_TEST_EXPECTED_SHA) {
   throw ("1 MB chunk transfer mismatch: " + ($fast | ConvertTo-Json -Compress))
 }
-if ($compat.rounds -ne 20 -or $compat.sha256 -ne $env:WCU_TEST_EXPECTED_SHA) {
+if ($compat.rounds -ne 20 -or $compat.sha256 -ne $env:DSHCW_TEST_EXPECTED_SHA) {
   throw ("128 KB backward-compat transfer mismatch: " + ($compat | ConvertTo-Json -Compress))
 }
 
@@ -267,10 +267,10 @@ Write-Output ([ordered]@{
 
   const hypervOut = JSON.parse(runPsScript(hypervTestPs, {
     ...process.env,
-    WCU_TEST_REPO: repo,
-    WCU_TEST_TEMP: tempRoot,
-    WCU_TEST_LARGE_FILE: largePayloadPath,
-    WCU_TEST_EXPECTED_SHA: expectedSha,
+    DSHCW_TEST_REPO: repo,
+    DSHCW_TEST_TEMP: tempRoot,
+    DSHCW_TEST_LARGE_FILE: largePayloadPath,
+    DSHCW_TEST_EXPECTED_SHA: expectedSha,
   }).trim().split(/\r?\n/).at(-1));
   assert.equal(hypervOut.passed, true);
   assert.equal(hypervOut.fastRounds, 3);
@@ -293,7 +293,7 @@ Write-Output ([ordered]@{
 $ErrorActionPreference = 'Stop'
 $utf8 = [Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $utf8
-$wsbPath = Join-Path $env:WCU_TEST_REPO 'scripts\wsb-desktop.ps1'
+$wsbPath = Join-Path $env:DSHCW_TEST_REPO 'scripts\wsb-desktop.ps1'
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($wsbPath, [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw ($errors | Out-String) }
@@ -306,14 +306,14 @@ foreach ($fnName in @('Get-GuestLeaseState', 'Find-StaleWsbProcess', 'Get-WsbPro
 
 if ((Get-WsbRelayChunkSize) -ne 1048576) { throw 'WSB default relay chunk size must be 1 MB' }
 
-$wsbTemp = Join-Path $env:WCU_TEST_TEMP 'wsb-24h2-stage'
+$wsbTemp = Join-Path $env:DSHCW_TEST_TEMP 'wsb-24h2-stage'
 [void][IO.Directory]::CreateDirectory($wsbTemp)
 
 function New-FakeStage([string]$Name, [bool]$Expired, [string]$StoreId = '') {
   $stage = Join-Path $wsbTemp $Name
   $relay = Join-Path $stage 'relay'
   [void][IO.Directory]::CreateDirectory($relay)
-  $cfg = Join-Path $stage 'wincu.wsb'
+  $cfg = Join-Path $stage 'dshcw.wsb'
   [IO.File]::WriteAllText($cfg, '<Configuration/>', $utf8)
   [IO.File]::WriteAllText((Join-Path $relay 'worker.json'), '{}', $utf8)
   $lease = Join-Path $relay 'lease'
@@ -325,24 +325,24 @@ function New-FakeStage([string]$Name, [bool]$Expired, [string]$StoreId = '') {
   return @{ stage = $stage; config = $cfg; lease = $lease }
 }
 
-$legacyExpired = New-FakeStage ('wcu-wsb-' + [Guid]::NewGuid().ToString('N')) $true
-$legacyActive = New-FakeStage ('wcu-wsb-' + [Guid]::NewGuid().ToString('N')) $false
+$legacyExpired = New-FakeStage ('dshcw-wsb-' + [Guid]::NewGuid().ToString('N')) $true
+$legacyActive = New-FakeStage ('dshcw-wsb-' + [Guid]::NewGuid().ToString('N')) $false
 $legacyForeign = New-FakeStage 'user-manual-sandbox' $true
 
 $storeExpiredProcId = [Guid]::NewGuid().ToString()
-$storeExpiredProc = New-FakeStage ('wcu-wsb-' + [Guid]::NewGuid().ToString('N')) $true $storeExpiredProcId
+$storeExpiredProc = New-FakeStage ('dshcw-wsb-' + [Guid]::NewGuid().ToString('N')) $true $storeExpiredProcId
 
 $storeExpiredSvcId = [Guid]::NewGuid().ToString()
-$storeExpiredSvcStage = Join-Path $wsbTemp ('wcu-wsb-' + [Guid]::NewGuid().ToString('N'))
+$storeExpiredSvcStage = Join-Path $wsbTemp ('dshcw-wsb-' + [Guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory((Join-Path $storeExpiredSvcStage 'relay'))
 $storeExpiredSvcLease = Join-Path (Join-Path $storeExpiredSvcStage 'relay') 'lease'
 [IO.File]::WriteAllText($storeExpiredSvcLease, '1', $utf8)
 [IO.File]::SetLastWriteTimeUtc($storeExpiredSvcLease, [DateTime]::UtcNow.AddSeconds(-120))
-$registryPath = Join-Path $env:WCU_TEST_TEMP 'wsb-active.json'
+$registryPath = Join-Path $env:DSHCW_TEST_TEMP 'wsb-active.json'
 Save-WsbActiveInstance -InstanceId $storeExpiredSvcId -StageRoot $storeExpiredSvcStage -LeasePath $storeExpiredSvcLease -RegistryPath $registryPath
 
 $storeActiveId = [Guid]::NewGuid().ToString()
-$null = New-FakeStage ('wcu-wsb-' + [Guid]::NewGuid().ToString('N')) $false $storeActiveId
+$null = New-FakeStage ('dshcw-wsb-' + [Guid]::NewGuid().ToString('N')) $false $storeActiveId
 $userStoreId = [Guid]::NewGuid().ToString()
 
 $processes = @(
@@ -373,7 +373,7 @@ Clear-WsbActiveInstance -InstanceId $storeExpiredSvcId -RegistryPath $registryPa
 if ([IO.File]::Exists($registryPath)) { throw 'Matching Clear-WsbActiveInstance must delete registry' }
 
 # Cold-boot 3-stage progress recording
-$progressFile = Join-Path $env:WCU_TEST_TEMP 'wsb-progress-test.json'
+$progressFile = Join-Path $env:DSHCW_TEST_TEMP 'wsb-progress-test.json'
 $history = [Collections.Generic.List[object]]::new()
 $startedAt = [DateTime]::UtcNow.AddMilliseconds(-150)
 [void](Write-WsbBootStage -Phase 'launching_sandbox' -History $history -StartedAt $startedAt -Detail 'Starting sandbox' -ModeKind 'store-24h2' -Targets @($progressFile))
@@ -394,9 +394,9 @@ if ($persisted.stages[0].phase -ne 'launching_sandbox' -or $persisted.stages[1].
   function Get-WsbHostNode { return @{ path = 'C:\Program Files\nodejs\node.exe'; version = 'v22.12.0'; major = 22 } }
   function Get-WsbLegacyProcesses { return @() }
   function Get-WsbCli { return 'C:\Users\Test\AppData\Local\Microsoft\WindowsApps\wsb.exe' }
-  function Get-WsbInstanceIds { throw 'WCU_WSB_UNAVAILABLE: simulated wsb service failure' }
+  function Get-WsbInstanceIds { throw 'DSHCW_WSB_UNAVAILABLE: simulated wsb service failure' }
   $probe = Get-WsbProbeState
-  if ($probe.available -ne $false -or $probe.reason -ne 'wsb-service-error' -or $probe.missing -ne 'WCU_WSB_UNAVAILABLE' -or -not $probe.details.cliError) {
+  if ($probe.available -ne $false -or $probe.reason -ne 'wsb-service-error' -or $probe.missing -ne 'DSHCW_WSB_UNAVAILABLE' -or -not $probe.details.cliError) {
     throw ("Probe must handle wsb.exe failure gracefully, got: " + ($probe | ConvertTo-Json -Compress))
   }
 }
@@ -410,8 +410,8 @@ Write-Output ([ordered]@{
 
   const wsbOut = JSON.parse(runPsScript(wsbTestPs, {
     ...process.env,
-    WCU_TEST_REPO: repo,
-    WCU_TEST_TEMP: tempRoot,
+    DSHCW_TEST_REPO: repo,
+    DSHCW_TEST_TEMP: tempRoot,
   }).trim().split(/\r?\n/).at(-1));
   assert.equal(wsbOut.passed, true);
   assert.equal(wsbOut.staleCount, 3);
@@ -461,13 +461,13 @@ static class BgFixture {
     ps,
     [
       '-NoProfile', '-NonInteractive', '-Command',
-      'Add-Type -Path $env:WCU_SRC -OutputAssembly $env:WCU_OUT -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms',
+      'Add-Type -Path $env:DSHCW_SRC -OutputAssembly $env:DSHCW_OUT -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms',
     ],
-    { windowsHide: true, env: { ...process.env, WCU_SRC: fixtureCs, WCU_OUT: fixtureExe } },
+    { windowsHide: true, env: { ...process.env, DSHCW_SRC: fixtureCs, DSHCW_OUT: fixtureExe } },
   );
 
   async function exerciseBackgroundDesktop(mode) {
-    const desktopName = 'Wincu-' + createHash('md5').update(`${mode}-${Date.now()}-${Math.random()}`).digest('hex');
+    const desktopName = 'Dshcw-' + createHash('md5').update(`${mode}-${Date.now()}-${Math.random()}`).digest('hex');
     const reportPath = path.join(tempRoot, `bg-shutdown-${mode}.json`);
     const readyFile = path.join(tempRoot, `bg-fixture-${mode}.pid`);
     const bgScript = path.join(repo, 'scripts/background-desktop.ps1');
@@ -479,8 +479,8 @@ static class BgFixture {
         windowsHide: true,
         env: {
           ...process.env,
-          WCU_BG_SHUTDOWN_REPORT_FILE: reportPath,
-          WCU_BG_GENTLE_CLOSE_MS: '250',
+          DSHCW_BG_SHUTDOWN_REPORT_FILE: reportPath,
+          DSHCW_BG_GENTLE_CLOSE_MS: '250',
         },
       },
     );
@@ -589,7 +589,7 @@ child.on('exit', code => process.exit(code ?? 0));
   const vboxDiagPs = path.join(tempRoot, 'vbox-diag.ps1');
   await writeFile(vboxDiagPs, String.raw`
 $ErrorActionPreference = 'Stop'
-. (Join-Path $env:WCU_TEST_REPO 'scripts\virtualbox-guest.ps1')
+. (Join-Path $env:DSHCW_TEST_REPO 'scripts\virtualbox-guest.ps1')
 
 $idReady = '11111111-1111-4111-8111-111111111111'
 $idOff = '22222222-2222-4222-8222-222222222222'
@@ -641,7 +641,7 @@ if ($sumMissing.targetFound -or $sumMissing.status -ne 'target-not-found') {
 
 Write-Output '{"passed":true}'
 `, 'utf8');
-  assert.equal(JSON.parse(runPsScript(vboxDiagPs, { ...process.env, WCU_TEST_REPO: repo }).trim()).passed, true);
+  assert.equal(JSON.parse(runPsScript(vboxDiagPs, { ...process.env, DSHCW_TEST_REPO: repo }).trim()).passed, true);
 
   // ---------------------------------------------------------------------------
   // 6. mcp/vm-backends.mjs Doctor Layer 1 diagnostic metadata & live read-only probes
@@ -678,7 +678,7 @@ Write-Output '{"passed":true}'
     backendId: 'hyperv',
     target: 'Win11Lab',
     dataRoot: fakeDataRoot,
-    lastError: 'WCU_HYPERV_DESKTOP_LOCKED: the target Windows desktop is locked.',
+    lastError: 'DSHCW_HYPERV_DESKTOP_LOCKED: the target Windows desktop is locked.',
     probeResult: {
       ok: true,
       backend: 'hyperv',

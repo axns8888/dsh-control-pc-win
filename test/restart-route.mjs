@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { createRestartHandler, desktopExecutable, startRestart, RESTART_ROUTE } from '../mcp/restart.mjs';
 import { DEFAULT_POWERSHELL } from '../mcp/takeover.mjs';
 
-assert.equal(RESTART_ROUTE, '/dsh-computer-use-win/api/restart');
+assert.equal(RESTART_ROUTE, '/dsh-control-windows/api/restart');
 const desktop = 'C:\\Users\\me\\AppData\\Local\\Programs\\DSH Desktop\\DSH Desktop.exe';
 assert.equal(desktopExecutable(desktop, 'win32'), desktop);
 assert.equal(desktopExecutable('C:\\Program Files\\nodejs\\node.exe', 'win32'), null, 'a dsh CLI or web host runs on node');
@@ -18,7 +18,7 @@ assert.equal(desktopExecutable(desktop, 'linux'), null);
 
 // Load the route as an installed copy, then replace its package path with a
 // build that has no restart helper. A running host retains the original code.
-const install = await mkdtemp(path.join(os.tmpdir(), 'wcu-restart-after-replace-'));
+const install = await mkdtemp(path.join(os.tmpdir(), 'dshcw-restart-after-replace-'));
 await cp(new URL('../mcp', import.meta.url), path.join(install,'mcp'), { recursive:true, filter:source=>!/(?:FILE_LOG|FILE_INDEX|FILE_HISTORY|file-log\.lock)/.test(path.basename(String(source))) });
 await mkdir(path.join(install,'scripts'));
 await cp(new URL('../scripts/restart-dsh.ps1', import.meta.url), path.join(install,'scripts/restart-dsh.ps1'));
@@ -31,7 +31,7 @@ function response() {
   result.end = text => { result.body = JSON.parse(text); };
   return result;
 }
-const trusted = method => ({ method, headers: { host: '127.0.0.1:5173', 'x-wcu-request': '1', origin: 'http://127.0.0.1:5173' } });
+const trusted = method => ({ method, headers: { host: '127.0.0.1:5173', 'x-dshcw-request': '1', origin: 'http://127.0.0.1:5173' } });
 async function ask(handler, request) { const res = response(); await handler(request, res); return res; }
 
 let starts = 0;
@@ -49,7 +49,7 @@ assert.equal(starts, 1);
 const outside = createRestartHandler({ executable: null, start: async () => { throw new Error('must not start'); } });
 assert.deepEqual((await ask(outside, trusted('GET'))).body, { supported: false });
 const refused = await ask(outside, trusted('POST'));
-assert.deepEqual([refused.status, refused.body.error], [409, 'WCU_RESTART_UNSUPPORTED']);
+assert.deepEqual([refused.status, refused.body.error], [409, 'DSHCW_RESTART_UNSUPPORTED']);
 
 const failing = createRestartHandler({ executable: desktop, start: async () => { throw new Error('Windows did not start the restart helper (8).'); } });
 const failed = await ask(failing, trusted('POST'));
@@ -67,9 +67,9 @@ const fakeSpawn = (file, args, options) => {
 const quotedDesktop = "C:\\O'Brien\\DSH Desktop.exe";
 await running.startRestart(quotedDesktop, fakeSpawn);
 assert.match(path.basename(spawned.file).toLowerCase(), /^powershell\.exe$/);
-assert.ok(spawned.args.at(-1).includes('FindWindowSW') && spawned.args.at(-1).includes('ShellExecute($env:WCU_RESTART_FILE, $env:WCU_RESTART_ARGUMENTS'));
-assert.equal(spawned.options.env.WCU_RESTART_FILE, DEFAULT_POWERSHELL);
-const command = spawned.options.env.WCU_RESTART_ARGUMENTS;
+assert.ok(spawned.args.at(-1).includes('FindWindowSW') && spawned.args.at(-1).includes('ShellExecute($env:DSHCW_RESTART_FILE, $env:DSHCW_RESTART_ARGUMENTS'));
+assert.equal(spawned.options.env.DSHCW_RESTART_FILE, DEFAULT_POWERSHELL);
+const command = spawned.options.env.DSHCW_RESTART_ARGUMENTS;
 assert.ok(command.includes('-NonInteractive') && command.includes('-WindowStyle Hidden'));
 assert.ok(command.endsWith(`-Executable "${quotedDesktop}"`));
 const [, stagedHelper] = command.match(/-File "([^"]+)"/);

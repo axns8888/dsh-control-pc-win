@@ -176,34 +176,34 @@ function buildIsolatedEnv(dirs, extra = {}) {
     TMP: dirs.tempDir,
     DSH_HOME: dirs.dshHome,
     LOCALAPPDATA: dirs.localAppData,
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_BROWSER_PROFILE: dirs.browserProfile,
-    WCU_BROWSER_ATTACH_USER: '0',
-    WCU_BROWSER_SIGNIN: '0',
-    WCU_BROWSER_SIGNIN_PROFILE: '0',
-    // Empty string disables extension pipe (browser.mjs checks truthiness of WCU_BROWSER_EXTENSION_PIPE).
-    WCU_BROWSER_EXTENSION_PIPE: '',
-    WCU_BACKGROUND_DESKTOP: '0',
-    WCU_BROWSER_DOWNLOADS: dirs.downloadsDir,
-    WCU_ARTIFACT_ALLOWED_ROOTS: allowedRoots,
-    WCU_ALLOWED_FILE_ROOTS: allowedRoots,
-    WCU_CONTROL_DIR: dirs.controlDir,
-    WCU_TEST_CASE_DIR: dirs.casesDir,
-    WCU_EXPERIENCE_DIR: dirs.expDir,
-    WCU_ACTIVITY_FILE: dirs.activityFile,
-    WCU_STATE_FILE: dirs.stateFile,
-    WCU_ALLOW_LOCALHOST_TEST: '1',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_PROFILE: dirs.browserProfile,
+    DSHCW_BROWSER_ATTACH_USER: '0',
+    DSHCW_BROWSER_SIGNIN: '0',
+    DSHCW_BROWSER_SIGNIN_PROFILE: '0',
+    // Empty string disables extension pipe (browser.mjs checks truthiness of DSHCW_BROWSER_EXTENSION_PIPE).
+    DSHCW_BROWSER_EXTENSION_PIPE: '',
+    DSHCW_BACKGROUND_DESKTOP: '0',
+    DSHCW_BROWSER_DOWNLOADS: dirs.downloadsDir,
+    DSHCW_ARTIFACT_ALLOWED_ROOTS: allowedRoots,
+    DSHCW_ALLOWED_FILE_ROOTS: allowedRoots,
+    DSHCW_CONTROL_DIR: dirs.controlDir,
+    DSHCW_TEST_CASE_DIR: dirs.casesDir,
+    DSHCW_EXPERIENCE_DIR: dirs.expDir,
+    DSHCW_ACTIVITY_FILE: dirs.activityFile,
+    DSHCW_STATE_FILE: dirs.stateFile,
+    DSHCW_ALLOW_LOCALHOST_TEST: '1',
     ...extra,
   };
   for (const leakKey of [
-    'WCU_BROWSER_PROFILE_DIR',
-    'WCU_BROWSER_EXTENSION_SECRET_FILE',
-    'WCU_BROWSER_EXTENSION_SEEN_FILE',
-    'WCU_BROWSER_CDP_URL',
-    'WCU_BROWSER_BIDI_URL',
-    'WCU_ENABLED_TOOLS',
+    'DSHCW_BROWSER_PROFILE_DIR',
+    'DSHCW_BROWSER_EXTENSION_SECRET_FILE',
+    'DSHCW_BROWSER_EXTENSION_SEEN_FILE',
+    'DSHCW_BROWSER_CDP_URL',
+    'DSHCW_BROWSER_BIDI_URL',
+    'DSHCW_ENABLED_TOOLS',
   ]) {
     delete env[leakKey];
   }
@@ -224,7 +224,7 @@ async function writeActivityScope(activityFile, { sessionId, turn = 1 }) {
 }
 
 async function openTab(mcp, url) {
-  const res = await mcp.call('windows_computer_use_set_value', {
+  const res = await mcp.call('dsh_control_windows_set_value', {
     elementId: 'dsh:new-tab',
     value: url,
   });
@@ -236,7 +236,7 @@ async function openTab(mcp, url) {
 }
 
 async function findBrowserId(mcp, browserTab, query) {
-  const res = await mcp.call('windows_computer_use_find', { browserTab, query });
+  const res = await mcp.call('dsh_control_windows_find', { browserTab, query });
   assert.equal(res.isError, undefined, `find(${query}) failed: ${combinedResponseText(res)}`);
   const data = parsePrimary(res);
   const id = data?.results?.[0]?.id;
@@ -255,7 +255,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-__WCU_CORE_REFS__
+__DSHCW_CORE_REFS__
 Add-Type -ReferencedAssemblies (Get-HelperReferences) -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
@@ -438,7 +438,7 @@ async function launchUxWinForms(dirs, title) {
   const scriptPath = path.join(dirs.root, 'w7-ux-winforms.ps1');
   const readyFile = path.join(dirs.root, 'w7-ux-ready.json');
   const cmdFile = path.join(dirs.root, 'w7-ux-cmd.json');
-  await writeFile(scriptPath, '\uFEFF' + WINFORMS_UX_SCRIPT.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+  await writeFile(scriptPath, '\uFEFF' + WINFORMS_UX_SCRIPT.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
   const proc = spawn(
     POWERSHELL,
     [
@@ -514,7 +514,7 @@ const summary = {};
 //   - scroll atTop / atBottom progress
 // ============================================================================
 {
-  const dirs = await createIsolatedDirs('wcu-w7ux-web-');
+  const dirs = await createIsolatedDirs('dshcw-w7ux-web-');
   let portalSelected = '';
   let innerClickResult = 'NONE';
   let postModalClicked = false;
@@ -625,7 +625,7 @@ const summary = {};
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
 
-  const winTitle = `WCU W7UX Fixture ${randomBytes(3).toString('hex')}`;
+  const winTitle = `DSHCW W7UX Fixture ${randomBytes(3).toString('hex')}`;
   let winFixture = null;
   let mcp = null;
   try {
@@ -639,9 +639,9 @@ const summary = {};
     {
       const tabCe = await openTab(mcp, `${origin}/ce-body`);
       // Click inside editable body to ensure caret focus, then write via type_text
-      const clickBody = await mcp.call('windows_computer_use_click', { browserTab: tabCe, x: 80, y: 60 });
+      const clickBody = await mcp.call('dsh_control_windows_click', { browserTab: tabCe, x: 80, y: 60 });
       assert.equal(clickBody.isError, undefined, `Clicking <body contenteditable> failed: ${combinedResponseText(clickBody)}`);
-      const typeBody = await mcp.call('windows_computer_use_type_text', {
+      const typeBody = await mcp.call('dsh_control_windows_type_text', {
         browserTab: tabCe,
         text: ' 富文本正文BodyCE_OK',
       });
@@ -650,7 +650,7 @@ const summary = {};
         undefined,
         `type_text on <body contenteditable="true"> MUST NOT fail with BROWSER_NO_FOCUSED_FIELD: ${combinedResponseText(typeBody)}`,
       );
-      const afterCe = await mcp.call('windows_computer_use_accessibility_tree', { browserTab: tabCe });
+      const afterCe = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: tabCe });
       assert.ok(
         combinedResponseText(afterCe).includes('富文本正文BodyCE_OK'),
         `Expected typed text in <body contenteditable="true">, got: ${combinedResponseText(afterCe).slice(0, 600)}`,
@@ -661,16 +661,16 @@ const summary = {};
     {
       const tabPortal = await openTab(mcp, `${origin}/portal-listbox`);
       const openBtnId = await findBrowserId(mcp, tabPortal, 'Open Portal Dropdown');
-      const clickOpen = await mcp.call('windows_computer_use_click', { elementId: openBtnId });
+      const clickOpen = await mcp.call('dsh_control_windows_click', { elementId: openBtnId });
       assert.equal(clickOpen.isError, undefined, `Opening portal dropdown failed: ${combinedResponseText(clickOpen)}`);
-      const portalTreeRes = await mcp.call('windows_computer_use_accessibility_tree', { browserTab: tabPortal });
+      const portalTreeRes = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: tabPortal });
       const portalTreeText = combinedResponseText(portalTreeRes);
       assert.ok(
         portalTreeText.includes('PortalOption_Alpha_99') && portalTreeText.includes('PortalOption_Beta_88'),
         `Portal listbox mounted at end of 560-row body MUST survive outline budget: ${portalTreeText.slice(0, 1200)}`,
       );
       const optId = await findBrowserId(mcp, tabPortal, 'PortalOption_Alpha_99');
-      const clickOpt = await mcp.call('windows_computer_use_click', { elementId: optId });
+      const clickOpt = await mcp.call('dsh_control_windows_click', { elementId: optId });
       assert.equal(clickOpt.isError, undefined, `Clicking portal option failed: ${combinedResponseText(clickOpt)}`);
       for (let i = 0; i < 20 && !portalSelected; i++) await delay(50);
       assert.equal(portalSelected, 'PortalOption_Alpha_99');
@@ -680,7 +680,7 @@ const summary = {};
     {
       const tabSticky = await openTab(mcp, `${origin}/sticky-inner`);
       const innerBtnId = await findBrowserId(mcp, tabSticky, 'Inner Container Action');
-      const clickInner = await mcp.call('windows_computer_use_click', { elementId: innerBtnId });
+      const clickInner = await mcp.call('dsh_control_windows_click', { elementId: innerBtnId });
       assert.equal(
         clickInner.isError,
         undefined,
@@ -701,7 +701,7 @@ const summary = {};
         const d = parsePrimary(res);
         return d?.scroll ?? d?.v7?.coverage?.scroll ?? null;
       };
-      const initTree = await mcp.call('windows_computer_use_accessibility_tree', { browserTab: tabScroll });
+      const initTree = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: tabScroll });
       const s0 = readScrollState(initTree);
       assert.ok(s0 && typeof s0.atTop === 'boolean' && typeof s0.atBottom === 'boolean', `Expected scroll atTop/atBottom in initial observation: ${JSON.stringify(parsePrimary(initTree))}`);
       assert.equal(s0.atTop, true, `Initial page must report atTop:true, got ${JSON.stringify(s0)}`);
@@ -709,7 +709,7 @@ const summary = {};
 
       let lastScroll = s0;
       for (let step = 0; step < 6; step++) {
-        const scRes = await mcp.call('windows_computer_use_scroll', { browserTab: tabScroll, deltaY: 900 });
+        const scRes = await mcp.call('dsh_control_windows_scroll', { browserTab: tabScroll, deltaY: 900 });
         assert.equal(scRes.isError, undefined, `scroll down failed: ${combinedResponseText(scRes)}`);
         const sc = readScrollState(scRes);
         if (sc) lastScroll = sc;
@@ -720,7 +720,7 @@ const summary = {};
 
       let topScroll = lastScroll;
       for (let step = 0; step < 6; step++) {
-        const upRes = await mcp.call('windows_computer_use_scroll', { browserTab: tabScroll, deltaY: -1200 });
+        const upRes = await mcp.call('dsh_control_windows_scroll', { browserTab: tabScroll, deltaY: -1200 });
         assert.equal(upRes.isError, undefined, `scroll up failed: ${combinedResponseText(upRes)}`);
         const sc = readScrollState(upRes);
         if (sc) topScroll = sc;
@@ -745,7 +745,7 @@ const summary = {};
 
     // --- 2A: Real WinForms snapshot(annotate:"som") (non-zero boxes + 2nd call never overwritten by stale cache) ---
     {
-      const snap1Res = await mcp.call('windows_computer_use_snapshot', {
+      const snap1Res = await mcp.call('dsh_control_windows_snapshot', {
         nativeWindowHandle: winFixture.hwnd,
         annotate: 'som',
         detailLevel: 'compact',
@@ -769,7 +769,7 @@ const summary = {};
 
       // Dynamically mutate WinForms UI by adding a brand-new visible button, then take 2nd snapshot(annotate:"som")!
       await winFixture.sendCmd({ action: 'add-button' });
-      const snap2Res = await mcp.call('windows_computer_use_snapshot', {
+      const snap2Res = await mcp.call('dsh_control_windows_snapshot', {
         nativeWindowHandle: winFixture.hwnd,
         annotate: 'som',
         detailLevel: 'compact',
@@ -791,7 +791,7 @@ const summary = {};
 
     // --- 2B: focusQuery outline pruning ---
     {
-      const fullRes = await mcp.call('windows_computer_use_accessibility_tree', {
+      const fullRes = await mcp.call('dsh_control_windows_accessibility_tree', {
         nativeWindowHandle: winFixture.hwnd,
         detailLevel: 'outline',
         maxDepth: 6,
@@ -800,7 +800,7 @@ const summary = {};
       const fullText = combinedResponseText(fullRes);
       assert.ok(fullText.includes('Export Invoice CSV'), 'Full outline must contain target button');
 
-      const focusedRes = await mcp.call('windows_computer_use_accessibility_tree', {
+      const focusedRes = await mcp.call('dsh_control_windows_accessibility_tree', {
         nativeWindowHandle: winFixture.hwnd,
         detailLevel: 'outline',
         maxDepth: 6,
@@ -817,7 +817,7 @@ const summary = {};
 
     // --- 2C: Desktop set_value + DirtyEditLedger + Form Undo Journal ---
     {
-      const findMemo = await mcp.call('windows_computer_use_find', {
+      const findMemo = await mcp.call('dsh_control_windows_find', {
         nativeWindowHandle: winFixture.hwnd,
         query: 'Memo Field',
       });
@@ -825,7 +825,7 @@ const summary = {};
       const memoId = parsePrimary(findMemo)?.results?.[0]?.id;
       assert.ok(memoId, `Expected real UIA id for Memo Field: ${combinedResponseText(findMemo)}`);
 
-      const setMemoRes = await mcp.call('windows_computer_use_set_value', {
+      const setMemoRes = await mcp.call('dsh_control_windows_set_value', {
         nativeWindowHandle: winFixture.hwnd,
         elementId: memoId,
         value: 'DraftV2_Uncommitted',
@@ -938,7 +938,7 @@ const summary = {};
       assert.equal(openDlgAck.openingDialog, true);
 
       // Run real MCP batch bridge_wait_dialog with safe allowedSaveDir path + confirm:true
-      const bridgeRes = await mcp.call('windows_computer_use_batch', {
+      const bridgeRes = await mcp.call('dsh_control_windows_batch', {
         nativeWindowHandle: winFixture.hwnd,
         timeoutMs: 25000,
         steps: [
@@ -972,7 +972,7 @@ const summary = {};
       assert.ok(savedContent.includes('saved_via_real_32770'));
 
       // IMMEDIATELY write to browser tab WITHOUT calling list_windows or waiting for 120s modal TTL!
-      const resumeClick = await mcp.call('windows_computer_use_click', { elementId: postModalBtnId });
+      const resumeClick = await mcp.call('dsh_control_windows_click', { elementId: postModalBtnId });
       assert.equal(
         resumeClick.isError,
         undefined,
@@ -1075,7 +1075,7 @@ const summary = {};
   );
 
   // 3B. Empty turn timeline (server-backed POST without calls) MUST NOT write 0-step HTML to disk
-  const reportDirs = await createIsolatedDirs('wcu-w7ux-report-');
+  const reportDirs = await createIsolatedDirs('dshcw-w7ux-report-');
   const outDir = path.join(reportDirs.root, 'reports-out');
   await mkdir(outDir, { recursive: true });
   const handler = createTurnReportHttpHandler({
@@ -1088,7 +1088,7 @@ const summary = {};
   try {
     const resp = await fetch(`http://127.0.0.1:${srv.address().port}${TURN_REPORT_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ format: 'html', saveToDisk: true, openAfterSave: false }),
     });
     const payload = await resp.json();
@@ -1114,7 +1114,7 @@ const summary = {};
 //            Loading & Cold-Start Recall (0 workflows, 0 notes)
 // ============================================================================
 {
-  const recipeDirs = await createIsolatedDirs('wcu-w7ux-recipes-');
+  const recipeDirs = await createIsolatedDirs('dshcw-w7ux-recipes-');
   try {
     const coldEnv = buildIsolatedEnv(recipeDirs);
     const recipeIndex = await loadRecipeIndex({
@@ -1175,7 +1175,7 @@ const summary = {};
       { sections: [] },
       { sessionState: { computerUse: false, browser: true }, globalSettings: { learningMode: 'explicit' }, env: coldEnv },
     );
-    const recallSection = coldAssembly?.sections?.find(s => s?.name === 'wincu:learned-recall-hint');
+    const recallSection = coldAssembly?.sections?.find(s => s?.name === 'dshcw:learned-recall-hint');
     assert.ok(
       recallSection && typeof recallSection.text === 'string' && recallSection.text.length > 0,
       'Cold-start system prompt assembly (0 workflows, 0 notes) MUST still inject recall guidance when built-in recipes exist',

@@ -22,7 +22,7 @@ import { describeArgs, makeRedactor } from './diagnostics.mjs';
 import { isTrustedLocalExperienceRequest } from './experience-learner.mjs';
 import { exactKeys, readJsonBody } from './shared-utils.mjs';
 
-export const TURN_REPORT_ROUTE = '/dsh-computer-use-win/api/turn-report';
+export const TURN_REPORT_ROUTE = '/dsh-control-windows/api/turn-report';
 export const REPORT_CSP =
   "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
@@ -42,7 +42,7 @@ const BROWSER_V7_BACKENDS = new Set(['cdp', 'extension_020', 'extension_012', 'b
 const DESKTOP_V7_BACKENDS = new Set(['uia', 'uia_background', 'win32', 'vision', 'hidden_desktop', 'desktop_vm']);
 const ARTIFACT_ID_RE = /^[A-Za-z0-9._-]{1,32}$/;
 const ARTIFACT_REF_RE = /\$artifact:[A-Za-z0-9._-]+/;
-const REPORT_FILE_NAME_RE = /^wincu-report-[0-9]{8}-[0-9]{6}(?:-\d+)?\.html$/;
+const REPORT_FILE_NAME_RE = /^dshcw-report-[0-9]{8}-[0-9]{6}(?:-\d+)?\.html$/;
 const ALLOWED_POST_KEYS = Object.freeze([
   'op',
   'fileName',
@@ -329,7 +329,7 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: '桌面与浏览器反复切换未见进展，已自动熔断。请核对当前窗口与标签页状态。',
     en: 'Browser and desktop alternated without progress; circuit breaker paused safely.',
   },
-  WCU_TAINT_ESCALATION_APPROVAL: {
+  DSHCW_TAINT_ESCALATION_APPROVAL: {
     tag: 'approval_required',
     zh: '检测到外部网页或应用内容影响敏感写入操作，本次操作未执行，需要明确确认后继续。',
     en: 'External web or app content reached a sensitive write action; it was not executed and requires explicit confirmation.',
@@ -349,7 +349,7 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: '操作后页面或窗口状态与预期不一致。请先只读核查当前界面状态。',
     en: 'Post-action state did not match the expected transition; inspect read-only first.',
   },
-  WCU_ELEVATED_WINDOW_UIPI: {
+  DSHCW_ELEVATED_WINDOW_UIPI: {
     tag: 'permission_boundary',
     zh: '目标窗口以管理员权限运行，Windows 安全隔离阻止普通权限操控。',
     en: 'Windows blocked input because the target app is running as administrator.',
@@ -369,7 +369,7 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: '检测到桌面密码输入框，已安全拦截且未写入内容。',
     en: 'Desktop password field was blocked safely before input.',
   },
-  WCU_TARGET_MODAL_BLOCKED: {
+  DSHCW_TARGET_MODAL_BLOCKED: {
     tag: 'target_obstructed',
     zh: '目标窗口被前景模态弹窗阻塞，请先处理弹窗。',
     en: 'A foreground modal dialog blocked the target window.',
@@ -399,17 +399,17 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: '浏览器连接已断开，请检查浏览器窗口或扩展连接状态。',
     en: 'Browser connection was lost; check browser window or extension status.',
   },
-  WCU_ARTIFACT_TOCTOU_CHANGED: {
+  DSHCW_ARTIFACT_TOCTOU_CHANGED: {
     tag: 'artifact_integrity',
     zh: '传递文件在核验后发生了变更，已拦截使用以防误传错误文件。',
     en: 'Transferred file changed on disk after verification; blocked for integrity.',
   },
-  WCU_ARTIFACT_AMBIGUOUS: {
+  DSHCW_ARTIFACT_AMBIGUOUS: {
     tag: 'artifact_integrity',
     zh: '检测到多个候选传递文件，无法唯一确定目标文件。',
     en: 'Multiple candidate transferred files matched ambiguously.',
   },
-  WCU_TARGET_DRIFTED_BEFORE_COMMIT: {
+  DSHCW_TARGET_DRIFTED_BEFORE_COMMIT: {
     tag: 'stale_state',
     zh: '提交前目标控件位置或状态已漂移，已中止提交避免误操作。',
     en: 'Target control drifted before commit; aborted safely.',
@@ -534,7 +534,7 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: 'Windows 界面自动化底层接口调用失败（COM E_FAIL），目标控件可能正忙、已销毁或不支持此操作；刷新界面后重试即可。',
     en: 'Windows UI Automation COM call failed (E_FAIL); the control may be busy, closed, or unsupported. Refresh and retry.',
   },
-  WCU_VISUAL_STALE: {
+  DSHCW_VISUAL_STALE: {
     tag: 'stale_state',
     zh: '点击前发现目标区域画面已变化，原有视觉坐标可能偏移，已中止点击防止误点。',
     en: 'Target visual region changed before click; aborted to avoid clicking a shifted target.',
@@ -659,47 +659,47 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: '粘贴输入期间剪贴板被其他程序抢占，已中止输入防止错贴无关内容。',
     en: 'Clipboard ownership changed during paste; input aborted to prevent pasting wrong content.',
   },
-  WCU_BACKEND_TIMEOUT: {
+  DSHCW_BACKEND_TIMEOUT: {
     tag: 'timeout',
     zh: 'Windows 桌面自动化后端响应超时，未能确认操作结果，请先只读刷新窗口状态。',
     en: 'Windows desktop automation backend timed out; inspect window state read-only first.',
   },
-  WCU_TARGET_UNRESPONSIVE: {
+  DSHCW_TARGET_UNRESPONSIVE: {
     tag: 'target_unresponsive',
     zh: '目标桌面窗口当前卡死无响应，已拦截输入避免堆积操作；请等待恢复或重启该软件。',
     en: 'Target desktop window is unresponsive (hung); no input was sent.',
   },
-  WCU_SECURE_DESKTOP_BLOCKED: {
+  DSHCW_SECURE_DESKTOP_BLOCKED: {
     tag: 'permission_boundary',
     zh: '系统正处于锁屏界面或 UAC 权限确认安全桌面，无法自动读取或输入，需人工解锁确认。',
     en: 'Windows lock screen or UAC secure desktop is active; manual unlock/confirmation required.',
   },
-  WCU_HYPERV_DESKTOP_LOCKED: {
+  DSHCW_HYPERV_DESKTOP_LOCKED: {
     tag: 'permission_boundary',
     zh: '虚拟机客机桌面已锁屏，无法截屏或发送输入，请先在虚拟机窗口中解锁登录。',
     en: 'VM guest desktop is locked; unlock and sign in inside the VM window first.',
   },
-  WCU_WINDOW_ON_OTHER_VIRTUAL_DESKTOP: {
+  DSHCW_WINDOW_ON_OTHER_VIRTUAL_DESKTOP: {
     tag: 'target_obstructed',
     zh: '目标窗口位于其他 Windows 虚拟桌面，无法在当前桌面直接操控。',
     en: 'Target window is on another Windows virtual desktop.',
   },
-  WCU_APPROVAL_REQUIRED: {
+  DSHCW_APPROVAL_REQUIRED: {
     tag: 'approval_required',
     zh: '该敏感操作需要你明确批准后才能继续执行。',
     en: 'Explicit user approval is required before executing this action.',
   },
-  WCU_POLICY_DENIED: {
+  DSHCW_POLICY_DENIED: {
     tag: 'policy_limit',
     zh: '该操作被安全策略拒绝执行。',
     en: 'Action was denied by safety policy.',
   },
-  WCU_BROWSER_DISABLED: {
+  DSHCW_BROWSER_DISABLED: {
     tag: 'policy_limit',
     zh: '浏览器操控开关已在插件设置中关闭。',
     en: 'Browser control is disabled in plugin settings.',
   },
-  WCU_PRIVACY_CURTAIN_ACTIVE: {
+  DSHCW_PRIVACY_CURTAIN_ACTIVE: {
     tag: 'privacy_curtain',
     zh: '隐私幕布保护生效中，人工接管期间暂停截屏与界面操作。',
     en: 'Privacy curtain is active; capture and automation are paused during human handoff.',
@@ -709,47 +709,47 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: '隐私幕布保护生效中，人工接管期间暂停截屏与界面操作。',
     en: 'Privacy curtain is active; capture and automation are paused during human handoff.',
   },
-  WCU_USER_FULLSCREEN: {
+  DSHCW_USER_FULLSCREEN: {
     tag: 'user_busy',
     zh: '检测到全屏应用正在运行，少打扰模式下已主动避让，未打断当前画面。',
     en: 'A fullscreen app is active; low-disruption mode deferred input to avoid interrupting you.',
   },
-  WCU_USER_INPUT_HELD: {
+  DSHCW_USER_INPUT_HELD: {
     tag: 'user_busy',
     zh: '检测到你正在使用鼠标或键盘，已主动避让等待操作空闲。',
     en: 'Active user mouse/keyboard input detected; automation deferred safely.',
   },
-  WCU_ARTIFACT_EXECUTABLE_FORBIDDEN: {
+  DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN: {
     tag: 'artifact_integrity',
     zh: '安全策略禁止传递或自动执行可执行程序文件。',
     en: 'Executable files are forbidden in file transfers.',
   },
-  WCU_ARTIFACT_NOT_FOUND: {
+  DSHCW_ARTIFACT_NOT_FOUND: {
     tag: 'artifact_integrity',
     zh: '引用的传递文件已不存在或已被移动，无法继续使用。',
     en: 'Referenced transferred file was not found on disk.',
   },
-  WCU_ARTIFACT_CLOUD_PLACEHOLDER: {
+  DSHCW_ARTIFACT_CLOUD_PLACEHOLDER: {
     tag: 'artifact_integrity',
     zh: '目标文件当前为云盘离线占位符（如 OneDrive 按需文件），尚未完整下载到本地磁盘，请先保留到本地后重试。',
     en: 'Target file is an offline cloud placeholder (e.g., OneDrive Files On-Demand) not yet hydrated on local disk; download it locally and retry.',
   },
-  WCU_ARTIFACT_HARDLINK_FORBIDDEN: {
+  DSHCW_ARTIFACT_HARDLINK_FORBIDDEN: {
     tag: 'artifact_integrity',
     zh: '目标传递文件存在多个 NTFS 硬链接别名，存在跨目录伪造风险，已按安全策略拦截。',
     en: 'Target transferred file has multiple NTFS hard links (alias risk); blocked by file integrity policy.',
   },
-  WCU_ARTIFACT_FILE_TOO_LARGE: {
+  DSHCW_ARTIFACT_FILE_TOO_LARGE: {
     tag: 'artifact_integrity',
     zh: '目标传递文件体积超过安全上限，已拦截以避免内存占用过高或误传超大文件。',
     en: 'Transferred file exceeds the maximum allowed size limit and was blocked safely.',
   },
-  WCU_PRECONDITION_FAILED: {
+  DSHCW_PRECONDITION_FAILED: {
     tag: 'precondition_failed',
     zh: '步骤前置条件校验未满足，已按安全策略在派发前拦截，未对界面发送修改操作。',
     en: 'Step precondition check was not satisfied; blocked before dispatch with no UI mutation sent.',
   },
-  WCU_DEAD_END_LOOP: {
+  DSHCW_DEAD_END_LOOP: {
     tag: 'loop_detected',
     zh: '检测到操作陷入死胡同或重复无效循环，已自动停步以防继续空转，请核查当前界面状态或调整路径。',
     en: 'Detected a dead-end or unproductive action loop; paused automatically so you can inspect state or change approach.',
@@ -844,17 +844,17 @@ const REPORT_ERROR_HINTS = Object.freeze({
     zh: '文件或系统对话框仍处于打开状态，尚未关闭完成；请先确认保存、取消或人工关闭弹窗后再继续。',
     en: 'An OS file or system dialog is still open; confirm, cancel, or dismiss the dialog before resuming.',
   },
-  WCU_MEMORY_WRITE_APPROVAL: {
+  DSHCW_MEMORY_WRITE_APPROVAL: {
     tag: 'approval_required',
     zh: '检测到向持久化记忆或本地知识存储写入内容，需经你明确批准后才可落盘保存。',
     en: 'Writing to persistent memory or local knowledge storage requires your explicit approval before saving.',
   },
-  WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL: {
+  DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL: {
     tag: 'approval_required',
     zh: '检测到机密或敏感内容即将发送至公开或外部目标，已拦截等待你明确确认后放行。',
     en: 'Confidential data was about to be sent to a public or external sink; blocked pending your explicit approval.',
   },
-  WCU_SCOPE_ENVELOPE_VIOLATION: {
+  DSHCW_SCOPE_ENVELOPE_VIOLATION: {
     tag: 'security_blocked',
     zh: '该操作试图访问当前任务授权范围（应用、窗口、站点或目录边界）之外的目标，已按安全策略拦截。',
     en: 'Action targeted an app, window, origin, or path outside the authorized task scope envelope and was blocked by safety policy.',
@@ -1582,7 +1582,7 @@ function extractWorkingAnchorSummary(turnData, rawSteps, safeText, locale) {
 }
 
 const COMPACTED_READ_IMAGE_PLACEHOLDER_RE =
-  /(?:\[compacted wincu screenshot:[^\]]*\]|\[compacted image:\s*read_image\b[^\]]*\])(?:\s*\(images=(\d+)\))?/gi;
+  /(?:\[compacted dshcw screenshot:[^\]]*\]|\[compacted image:\s*read_image\b[^\]]*\])(?:\s*\(images=(\d+)\))?/gi;
 
 function collectMessageTextParts(content, out) {
   if (typeof content === 'string') {
@@ -2451,7 +2451,7 @@ function computeRelativePoint(point, viewport) {
 }
 
 function shortToolName(name) {
-  return String(name ?? 'action').replace(/^(?:mcp__[^_]+__)?windows_computer_use_/, '');
+  return String(name ?? 'action').replace(/^(?:mcp__[^_]+__)?dsh_control_windows_/, '');
 }
 
 function formatDuration(ms) {
@@ -2670,13 +2670,13 @@ const FILTER_EMPTY_SELECTORS = (() => {
       const sAttr = s === 'all' ? '' : `[data-status="${s}"]`;
       let cardMatch;
       if (l === 'all') {
-        cardMatch = `>.wcu-card${sAttr}`;
+        cardMatch = `>.dshcw-card${sAttr}`;
       } else if (l === 'bridge') {
-        cardMatch = `>.wcu-card${sAttr}[data-lane="bridge"],>.wcu-card${sAttr}[data-bridge="true"]`;
+        cardMatch = `>.dshcw-card${sAttr}[data-lane="bridge"],>.dshcw-card${sAttr}[data-bridge="true"]`;
       } else {
-        cardMatch = `>.wcu-card${sAttr}[data-lane="${l}"]`;
+        cardMatch = `>.dshcw-card${sAttr}[data-lane="${l}"]`;
       }
-      selectors.push(`#wcu-f-${s}:checked~#wcu-l-${l}:checked~.wcu-layout .wcu-cards:not(:has(${cardMatch})) .wcu-filter-empty`);
+      selectors.push(`#dshcw-f-${s}:checked~#dshcw-l-${l}:checked~.dshcw-layout .dshcw-cards:not(:has(${cardMatch})) .dshcw-filter-empty`);
     }
   }
   return `${selectors.join(',')}{display:block}`;
@@ -2688,166 +2688,166 @@ const REPORT_CSS = `
 @media (prefers-color-scheme:light){:root{--bg:#f4f7fb;--panel:#ffffff;--panel2:#f8fafc;--fg:#111827;--muted:#4b5563;--line:#d8e0ea;--obs:#15803d;--sent:#0369a1;--unc:#b45309;--blk:#b91c1c;--priv:#6d28d9;--accent:#2563eb;--bridge:#6d28d9;--pill-fg:#ffffff}}
 *{box-sizing:border-box}
 body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
-#wcu-theme-light:checked~.wcu-page{--bg:#f4f7fb;--panel:#ffffff;--panel2:#f8fafc;--fg:#111827;--muted:#4b5563;--line:#d8e0ea;--obs:#15803d;--sent:#0369a1;--unc:#b45309;--blk:#b91c1c;--priv:#6d28d9;--accent:#2563eb;--bridge:#6d28d9;--pill-fg:#ffffff}
-body:has(#wcu-theme-light:checked){--bg:#f4f7fb;--fg:#111827}
-.wcu-theme-to-dark{display:none}
-#wcu-theme-light:checked~.wcu-page .wcu-theme-to-light{display:none}
-#wcu-theme-light:checked~.wcu-page .wcu-theme-to-dark{display:inline}
+#dshcw-theme-light:checked~.dshcw-page{--bg:#f4f7fb;--panel:#ffffff;--panel2:#f8fafc;--fg:#111827;--muted:#4b5563;--line:#d8e0ea;--obs:#15803d;--sent:#0369a1;--unc:#b45309;--blk:#b91c1c;--priv:#6d28d9;--accent:#2563eb;--bridge:#6d28d9;--pill-fg:#ffffff}
+body:has(#dshcw-theme-light:checked){--bg:#f4f7fb;--fg:#111827}
+.dshcw-theme-to-dark{display:none}
+#dshcw-theme-light:checked~.dshcw-page .dshcw-theme-to-light{display:none}
+#dshcw-theme-light:checked~.dshcw-page .dshcw-theme-to-dark{display:inline}
 @media (prefers-color-scheme:light){
-  #wcu-theme-light:checked~.wcu-page{--bg:#0f141b;--panel:#161d26;--panel2:#1c2530;--fg:#e8eef6;--muted:#93a1b5;--line:#283444;--obs:#22c55e;--sent:#38bdf8;--unc:#f59e0b;--blk:#f87171;--priv:#c4b5fd;--accent:#60a5fa;--bridge:#a78bfa;--pill-fg:#0b1220}
-  body:has(#wcu-theme-light:checked){--bg:#0f141b;--fg:#e8eef6}
-  .wcu-theme-to-light{display:none}
-  .wcu-theme-to-dark{display:inline}
-  #wcu-theme-light:checked~.wcu-page .wcu-theme-to-light{display:inline}
-  #wcu-theme-light:checked~.wcu-page .wcu-theme-to-dark{display:none}
+  #dshcw-theme-light:checked~.dshcw-page{--bg:#0f141b;--panel:#161d26;--panel2:#1c2530;--fg:#e8eef6;--muted:#93a1b5;--line:#283444;--obs:#22c55e;--sent:#38bdf8;--unc:#f59e0b;--blk:#f87171;--priv:#c4b5fd;--accent:#60a5fa;--bridge:#a78bfa;--pill-fg:#0b1220}
+  body:has(#dshcw-theme-light:checked){--bg:#0f141b;--fg:#e8eef6}
+  .dshcw-theme-to-light{display:none}
+  .dshcw-theme-to-dark{display:inline}
+  #dshcw-theme-light:checked~.dshcw-page .dshcw-theme-to-light{display:inline}
+  #dshcw-theme-light:checked~.dshcw-page .dshcw-theme-to-dark{display:none}
 }
-.wcu-page{min-height:100vh;padding:20px;background:var(--bg);color:var(--fg)}
-.wcu-wrap{max-width:1200px;margin:0 auto}
-.wcu-head{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:14px}
-.wcu-head-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-.wcu-head-actions{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
-.wcu-head h1{margin:0;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
-.wcu-theme-toggle{cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12px;user-select:none}
-#wcu-theme-light:checked~.wcu-page .wcu-theme-toggle{border-color:var(--accent);color:var(--accent);font-weight:600}
-.wcu-jump-anomaly{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:1px solid var(--blk);background:rgba(248,113,113,.14);color:var(--blk);font-size:12.5px;font-weight:600;text-decoration:none}
-.wcu-jump-anomaly:hover{background:var(--blk);color:var(--pill-fg)}
-.wcu-meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--muted);font-size:12.5px}
-.wcu-handoff-strip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--bridge);border-radius:12px;padding:12px 16px;margin-bottom:14px}
-.wcu-handoff-strip h2{margin:0 0 8px;font-size:13px;color:var(--bridge);font-weight:700}
-.wcu-dirty-strip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--unc);border-radius:12px;padding:12px 16px;margin-bottom:14px}
-.wcu-dirty-strip h2{margin:0 0 4px;font-size:13px;color:var(--unc);font-weight:700}
-.wcu-dirty-note{margin:0 0 8px;font-size:12px;color:var(--muted)}
-.wcu-telemetry-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;padding:10px 14px;margin-bottom:14px}
-.wcu-anchor-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12px;max-width:100%}
-.wcu-chip-label{font-weight:700;color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
-.wcu-anchor-text{color:var(--fg);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;overflow-wrap:anywhere}
-.wcu-compacted-chip{color:var(--sent);border-color:var(--sent)}
-.wcu-precond-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--obs);color:var(--obs);background:var(--panel2);font-family:ui-monospace,Consolas,monospace}
-.wcu-safety-badge{color:var(--blk);border-color:var(--blk);background:rgba(248,113,113,.12)}
-.wcu-validation-badge{color:var(--unc);border-color:var(--unc);background:rgba(245,158,11,.12)}
-.wcu-overlay-badge{color:var(--blk);border-color:var(--unc);background:rgba(245,158,11,.12)}
-.wcu-continuation-badge{color:var(--sent);border-color:var(--sent);background:rgba(56,189,248,.12)}
-.wcu-causal-strip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--sent);border-radius:12px;padding:12px 16px;margin-bottom:14px}
-.wcu-causal-strip h2{margin:0 0 8px;font-size:13px;color:var(--sent);font-weight:700}
-.wcu-causal-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
-.wcu-causal-line{color:var(--fg)}
-.wcu-artifact-list{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
-.wcu-artifact-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12.5px}
-.wcu-artifact-name{font-family:ui-monospace,Consolas,monospace;font-weight:600}
-.wcu-artifact-id{color:var(--muted);font-size:11.5px;font-family:ui-monospace,Consolas,monospace}
-.wcu-artifact-dir{color:var(--muted);font-size:11.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);background:var(--panel)}
-.wcu-artifact-step{color:var(--accent);text-decoration:none;font-size:12px}
-.wcu-artifact-step:hover{text-decoration:underline}
-.wcu-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--panel2)}
-.wcu-pill[data-status="observed"]{color:var(--obs);border-color:var(--obs)}
-.wcu-pill[data-status="sent"]{color:var(--sent);border-color:var(--sent)}
-.wcu-pill[data-status="unconfirmed"]{color:var(--unc);border-color:var(--unc)}
-.wcu-pill[data-status="blocked"]{color:var(--blk);border-color:var(--blk)}
-.wcu-pill[data-status="privacy"]{color:var(--priv);border-color:var(--priv)}
-.wcu-lane-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
-.wcu-lane-pill[data-lane="browser"]{color:var(--sent);border-color:var(--sent)}
-.wcu-lane-pill[data-lane="desktop"]{color:var(--obs);border-color:var(--obs)}
-.wcu-lane-pill[data-lane="bridge"]{color:var(--bridge);border-color:var(--bridge)}
-.wcu-filter-input{position:absolute;opacity:0;pointer-events:none}
-.wcu-filter-bar{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
-.wcu-filters,.wcu-lane-filters{display:flex;flex-wrap:wrap;gap:8px}
-.wcu-filters label,.wcu-lane-filters label,.wcu-reset-chip{cursor:pointer;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12.5px;color:var(--muted)}
-.wcu-filter-active-bar{display:none;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12px;color:var(--muted)}
-.wcu-reset-chip{padding:2px 9px;font-size:12px;color:var(--accent);border-color:var(--accent)}
-#wcu-f-all:checked~.wcu-filter-bar .wcu-filters label[for="wcu-f-all"],
-#wcu-f-observed:checked~.wcu-filter-bar .wcu-filters label[for="wcu-f-observed"],
-#wcu-f-sent:checked~.wcu-filter-bar .wcu-filters label[for="wcu-f-sent"],
-#wcu-f-unconfirmed:checked~.wcu-filter-bar .wcu-filters label[for="wcu-f-unconfirmed"],
-#wcu-f-blocked:checked~.wcu-filter-bar .wcu-filters label[for="wcu-f-blocked"],
-#wcu-f-privacy:checked~.wcu-filter-bar .wcu-filters label[for="wcu-f-privacy"]{background:var(--accent);color:var(--pill-fg);border-color:var(--accent);font-weight:600}
-#wcu-l-all:checked~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-all"],
-#wcu-l-browser:checked~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-browser"],
-#wcu-l-desktop:checked~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-desktop"],
-#wcu-l-bridge:checked~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-bridge"]{background:var(--bridge);color:var(--pill-fg);border-color:var(--bridge);font-weight:600}
-#wcu-f-observed:checked~.wcu-filter-bar .wcu-filter-active-bar,
-#wcu-f-sent:checked~.wcu-filter-bar .wcu-filter-active-bar,
-#wcu-f-unconfirmed:checked~.wcu-filter-bar .wcu-filter-active-bar,
-#wcu-f-blocked:checked~.wcu-filter-bar .wcu-filter-active-bar,
-#wcu-f-privacy:checked~.wcu-filter-bar .wcu-filter-active-bar,
-#wcu-l-browser:checked~.wcu-filter-bar .wcu-filter-active-bar,
-#wcu-l-desktop:checked~.wcu-filter-bar .wcu-filter-active-bar,
-#wcu-l-bridge:checked~.wcu-filter-bar .wcu-filter-active-bar{display:flex}
-#wcu-f-all:focus-visible~.wcu-filter-bar .wcu-filters label[for="wcu-f-all"],
-#wcu-f-observed:focus-visible~.wcu-filter-bar .wcu-filters label[for="wcu-f-observed"],
-#wcu-f-sent:focus-visible~.wcu-filter-bar .wcu-filters label[for="wcu-f-sent"],
-#wcu-f-unconfirmed:focus-visible~.wcu-filter-bar .wcu-filters label[for="wcu-f-unconfirmed"],
-#wcu-f-blocked:focus-visible~.wcu-filter-bar .wcu-filters label[for="wcu-f-blocked"],
-#wcu-f-privacy:focus-visible~.wcu-filter-bar .wcu-filters label[for="wcu-f-privacy"],
-#wcu-l-all:focus-visible~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-all"],
-#wcu-l-browser:focus-visible~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-browser"],
-#wcu-l-desktop:focus-visible~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-desktop"],
-#wcu-l-bridge:focus-visible~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-bridge"]{outline:2px solid var(--accent);outline-offset:2px}
-#wcu-f-observed[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-filters label[for="wcu-f-observed"],
-#wcu-f-sent[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-filters label[for="wcu-f-sent"],
-#wcu-f-unconfirmed[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-filters label[for="wcu-f-unconfirmed"],
-#wcu-f-blocked[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-filters label[for="wcu-f-blocked"],
-#wcu-f-privacy[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-filters label[for="wcu-f-privacy"],
-#wcu-l-browser[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-browser"],
-#wcu-l-desktop[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-desktop"],
-#wcu-l-bridge[data-zero="true"]:not(:checked)~.wcu-filter-bar .wcu-lane-filters label[for="wcu-l-bridge"]{display:none}
-#wcu-f-observed:checked~.wcu-layout .wcu-step:not([data-status="observed"]),
-#wcu-f-sent:checked~.wcu-layout .wcu-step:not([data-status="sent"]),
-#wcu-f-unconfirmed:checked~.wcu-layout .wcu-step:not([data-status="unconfirmed"]),
-#wcu-f-blocked:checked~.wcu-layout .wcu-step:not([data-status="blocked"]),
-#wcu-f-privacy:checked~.wcu-layout .wcu-step:not([data-status="privacy"]),
-#wcu-l-browser:checked~.wcu-layout .wcu-step:not([data-lane="browser"]),
-#wcu-l-desktop:checked~.wcu-layout .wcu-step:not([data-lane="desktop"]),
-#wcu-l-bridge:checked~.wcu-layout .wcu-step:not([data-lane="bridge"]):not([data-bridge="true"]){display:none}
-.wcu-filter-empty{display:none;text-align:center;padding:24px 16px}
-.wcu-filter-empty-actions{display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.dshcw-page{min-height:100vh;padding:20px;background:var(--bg);color:var(--fg)}
+.dshcw-wrap{max-width:1200px;margin:0 auto}
+.dshcw-head{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:14px}
+.dshcw-head-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.dshcw-head-actions{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dshcw-head h1{margin:0;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.dshcw-theme-toggle{cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12px;user-select:none}
+#dshcw-theme-light:checked~.dshcw-page .dshcw-theme-toggle{border-color:var(--accent);color:var(--accent);font-weight:600}
+.dshcw-jump-anomaly{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:1px solid var(--blk);background:rgba(248,113,113,.14);color:var(--blk);font-size:12.5px;font-weight:600;text-decoration:none}
+.dshcw-jump-anomaly:hover{background:var(--blk);color:var(--pill-fg)}
+.dshcw-meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--muted);font-size:12.5px}
+.dshcw-handoff-strip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--bridge);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.dshcw-handoff-strip h2{margin:0 0 8px;font-size:13px;color:var(--bridge);font-weight:700}
+.dshcw-dirty-strip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--unc);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.dshcw-dirty-strip h2{margin:0 0 4px;font-size:13px;color:var(--unc);font-weight:700}
+.dshcw-dirty-note{margin:0 0 8px;font-size:12px;color:var(--muted)}
+.dshcw-telemetry-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.dshcw-anchor-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12px;max-width:100%}
+.dshcw-chip-label{font-weight:700;color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.dshcw-anchor-text{color:var(--fg);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;overflow-wrap:anywhere}
+.dshcw-compacted-chip{color:var(--sent);border-color:var(--sent)}
+.dshcw-precond-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--obs);color:var(--obs);background:var(--panel2);font-family:ui-monospace,Consolas,monospace}
+.dshcw-safety-badge{color:var(--blk);border-color:var(--blk);background:rgba(248,113,113,.12)}
+.dshcw-validation-badge{color:var(--unc);border-color:var(--unc);background:rgba(245,158,11,.12)}
+.dshcw-overlay-badge{color:var(--blk);border-color:var(--unc);background:rgba(245,158,11,.12)}
+.dshcw-continuation-badge{color:var(--sent);border-color:var(--sent);background:rgba(56,189,248,.12)}
+.dshcw-causal-strip{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--sent);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.dshcw-causal-strip h2{margin:0 0 8px;font-size:13px;color:var(--sent);font-weight:700}
+.dshcw-causal-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:12.5px}
+.dshcw-causal-line{color:var(--fg)}
+.dshcw-artifact-list{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.dshcw-artifact-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12.5px}
+.dshcw-artifact-name{font-family:ui-monospace,Consolas,monospace;font-weight:600}
+.dshcw-artifact-id{color:var(--muted);font-size:11.5px;font-family:ui-monospace,Consolas,monospace}
+.dshcw-artifact-dir{color:var(--muted);font-size:11.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);background:var(--panel)}
+.dshcw-artifact-step{color:var(--accent);text-decoration:none;font-size:12px}
+.dshcw-artifact-step:hover{text-decoration:underline}
+.dshcw-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--panel2)}
+.dshcw-pill[data-status="observed"]{color:var(--obs);border-color:var(--obs)}
+.dshcw-pill[data-status="sent"]{color:var(--sent);border-color:var(--sent)}
+.dshcw-pill[data-status="unconfirmed"]{color:var(--unc);border-color:var(--unc)}
+.dshcw-pill[data-status="blocked"]{color:var(--blk);border-color:var(--blk)}
+.dshcw-pill[data-status="privacy"]{color:var(--priv);border-color:var(--priv)}
+.dshcw-lane-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
+.dshcw-lane-pill[data-lane="browser"]{color:var(--sent);border-color:var(--sent)}
+.dshcw-lane-pill[data-lane="desktop"]{color:var(--obs);border-color:var(--obs)}
+.dshcw-lane-pill[data-lane="bridge"]{color:var(--bridge);border-color:var(--bridge)}
+.dshcw-filter-input{position:absolute;opacity:0;pointer-events:none}
+.dshcw-filter-bar{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.dshcw-filters,.dshcw-lane-filters{display:flex;flex-wrap:wrap;gap:8px}
+.dshcw-filters label,.dshcw-lane-filters label,.dshcw-reset-chip{cursor:pointer;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12.5px;color:var(--muted)}
+.dshcw-filter-active-bar{display:none;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12px;color:var(--muted)}
+.dshcw-reset-chip{padding:2px 9px;font-size:12px;color:var(--accent);border-color:var(--accent)}
+#dshcw-f-all:checked~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-all"],
+#dshcw-f-observed:checked~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-observed"],
+#dshcw-f-sent:checked~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-sent"],
+#dshcw-f-unconfirmed:checked~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-unconfirmed"],
+#dshcw-f-blocked:checked~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-blocked"],
+#dshcw-f-privacy:checked~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-privacy"]{background:var(--accent);color:var(--pill-fg);border-color:var(--accent);font-weight:600}
+#dshcw-l-all:checked~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-all"],
+#dshcw-l-browser:checked~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-browser"],
+#dshcw-l-desktop:checked~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-desktop"],
+#dshcw-l-bridge:checked~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-bridge"]{background:var(--bridge);color:var(--pill-fg);border-color:var(--bridge);font-weight:600}
+#dshcw-f-observed:checked~.dshcw-filter-bar .dshcw-filter-active-bar,
+#dshcw-f-sent:checked~.dshcw-filter-bar .dshcw-filter-active-bar,
+#dshcw-f-unconfirmed:checked~.dshcw-filter-bar .dshcw-filter-active-bar,
+#dshcw-f-blocked:checked~.dshcw-filter-bar .dshcw-filter-active-bar,
+#dshcw-f-privacy:checked~.dshcw-filter-bar .dshcw-filter-active-bar,
+#dshcw-l-browser:checked~.dshcw-filter-bar .dshcw-filter-active-bar,
+#dshcw-l-desktop:checked~.dshcw-filter-bar .dshcw-filter-active-bar,
+#dshcw-l-bridge:checked~.dshcw-filter-bar .dshcw-filter-active-bar{display:flex}
+#dshcw-f-all:focus-visible~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-all"],
+#dshcw-f-observed:focus-visible~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-observed"],
+#dshcw-f-sent:focus-visible~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-sent"],
+#dshcw-f-unconfirmed:focus-visible~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-unconfirmed"],
+#dshcw-f-blocked:focus-visible~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-blocked"],
+#dshcw-f-privacy:focus-visible~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-privacy"],
+#dshcw-l-all:focus-visible~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-all"],
+#dshcw-l-browser:focus-visible~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-browser"],
+#dshcw-l-desktop:focus-visible~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-desktop"],
+#dshcw-l-bridge:focus-visible~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-bridge"]{outline:2px solid var(--accent);outline-offset:2px}
+#dshcw-f-observed[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-observed"],
+#dshcw-f-sent[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-sent"],
+#dshcw-f-unconfirmed[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-unconfirmed"],
+#dshcw-f-blocked[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-blocked"],
+#dshcw-f-privacy[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-filters label[for="dshcw-f-privacy"],
+#dshcw-l-browser[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-browser"],
+#dshcw-l-desktop[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-desktop"],
+#dshcw-l-bridge[data-zero="true"]:not(:checked)~.dshcw-filter-bar .dshcw-lane-filters label[for="dshcw-l-bridge"]{display:none}
+#dshcw-f-observed:checked~.dshcw-layout .dshcw-step:not([data-status="observed"]),
+#dshcw-f-sent:checked~.dshcw-layout .dshcw-step:not([data-status="sent"]),
+#dshcw-f-unconfirmed:checked~.dshcw-layout .dshcw-step:not([data-status="unconfirmed"]),
+#dshcw-f-blocked:checked~.dshcw-layout .dshcw-step:not([data-status="blocked"]),
+#dshcw-f-privacy:checked~.dshcw-layout .dshcw-step:not([data-status="privacy"]),
+#dshcw-l-browser:checked~.dshcw-layout .dshcw-step:not([data-lane="browser"]),
+#dshcw-l-desktop:checked~.dshcw-layout .dshcw-step:not([data-lane="desktop"]),
+#dshcw-l-bridge:checked~.dshcw-layout .dshcw-step:not([data-lane="bridge"]):not([data-bridge="true"]){display:none}
+.dshcw-filter-empty{display:none;text-align:center;padding:24px 16px}
+.dshcw-filter-empty-actions{display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 ${FILTER_EMPTY_SELECTORS}
-.wcu-layout{display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
-@media (max-width:860px){.wcu-layout{grid-template-columns:1fr}.wcu-tree{position:static;max-height:45vh}}
-.wcu-tree{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
-.wcu-tree h2{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
-.wcu-tree ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.wcu-tree-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12.5px;text-decoration:none;color:var(--fg)}
-.wcu-tree-item:hover{border-color:var(--accent)}
-.wcu-tree-main{display:flex;flex-direction:column;gap:1px;min-width:0}
-.wcu-tree-top{display:flex;align-items:center;gap:5px}
-.wcu-tree-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--muted)}
-.wcu-tree-dot[data-lane="browser"]{background:var(--sent)}
-.wcu-tree-dot[data-lane="desktop"]{background:var(--obs)}
-.wcu-tree-dot[data-lane="bridge"]{background:var(--bridge)}
-.wcu-tree-sub{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px}
-.wcu-cards{display:flex;flex-direction:column;gap:12px}
-.wcu-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.wcu-card[data-status="blocked"]{border-left:4px solid var(--blk)}
-.wcu-card[data-status="unconfirmed"]{border-left:4px solid var(--unc)}
-.wcu-card[data-status="privacy"]{border-left:3px solid var(--priv)}
-.wcu-card.wcu-step:target{display:block!important;outline:2px solid var(--accent);outline-offset:2px}
-.wcu-card-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
-.wcu-step-idx{font-weight:700;color:var(--accent)}
-.wcu-tool{font-family:ui-monospace,Consolas,monospace;font-weight:600;font-size:13px}
-.wcu-dur{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
-.wcu-privacy{padding:10px 12px;border-radius:8px;border:1px dashed var(--priv);background:var(--panel2);color:var(--priv);font-size:13px}
-.wcu-kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:12.5px;margin:8px 0}
-.wcu-kv dt{color:var(--muted)}
-.wcu-kv dd{margin:0;overflow-wrap:anywhere}
-.wcu-err-explain{margin:6px 0 2px;padding:7px 10px;border-radius:8px;border:1px solid var(--blk);background:rgba(248,113,113,.09);font-size:12.5px;line-height:1.5;color:var(--fg)}
-.wcu-err-tag{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:4px;background:rgba(248,113,113,.18);color:var(--blk);font:600 11px/1.3 ui-monospace,Consolas,monospace}
-.wcu-card details{margin-top:8px}
-.wcu-card details>summary{cursor:pointer;color:var(--muted);font-size:12.5px;user-select:none;padding:2px 0}
-.wcu-card details>summary:hover{color:var(--fg)}
-.wcu-pre{margin:8px 0 0;padding:10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font:12px/1.45 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
-.wcu-stage{position:relative;display:inline-block;max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000}
-.wcu-stage img{display:block;max-width:100%;height:auto}
-.wcu-card[data-normal-step="true"] .wcu-stage img{max-height:480px;object-fit:contain}
-.wcu-target-box{position:absolute;border:2px solid #ef4444;background:rgba(239,68,68,.16);box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 3px rgba(0,0,0,.55);box-sizing:border-box;pointer-events:none}
-.wcu-click-point{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff;background:#ef4444;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none}
-.wcu-note{margin-top:8px;font-size:12px;color:var(--muted)}
+.dshcw-layout{display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
+@media (max-width:860px){.dshcw-layout{grid-template-columns:1fr}.dshcw-tree{position:static;max-height:45vh}}
+.dshcw-tree{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
+.dshcw-tree h2{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+.dshcw-tree ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.dshcw-tree-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:12.5px;text-decoration:none;color:var(--fg)}
+.dshcw-tree-item:hover{border-color:var(--accent)}
+.dshcw-tree-main{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dshcw-tree-top{display:flex;align-items:center;gap:5px}
+.dshcw-tree-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--muted)}
+.dshcw-tree-dot[data-lane="browser"]{background:var(--sent)}
+.dshcw-tree-dot[data-lane="desktop"]{background:var(--obs)}
+.dshcw-tree-dot[data-lane="bridge"]{background:var(--bridge)}
+.dshcw-tree-sub{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px}
+.dshcw-cards{display:flex;flex-direction:column;gap:12px}
+.dshcw-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.dshcw-card[data-status="blocked"]{border-left:4px solid var(--blk)}
+.dshcw-card[data-status="unconfirmed"]{border-left:4px solid var(--unc)}
+.dshcw-card[data-status="privacy"]{border-left:3px solid var(--priv)}
+.dshcw-card.dshcw-step:target{display:block!important;outline:2px solid var(--accent);outline-offset:2px}
+.dshcw-card-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.dshcw-step-idx{font-weight:700;color:var(--accent)}
+.dshcw-tool{font-family:ui-monospace,Consolas,monospace;font-weight:600;font-size:13px}
+.dshcw-dur{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.dshcw-privacy{padding:10px 12px;border-radius:8px;border:1px dashed var(--priv);background:var(--panel2);color:var(--priv);font-size:13px}
+.dshcw-kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:12.5px;margin:8px 0}
+.dshcw-kv dt{color:var(--muted)}
+.dshcw-kv dd{margin:0;overflow-wrap:anywhere}
+.dshcw-err-explain{margin:6px 0 2px;padding:7px 10px;border-radius:8px;border:1px solid var(--blk);background:rgba(248,113,113,.09);font-size:12.5px;line-height:1.5;color:var(--fg)}
+.dshcw-err-tag{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:4px;background:rgba(248,113,113,.18);color:var(--blk);font:600 11px/1.3 ui-monospace,Consolas,monospace}
+.dshcw-card details{margin-top:8px}
+.dshcw-card details>summary{cursor:pointer;color:var(--muted);font-size:12.5px;user-select:none;padding:2px 0}
+.dshcw-card details>summary:hover{color:var(--fg)}
+.dshcw-pre{margin:8px 0 0;padding:10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font:12px/1.45 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.dshcw-stage{position:relative;display:inline-block;max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000}
+.dshcw-stage img{display:block;max-width:100%;height:auto}
+.dshcw-card[data-normal-step="true"] .dshcw-stage img{max-height:480px;object-fit:contain}
+.dshcw-target-box{position:absolute;border:2px solid #ef4444;background:rgba(239,68,68,.16);box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 3px rgba(0,0,0,.55);box-sizing:border-box;pointer-events:none}
+.dshcw-click-point{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff;background:#ef4444;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none}
+.dshcw-note{margin-top:8px;font-size:12px;color:var(--muted)}
 @media print{
-  :root,.wcu-page{--bg:#ffffff;--panel:#ffffff;--panel2:#f8fafc;--fg:#111827;--muted:#4b5563;--line:#d8e0ea;--obs:#15803d;--sent:#0369a1;--unc:#b45309;--blk:#b91c1c;--priv:#6d28d9;--accent:#2563eb;--bridge:#6d28d9;--pill-fg:#ffffff;background:#ffffff;color:#111827}
-  .wcu-page{padding:0}
-  .wcu-filter-bar,.wcu-theme-toggle,.wcu-jump-anomaly{display:none!important}
-  .wcu-layout{display:block}
-  .wcu-tree{position:static;max-height:none;overflow:visible;margin-bottom:12px;page-break-after:avoid}
-  .wcu-card{break-inside:avoid;margin-bottom:10px}
+  :root,.dshcw-page{--bg:#ffffff;--panel:#ffffff;--panel2:#f8fafc;--fg:#111827;--muted:#4b5563;--line:#d8e0ea;--obs:#15803d;--sent:#0369a1;--unc:#b45309;--blk:#b91c1c;--priv:#6d28d9;--accent:#2563eb;--bridge:#6d28d9;--pill-fg:#ffffff;background:#ffffff;color:#111827}
+  .dshcw-page{padding:0}
+  .dshcw-filter-bar,.dshcw-theme-toggle,.dshcw-jump-anomaly{display:none!important}
+  .dshcw-layout{display:block}
+  .dshcw-tree{position:static;max-height:none;overflow:visible;margin-bottom:12px;page-break-after:avoid}
+  .dshcw-card{break-inside:avoid;margin-bottom:10px}
 }
 `.trim();
 
@@ -3090,7 +3090,7 @@ export function buildOfflineTurnReport(
     else if (lane === 'desktop') laneCounts.desktop += 1;
     if (isBridgeStep) laneCounts.bridge += 1;
 
-    const isPrivacyOnlyError = !errorText || /^(?:WCU_)?PRIVACY_CURTAIN_ACTIVE\b/i.test(errorText);
+    const isPrivacyOnlyError = !errorText || /^(?:DSHCW_)?PRIVACY_CURTAIN_ACTIVE\b/i.test(errorText);
     const isAnomaly = privacyCurtain
       ? !isPrivacyOnlyError
       : (status === 'blocked' || status === 'unconfirmed' || Boolean(errorText) || step.ok === false);
@@ -3263,24 +3263,24 @@ export function buildOfflineTurnReport(
   const isLongTurn = renderedSteps.length > 6;
 
   const jumpAnomalyHtml = firstAnomalyStep !== null
-    ? `<a class="wcu-jump-anomaly" data-wcu-first-anomaly="step-${firstAnomalyStep}" href="#step-${firstAnomalyStep}">${escapeHtml(t.jumpFirstAnomaly(firstAnomalyStep))}</a>`
+    ? `<a class="dshcw-jump-anomaly" data-dshcw-first-anomaly="step-${firstAnomalyStep}" href="#step-${firstAnomalyStep}">${escapeHtml(t.jumpFirstAnomaly(firstAnomalyStep))}</a>`
     : '';
 
   const artifactStripHtml = turnArtifacts.length > 0
     ? `
-  <section class="wcu-handoff-strip" data-wcu-artifact-strip="true" aria-label="${escapeHtml(t.artifactStripTitle)}">
+  <section class="dshcw-handoff-strip" data-dshcw-artifact-strip="true" aria-label="${escapeHtml(t.artifactStripTitle)}">
     <h2>${escapeHtml(t.artifactStripTitle)} (${turnArtifacts.length})</h2>
-    <ul class="wcu-artifact-list">${turnArtifacts.map((art) => {
+    <ul class="dshcw-artifact-list">${turnArtifacts.map((art) => {
       const stepLinks = Array.isArray(art.stepNos) && art.stepNos.length > 0
-        ? art.stepNos.map((n) => `<a class="wcu-artifact-step" href="#step-${n}">${escapeHtml(t.artifactStepRef(n))}</a>`).join(' ')
-        : (art.stepNo !== null ? `<a class="wcu-artifact-step" href="#step-${art.stepNo}">${escapeHtml(t.artifactStepRef(art.stepNo))}</a>` : '');
+        ? art.stepNos.map((n) => `<a class="dshcw-artifact-step" href="#step-${n}">${escapeHtml(t.artifactStepRef(n))}</a>`).join(' ')
+        : (art.stepNo !== null ? `<a class="dshcw-artifact-step" href="#step-${art.stepNo}">${escapeHtml(t.artifactStepRef(art.stepNo))}</a>` : '');
       return `
-      <li class="wcu-artifact-chip" data-artifact-verified="${escapeHtml(art.verifiedState)}"${art.id ? ` data-artifact-id="${escapeHtml(art.id)}"` : ''}${art.sourceDir ? ` data-artifact-dir="${escapeHtml(art.sourceDir)}"` : ''}${art.executableRisk ? ' data-executable-risk="true"' : ''}>
-        <span class="wcu-artifact-name">${escapeHtml(art.basename || art.id)}</span>
-        ${art.id ? `<span class="wcu-artifact-id">${escapeHtml(art.id)}</span>` : ''}
-        ${art.sourceDir ? `<span class="wcu-artifact-dir">${escapeHtml(art.sourceDir)}</span>` : ''}
-        <span class="wcu-pill" data-status="observed">${escapeHtml(t.artifactVerified)}</span>
-        ${art.executableRisk ? `<span class="wcu-pill" data-status="blocked">${escapeHtml(t.artifactExecRisk)}</span>` : ''}
+      <li class="dshcw-artifact-chip" data-artifact-verified="${escapeHtml(art.verifiedState)}"${art.id ? ` data-artifact-id="${escapeHtml(art.id)}"` : ''}${art.sourceDir ? ` data-artifact-dir="${escapeHtml(art.sourceDir)}"` : ''}${art.executableRisk ? ' data-executable-risk="true"' : ''}>
+        <span class="dshcw-artifact-name">${escapeHtml(art.basename || art.id)}</span>
+        ${art.id ? `<span class="dshcw-artifact-id">${escapeHtml(art.id)}</span>` : ''}
+        ${art.sourceDir ? `<span class="dshcw-artifact-dir">${escapeHtml(art.sourceDir)}</span>` : ''}
+        <span class="dshcw-pill" data-status="observed">${escapeHtml(t.artifactVerified)}</span>
+        ${art.executableRisk ? `<span class="dshcw-pill" data-status="blocked">${escapeHtml(t.artifactExecRisk)}</span>` : ''}
         ${stepLinks}
       </li>`;
     }).join('')}
@@ -3290,23 +3290,23 @@ export function buildOfflineTurnReport(
 
   const telemetryStripHtml = (workingAnchor || readImageCompactedCount > 0 || turnBatchContinuation)
     ? `
-  <section class="wcu-telemetry-strip" data-wcu-telemetry-strip="true" aria-label="${escapeHtml(t.telemetryAria)}">
-    ${workingAnchor ? `<div class="wcu-anchor-chip" data-wcu-working-anchor="true"><span class="wcu-chip-label">${escapeHtml(t.workingAnchorLabel)}</span><span class="wcu-anchor-text">${escapeHtml(workingAnchor)}</span></div>` : ''}
-    ${turnBatchContinuation ? `<div class="wcu-anchor-chip wcu-continuation-badge" data-wcu-batch-continuation-strip="true"><span class="wcu-chip-label">${escapeHtml(t.batchContinuationStripLabel)}</span><span class="wcu-anchor-text">${escapeHtml(turnBatchContinuation.summary)}</span></div>` : ''}
-    ${readImageCompactedCount > 0 ? `<span class="wcu-pill wcu-compacted-chip" data-wcu-read-image-compacted="${readImageCompactedCount}">${escapeHtml(t.readImageCompacted(readImageCompactedCount))}</span>` : ''}
+  <section class="dshcw-telemetry-strip" data-dshcw-telemetry-strip="true" aria-label="${escapeHtml(t.telemetryAria)}">
+    ${workingAnchor ? `<div class="dshcw-anchor-chip" data-dshcw-working-anchor="true"><span class="dshcw-chip-label">${escapeHtml(t.workingAnchorLabel)}</span><span class="dshcw-anchor-text">${escapeHtml(workingAnchor)}</span></div>` : ''}
+    ${turnBatchContinuation ? `<div class="dshcw-anchor-chip dshcw-continuation-badge" data-dshcw-batch-continuation-strip="true"><span class="dshcw-chip-label">${escapeHtml(t.batchContinuationStripLabel)}</span><span class="dshcw-anchor-text">${escapeHtml(turnBatchContinuation.summary)}</span></div>` : ''}
+    ${readImageCompactedCount > 0 ? `<span class="dshcw-pill dshcw-compacted-chip" data-dshcw-read-image-compacted="${readImageCompactedCount}">${escapeHtml(t.readImageCompacted(readImageCompactedCount))}</span>` : ''}
   </section>`
     : '';
 
   const causalStripHtml = turnCausalLines.length > 0
     ? `
-  <section class="wcu-causal-strip" data-wcu-causal-strip="true" aria-label="${escapeHtml(t.causalStripTitle)}">
+  <section class="dshcw-causal-strip" data-dshcw-causal-strip="true" aria-label="${escapeHtml(t.causalStripTitle)}">
     <h2>${escapeHtml(t.causalStripTitle)} (${turnCausalLines.length})</h2>
-    <ul class="wcu-causal-list">${turnCausalLines.map((item) => {
+    <ul class="dshcw-causal-list">${turnCausalLines.map((item) => {
       const stepLinks = Array.isArray(item.stepNos) && item.stepNos.length > 0
-        ? ' ' + item.stepNos.map((n) => `<a class="wcu-artifact-step" href="#step-${n}">${escapeHtml(t.artifactStepRef(n))}</a>`).join(' ')
+        ? ' ' + item.stepNos.map((n) => `<a class="dshcw-artifact-step" href="#step-${n}">${escapeHtml(t.artifactStepRef(n))}</a>`).join(' ')
         : '';
       return `
-      <li class="wcu-causal-line" data-wcu-causal="true">${escapeHtml(item.text)}${stepLinks}</li>`;
+      <li class="dshcw-causal-line" data-dshcw-causal="true">${escapeHtml(item.text)}${stepLinks}</li>`;
     }).join('')}
     </ul>
   </section>`
@@ -3314,19 +3314,19 @@ export function buildOfflineTurnReport(
 
   const dirtyStripHtml = turnDirtyEdits.length > 0
     ? `
-  <section class="wcu-dirty-strip" data-wcu-dirty-edits="true" aria-label="${escapeHtml(t.dirtyStripTitle)}">
+  <section class="dshcw-dirty-strip" data-dshcw-dirty-edits="true" aria-label="${escapeHtml(t.dirtyStripTitle)}">
     <h2>${escapeHtml(t.dirtyStripTitle)} (${turnDirtyEdits.length})</h2>
-    <p class="wcu-dirty-note">${escapeHtml(t.dirtyStripNote)}</p>
-    <ul class="wcu-artifact-list">${turnDirtyEdits.map((item) => {
+    <p class="dshcw-dirty-note">${escapeHtml(t.dirtyStripNote)}</p>
+    <ul class="dshcw-artifact-list">${turnDirtyEdits.map((item) => {
       const stepLinks = Array.isArray(item.stepNos) && item.stepNos.length > 0
-        ? item.stepNos.map((n) => `<a class="wcu-artifact-step" href="#step-${n}">${escapeHtml(t.artifactStepRef(n))}</a>`).join(' ')
+        ? item.stepNos.map((n) => `<a class="dshcw-artifact-step" href="#step-${n}">${escapeHtml(t.artifactStepRef(n))}</a>`).join(' ')
         : '';
       return `
-      <li class="wcu-artifact-chip" data-dirty-unsaved="${item.unsaved ? 'true' : 'false'}">
-        <span class="wcu-artifact-name">${escapeHtml(item.windowTitle || item.processName)}</span>
-        ${item.processName && item.windowTitle ? `<span class="wcu-artifact-id">${escapeHtml(item.processName)}</span>` : ''}
-        ${item.editCount > 0 ? `<span class="wcu-artifact-dir">${escapeHtml(t.dirtyEditsCount(item.editCount))}</span>` : ''}
-        ${item.unsaved ? `<span class="wcu-pill" data-status="unconfirmed">${escapeHtml(t.dirtyUnsavedTag)}</span>` : ''}
+      <li class="dshcw-artifact-chip" data-dirty-unsaved="${item.unsaved ? 'true' : 'false'}">
+        <span class="dshcw-artifact-name">${escapeHtml(item.windowTitle || item.processName)}</span>
+        ${item.processName && item.windowTitle ? `<span class="dshcw-artifact-id">${escapeHtml(item.processName)}</span>` : ''}
+        ${item.editCount > 0 ? `<span class="dshcw-artifact-dir">${escapeHtml(t.dirtyEditsCount(item.editCount))}</span>` : ''}
+        ${item.unsaved ? `<span class="dshcw-pill" data-status="unconfirmed">${escapeHtml(t.dirtyUnsavedTag)}</span>` : ''}
         ${stepLinks}
       </li>`;
     }).join('')}
@@ -3342,13 +3342,13 @@ export function buildOfflineTurnReport(
     const durTag = Number.isFinite(s.durationMs) ? formatDuration(s.durationMs) : '';
     const subParts = [shortSub, durTag].filter(Boolean).join(' · ');
     return `
-        <li class="wcu-step" data-status="${s.status}" data-lane="${s.lane}"${s.isBridgeStep ? ' data-bridge="true"' : ''}>
-          <a class="wcu-tree-item" href="#step-${s.stepNo}">
-            <span class="wcu-tree-main">
-              <span class="wcu-tree-top"><span class="wcu-tree-dot" data-lane="${s.lane}" aria-hidden="true"></span><strong>#${s.stepNo}</strong> ${escapeHtml(s.privacyCurtain ? t.privacyStepLabel : s.toolLabel)}</span>
-              ${subParts ? `<span class="wcu-tree-sub">${escapeHtml(subParts)}</span>` : ''}
+        <li class="dshcw-step" data-status="${s.status}" data-lane="${s.lane}"${s.isBridgeStep ? ' data-bridge="true"' : ''}>
+          <a class="dshcw-tree-item" href="#step-${s.stepNo}">
+            <span class="dshcw-tree-main">
+              <span class="dshcw-tree-top"><span class="dshcw-tree-dot" data-lane="${s.lane}" aria-hidden="true"></span><strong>#${s.stepNo}</strong> ${escapeHtml(s.privacyCurtain ? t.privacyStepLabel : s.toolLabel)}</span>
+              ${subParts ? `<span class="dshcw-tree-sub">${escapeHtml(subParts)}</span>` : ''}
             </span>
-            <span class="wcu-pill" data-status="${s.status}"${s.v7Outcome ? ` data-v7-outcome="${s.v7Outcome}"` : ''} title="${escapeHtml(s.v7Outcome || s.status)}">${escapeHtml(s.badgeLabel)}</span>
+            <span class="dshcw-pill" data-status="${s.status}"${s.v7Outcome ? ` data-v7-outcome="${s.v7Outcome}"` : ''} title="${escapeHtml(s.v7Outcome || s.status)}">${escapeHtml(s.badgeLabel)}</span>
           </a>
         </li>`;
   }).join('');
@@ -3356,15 +3356,15 @@ export function buildOfflineTurnReport(
   const cardsHtml = renderedSteps.map((s) => {
     if (s.privacyCurtain) {
       return `
-      <article id="step-${s.stepNo}" class="wcu-card wcu-step" data-status="${s.status}" data-lane="${s.lane}" data-bridge="true" data-privacy-curtain="true">
-        <header class="wcu-card-head">
-          <span class="wcu-step-idx">#${s.stepNo}</span>
-          <span class="wcu-tool">${escapeHtml(s.toolLabel)}</span>
-          <span class="wcu-lane-pill" data-lane="${s.lane}">${escapeHtml(s.laneLabel)}</span>
-          <span class="wcu-pill" data-status="${s.status}" title="${escapeHtml(s.status)}">${escapeHtml(s.badgeLabel)}</span>
-          <span class="wcu-dur">${escapeHtml(formatDuration(s.durationMs))}</span>
+      <article id="step-${s.stepNo}" class="dshcw-card dshcw-step" data-status="${s.status}" data-lane="${s.lane}" data-bridge="true" data-privacy-curtain="true">
+        <header class="dshcw-card-head">
+          <span class="dshcw-step-idx">#${s.stepNo}</span>
+          <span class="dshcw-tool">${escapeHtml(s.toolLabel)}</span>
+          <span class="dshcw-lane-pill" data-lane="${s.lane}">${escapeHtml(s.laneLabel)}</span>
+          <span class="dshcw-pill" data-status="${s.status}" title="${escapeHtml(s.status)}">${escapeHtml(s.badgeLabel)}</span>
+          <span class="dshcw-dur">${escapeHtml(formatDuration(s.durationMs))}</span>
         </header>
-        <div class="wcu-privacy">${escapeHtml(t.privacyPlaceholder)}</div>
+        <div class="dshcw-privacy">${escapeHtml(t.privacyPlaceholder)}</div>
       </article>`;
     }
 
@@ -3390,31 +3390,31 @@ export function buildOfflineTurnReport(
       stepDirtySummary ? `<dt>${escapeHtml(t.kvDirtyEdits)}</dt><dd>${escapeHtml(stepDirtySummary)}</dd>` : '',
       s.sanitizedInvisibleCount > 0 ? `<dt>${escapeHtml(t.kvSecurity)}</dt><dd>${escapeHtml(t.kvSecurityText(s.sanitizedInvisibleCount))}</dd>` : '',
       s.changesSummary ? `<dt>${escapeHtml(t.kvChanges)}</dt><dd>${escapeHtml(s.changesSummary)}</dd>` : '',
-      s.causalLines?.length ? `<dt>${escapeHtml(t.kvCausal)}</dt><dd class="wcu-causal-line" data-wcu-causal="true">${escapeHtml(s.causalLines.join(' · '))}</dd>` : '',
+      s.causalLines?.length ? `<dt>${escapeHtml(t.kvCausal)}</dt><dd class="dshcw-causal-line" data-dshcw-causal="true">${escapeHtml(s.causalLines.join(' · '))}</dd>` : '',
       s.preconditionBadge?.detail ? `<dt>${escapeHtml(t.kvPrecondition)}</dt><dd>${escapeHtml(s.preconditionBadge.detail)}</dd>` : '',
-      s.pendingSafetyChecks?.length ? `<dt>${escapeHtml(t.kvPendingSafetyChecks)}</dt><dd data-wcu-kv-safety="true">${escapeHtml(s.pendingSafetyChecks.join(' · '))}</dd>` : '',
-      s.validationErrors?.length ? `<dt>${escapeHtml(t.kvValidationErrors)}</dt><dd data-wcu-kv-validation="true">${escapeHtml(s.validationErrors.join(' · '))}</dd>` : '',
-      s.blockingOverlay?.detail ? `<dt>${escapeHtml(t.kvBlockingOverlay)}</dt><dd data-wcu-kv-overlay="true">${escapeHtml(s.blockingOverlay.detail)}</dd>` : '',
-      s.batchContinuation?.summary ? `<dt>${escapeHtml(t.kvBatchContinuation)}</dt><dd data-wcu-kv-continuation="true">${escapeHtml(s.batchContinuation.summary)}</dd>` : '',
+      s.pendingSafetyChecks?.length ? `<dt>${escapeHtml(t.kvPendingSafetyChecks)}</dt><dd data-dshcw-kv-safety="true">${escapeHtml(s.pendingSafetyChecks.join(' · '))}</dd>` : '',
+      s.validationErrors?.length ? `<dt>${escapeHtml(t.kvValidationErrors)}</dt><dd data-dshcw-kv-validation="true">${escapeHtml(s.validationErrors.join(' · '))}</dd>` : '',
+      s.blockingOverlay?.detail ? `<dt>${escapeHtml(t.kvBlockingOverlay)}</dt><dd data-dshcw-kv-overlay="true">${escapeHtml(s.blockingOverlay.detail)}</dd>` : '',
+      s.batchContinuation?.summary ? `<dt>${escapeHtml(t.kvBatchContinuation)}</dt><dd data-dshcw-kv-continuation="true">${escapeHtml(s.batchContinuation.summary)}</dd>` : '',
       s.statusNote ? `<dt>${escapeHtml(t.kvStatusNote)}</dt><dd>${escapeHtml(s.statusNote)}</dd>` : '',
       s.errorText ? `<dt>${escapeHtml(t.kvError)}</dt><dd>${escapeHtml(s.errorText)}</dd>` : '',
     ].filter(Boolean).join('');
 
     const errorExplainHtml = s.errorHint
-      ? `<div class="wcu-err-explain" data-wcu-error-tag="${escapeHtml(s.errorHint.tag)}"><span class="wcu-err-tag">${escapeHtml(s.errorHint.tag)}</span>${escapeHtml(s.errorHint.text)}</div>`
+      ? `<div class="dshcw-err-explain" data-dshcw-error-tag="${escapeHtml(s.errorHint.tag)}"><span class="dshcw-err-tag">${escapeHtml(s.errorHint.tag)}</span>${escapeHtml(s.errorHint.text)}</div>`
       : '';
 
     const boxHtml = s.targetBox
-      ? `<div class="wcu-target-box" style="left:${s.targetBox.left}%;top:${s.targetBox.top}%;width:${s.targetBox.width}%;height:${s.targetBox.height}%"></div>`
+      ? `<div class="dshcw-target-box" style="left:${s.targetBox.left}%;top:${s.targetBox.top}%;width:${s.targetBox.width}%;height:${s.targetBox.height}%"></div>`
       : '';
     const dotHtml = s.clickPoint
-      ? `<div class="wcu-click-point" style="left:${s.clickPoint.left}%;top:${s.clickPoint.top}%"></div>`
+      ? `<div class="dshcw-click-point" style="left:${s.clickPoint.left}%;top:${s.clickPoint.top}%"></div>`
       : '';
     const skippedHuman = s.imageSkippedReason ? (t.shotSkippedReasons?.[s.imageSkippedReason] ?? '') : '';
     const stageHtml = s.imageUri
-      ? `<div class="wcu-stage"><img src="${s.imageUri}" loading="lazy" alt="${escapeHtml(t.shotAlt(s.stepNo))}">${boxHtml}${dotHtml}</div>`
+      ? `<div class="dshcw-stage"><img src="${s.imageUri}" loading="lazy" alt="${escapeHtml(t.shotAlt(s.stepNo))}">${boxHtml}${dotHtml}</div>`
       : (s.imageSkippedReason
-        ? `<div class="wcu-note">${escapeHtml(t.shotSkipped(s.imageSkippedReason, skippedHuman))}</div>`
+        ? `<div class="dshcw-note">${escapeHtml(t.shotSkipped(s.imageSkippedReason, skippedHuman))}</div>`
         : '');
 
     const safeArgsText = argsJsonOrEmpty(s.argsJson);
@@ -3424,41 +3424,41 @@ export function buildOfflineTurnReport(
       ? `
         <details${openArgsByDefault ? ' open' : ''}>
           <summary>${escapeHtml(t.argsSummary)}</summary>
-          <pre class="wcu-pre">${escapeHtml(safeArgsText)}</pre>
+          <pre class="dshcw-pre">${escapeHtml(safeArgsText)}</pre>
         </details>`
       : '';
     const isNormalStep = !s.isAnomaly && !s.isBridgeStep;
 
     const preconditionBadgeHtml = s.preconditionBadge
-      ? `<span class="wcu-precond-badge" data-wcu-precondition="skip_if_satisfied" data-precondition-skipped="${s.preconditionBadge.skipped ? 'true' : 'false'}">${escapeHtml(t.preconditionSkipBadge(s.preconditionBadge.skipped))}</span>`
+      ? `<span class="dshcw-precond-badge" data-dshcw-precondition="skip_if_satisfied" data-precondition-skipped="${s.preconditionBadge.skipped ? 'true' : 'false'}">${escapeHtml(t.preconditionSkipBadge(s.preconditionBadge.skipped))}</span>`
       : '';
     const safetyChecksBadgeHtml = s.pendingSafetyChecks?.length
-      ? `<span class="wcu-pill wcu-safety-badge" data-wcu-pending-safety-checks="${s.pendingSafetyChecks.length}">${escapeHtml(t.pendingSafetyChecksBadge(s.pendingSafetyChecks.length))}</span>`
+      ? `<span class="dshcw-pill dshcw-safety-badge" data-dshcw-pending-safety-checks="${s.pendingSafetyChecks.length}">${escapeHtml(t.pendingSafetyChecksBadge(s.pendingSafetyChecks.length))}</span>`
       : '';
     const validationErrorsBadgeHtml = s.validationErrors?.length
-      ? `<span class="wcu-pill wcu-validation-badge" data-wcu-validation-errors="${s.validationErrors.length}">${escapeHtml(t.validationErrorsBadge(s.validationErrors.length))}</span>`
+      ? `<span class="dshcw-pill dshcw-validation-badge" data-dshcw-validation-errors="${s.validationErrors.length}">${escapeHtml(t.validationErrorsBadge(s.validationErrors.length))}</span>`
       : '';
     const blockingOverlayBadgeHtml = s.blockingOverlay
-      ? `<span class="wcu-pill wcu-overlay-badge" data-wcu-blocking-overlay="true">${escapeHtml(t.blockingOverlayBadge(s.blockingOverlay.label))}</span>`
+      ? `<span class="dshcw-pill dshcw-overlay-badge" data-dshcw-blocking-overlay="true">${escapeHtml(t.blockingOverlayBadge(s.blockingOverlay.label))}</span>`
       : '';
     const batchContinuationBadgeHtml = s.batchContinuation
-      ? `<span class="wcu-pill wcu-continuation-badge" data-wcu-batch-continuation="true">${escapeHtml(t.batchContinuationBadge(s.batchContinuation.remainingCount))}</span>`
+      ? `<span class="dshcw-pill dshcw-continuation-badge" data-dshcw-batch-continuation="true">${escapeHtml(t.batchContinuationBadge(s.batchContinuation.remainingCount))}</span>`
       : '';
     const compactedStepBadgeHtml = s.readImageCompactedCount > 0
-      ? `<span class="wcu-pill wcu-compacted-chip" data-wcu-compacted-image="true" data-compacted-count="${s.readImageCompactedCount}">${escapeHtml(t.readImageCompactedStepBadge(s.readImageCompactedCount))}</span>`
+      ? `<span class="dshcw-pill dshcw-compacted-chip" data-dshcw-compacted-image="true" data-compacted-count="${s.readImageCompactedCount}">${escapeHtml(t.readImageCompactedStepBadge(s.readImageCompactedCount))}</span>`
       : '';
 
     return `
-      <article id="step-${s.stepNo}" class="wcu-card wcu-step" data-status="${s.status}" data-lane="${s.lane}"${s.isBridgeStep ? ' data-bridge="true"' : ''}${isNormalStep ? ' data-normal-step="true"' : ''}>
-        <header class="wcu-card-head">
-          <span class="wcu-step-idx">#${s.stepNo}</span>
-          <span class="wcu-tool">${escapeHtml(s.toolLabel)}</span>
-          <span class="wcu-lane-pill" data-lane="${s.lane}">${escapeHtml(s.laneLabel)}</span>
-          <span class="wcu-pill" data-status="${s.status}"${s.v7Outcome ? ` data-v7-outcome="${s.v7Outcome}"` : ''} title="${escapeHtml(s.v7Outcome || s.status)}">${escapeHtml(s.badgeLabel)}</span>
+      <article id="step-${s.stepNo}" class="dshcw-card dshcw-step" data-status="${s.status}" data-lane="${s.lane}"${s.isBridgeStep ? ' data-bridge="true"' : ''}${isNormalStep ? ' data-normal-step="true"' : ''}>
+        <header class="dshcw-card-head">
+          <span class="dshcw-step-idx">#${s.stepNo}</span>
+          <span class="dshcw-tool">${escapeHtml(s.toolLabel)}</span>
+          <span class="dshcw-lane-pill" data-lane="${s.lane}">${escapeHtml(s.laneLabel)}</span>
+          <span class="dshcw-pill" data-status="${s.status}"${s.v7Outcome ? ` data-v7-outcome="${s.v7Outcome}"` : ''} title="${escapeHtml(s.v7Outcome || s.status)}">${escapeHtml(s.badgeLabel)}</span>
           ${preconditionBadgeHtml}${safetyChecksBadgeHtml}${validationErrorsBadgeHtml}${blockingOverlayBadgeHtml}${batchContinuationBadgeHtml}${compactedStepBadgeHtml}
-          <span class="wcu-dur">${escapeHtml(formatDuration(s.durationMs))}</span>
+          <span class="dshcw-dur">${escapeHtml(formatDuration(s.durationMs))}</span>
         </header>
-        ${kvRows ? `<dl class="wcu-kv">${kvRows}</dl>` : ''}
+        ${kvRows ? `<dl class="dshcw-kv">${kvRows}</dl>` : ''}
         ${errorExplainHtml}${argsDetailsHtml}
         ${stageHtml}
       </article>`;
@@ -3466,12 +3466,12 @@ export function buildOfflineTurnReport(
 
   const filterEmptyHtml = renderedSteps.length > 0
     ? `
-      <article class="wcu-card wcu-filter-empty" data-wcu-filter-empty="true">
+      <article class="dshcw-card dshcw-filter-empty" data-dshcw-filter-empty="true">
         <strong>${escapeHtml(t.filterEmptyTitle)}</strong>
-        <div class="wcu-note">${escapeHtml(t.filterEmptyHint)}</div>
-        <div class="wcu-filter-empty-actions">
-          <label class="wcu-reset-chip" for="wcu-f-all">${escapeHtml(t.filterResetStatus)}</label>
-          <label class="wcu-reset-chip" for="wcu-l-all">${escapeHtml(t.filterResetLane)}</label>
+        <div class="dshcw-note">${escapeHtml(t.filterEmptyHint)}</div>
+        <div class="dshcw-filter-empty-actions">
+          <label class="dshcw-reset-chip" for="dshcw-f-all">${escapeHtml(t.filterResetStatus)}</label>
+          <label class="dshcw-reset-chip" for="dshcw-l-all">${escapeHtml(t.filterResetLane)}</label>
         </div>
       </article>`
     : '';
@@ -3486,60 +3486,60 @@ export function buildOfflineTurnReport(
 <style>${REPORT_CSS}</style>
 </head>
 <body>
-<input class="wcu-filter-input" type="checkbox" id="wcu-theme-light">
-<div class="wcu-page">
-<div class="wcu-wrap">
-  <header class="wcu-head">
-    <div class="wcu-head-top">
+<input class="dshcw-filter-input" type="checkbox" id="dshcw-theme-light">
+<div class="dshcw-page">
+<div class="dshcw-wrap">
+  <header class="dshcw-head">
+    <div class="dshcw-head-top">
       <h1>${escapeHtml(headingTitle)}</h1>
-      <div class="wcu-head-actions">
+      <div class="dshcw-head-actions">
         ${jumpAnomalyHtml}
-        <label class="wcu-theme-toggle" for="wcu-theme-light"><span class="wcu-theme-to-light">${escapeHtml(t.themeLightLabel)}</span><span class="wcu-theme-to-dark">${escapeHtml(t.themeDarkLabel)}</span></label>
+        <label class="dshcw-theme-toggle" for="dshcw-theme-light"><span class="dshcw-theme-to-light">${escapeHtml(t.themeLightLabel)}</span><span class="dshcw-theme-to-dark">${escapeHtml(t.themeDarkLabel)}</span></label>
       </div>
     </div>
-    <div class="wcu-meta">
+    <div class="dshcw-meta">
       <span>${escapeHtml(t.sessionLabel)}${t.kvSep}${escapeHtml(sessionText)}</span>
       <span>${escapeHtml(t.turnLabel)}${t.kvSep}${escapeHtml(turnText)}</span>
       <span>${escapeHtml(t.generatedLabel)}${t.kvSep}${escapeHtml(generatedAt)}</span>
       <span>${escapeHtml(t.stepsCount(renderedSteps.length, totalDurLabel))}</span>
-      ${droppedStepsCount > 0 ? `<span class="wcu-pill" data-status="unconfirmed" data-dropped-steps="${droppedStepsCount}">${escapeHtml(t.droppedStepsNote(droppedStepsCount))}</span>` : ''}
+      ${droppedStepsCount > 0 ? `<span class="dshcw-pill" data-status="unconfirmed" data-dropped-steps="${droppedStepsCount}">${escapeHtml(t.droppedStepsNote(droppedStepsCount))}</span>` : ''}
       <span>${escapeHtml(t.embeddedShots(embeddedScreenshots, skippedScreenshots))}</span>
-      ${readImageCompactedCount > 0 ? `<span class="wcu-pill wcu-compacted-chip" data-wcu-meta-read-image-compacted="${readImageCompactedCount}">${escapeHtml(t.readImageCompacted(readImageCompactedCount))}</span>` : ''}
-      <span class="wcu-pill">${escapeHtml(t.offlineBadge)}</span>
+      ${readImageCompactedCount > 0 ? `<span class="dshcw-pill dshcw-compacted-chip" data-dshcw-meta-read-image-compacted="${readImageCompactedCount}">${escapeHtml(t.readImageCompacted(readImageCompactedCount))}</span>` : ''}
+      <span class="dshcw-pill">${escapeHtml(t.offlineBadge)}</span>
     </div>
   </header>${telemetryStripHtml}${causalStripHtml}${artifactStripHtml}${dirtyStripHtml}
-  <input class="wcu-filter-input" type="radio" name="wcu-filter" id="wcu-f-all" checked>
-  <input class="wcu-filter-input" type="radio" name="wcu-filter" id="wcu-f-observed"${statusCounts.observed === 0 ? ' data-zero="true"' : ''}>
-  <input class="wcu-filter-input" type="radio" name="wcu-filter" id="wcu-f-sent"${statusCounts.sent === 0 ? ' data-zero="true"' : ''}>
-  <input class="wcu-filter-input" type="radio" name="wcu-filter" id="wcu-f-unconfirmed"${statusCounts.unconfirmed === 0 ? ' data-zero="true"' : ''}>
-  <input class="wcu-filter-input" type="radio" name="wcu-filter" id="wcu-f-blocked"${statusCounts.blocked === 0 ? ' data-zero="true"' : ''}>
-  <input class="wcu-filter-input" type="radio" name="wcu-filter" id="wcu-f-privacy"${statusCounts.privacy === 0 ? ' data-zero="true"' : ''}>
-  <input class="wcu-filter-input" type="radio" name="wcu-lane" id="wcu-l-all" checked>
-  <input class="wcu-filter-input" type="radio" name="wcu-lane" id="wcu-l-browser"${laneCounts.browser === 0 ? ' data-zero="true"' : ''}>
-  <input class="wcu-filter-input" type="radio" name="wcu-lane" id="wcu-l-desktop"${laneCounts.desktop === 0 ? ' data-zero="true"' : ''}>
-  <input class="wcu-filter-input" type="radio" name="wcu-lane" id="wcu-l-bridge"${laneCounts.bridge === 0 ? ' data-zero="true"' : ''}>
-  <div class="wcu-filter-bar">
-    <nav class="wcu-filters" aria-label="${escapeHtml(t.filterStatusAria)}">
-      <label for="wcu-f-all">${escapeHtml(t.filterAll(renderedSteps.length))}</label>
-      ${TERMINAL_TAGS.map((tag) => `<label for="wcu-f-${tag}">${escapeHtml(t.filterStatusLabels?.[tag] ?? t.statusLabels[tag])} (${statusCounts[tag]})</label>`).join('\n      ')}
+  <input class="dshcw-filter-input" type="radio" name="dshcw-filter" id="dshcw-f-all" checked>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-filter" id="dshcw-f-observed"${statusCounts.observed === 0 ? ' data-zero="true"' : ''}>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-filter" id="dshcw-f-sent"${statusCounts.sent === 0 ? ' data-zero="true"' : ''}>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-filter" id="dshcw-f-unconfirmed"${statusCounts.unconfirmed === 0 ? ' data-zero="true"' : ''}>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-filter" id="dshcw-f-blocked"${statusCounts.blocked === 0 ? ' data-zero="true"' : ''}>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-filter" id="dshcw-f-privacy"${statusCounts.privacy === 0 ? ' data-zero="true"' : ''}>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-lane" id="dshcw-l-all" checked>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-lane" id="dshcw-l-browser"${laneCounts.browser === 0 ? ' data-zero="true"' : ''}>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-lane" id="dshcw-l-desktop"${laneCounts.desktop === 0 ? ' data-zero="true"' : ''}>
+  <input class="dshcw-filter-input" type="radio" name="dshcw-lane" id="dshcw-l-bridge"${laneCounts.bridge === 0 ? ' data-zero="true"' : ''}>
+  <div class="dshcw-filter-bar">
+    <nav class="dshcw-filters" aria-label="${escapeHtml(t.filterStatusAria)}">
+      <label for="dshcw-f-all">${escapeHtml(t.filterAll(renderedSteps.length))}</label>
+      ${TERMINAL_TAGS.map((tag) => `<label for="dshcw-f-${tag}">${escapeHtml(t.filterStatusLabels?.[tag] ?? t.statusLabels[tag])} (${statusCounts[tag]})</label>`).join('\n      ')}
     </nav>
-    <nav class="wcu-lane-filters" aria-label="${escapeHtml(t.filterLaneAria)}">
-      <label for="wcu-l-all">${escapeHtml(t.laneAll(renderedSteps.length))}</label>
-      ${LANE_TAGS.map((lane) => `<label for="wcu-l-${lane}"${lane === 'bridge' ? ` title="${escapeHtml(t.laneBridgeTitle)}"` : ''}>${escapeHtml(t.laneNames[lane])} (${laneCounts[lane]})</label>`).join('\n      ')}
+    <nav class="dshcw-lane-filters" aria-label="${escapeHtml(t.filterLaneAria)}">
+      <label for="dshcw-l-all">${escapeHtml(t.laneAll(renderedSteps.length))}</label>
+      ${LANE_TAGS.map((lane) => `<label for="dshcw-l-${lane}"${lane === 'bridge' ? ` title="${escapeHtml(t.laneBridgeTitle)}"` : ''}>${escapeHtml(t.laneNames[lane])} (${laneCounts[lane]})</label>`).join('\n      ')}
     </nav>
-    <div class="wcu-filter-active-bar" data-wcu-filter-active="true">
+    <div class="dshcw-filter-active-bar" data-dshcw-filter-active="true">
       <span>${escapeHtml(t.filterActiveNote)}</span>
-      <label class="wcu-reset-chip" for="wcu-f-all">${escapeHtml(t.filterResetStatus)}</label>
-      <label class="wcu-reset-chip" for="wcu-l-all">${escapeHtml(t.filterResetLane)}</label>
+      <label class="dshcw-reset-chip" for="dshcw-f-all">${escapeHtml(t.filterResetStatus)}</label>
+      <label class="dshcw-reset-chip" for="dshcw-l-all">${escapeHtml(t.filterResetLane)}</label>
     </div>
   </div>
-  <div class="wcu-layout">
-    <aside class="wcu-tree">
+  <div class="dshcw-layout">
+    <aside class="dshcw-tree">
       <h2>${escapeHtml(t.timelineTitle)}</h2>
-      <ol>${treeItemsHtml || `<li class="wcu-note">${escapeHtml(t.emptyTree)}</li>`}</ol>
+      <ol>${treeItemsHtml || `<li class="dshcw-note">${escapeHtml(t.emptyTree)}</li>`}</ol>
     </aside>
-    <main class="wcu-cards">
-      ${cardsHtml || `<article class="wcu-card"><div class="wcu-note">${escapeHtml(t.emptyBody)}</div></article>`}${filterEmptyHtml}
+    <main class="dshcw-cards">
+      ${cardsHtml || `<article class="dshcw-card"><div class="dshcw-note">${escapeHtml(t.emptyBody)}</div></article>`}${filterEmptyHtml}
     </main>
   </div>
 </div>
@@ -3590,7 +3590,7 @@ function formatStamp(ts) {
 function saveReportFile(outDir, html, ts) {
   const folder = path.resolve(outDir);
   mkdirSync(folder, { recursive: true });
-  const baseName = `wincu-report-${formatStamp(ts)}.html`;
+  const baseName = `dshcw-report-${formatStamp(ts)}.html`;
   for (let i = 1; i <= 100; i++) {
     const fileName = i === 1 ? baseName : baseName.replace(/\.html$/, `-${i}.html`);
     const filePath = path.join(folder, fileName);
@@ -3777,7 +3777,7 @@ export function createTurnReportHttpHandler({
       });
     }
 
-    let fileName = `wincu-report-${formatStamp(ts)}.html`;
+    let fileName = `dshcw-report-${formatStamp(ts)}.html`;
     let filePath = null;
     let opened = false;
     if (outDir && body.saveToDisk !== false) {

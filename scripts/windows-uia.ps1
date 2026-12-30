@@ -14,13 +14,13 @@ $script:BackendStage = 'start'
 function Write-BackendStage {
   param([string]$Stage)
   $script:BackendStage = $Stage
-  if ([string]$env:WCU_BACKEND_TRACE -eq '1') {
+  if ([string]$env:DSHCW_BACKEND_TRACE -eq '1') {
     [Console]::Error.WriteLine(('stage={0} elapsedMs={1}' -f $Stage, $script:BackendStartupWatch.ElapsedMilliseconds))
   }
 }
 
 # ============================================================================
-# Win Computer Use — Windows desktop engine for the dsh-computer-use-win MCP server
+# Win Computer Use — Windows desktop engine for the dsh-control-windows MCP server
 #
 # Modes:
 #   -One-shot:  windows-uia.ps1 -Action <name>        (args: JSON on stdin)
@@ -93,7 +93,7 @@ function Get-ViewCondition {
 # Native P/Invoke surface. Compiled once to a cached DLL (keyed by a hash of
 # this source) so restarted processes skip the ~hundreds-of-ms C# compile.
 # ----------------------------------------------------------------------------
-$script:WcuCs = @'
+$script:DshcwCs = @'
 using System;
 using System.Runtime.InteropServices;
 
@@ -102,7 +102,7 @@ public static class WindowsComputerUseNative {
   // remains eligible for Esc / the configured stop shortcut.
   public static readonly uint InputMarker = ParseInputMarker();
   private static uint ParseInputMarker() {
-    string raw = Environment.GetEnvironmentVariable("WCU_INPUT_MARKER");
+    string raw = Environment.GetEnvironmentVariable("DSHCW_INPUT_MARKER");
     if (!String.IsNullOrEmpty(raw)) {
       string s = raw.Trim();
       uint parsed;
@@ -582,7 +582,7 @@ public static class WindowsComputerUseNative {
     catch (ArgumentException) { throw new OperationCanceledException("COMPUTER_USE_STOP_LISTENER_UNAVAILABLE"); }
   }
   public static void ThrowIfCancelled() {
-    string name = Environment.GetEnvironmentVariable("WCU_CANCEL_EVENT");
+    string name = Environment.GetEnvironmentVariable("DSHCW_CANCEL_EVENT");
     if (String.IsNullOrEmpty(name)) return;
     if (stopListener != null && stopListener.HasExited) throw new OperationCanceledException("COMPUTER_USE_STOP_LISTENER_UNAVAILABLE");
     if (cancellation == null) {
@@ -590,7 +590,7 @@ public static class WindowsComputerUseNative {
       catch (System.Threading.WaitHandleCannotBeOpenedException) { throw new OperationCanceledException("COMPUTER_USE_STOP_LISTENER_UNAVAILABLE"); }
     }
     if (cancellation.WaitOne(0)) throw new OperationCanceledException("COMPUTER_USE_STOPPED_BY_USER");
-    string ready=Environment.GetEnvironmentVariable("WCU_READY_EVENT");
+    string ready=Environment.GetEnvironmentVariable("DSHCW_READY_EVENT");
     if(!String.IsNullOrEmpty(ready)){
       if(stopReady==null)try{stopReady=System.Threading.EventWaitHandle.OpenExisting(ready);}catch(System.Threading.WaitHandleCannotBeOpenedException){throw new OperationCanceledException("COMPUTER_USE_STOP_LISTENER_UNAVAILABLE");}
       if(!stopReady.WaitOne(0))throw new OperationCanceledException("COMPUTER_USE_STOP_LISTENER_UNAVAILABLE");
@@ -651,7 +651,7 @@ public static class WindowsComputerUseNative {
 
   // The MCP server gives each instance a private recovery file. Only accepted
   // plugin input can add a pending press. Replayed user input uses another tag.
-  static readonly string recoveryFile = Environment.GetEnvironmentVariable("WCU_INPUT_RECOVERY_FILE");
+  static readonly string recoveryFile = Environment.GetEnvironmentVariable("DSHCW_INPUT_RECOVERY_FILE");
   static readonly object recoveryLock = new object();
   static readonly int[] recoveryKeys = { 0x01, 0x02, 0x04, 0x05, 0x06, 0x10, 0x11, 0x12 };
   static readonly uint[] buttonDown = { 0x0002, 0x0008, 0x0020, 0x0080, 0x0080 };
@@ -1022,10 +1022,10 @@ public static class WindowsComputerUseNative {
   // A user can trust successive builds, never an alias for a different folder.
   // Hold the path components without delete sharing through CreateProcess.
   public static uint StartTrustedBuild(string exe, string root, string rootId, string fileId, bool recursive, long expires, bool activate) {
-    var denied = new InvalidOperationException("WCU_APPROVAL_REQUIRED: trusted build path, file or permission changed.");
+    var denied = new InvalidOperationException("DSHCW_APPROVAL_REQUIRED: trusted build path, file or permission changed.");
     var self = ReadSelfPrivilege();
     if (self.IsElevated != false || self.UiAccess != false || !self.Integrity.HasValue || self.Integrity.Value >= 0x3000)
-      throw new InvalidOperationException("WCU_APPROVAL_REQUIRED: build folder trust requires non-elevated DSH.");
+      throw new InvalidOperationException("DSHCW_APPROVAL_REQUIRED: build folder trust requires non-elevated DSH.");
     if (!exe.StartsWith(root + "\\", StringComparison.Ordinal) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
         || exe.Length > 250 || root.Length < 4 || root[1] != ':' || root[2] != '\\' || exe.IndexOf(':',2) >= 0
         || System.IO.Path.GetFullPath(exe) != exe || (!recursive && System.IO.Path.GetDirectoryName(exe) != root)) throw denied;
@@ -1786,12 +1786,12 @@ public static class WindowsComputerUseNative {
   }
   public static void ShowAgentPointer(int helper, int x, int y, bool click) {
     if (helper <= 0) return;
-    if (pointerOwner != helper || !IsWindow(pointerWindow)) { pointerWindow = FindWindowExW(new IntPtr(-3), IntPtr.Zero, null, "DSH-WCU-Pointer-" + helper); pointerOwner = helper; }
+    if (pointerOwner != helper || !IsWindow(pointerWindow)) { pointerWindow = FindWindowExW(new IntPtr(-3), IntPtr.Zero, null, "DSH-DSHCW-Pointer-" + helper); pointerOwner = helper; }
     if (pointerWindow != IntPtr.Zero) PostMessageW(pointerWindow, click ? 0x8052u : 0x8051u, new IntPtr(x), new IntPtr(y));
   }
   public static void HideAgentPointer(int helper) {
     if (helper <= 0) return;
-    if (pointerOwner != helper || !IsWindow(pointerWindow)) { pointerWindow = FindWindowExW(new IntPtr(-3), IntPtr.Zero, null, "DSH-WCU-Pointer-" + helper); pointerOwner = helper; }
+    if (pointerOwner != helper || !IsWindow(pointerWindow)) { pointerWindow = FindWindowExW(new IntPtr(-3), IntPtr.Zero, null, "DSH-DSHCW-Pointer-" + helper); pointerOwner = helper; }
     if (pointerWindow != IntPtr.Zero) PostMessageW(pointerWindow, 0x8053u, IntPtr.Zero, IntPtr.Zero);
   }
 
@@ -4340,7 +4340,7 @@ public static class WindowsComputerUseNative {
 // click of theirs ends that. Esc always passes on to the stop listener. When
 // Windows does not install the hooks, or drops one that answered too slowly,
 // only this protection is lost.
-public static class WcuInputHold {
+public static class DshcwInputHold {
   public const int Idle = 0, Holding = 1, Guarding = 2, Returning = 3;
   public static readonly uint ReplayMarker = unchecked(WindowsComputerUseNative.InputMarker + 1u);
   public struct Held { public bool Key, Up; public int Vk, Scan, Flags, X, Y, MouseData; public uint MouseFlags; }
@@ -4478,7 +4478,7 @@ public static class WcuInputHold {
   static long watchdogGeneration;
   const int WatchdogIntervalMs = 5000;
   const int HoldLeakCeilingMs = 15000;
-  static WcuInputHold() {
+  static DshcwInputHold() {
     try {
       AppDomain.CurrentDomain.ProcessExit += delegate {
         try { Disarm(); } catch { }
@@ -5120,10 +5120,10 @@ function Load-Assemblies {
     if (-not ("WindowsComputerUseNative" -as [type])) {
       # A locally compiled fallback targets the PowerShell runtime in use.
       $runtimeKey = $PSVersionTable.PSEdition.ToLowerInvariant() + '-clr' + [Environment]::Version.Major
-      $precompiled = (Get-Command Import-PackagedHelper -ErrorAction SilentlyContinue) -and (Import-PackagedHelper -Name native -Source $script:WcuCs)
+      $precompiled = (Get-Command Import-PackagedHelper -ErrorAction SilentlyContinue) -and (Import-PackagedHelper -Name native -Source $script:DshcwCs)
       if (-not $precompiled) {
-        $dll = Join-Path (Get-HelperCacheDir) ("wcu-native-" + $runtimeKey + '-' + (Get-NativeSourceHash -Source $script:WcuCs) + ".dll")
-        Import-HelperAssembly -Path $dll -Compile { param($out) Add-Type -TypeDefinition $script:WcuCs -OutputAssembly $out }
+        $dll = Join-Path (Get-HelperCacheDir) ("dshcw-native-" + $runtimeKey + '-' + (Get-NativeSourceHash -Source $script:DshcwCs) + ".dll")
+        Import-HelperAssembly -Path $dll -Compile { param($out) Add-Type -TypeDefinition $script:DshcwCs -OutputAssembly $out }
       }
     }
     Write-BackendStage 'native-load-complete'
@@ -5464,10 +5464,10 @@ function Add-TypedValueReadback {
   }
   if ($null -eq $ReadBack) { return }
   $fullVal = [string]$ReadBack
-  $expected = Get-Prop $RequestArgs '_wcuExpectValue' $null
+  $expected = Get-Prop $RequestArgs '_dshcwExpectValue' $null
   if ($null -ne $expected) {
     $matched = [string]::Equals($fullVal, [string]$expected, [System.StringComparison]::Ordinal)
-    $Result['_wcuExpectValueMatched'] = $matched
+    $Result['_dshcwExpectValueMatched'] = $matched
     if ($EmitLegacyExpectKey) { $Result['expectValueMatched'] = $matched }
   }
   $Result["verifyValue"] = if (Get-Command Trim-SafeUtf16 -ErrorAction SilentlyContinue) {
@@ -6519,7 +6519,7 @@ function Set-WindowForeground {
   # reveal with SW_SHOW (5) + SW_RESTORE (9) before foreground activation.
   $hasShowAsync = [WindowsComputerUseNative].GetMethod('ShowWindowAsync') -ne $null
   if (([WindowsComputerUseNative].GetMethod('IsWindow') -ne $null) -and ([WindowsComputerUseNative].GetMethod('IsWindowVisible') -ne $null) -and [WindowsComputerUseNative]::IsWindow($ptr) -and -not [WindowsComputerUseNative]::IsWindowVisible($ptr)) {
-    if ($env:WCU_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
+    if ($env:DSHCW_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
     if ($hasShowAsync) {
       [void][WindowsComputerUseNative]::ShowWindowAsync($ptr, 5)
       [void][WindowsComputerUseNative]::ShowWindowAsync($ptr, 9)
@@ -6535,7 +6535,7 @@ function Set-WindowForeground {
   # SW_RESTORE is not a no-op on maximized/snapped windows: it un-maximizes
   # them. Only restore windows that are actually minimized.
   if ([WindowsComputerUseNative]::IsIconic($ptr)) {
-    if ($env:WCU_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
+    if ($env:DSHCW_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
     if ($hasShowAsync) {
       [WindowsComputerUseNative]::ShowWindowAsync($ptr, 9) | Out-Null
     } else {
@@ -6553,7 +6553,7 @@ function Set-WindowForeground {
     Start-Sleep -Milliseconds 80
   }
   # Stage 1A: keyless GiveForeground (async SWP_ASYNCWINDOWPOS + SetForegroundWindow).
-  if ($env:WCU_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
+  if ($env:DSHCW_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
   if ([WindowsComputerUseNative]::GiveForeground($ptr)) {
     if ([WindowsComputerUseNative].GetMethod('GetForegroundWindow') -ne $null) {
       if ([WindowsComputerUseNative]::GetForegroundWindow() -eq $ptr) { return $true }
@@ -6592,7 +6592,7 @@ function Set-WindowForeground {
   # Beat the Windows foreground lock (including Explorer XamlExplorerHostIslandWindow):
   # NEVER sleep inside AttachThreadInput (blocks shell thread), attach both foreground
   # and target threads when non-hung, and fire TapKey(VK_MENU) outside attach with a
-  # brief settle gap so LL hooks (e.g. WcuInputHold) process Alt before SetForegroundWindow.
+  # brief settle gap so LL hooks (e.g. DshcwInputHold) process Alt before SetForegroundWindow.
   $ownThread = [WindowsComputerUseNative]::GetCurrentThreadId()
   $targetProc = [uint32]0
   $targetThread = if ($hasGetWtp) { [WindowsComputerUseNative]::GetWindowThreadProcessId($ptr, [ref]$targetProc) } else { [uint32]0 }
@@ -6617,7 +6617,7 @@ function Set-WindowForeground {
       $attachedTgt = [WindowsComputerUseNative]::AttachThreadInput($ownThread, $targetThread, $true)
     }
     try {
-      if ($env:WCU_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
+      if ($env:DSHCW_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
       if ($DoZLift -and $hasSetWinPos) {
         $alreadyTop = $hasIsTopmost -and [WindowsComputerUseNative]::IsTopmostWindow($ptr)
         if (-not $alreadyTop) {
@@ -6652,7 +6652,7 @@ function Set-WindowForeground {
   # SetForegroundWindow (with non-destructive Z-lift on attempt 1), then 90ms/60ms early-exit poll.
   for ($attempt = 0; $attempt -lt 2; $attempt++) {
     if ($hasIsHung -and [WindowsComputerUseNative]::IsHungAppWindow($ptr)) { break }
-    if ($env:WCU_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
+    if ($env:DSHCW_CANCEL_EVENT) { [WindowsComputerUseNative]::ThrowIfCancelled() }
     if ($hasTapKey) {
       [void][WindowsComputerUseNative]::TapKey([WindowsComputerUseNative]::VK_MENU)
       Start-Sleep -Milliseconds 20
@@ -6733,10 +6733,10 @@ $script:LastKnownLiveConfig = @{ file = ''; data = $null }
 
 function Get-LiveConfigBooleanFlag {
   param([string]$Key)
-  $cfgFile = if (-not [string]::IsNullOrWhiteSpace([string]$env:WCU_CONFIG_FILE)) {
-    [string]$env:WCU_CONFIG_FILE
-  } elseif (-not [string]::IsNullOrWhiteSpace([string]$env:WCU_STANDALONE_SETTINGS_FILE)) {
-    [string]$env:WCU_STANDALONE_SETTINGS_FILE
+  $cfgFile = if (-not [string]::IsNullOrWhiteSpace([string]$env:DSHCW_CONFIG_FILE)) {
+    [string]$env:DSHCW_CONFIG_FILE
+  } elseif (-not [string]::IsNullOrWhiteSpace([string]$env:DSHCW_STANDALONE_SETTINGS_FILE)) {
+    [string]$env:DSHCW_STANDALONE_SETTINGS_FILE
   } else {
     ''
   }
@@ -6771,7 +6771,7 @@ function Get-LiveConfigBooleanFlag {
 function Test-PrivacyCurtainEnabled {
   $fromFile = Get-LiveConfigBooleanFlag -Key 'privacyCurtainEnabled'
   if ($fromFile -is [bool]) { return $fromFile }
-  $raw = ([string]$env:WCU_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant()
+  $raw = ([string]$env:DSHCW_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant()
   if ($raw -eq '0' -or $raw -eq 'false') { return $false }
   if ($raw -eq '1' -or $raw -eq 'true') { return $true }
   return $true
@@ -6780,14 +6780,14 @@ function Test-PrivacyCurtainEnabled {
 function Test-AllowDshHostControl {
   $fromFile = Get-LiveConfigBooleanFlag -Key 'allowDshHostControl'
   if ($fromFile -is [bool]) { return $fromFile }
-  $raw = ([string]$env:WCU_ALLOW_DSH_HOST_CONTROL).Trim().ToLowerInvariant()
+  $raw = ([string]$env:DSHCW_ALLOW_DSH_HOST_CONTROL).Trim().ToLowerInvariant()
   if ($raw -eq '1' -or $raw -eq 'true') { return $true }
   if ($raw -eq '0' -or $raw -eq 'false') { return $false }
   return $false
 }
 
 function Test-PrivacyCurtainActive {
-  $dir = [string]$env:WCU_CONTROL_DIR
+  $dir = [string]$env:DSHCW_CONTROL_DIR
   if ([string]::IsNullOrWhiteSpace($dir)) { return $false }
   $path = Join-Path $dir 'handoff.json'
   # The file is small. Rapid state changes can share both mtime and length,
@@ -6813,7 +6813,7 @@ function Test-PrivacyCurtainActive {
 function Assert-NoPrivacyCurtain {
   param([string]$Context = 'observation')
   if (Test-PrivacyCurtainActive) {
-    throw "WCU_PRIVACY_CURTAIN_ACTIVE: privacy curtain is active in handoff.json; desktop $Context is suspended until the user resumes."
+    throw "DSHCW_PRIVACY_CURTAIN_ACTIVE: privacy curtain is active in handoff.json; desktop $Context is suspended until the user resumes."
   }
 }
 
@@ -7275,7 +7275,7 @@ function Assert-NotModalBlocked {
   $modal = Get-ModalBlockingDialog $Target
   if ($null -ne $modal) {
     $kindNote = if ($modal.dialogKind) { ", kind=$($modal.dialogKind)" } else { '' }
-    throw "WCU_TARGET_MODAL_BLOCKED: target window (HWND $Target) is disabled and blocked by modal dialog '$($modal.title)' (class $($modal.className)$kindNote, HWND $($modal.hwnd)). Handle the modal dialog first (nativeWindowHandle=$($modal.hwnd))."
+    throw "DSHCW_TARGET_MODAL_BLOCKED: target window (HWND $Target) is disabled and blocked by modal dialog '$($modal.title)' (class $($modal.className)$kindNote, HWND $($modal.hwnd)). Handle the modal dialog first (nativeWindowHandle=$($modal.hwnd))."
   }
 }
 
@@ -7367,7 +7367,7 @@ function Assert-NotCredentialWindow {
   }
   if ($resolvedHwnd -or $resolvedPid -gt 0 -or -not [string]::IsNullOrWhiteSpace($resolvedTitle)) {
     if (Test-IsCredentialWindow -Hwnd $resolvedHwnd -ProcessId $resolvedPid -WindowTitle $resolvedTitle) {
-      throw "WCU_CREDENTIAL_WINDOW_BLOCKED [HIGH_RISK_CLASS_A]: refusing read-only $Context on a protected password manager or Windows Credential Manager window. Hand off to the user."
+      throw "DSHCW_CREDENTIAL_WINDOW_BLOCKED [HIGH_RISK_CLASS_A]: refusing read-only $Context on a protected password manager or Windows Credential Manager window. Hand off to the user."
     }
     if (-not $IncludeForeground) { return }
   }
@@ -7375,7 +7375,7 @@ function Assert-NotCredentialWindow {
   if ([WindowsComputerUseNative].GetMethod('GetForegroundWindow') -ne $null) {
     $fgHwnd = [WindowsComputerUseNative]::GetForegroundWindow().ToInt64()
     if ($fgHwnd -and (Test-IsCredentialWindow -Hwnd $fgHwnd)) {
-      throw "WCU_CREDENTIAL_WINDOW_BLOCKED [HIGH_RISK_CLASS_A]: refusing read-only $Context while a protected password manager or Windows Credential Manager window is in the foreground. Hand off to the user."
+      throw "DSHCW_CREDENTIAL_WINDOW_BLOCKED [HIGH_RISK_CLASS_A]: refusing read-only $Context while a protected password manager or Windows Credential Manager window is in the foreground. Hand off to the user."
     }
   }
   if ($null -eq $WindowElement -and -not $resolvedHwnd -and [WindowsComputerUseNative].GetMethod('TopLevelWindows') -ne $null) {
@@ -7386,7 +7386,7 @@ function Assert-NotCredentialWindow {
       if ($hasCloak -and [WindowsComputerUseNative]::IsWindowCloaked($handle)) { continue }
       if ($hasZeroAlpha -and [WindowsComputerUseNative]::IsZeroAlphaLayered($handle)) { continue }
       if (Test-IsCredentialWindow -Hwnd $handle.ToInt64()) {
-        throw "WCU_CREDENTIAL_WINDOW_BLOCKED [HIGH_RISK_CLASS_A]: refusing desktop-wide $Context while a protected password manager or Windows Credential Manager window is visible on screen. Target a specific non-credential window or hand off to the user."
+        throw "DSHCW_CREDENTIAL_WINDOW_BLOCKED [HIGH_RISK_CLASS_A]: refusing desktop-wide $Context while a protected password manager or Windows Credential Manager window is visible on screen. Target a specific non-credential window or hand off to the user."
       }
     }
   }
@@ -7685,7 +7685,7 @@ function Assert-NotPasswordOrCredentialTarget {
   $curtainOn = if (Test-Path function:Test-PrivacyCurtainEnabled) {
     Test-PrivacyCurtainEnabled
   } else {
-    (([string]$env:WCU_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false'))
+    (([string]$env:DSHCW_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false'))
   }
   if (-not $curtainOn) { return }
   $formatDiag = {
@@ -7800,12 +7800,12 @@ function Get-ClipboardSequenceNumberSafe {
   if (('WindowsComputerUseNative' -as [type]) -and ([WindowsComputerUseNative].GetMethod('GetClipboardSequenceNumber') -ne $null)) {
     return (Invoke-Safe { [uint32][WindowsComputerUseNative]::GetClipboardSequenceNumber() } $null)
   }
-  if (-not ('WcuClipSeqNative' -as [type])) {
+  if (-not ('DshcwClipSeqNative' -as [type])) {
     try {
-      Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class WcuClipSeqNative { [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber(); }' -ErrorAction Stop
+      Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class DshcwClipSeqNative { [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber(); }' -ErrorAction Stop
     } catch { return $null }
   }
-  return (Invoke-Safe { [uint32][WcuClipSeqNative]::GetClipboardSequenceNumber() } $null)
+  return (Invoke-Safe { [uint32][DshcwClipSeqNative]::GetClipboardSequenceNumber() } $null)
 }
 
 function Test-IsClipboardCopyCutKeys {
@@ -8054,7 +8054,7 @@ function Capture-DragRoiSample {
     [hashtable]$Box = $null,
     [switch]$IncludeCrop
   )
-  if ($env:WCU_BACKGROUND_DESKTOP -eq '1') { return $null }
+  if ($env:DSHCW_BACKGROUND_DESKTOP -eq '1') { return $null }
   if ((Test-Path function:Test-PrivacyCurtainActive) -and (Test-PrivacyCurtainActive)) { return $null }
   if ($Hwnd -gt 0 -and (Test-Path function:Test-IsCredentialWindow) -and (Test-IsCredentialWindow -Hwnd $Hwnd)) { return $null }
   if ($Hwnd -gt 0 -and (Test-Path function:Test-Win32PasswordHwnd) -and (Test-Win32PasswordHwnd $Hwnd)) { return $null }
@@ -9520,25 +9520,25 @@ function Assert-InputProcess {
   $allowDshHost = if (Test-Path function:Test-AllowDshHostControl) {
     Test-AllowDshHostControl
   } else {
-    (([string]$env:WCU_ALLOW_DSH_HOST_CONTROL).Trim().ToLowerInvariant() -in @('1','true'))
+    (([string]$env:DSHCW_ALLOW_DSH_HOST_CONTROL).Trim().ToLowerInvariant() -in @('1','true'))
   }
   $curtainOn = if (Test-Path function:Test-PrivacyCurtainEnabled) {
     Test-PrivacyCurtainEnabled
   } else {
-    (([string]$env:WCU_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false'))
+    (([string]$env:DSHCW_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false'))
   }
   if ($ProcessId -eq $PID -or ($script:TakeoverProcessId -gt 0 -and $ProcessId -eq $script:TakeoverProcessId)) {
     throw 'HOST_INPUT_DENIED: desktop input cannot target the computer-use helper.'
   }
   $hostProcess=0
-  [void][int]::TryParse([string]$env:WCU_HOST_PID,[ref]$hostProcess)
+  [void][int]::TryParse([string]$env:DSHCW_HOST_PID,[ref]$hostProcess)
   if (-not $allowDshHost -and $hostProcess -gt 0 -and $ProcessId -eq $hostProcess) {
     throw 'HOST_INPUT_DENIED: desktop input cannot target the DSH host (blocked by default even under Full Access; perform DSH actions manually, or enable "Allow controlling the DSH host UI" in Settings -> Computer Use -> Advanced).'
   }
-  $checkImage = (-not $allowDshHost) -and [bool]$env:WCU_HOST_EXECUTABLE
-  # Other CUWin instances must also leave the native permission dialog to the user.
+  $checkImage = (-not $allowDshHost) -and [bool]$env:DSHCW_HOST_EXECUTABLE
+  # Other DshControlPcWin instances must also leave the native permission dialog to the user.
   $pickerGuard = $null
-  if ([Threading.Mutex]::TryOpenExisting(('Local\CUWinBuildPicker-' + $ProcessId), [ref]$pickerGuard)) {
+  if ([Threading.Mutex]::TryOpenExisting(('Local\DshControlPcWinBuildPicker-' + $ProcessId), [ref]$pickerGuard)) {
     $pickerGuard.Dispose()
     throw 'HOST_INPUT_DENIED: only the user can approve a trusted build folder.'
   }
@@ -9548,7 +9548,7 @@ function Assert-InputProcess {
     throw 'DESKTOP_PASSWORD_FIELD_BLOCKED [HIGH_RISK_CLASS_A]: target belongs to a protected Windows security or password manager process; 0 characters were written. Hand off to the user. [trigger=credential_process]'
   }
   if ($checkImage -and $target.ImagePath -and
-      [string]::Equals([IO.Path]::GetFullPath($target.ImagePath),[IO.Path]::GetFullPath($env:WCU_HOST_EXECUTABLE),[StringComparison]::OrdinalIgnoreCase)) {
+      [string]::Equals([IO.Path]::GetFullPath($target.ImagePath),[IO.Path]::GetFullPath($env:DSHCW_HOST_EXECUTABLE),[StringComparison]::OrdinalIgnoreCase)) {
     throw 'HOST_INPUT_DENIED: desktop input cannot target a DSH host executable window (blocked by default even under Full Access; perform DSH actions manually, or enable "Allow controlling the DSH host UI" in Settings -> Computer Use -> Advanced).'
   }
   $currentIntegrity = [WindowsComputerUseNative]::ReadCurrentIntegrity()
@@ -9565,9 +9565,9 @@ function Assert-InputProcess {
 
 function Assert-NativeInputTarget {
   param([long]$Hwnd)
-  if ($env:WCU_BACKGROUND_DESKTOP -ne '1' -and [WindowsComputerUseNative].GetMethod('IsInputDesktopAvailable') -ne $null) {
+  if ($env:DSHCW_BACKGROUND_DESKTOP -ne '1' -and [WindowsComputerUseNative].GetMethod('IsInputDesktopAvailable') -ne $null) {
     if (-not [WindowsComputerUseNative]::IsInputDesktopAvailable()) {
-      throw 'WCU_SECURE_DESKTOP_BLOCKED: Windows is currently on a secure desktop (UAC prompt or lock screen); automated input is blocked. Hand off to the user.'
+      throw 'DSHCW_SECURE_DESKTOP_BLOCKED: Windows is currently on a secure desktop (UAC prompt or lock screen); automated input is blocked. Hand off to the user.'
     }
   }
   if (-not $Hwnd -or -not [WindowsComputerUseNative]::IsWindow([IntPtr]$Hwnd)) {
@@ -9585,7 +9585,7 @@ function Assert-NativeInputTarget {
       throw 'ELEVATED_TARGET_DENIED: the target window has a higher Windows integrity level and is blocked by UIPI (uipiBlocked: true). Hand off to the user or open a non-elevated instance. No input was sent.'
     }
     if ($probe -eq 'hung') {
-      throw "WCU_TARGET_UNRESPONSIVE: target window (HWND $Hwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
+      throw "DSHCW_TARGET_UNRESPONSIVE: target window (HWND $Hwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
     }
   }
   Assert-InputProcess (Get-WindowProcessId $Hwnd)
@@ -9794,8 +9794,8 @@ function Assert-ElementFocus {
 # ============================================================================
 $script:InputWindow = @{ series = $null; hwnd = [int64]0; at = 0 }
 $script:BatchBorrowedForeground = $null
-$script:WcuSeries = $null
-$script:WcuQuiet = $false
+$script:DshcwSeries = $null
+$script:DshcwQuiet = $false
 
 function Get-WindowProcessId {
   param([long]$Hwnd)
@@ -9896,7 +9896,7 @@ function Assert-TrayIconLiveInvoke {
     [int]$ExpectedPid,
     [string]$ExpectedElementId = ''
   )
-  $trayVerifyFail = 'WCU_APPROVAL_REQUIRED: tray notification icon verification failed before invoke; action was not executed. Re-observe the window before retrying.'
+  $trayVerifyFail = 'DSHCW_APPROVAL_REQUIRED: tray notification icon verification failed before invoke; action was not executed. Re-observe the window before retrying.'
   if ($Kind -ne 'default') { throw $trayVerifyFail }
   if (-not [string]::IsNullOrWhiteSpace($ExpectedElementId)) {
     if ($ExpectedElementId -notmatch '^uia:rt:') { throw $trayVerifyFail }
@@ -9937,7 +9937,7 @@ function Test-IsShellChromeWindow {
 function Get-WorkWindow {
   $last = $script:InputWindow
   $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-  $same = if ($null -ne $script:WcuSeries) { $last.series -eq $script:WcuSeries } else { $null -eq $last.series -and ($now - [int64]$last.at) -lt 120000 }
+  $same = if ($null -ne $script:DshcwSeries) { $last.series -eq $script:DshcwSeries } else { $null -eq $last.series -and ($now - [int64]$last.at) -lt 120000 }
   if ($same -and $last.hwnd -and [WindowsComputerUseNative]::IsWindow([IntPtr]$last.hwnd) -and [WindowsComputerUseNative]::IsWindowVisible([IntPtr]$last.hwnd) -and -not (Test-IsShellChromeWindow ([int64]$last.hwnd))) { return [int64]$last.hwnd }
   return [WindowsComputerUseNative]::GetForegroundWindow().ToInt64()
 }
@@ -9947,7 +9947,7 @@ function Get-WorkWindow {
 # as after real input. set_value on a field, then keypress Enter, issue #82.
 function Set-WorkWindow {
   param([long]$Hwnd)
-  if ($Hwnd -and -not (Test-IsShellChromeWindow $Hwnd)) { $script:InputWindow = @{ series = $script:WcuSeries; hwnd = [int64]$Hwnd; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } }
+  if ($Hwnd -and -not (Test-IsShellChromeWindow $Hwnd)) { $script:InputWindow = @{ series = $script:DshcwSeries; hwnd = [int64]$Hwnd; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } }
 }
 
 # The window that input for this call goes to: the requested target, else the
@@ -9979,14 +9979,14 @@ function Start-Input {
   if ($Hwnd -and (Test-Path function:Assert-NotModalBlocked)) { Assert-NotModalBlocked $Hwnd }
   # Low disruption: pre-snapshot user foreground before Begin so ArmGuard has
   # a valid pendingUser even if Stop-InputHold transitions back to Idle.
-  if ($script:WcuLowDisruption -and -not $script:WcuHolding -and -not (Get-Prop $InputObject 'activate' $false)) {
-    if (('WcuInputHold' -as [type]) -and [WcuInputHold].GetMethod('Snapshot') -ne $null) {
-      [WcuInputHold]::Snapshot()
+  if ($script:DshcwLowDisruption -and -not $script:DshcwHolding -and -not (Get-Prop $InputObject 'activate' $false)) {
+    if (('DshcwInputHold' -as [type]) -and [DshcwInputHold].GetMethod('Snapshot') -ne $null) {
+      [DshcwInputHold]::Snapshot()
     }
-    $script:WcuHolding = [WcuInputHold]::Begin($Hwnd)
-    if ($script:WcuHolding -and -not [WcuInputHold]::WaitForRelease(1000)) {
+    $script:DshcwHolding = [DshcwInputHold]::Begin($Hwnd)
+    if ($script:DshcwHolding -and -not [DshcwInputHold]::WaitForRelease(1000)) {
       [void](Stop-InputHold)
-      throw 'WCU_USER_INPUT_HELD: The user is holding a key or mouse button, so nothing was sent. Try again in a moment, or use an element action, which needs neither.'
+      throw 'DSHCW_USER_INPUT_HELD: The user is holding a key or mouse button, so nothing was sent. Try again in a moment, or use an element action, which needs neither.'
     }
   }
   try {
@@ -9995,9 +9995,9 @@ function Start-Input {
     $origFg = [WindowsComputerUseNative]::GetForegroundWindow().ToInt64()
     $state = @{ user = $origFg; origFg = $origFg; target = [int64]$Hwnd; keep = [bool](Get-Prop $InputObject 'activate' $false)
       explicitTarget = (Has-WindowTarget $InputObject)
-      batchIntermediate = [bool](Get-Prop $InputObject '_wcuBatchIntermediate' $false)
-      batchStep = [bool](Get-Prop $InputObject '_wcuBatchStep' $false)
-      hasExpectEffect = [bool](Get-Prop $InputObject '_wcuHasExpectEffect' $false)
+      batchIntermediate = [bool](Get-Prop $InputObject '_dshcwBatchIntermediate' $false)
+      batchStep = [bool](Get-Prop $InputObject '_dshcwBatchStep' $false)
+      hasExpectEffect = [bool](Get-Prop $InputObject '_dshcwHasExpectEffect' $false)
       keys = @(Get-Prop $InputObject 'keys' @())
       thenKeys = @(Get-Prop $InputObject 'thenKeys' @())
       keepPopup = [bool](Get-Prop $InputObject 'keepPopup' (Get-Prop $InputObject 'retainPopup' $false))
@@ -10023,7 +10023,7 @@ function Start-Input {
     if ($null -ne $script:BatchBorrowedForeground) {
       $bbf = $script:BatchBorrowedForeground
       $bbfNow = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-      $bbfFresh = if ($null -ne $script:WcuSeries) { $bbf.series -eq $script:WcuSeries } else { ($bbfNow - [int64]$bbf.at) -lt 30000 }
+      $bbfFresh = if ($null -ne $script:DshcwSeries) { $bbf.series -eq $script:DshcwSeries } else { ($bbfNow - [int64]$bbf.at) -lt 30000 }
       $fgMatchesBbfTarget = ($origFg -eq [int64]$bbf.target) -or (Test-InputWindow -Candidate $origFg -Target ([int64]$bbf.target))
       $fgMatchesCurTarget = ($origFg -eq $state.target) -or (Test-InputWindow -Candidate $origFg -Target $state.target)
       if ($bbfFresh -and $state.batchStep -and $state.target -and $bbf.user -and $bbf.user -ne $state.target) {
@@ -10080,17 +10080,17 @@ function Start-Input {
     }
     return $state
   } catch {
-    if ($script:WcuHolding) { [void](Stop-InputHold) }
+    if ($script:DshcwHolding) { [void](Stop-InputHold) }
     throw
   }
 }
 
-# The end of a hold: replays what the user did meanwhile (WcuInputHold::End).
+# The end of a hold: replays what the user did meanwhile (DshcwInputHold::End).
 # $Windows: what DSH worked in. Returns the note for the result, or $null.
 function Stop-InputHold {
   param([long[]]$Windows = @())
-  $script:WcuHolding = $false
-  return [WcuInputHold]::End([long[]]$Windows)
+  $script:DshcwHolding = $false
+  return [DshcwInputHold]::End([long[]]$Windows)
 }
 
 # DSH's own window stays on top in its corner while DSH works. When it covers
@@ -10101,7 +10101,7 @@ function Stop-InputHold {
 function Step-AsideHostWindow {
   param([long]$Hit, [int]$X, [int]$Y)
   $hostPid = 0
-  if (-not $script:WcuHostCompact -or -not $Hit -or -not [int]::TryParse([string]$env:WCU_HOST_UI_PID, [ref]$hostPid) -or $hostPid -le 0) { return $false }
+  if (-not $script:DshcwHostCompact -or -not $Hit -or -not [int]::TryParse([string]$env:DSHCW_HOST_UI_PID, [ref]$hostPid) -or $hostPid -le 0) { return $false }
   if ((Get-WindowProcessId $Hit) -ne [uint32]$hostPid) { return $false }
   # The helper hears of the point first, so it keeps the window back.
   [WindowsComputerUseNative]::ShowAgentPointer([int]$script:TakeoverProcessId, $X, $Y, $false)
@@ -10119,7 +10119,7 @@ function Get-InputWindowAt {
   $hit = Get-RootWindowAt $X $Y
   if (Step-AsideHostWindow $hit $X $Y) {
     $hit = Get-RootWindowAt $X $Y
-    if ((Get-WindowProcessId $hit) -eq [uint32]$env:WCU_HOST_UI_PID) {
+    if ((Get-WindowProcessId $hit) -eq [uint32]$env:DSHCW_HOST_UI_PID) {
       throw "POINT_COVERED: DSH still covers ($X,$Y)."
     }
   }
@@ -10150,7 +10150,7 @@ function Assert-PointOnTarget {
     [void][WindowsComputerUseNative]::GetWindowText([IntPtr]$modalPopup, $mTitle, 256)
     $mClass = New-Object System.Text.StringBuilder 128
     [void][WindowsComputerUseNative]::GetClassName([IntPtr]$modalPopup, $mClass, 128)
-    throw "WCU_TARGET_MODAL_BLOCKED: target window (HWND $Target) is blocked by modal dialog '$($mTitle.ToString())' (class $($mClass.ToString()), HWND $modalPopup). Handle the modal dialog first (nativeWindowHandle=$modalPopup)."
+    throw "DSHCW_TARGET_MODAL_BLOCKED: target window (HWND $Target) is blocked by modal dialog '$($mTitle.ToString())' (class $($mClass.ToString()), HWND $modalPopup). Handle the modal dialog first (nativeWindowHandle=$modalPopup)."
   }
   $hit = Get-InputWindowAt $X $Y
   if (Test-InputWindow $hit $Target $State) { return }
@@ -10191,7 +10191,7 @@ function Complete-Input {
   param([hashtable]$State, [System.Collections.IDictionary]$Result)
   try { Complete-BorrowedInput $State $Result }
   finally {
-    if ($script:WcuHolding) {
+    if ($script:DshcwHolding) {
       # What DSH worked in: the target and the menus, lists and dialogs it opened.
       $windows = @()
       if ($State.target) { $windows += [int64]$State.target }
@@ -10211,20 +10211,20 @@ function Complete-Input {
       $fgStillTarget = ($State.target -and ($fgAfterHold -eq [int64]$State.target -or (Test-InputWindow $fgAfterHold $State.target $State)))
       if ($fgStillTarget) {
         $guardActive = $false
-        if (-not $script:WcuLowDisruption) {
+        if (-not $script:DshcwLowDisruption) {
           $guardActive = $true
-        } elseif ('WcuInputHold' -as [type]) {
-          if ([WcuInputHold].GetMethod('CurrentState') -ne $null -and [WcuInputHold]::CurrentState() -eq 2) {
+        } elseif ('DshcwInputHold' -as [type]) {
+          if ([DshcwInputHold].GetMethod('CurrentState') -ne $null -and [DshcwInputHold]::CurrentState() -eq 2) {
             $guardActive = $true
-          } elseif ([WcuInputHold].GetMethod('ArmGuard') -ne $null) {
+          } elseif ([DshcwInputHold].GetMethod('ArmGuard') -ne $null) {
             $guardPids = New-Object System.Collections.Generic.List[long]
             if ($State.procId) { $guardPids.Add([int64]$State.procId) }
             if ($State.ContainsKey('uwpCorePid') -and [int64]$State.uwpCorePid -gt 0 -and -not $guardPids.Contains([int64]$State.uwpCorePid)) {
               $guardPids.Add([int64]$State.uwpCorePid)
             }
-            if ([WcuInputHold]::ArmGuard([long[]]@([int64]$State.target), [long[]]$guardPids.ToArray())) {
+            if ([DshcwInputHold]::ArmGuard([long[]]@([int64]$State.target), [long[]]$guardPids.ToArray())) {
               $guardActive = $true
-              $guardField = [WcuInputHold].GetField('GuardNote')
+              $guardField = [DshcwInputHold].GetField('GuardNote')
               if ($null -ne $guardField -and (-not $Result.Contains('userInput') -or [string]::IsNullOrWhiteSpace([string]$Result['userInput']))) {
                 $Result['userInput'] = [string]$guardField.GetValue($null)
               }
@@ -10399,21 +10399,21 @@ function Complete-BorrowedInput {
       if (Test-IsShellChromeWindow $fgNow) {
         $script:InputWindow = @{ series = $null; hwnd = [int64]0; at = 0 }
       } else {
-        $script:InputWindow = @{ series = $script:WcuSeries; hwnd = [int64]$fgNow; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+        $script:InputWindow = @{ series = $script:DshcwSeries; hwnd = [int64]$fgNow; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
       }
       return
     }
     # Never pin Windows shell chrome (taskbar/desktop) into $script:InputWindow.
     if ($cand -and (Test-IsShellChromeWindow $cand)) {
       if ($fgNow -and $fgNow -ne $cand -and $fgNow -ne [int64]$State.user -and -not (Test-IsShellChromeWindow $fgNow)) {
-        $script:InputWindow = @{ series = $script:WcuSeries; hwnd = [int64]$fgNow; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+        $script:InputWindow = @{ series = $script:DshcwSeries; hwnd = [int64]$fgNow; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
       } else {
         $script:InputWindow = @{ series = $null; hwnd = [int64]0; at = 0 }
       }
       return
     }
     if ($cand) {
-      $script:InputWindow = @{ series = $script:WcuSeries; hwnd = [int64]$cand; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+      $script:InputWindow = @{ series = $script:DshcwSeries; hwnd = [int64]$cand; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
     }
   }
   & $syncInputWindow
@@ -10482,7 +10482,7 @@ function Complete-BorrowedInput {
     }
   }
   & $syncInputWindow
-  if ($script:WcuLowDisruption -and $null -ne $State.moved) {
+  if ($script:DshcwLowDisruption -and $null -ne $State.moved) {
     $now = New-Object WindowsComputerUseNative+POINT
     [void][WindowsComputerUseNative]::GetCursorPos([ref]$now)
     if ($now.x -eq $State.moved.x -and $now.y -eq $State.moved.y) {
@@ -10516,7 +10516,7 @@ function Complete-BorrowedInput {
   # final step or error/finally.
   if (-not $stateFailed -and $State.ContainsKey('batchIntermediate') -and [bool]$State.batchIntermediate) {
     $script:BatchBorrowedForeground = @{
-      series = $script:WcuSeries
+      series = $script:DshcwSeries
       user = [int64]$State.user
       target = [int64]$State.target
       at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
@@ -10559,7 +10559,7 @@ function Complete-BorrowedInput {
     $tClsStr = [string]$State.probeBaseline.windowClass
   }
   # File Explorer (CabinetWClass) inline edit (F2, Rename menu item, Ctrl+Shift+N,
-  # or New Folder menu/button click): keep foreground with WcuInputHold guard instead
+  # or New Folder menu/button click): keep foreground with DshcwInputHold guard instead
   # of restoring foreground and immediately dismissing the inline Win32 Edit box inside
   # DirectUIHWND/UIItemsView. Never trigger on Ctrl+L, Alt+D, Ctrl+F, Ctrl+E, or clicking
   # the address/search bar.
@@ -10668,18 +10668,18 @@ function Complete-BorrowedInput {
         } else {
           'kept in front: Explorer inline rename edit box is active'
         }
-        if ($script:WcuLowDisruption) {
-          if ($script:WcuHolding) {
+        if ($script:DshcwLowDisruption) {
+          if ($script:DshcwHolding) {
             # Defer ArmGuard until Complete-Input's finally finishes Stop-InputHold,
-            # so WcuInputHold transitions cleanly from Holding -> Guarding (or falls
+            # so DshcwInputHold transitions cleanly from Holding -> Guarding (or falls
             # back to returning foreground if guard cannot be armed).
             $State.pendingExplorerRenameKeep = $true
             $Result['foreground'] = $inlineReason
             return
-          } elseif (('WcuInputHold' -as [type]) -and [WcuInputHold].GetMethod('ArmGuard') -ne $null -and
-              [WcuInputHold]::ArmGuard([long[]]@([int64]$State.target), [long[]]@([int64]$State.procId))) {
+          } elseif (('DshcwInputHold' -as [type]) -and [DshcwInputHold].GetMethod('ArmGuard') -ne $null -and
+              [DshcwInputHold]::ArmGuard([long[]]@([int64]$State.target), [long[]]@([int64]$State.procId))) {
             $Result['foreground'] = $inlineReason
-            $guardField = [WcuInputHold].GetField('GuardNote')
+            $guardField = [DshcwInputHold].GetField('GuardNote')
             if ($null -ne $guardField) { $Result['userInput'] = [string]$guardField.GetValue($null) }
             return
           }
@@ -10693,20 +10693,20 @@ function Complete-BorrowedInput {
   }
   if (-not $stateFailed -and (Test-Path function:Test-IsActiveXamlLightDismissPopup) -and
       (Test-IsActiveXamlLightDismissPopup -State $State -PreRestoreSnap $preRestoreSnap -TargetClass $tClsStr)) {
-    if ($script:WcuLowDisruption) {
-      if ($script:WcuHolding) {
+    if ($script:DshcwLowDisruption) {
+      if ($script:DshcwHolding) {
         $State.pendingPopupKeep = $true
         $Result['foreground'] = 'kept in front: XAML/WinUI LightDismiss popup is active'
         return
-      } elseif (('WcuInputHold' -as [type]) -and [WcuInputHold].GetMethod('ArmGuard') -ne $null) {
+      } elseif (('DshcwInputHold' -as [type]) -and [DshcwInputHold].GetMethod('ArmGuard') -ne $null) {
         $ldPids = New-Object System.Collections.Generic.List[long]
         if ($State.procId) { $ldPids.Add([int64]$State.procId) }
         if ($State.ContainsKey('uwpCorePid') -and [int64]$State.uwpCorePid -gt 0 -and -not $ldPids.Contains([int64]$State.uwpCorePid)) {
           $ldPids.Add([int64]$State.uwpCorePid)
         }
-        if ([WcuInputHold]::ArmGuard([long[]]@([int64]$State.target), [long[]]$ldPids.ToArray())) {
+        if ([DshcwInputHold]::ArmGuard([long[]]@([int64]$State.target), [long[]]$ldPids.ToArray())) {
           $Result['foreground'] = 'kept in front: XAML/WinUI LightDismiss popup is active'
-          $guardField = [WcuInputHold].GetField('GuardNote')
+          $guardField = [DshcwInputHold].GetField('GuardNote')
           if ($null -ne $guardField) { $Result['userInput'] = [string]$guardField.GetValue($null) }
           return
         }
@@ -10841,7 +10841,7 @@ function Invoke-Guarded {
   }
   $popups = @([WindowsComputerUseNative]::VisiblePopups($procId))
   $script:BackgroundReport = [ordered]@{}
-  if ($script:WcuLowDisruption) { [WcuInputHold]::Snapshot() }
+  if ($script:DshcwLowDisruption) { [DshcwInputHold]::Snapshot() }
   try { return (& $Call) }
   finally {
     $now = New-Object WindowsComputerUseNative+POINT
@@ -10910,7 +10910,7 @@ function Invoke-Guarded {
       $script:BackgroundReport['foreground'] = if ([WindowsComputerUseNative]::InMenuMode([IntPtr]$after) -or $opened.Count) { 'kept: the app came forward and a menu, list or dialog it opened is showing' }
         elseif ($hasXamlInProcDlg) { 'kept: the app came forward and an in-process popup or dialog is showing' }
         elseif ([WindowsComputerUseNative]::GiveForeground([IntPtr]$front)) { 'returned (the app had come forward)' } else { 'kept: the app came forward and Windows refused to switch back' }
-      if ($script:WcuLowDisruption -and $script:BackgroundReport['foreground'] -like 'kept*' -and [WcuInputHold]::ArmGuard([long[]](@([int64]$after) + $opened), [long[]]@([int64]$procId))) { $script:BackgroundReport['userInput'] = [WcuInputHold]::GuardNote }
+      if ($script:DshcwLowDisruption -and $script:BackgroundReport['foreground'] -like 'kept*' -and [DshcwInputHold]::ArmGuard([long[]](@([int64]$after) + $opened), [long[]]@([int64]$procId))) { $script:BackgroundReport['userInput'] = [DshcwInputHold]::GuardNote }
     }
   }
 }
@@ -11322,33 +11322,33 @@ function Assert-WindowIdentity {
 # of the screen for ~500ms refuses foreground physical input (mouse/keyboard
 # SendInput & SetCursorPos). Background UIA patterns, PostMessage, hidden
 # desktops and the browser lane stay governed by existing cancellation/stop.
-# Config: WCU_FAILSAFE=0 disables; WCU_FAILSAFE_CORNER="x,y" moves the corner;
-# WCU_FAILSAFE_RADIUS (1..100, default 12) and WCU_FAILSAFE_HOLD_MS (0..10000,
+# Config: DSHCW_FAILSAFE=0 disables; DSHCW_FAILSAFE_CORNER="x,y" moves the corner;
+# DSHCW_FAILSAFE_RADIUS (1..100, default 12) and DSHCW_FAILSAFE_HOLD_MS (0..10000,
 # default 500) tune it.
 # ============================================================================
 
 function Get-CornerFailsafeConfig {
   param([bool]$AllowCorner = $true)
-  $background = $env:WCU_BACKGROUND_DESKTOP -eq '1'
-  $envEnabled = [string]$env:WCU_FAILSAFE -ne '0'
+  $background = $env:DSHCW_BACKGROUND_DESKTOP -eq '1'
+  $envEnabled = [string]$env:DSHCW_FAILSAFE -ne '0'
   $enabled = [bool]($AllowCorner -and $envEnabled)
   $supported = [bool](-not $background)
 
   $radius = 12
   $parsedRadius = 0
-  if (-not [string]::IsNullOrWhiteSpace([string]$env:WCU_FAILSAFE_RADIUS) -and [int]::TryParse(([string]$env:WCU_FAILSAFE_RADIUS).Trim(), [ref]$parsedRadius) -and $parsedRadius -ge 1 -and $parsedRadius -le 100) {
+  if (-not [string]::IsNullOrWhiteSpace([string]$env:DSHCW_FAILSAFE_RADIUS) -and [int]::TryParse(([string]$env:DSHCW_FAILSAFE_RADIUS).Trim(), [ref]$parsedRadius) -and $parsedRadius -ge 1 -and $parsedRadius -le 100) {
     $radius = $parsedRadius
   }
 
   $holdMs = 500
   $parsedHold = 0
-  if (-not [string]::IsNullOrWhiteSpace([string]$env:WCU_FAILSAFE_HOLD_MS) -and [int]::TryParse(([string]$env:WCU_FAILSAFE_HOLD_MS).Trim(), [ref]$parsedHold) -and $parsedHold -ge 0 -and $parsedHold -le 10000) {
+  if (-not [string]::IsNullOrWhiteSpace([string]$env:DSHCW_FAILSAFE_HOLD_MS) -and [int]::TryParse(([string]$env:DSHCW_FAILSAFE_HOLD_MS).Trim(), [ref]$parsedHold) -and $parsedHold -ge 0 -and $parsedHold -le 10000) {
     $holdMs = $parsedHold
   }
 
   $cx = 0; $cy = 0
   $customCorner = $false
-  $rawCorner = [string]$env:WCU_FAILSAFE_CORNER
+  $rawCorner = [string]$env:DSHCW_FAILSAFE_CORNER
   if ($rawCorner -match '^\s*(-?\d+)\s*,\s*(-?\d+)\s*$') {
     $px = 0; $py = 0
     if ([int]::TryParse($Matches[1], [ref]$px) -and [int]::TryParse($Matches[2], [ref]$py)) {
@@ -11390,10 +11390,10 @@ function Test-Failsafe {
   # arm the global stop listener; requiring its event here rejects the very
   # first background UIA/BM_CLICK/EM_REPLACESEL call in a real DSH session.
   # Assert-InputAllowed refuses physical input until the host upgrades the lease.
-  if ($env:WCU_CANCEL_EVENT -and -not $script:WcuQuiet) { [WindowsComputerUseNative]::ThrowIfCancelled() }
+  if ($env:DSHCW_CANCEL_EVENT -and -not $script:DshcwQuiet) { [WindowsComputerUseNative]::ThrowIfCancelled() }
   if (-not $Corner) { return $true }
-  if ($env:WCU_BACKGROUND_DESKTOP -eq '1') { return $true }
-  if ([string]$env:WCU_FAILSAFE -eq '0' -or $script:WcuCornerFailsafe -eq $false) { return $true }
+  if ($env:DSHCW_BACKGROUND_DESKTOP -eq '1') { return $true }
+  if ([string]$env:DSHCW_FAILSAFE -eq '0' -or $script:DshcwCornerFailsafe -eq $false) { return $true }
   if ([WindowsComputerUseNative].GetMethod('ThrowIfCornerFailsafe') -ne $null) {
     [WindowsComputerUseNative]::ThrowIfCornerFailsafe()
   }
@@ -11623,7 +11623,7 @@ function Post-BackgroundText {
 # Windows.winmd and cached in TEMP (same pattern as the main native DLL).
 # ============================================================================
 
-$script:WcuOcrCs = @'
+$script:DshcwOcrCs = @'
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -12535,8 +12535,8 @@ public static class WindowsComputerUseOcr {
 function Get-OcrHelper {
   # Compile (once, cached) and load the C# WinRT OCR helper.
   if ("WindowsComputerUseOcr" -as [type]) { return }
-  if ((Get-Command Import-PackagedHelper -ErrorAction SilentlyContinue) -and (Import-PackagedHelper -Name ocr -Source $script:WcuOcrCs)) { return }
-  $dll = Join-Path (Get-HelperCacheDir) ("wcu-ocr-" + (Get-NativeSourceHash -Source $script:WcuOcrCs) + ".dll")
+  if ((Get-Command Import-PackagedHelper -ErrorAction SilentlyContinue) -and (Import-PackagedHelper -Name ocr -Source $script:DshcwOcrCs)) { return }
+  $dll = Join-Path (Get-HelperCacheDir) ("dshcw-ocr-" + (Get-NativeSourceHash -Source $script:DshcwOcrCs) + ".dll")
   Import-HelperAssembly -Path $dll -Compile {
     param($target)
     $sysRoot = if (-not [string]::IsNullOrWhiteSpace($env:SystemRoot)) { $env:SystemRoot } else { "C:\Windows" }
@@ -12567,7 +12567,7 @@ function Get-OcrHelper {
     $csc = [System.IO.Path]::Combine($fw, "csc.exe")
     if (-not (Test-Path -LiteralPath $csc)) { throw "OCR unavailable: csc.exe not found at $fw." }
     $src = "$target.cs"
-    [System.IO.File]::WriteAllText($src, $script:WcuOcrCs, [System.Text.Encoding]::UTF8)
+    [System.IO.File]::WriteAllText($src, $script:DshcwOcrCs, [System.Text.Encoding]::UTF8)
     # Each /r must be its own argument (PowerShell would otherwise hand the
     # whole joined string to csc as one file name).
     $refArgs = ($winmdRefs + @(([System.IO.Path]::Combine($fw, "System.Runtime.dll")), ([System.IO.Path]::Combine($fw, "System.dll")), ([System.IO.Path]::Combine($fw, "System.Runtime.WindowsRuntime.dll")))) | ForEach-Object { "/r:$_" }
@@ -14117,7 +14117,7 @@ function Resolve-Element {
     return $element
   }
 
-  throw "Unsupported element id '$ElementId'. Use an id from windows_computer_use_snapshot or windows_computer_use_accessibility_tree."
+  throw "Unsupported element id '$ElementId'. Use an id from dsh_control_windows_snapshot or dsh_control_windows_accessibility_tree."
 }
 
 function Assert-ElementPoint {
@@ -14728,7 +14728,7 @@ function Click-At {
   }
   # Foreground: check corner failsafe BEFORE gliding the pointer away from the corner.
   [void](Test-Failsafe -Corner)
-  if (-not $script:WcuLowDisruption) { [WindowsComputerUseNative]::GlideCursor($X, $Y) }
+  if (-not $script:DshcwLowDisruption) { [WindowsComputerUseNative]::GlideCursor($X, $Y) }
   $pressedMods = $false
   try {
     if ($modsToPress.Count -gt 0) {
@@ -14757,10 +14757,10 @@ function Click-At {
 function Move-ToPoint {
   param([int]$X, [int]$Y, [switch]$DragWaypoint)
   # A drag can cross windows. Only the compact host needs to yield along the path.
-  if ($DragWaypoint -and $script:WcuHostCompact) { [void](Get-InputWindowAt $X $Y) }
+  if ($DragWaypoint -and $script:DshcwHostCompact) { [void](Get-InputWindowAt $X $Y) }
   [void](Test-Failsafe -Corner)
   [WindowsComputerUseNative]::ShowAgentPointer([int]$script:TakeoverProcessId, $X, $Y, $false)
-  if (-not $DragWaypoint -and -not $script:WcuLowDisruption) { [WindowsComputerUseNative]::GlideCursor($X, $Y) }
+  if (-not $DragWaypoint -and -not $script:DshcwLowDisruption) { [WindowsComputerUseNative]::GlideCursor($X, $Y) }
   $movedOk = if ([WindowsComputerUseNative].GetMethod('SetCursorPosChecked') -ne $null) {
     [WindowsComputerUseNative]::SetCursorPosChecked($X, $Y)
   } else {
@@ -14770,14 +14770,14 @@ function Move-ToPoint {
 }
 
 function Ensure-ClipboardHelperLoaded {
-  if ('WcuClipboardLease' -as [type]) { return }
+  if ('DshcwClipboardLease' -as [type]) { return }
   $clipPath = Join-Path $PSScriptRoot 'windows-clipboard.cs'
   if (-not [IO.File]::Exists($clipPath)) { return }
   $clipboardSource = [IO.File]::ReadAllText($clipPath, [Text.Encoding]::UTF8)
   $precompiled = (Get-Command Import-PackagedHelper -ErrorAction SilentlyContinue) -and (Import-PackagedHelper -Name clipboard -Source $clipboardSource)
   if (-not $precompiled) {
     $runtimeKey = $PSVersionTable.PSEdition.ToLowerInvariant() + '-clr' + [Environment]::Version.Major
-    $dll = Join-Path (Get-HelperCacheDir) ("wcu-clipboard-" + $runtimeKey + '-' + (Get-NativeSourceHash -Source $clipboardSource) + ".dll")
+    $dll = Join-Path (Get-HelperCacheDir) ("dshcw-clipboard-" + $runtimeKey + '-' + (Get-NativeSourceHash -Source $clipboardSource) + ".dll")
     $references = @('System.Windows.Forms', 'System.Drawing')
     if ($PSVersionTable.PSEdition -eq 'Core') {
       # As for the takeover helper: the short names alone miss the .NET
@@ -14885,8 +14885,8 @@ function Invoke-RichClipboardPaste {
   $script:LastPasteTextRendered = $false
   if (Test-Path function:Ensure-ClipboardHelperLoaded) { Ensure-ClipboardHelperLoaded }
 
-  # Primary path: real WcuClipboardLease (delayed-render, PID-authorized, zero-history-pollution, atomic restore).
-  $leaseType = ('WcuClipboardLease' -as [type])
+  # Primary path: real DshcwClipboardLease (delayed-render, PID-authorized, zero-history-pollution, atomic restore).
+  $leaseType = ('DshcwClipboardLease' -as [type])
   $canLeaseFiles = ($Format -eq 'files') -and ($null -ne $leaseType) -and ($leaseType.GetMethod('CreateFileDropLease') -ne $null)
   $canLeaseHtml = ($Format -eq 'html') -and ($null -ne $leaseType) -and ($leaseType.GetMethod('CreateHtmlLease') -ne $null)
   if ($canLeaseFiles -or $canLeaseHtml) {
@@ -14909,11 +14909,11 @@ function Invoke-RichClipboardPaste {
       }
     }
     $lease = if ($canLeaseFiles) {
-      [WcuClipboardLease]::CreateFileDropLease([string[]]$Files, $RestoreClipboard, [int]$targetProcess)
+      [DshcwClipboardLease]::CreateFileDropLease([string[]]$Files, $RestoreClipboard, [int]$targetProcess)
     } else {
-      [WcuClipboardLease]::CreateHtmlLease($Html, $plain, $RestoreClipboard, [int]$targetProcess)
+      [DshcwClipboardLease]::CreateHtmlLease($Html, $plain, $RestoreClipboard, [int]$targetProcess)
     }
-    $backendUsed = if ($canLeaseFiles) { 'wcu-clipboard-lease-hdrop' } else { 'wcu-clipboard-lease-html' }
+    $backendUsed = if ($canLeaseFiles) { 'dshcw-clipboard-lease-hdrop' } else { 'dshcw-clipboard-lease-html' }
     try {
       [void](Test-Failsafe -Corner)
       $pasteTarget = [WindowsComputerUseNative]::FocusedWindow([WindowsComputerUseNative]::GetForegroundWindow())
@@ -14986,7 +14986,7 @@ function Invoke-RichClipboardPaste {
     }
   }
 
-  # Fallback path (only when WcuClipboardLease helper is unavailable).
+  # Fallback path (only when DshcwClipboardLease helper is unavailable).
   $hasNativeSnap = ('WindowsComputerUseNative' -as [type]) -and
     ([WindowsComputerUseNative].GetMethod('CaptureClipboardSnapshotNative') -ne $null) -and
     ([WindowsComputerUseNative].GetMethod('RestoreClipboardSnapshotNative') -ne $null)
@@ -15096,7 +15096,7 @@ function Invoke-RichClipboardPaste {
 
 function Begin-ClipboardLease {
   param([string]$Text, [bool]$RestoreClipboard)
-  if (-not ('WcuClipboardLease' -as [type])) {
+  if (-not ('DshcwClipboardLease' -as [type])) {
     if (Test-Path function:Ensure-ClipboardHelperLoaded) {
       Ensure-ClipboardHelperLoaded
     } else {
@@ -15104,7 +15104,7 @@ function Begin-ClipboardLease {
       $precompiled = (Get-Command Import-PackagedHelper -ErrorAction SilentlyContinue) -and (Import-PackagedHelper -Name clipboard -Source $clipboardSource)
       if (-not $precompiled) {
         $runtimeKey = $PSVersionTable.PSEdition.ToLowerInvariant() + '-clr' + [Environment]::Version.Major
-        $dll = Join-Path (Get-HelperCacheDir) ("wcu-clipboard-" + $runtimeKey + '-' + (Get-NativeSourceHash -Source $clipboardSource) + ".dll")
+        $dll = Join-Path (Get-HelperCacheDir) ("dshcw-clipboard-" + $runtimeKey + '-' + (Get-NativeSourceHash -Source $clipboardSource) + ".dll")
         $references = @('System.Windows.Forms', 'System.Drawing')
         if ($PSVersionTable.PSEdition -eq 'Core') {
           $references = @(Get-ChildItem -LiteralPath (Join-Path $PSHOME 'ref') -Filter '*.dll' | ForEach-Object { $_.FullName })
@@ -15139,7 +15139,7 @@ function Begin-ClipboardLease {
       if ($uwpPid -gt 0) { $targetProcess = $uwpPid }
     }
   }
-  return New-Object -TypeName WcuClipboardLease -ArgumentList @($Text, $RestoreClipboard, [int]$targetProcess)
+  return New-Object -TypeName DshcwClipboardLease -ArgumentList @($Text, $RestoreClipboard, [int]$targetProcess)
 }
 
 function Test-IsEditableFocusTarget {
@@ -15392,7 +15392,7 @@ function Invoke-BoundedUiaPatternCall {
           [WindowsComputerUseNative]::ProbeWindowStatus([IntPtr]$Hwnd, [uint32]200)
         } else { 'responsive' }
         if ($probeAfter -eq 'hung') {
-          throw "WCU_TARGET_UNRESPONSIVE: target window (HWND $Hwnd) is not responding (hung) after ${TimeoutMs}ms waiting on UIA $MethodName."
+          throw "DSHCW_TARGET_UNRESPONSIVE: target window (HWND $Hwnd) is not responding (hung) after ${TimeoutMs}ms waiting on UIA $MethodName."
         }
         if ($null -eq $script:BackgroundReport) { $script:BackgroundReport = [ordered]@{} }
         $script:BackgroundReport['verification'] = 'sent'
@@ -15448,7 +15448,7 @@ function Test-IsRecoverableUiaPatternError {
     if ($null -ne $tNotAvailable -and $tNotAvailable.IsInstanceOfType($candEx)) { return $false }
     if ($candEx.HResult -in $hardDeniedHrs) { return $false }
   }
-  if ($allMsg -match '(?i)(WCU_TARGET_UNRESPONSIVE|WCU_TARGET_MODAL_BLOCKED|WCU_NEEDS_INPUT|WCU_USER_|WCU_PRIVACY_CURTAIN|ELEVATED_TARGET_DENIED|INPUT_TARGET_|PASSWORD_|CREDENTIAL_|COMPUTER_USE_|ELEMENT_READ_ONLY|ELEMENT_DISABLED|INVALID_ARGUMENTS|IM_SEARCHBOX_|CLIPBOARD_LEASE_LOST)') {
+  if ($allMsg -match '(?i)(DSHCW_TARGET_UNRESPONSIVE|DSHCW_TARGET_MODAL_BLOCKED|DSHCW_NEEDS_INPUT|DSHCW_USER_|DSHCW_PRIVACY_CURTAIN|ELEVATED_TARGET_DENIED|INPUT_TARGET_|PASSWORD_|CREDENTIAL_|COMPUTER_USE_|ELEMENT_READ_ONLY|ELEMENT_DISABLED|INVALID_ARGUMENTS|IM_SEARCHBOX_|CLIPBOARD_LEASE_LOST)') {
     return $false
   }
   if ($allMsg -match '(?i)(0x80040200|0x80040201|0x80070005|UIA_E_ELEMENTNOTENABLED|UIA_E_ELEMENTNOTAVAILABLE|E_ACCESSDENIED|access\s+is\s+denied|element\s+not\s+available|no\s+longer\s+available|not\s+enabled|is\s+disabled|modal\s+dialog|unresponsive|\bhung\b|elevated|uipi|privacy\s+curtain|password|credential|cancelled|canceled)') {
@@ -15486,9 +15486,9 @@ function Invoke-ElementPattern {
     if (Test-Path function:Assert-NativeInputTarget) {
       Assert-NativeInputTarget $elHwnd
     } elseif ((Test-Path function:Test-WindowResponsive) -and -not (Test-WindowResponsive -Hwnd $elHwnd)) {
-      throw "WCU_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
+      throw "DSHCW_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
     } elseif ((Test-Path function:Get-WindowProbeStatus) -and (Get-WindowProbeStatus $elHwnd 500) -eq 'hung') {
-      throw "WCU_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
+      throw "DSHCW_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
     }
   }
   $script:BackgroundReport = $null
@@ -15649,9 +15649,9 @@ function Invoke-ElementAction {
     if (Test-Path function:Assert-NativeInputTarget) {
       Assert-NativeInputTarget $elHwnd
     } elseif ((Test-Path function:Test-WindowResponsive) -and -not (Test-WindowResponsive -Hwnd $elHwnd)) {
-      throw "WCU_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
+      throw "DSHCW_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
     } elseif ((Test-Path function:Get-WindowProbeStatus) -and (Get-WindowProbeStatus $elHwnd 500) -eq 'hung') {
-      throw "WCU_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
+      throw "DSHCW_TARGET_UNRESPONSIVE: target window (HWND $elHwnd) is not responding (hung); no input was sent. Check list_windows for a Ghost overlay or restart the app."
     }
   }
   $script:BackgroundReport = $null
@@ -15763,7 +15763,7 @@ function Invoke-ElementScroll {
 # both, before anything is sent.
 function Assert-InputAllowed {
   param([string]$What)
-  if ($script:WcuQuiet) { throw "WCU_NEEDS_INPUT: $What needs the real pointer or keyboard." }
+  if ($script:DshcwQuiet) { throw "DSHCW_NEEDS_INPUT: $What needs the real pointer or keyboard." }
 }
 
 # Adds what a background element action gave back to the result.
@@ -15925,7 +15925,7 @@ function Remove-OldScreenshots {
   $script:LastScreenshotCleanupUtc = $now
   $cutoff = $now.AddMinutes(-30)
   try {
-    foreach ($file in [System.IO.Directory]::EnumerateFiles($env:TEMP, 'windows-computer-use-*.png')) {
+    foreach ($file in [System.IO.Directory]::EnumerateFiles($env:TEMP, 'dsh-control-windows-*.png')) {
       if ([System.IO.File]::GetLastWriteTimeUtc($file) -lt $cutoff) { Remove-TempFile $file }
     }
   } catch { }
@@ -16810,7 +16810,7 @@ function Capture-ScreenRectWithHdrSupport {
     }
   }
 
-  $allowDxgi = ($env:WCU_DISABLE_HDR_DXGI -ne '1') -and $hasNativeHdr -and ($mappableHdrRegions.Count -gt 0)
+  $allowDxgi = ($env:DSHCW_DISABLE_HDR_DXGI -ne '1') -and $hasNativeHdr -and ($mappableHdrRegions.Count -gt 0)
   $singleDxgiAttempted = $false
 
   # Fast path: entire capture lies on a single confirmed+calibrated HDR monitor -> direct GPU ROI readback + tone map.
@@ -16834,13 +16834,13 @@ function Capture-ScreenRectWithHdrSupport {
         4, 80)
     } $null
     if ($null -ne $dx -and ($dx.Reason -eq 'topology_changed' -or $dx.Reason -eq 'output_not_found')) {
-      throw 'WCU_DISPLAY_TOPOLOGY_CHANGED: display topology changed during HDR capture; retry screenshot.'
+      throw 'DSHCW_DISPLAY_TOPOLOGY_CHANGED: display topology changed during HDR capture; retry screenshot.'
     }
     if ($null -ne $dx -and $dx.Ok -and $dx.IsToneMapped -and $null -ne $dx.BgraPixels -and
         $r.InterLeft -eq $X -and $r.InterTop -eq $Y -and $r.InterWidth -eq $Width -and $r.InterHeight -eq $Height) {
       $postRegions = @(Invoke-Safe { [WindowsComputerUseNative]::GetMonitorHdrRegionsForRect($X, $Y, $Width, $Height) } @())
       if (-not (Test-MonitorRegionsTopologyMatch -Before $regions -After $postRegions)) {
-        throw 'WCU_DISPLAY_TOPOLOGY_CHANGED: display topology or HDR calibration changed during capture; retry screenshot.'
+        throw 'DSHCW_DISPLAY_TOPOLOGY_CHANGED: display topology or HDR calibration changed during capture; retry screenshot.'
       }
       & $effectiveGuard
       $hdrBmp = Convert-BgraBytesToBitmap -BgraBytes $dx.BgraPixels -Width $dx.Width -Height $dx.Height
@@ -16852,7 +16852,7 @@ function Capture-ScreenRectWithHdrSupport {
     # (Security guard is checked directly below before CopyFromScreen, covering both DXGI wait and midRegions query.)
     $midRegions = @(Invoke-Safe { [WindowsComputerUseNative]::GetMonitorHdrRegionsForRect($X, $Y, $Width, $Height) } @())
     if (-not (Test-MonitorRegionsTopologyMatch -Before $regions -After $midRegions)) {
-      throw 'WCU_DISPLAY_TOPOLOGY_CHANGED: display topology changed before GDI fallback; retry screenshot.'
+      throw 'DSHCW_DISPLAY_TOPOLOGY_CHANGED: display topology changed before GDI fallback; retry screenshot.'
     }
   }
 
@@ -16882,7 +16882,7 @@ function Capture-ScreenRectWithHdrSupport {
             4, 80)
         } $null
         if ($null -ne $dx -and ($dx.Reason -eq 'topology_changed' -or $dx.Reason -eq 'output_not_found')) {
-          throw 'WCU_DISPLAY_TOPOLOGY_CHANGED: display topology changed during multi-monitor HDR capture; retry screenshot.'
+          throw 'DSHCW_DISPLAY_TOPOLOGY_CHANGED: display topology changed during multi-monitor HDR capture; retry screenshot.'
         }
         & $effectiveGuard
         if ($null -ne $dx -and $dx.Ok -and $dx.IsToneMapped -and $null -ne $dx.BgraPixels) {
@@ -16899,14 +16899,14 @@ function Capture-ScreenRectWithHdrSupport {
       }
       $postRegions = @(Invoke-Safe { [WindowsComputerUseNative]::GetMonitorHdrRegionsForRect($X, $Y, $Width, $Height) } @())
       if (-not (Test-MonitorRegionsTopologyMatch -Before $regions -After $postRegions)) {
-        throw 'WCU_DISPLAY_TOPOLOGY_CHANGED: display topology or HDR calibration changed during multi-monitor capture; retry screenshot.'
+        throw 'DSHCW_DISPLAY_TOPOLOGY_CHANGED: display topology or HDR calibration changed during multi-monitor capture; retry screenshot.'
       }
       & $effectiveGuard
       if ($allMapped) { $hdrToneMapped = $true }
     } elseif ($singleDxgiAttempted -and $regions.Count -gt 0) {
       $postRegions = @(Invoke-Safe { [WindowsComputerUseNative]::GetMonitorHdrRegionsForRect($X, $Y, $Width, $Height) } @())
       if (-not (Test-MonitorRegionsTopologyMatch -Before $regions -After $postRegions)) {
-        throw 'WCU_DISPLAY_TOPOLOGY_CHANGED: display topology changed during GDI fallback; retry screenshot.'
+        throw 'DSHCW_DISPLAY_TOPOLOGY_CHANGED: display topology changed during GDI fallback; retry screenshot.'
       }
       & $effectiveGuard
     } else {
@@ -16926,7 +16926,7 @@ function Capture-Screenshot {
   param(
     [object]$WindowElement = $null,
     [int]$MaxWidth = 1280,
-    [bool]$IncludeImageData = ($script:WcuImageData -ne $false),
+    [bool]$IncludeImageData = ($script:DshcwImageData -ne $false),
     [switch]$InMemory,
     [switch]$WindowOnly,
     [double[]]$Region,
@@ -16950,7 +16950,7 @@ function Capture-Screenshot {
   )
   $isSecurityBlockMessage = {
     param([string]$Msg)
-    return ($Msg -match '^WCU_(PRIVACY_CURTAIN_ACTIVE|CREDENTIAL_WINDOW_BLOCKED)')
+    return ($Msg -match '^DSHCW_(PRIVACY_CURTAIN_ACTIVE|CREDENTIAL_WINDOW_BLOCKED)')
   }
   $invokeCaptureGuard = {
     param([bool]$ScreenWide = $false, [bool]$IncludeForeground = $false)
@@ -16979,10 +16979,10 @@ function Capture-Screenshot {
   if (-not $SkipGuardCheck) {
     & $invokeCaptureGuard ($null -eq $WindowElement) $false
   }
-  $background = $env:WCU_BACKGROUND_DESKTOP -eq '1'
-  if ($WindowOnly -and $null -eq $WindowElement) { throw 'WCU_VISUAL_CAPTURE: target window unavailable.' }
+  $background = $env:DSHCW_BACKGROUND_DESKTOP -eq '1'
+  if ($WindowOnly -and $null -eq $WindowElement) { throw 'DSHCW_VISUAL_CAPTURE: target window unavailable.' }
   if ($background -and $null -eq $WindowElement) {
-    throw 'WCU_BACKGROUND_DESKTOP_TARGET_REQUIRED: capture a window by its nativeWindowHandle.'
+    throw 'DSHCW_BACKGROUND_DESKTOP_TARGET_REQUIRED: capture a window by its nativeWindowHandle.'
   }
   if ($Zoom -lt 1.0 -or $Zoom -gt 4.0) { throw 'INVALID_ARGUMENTS: zoom must be between 1 and 4.' }
 
@@ -17074,7 +17074,7 @@ function Capture-Screenshot {
     $clipReq = @{ x = [int]$cxRaw; y = [int]$cyRaw; width = $cwInt; height = $chInt }
   }
 
-  $skipTempForInline = $IncludeImageData -and ([string]$env:WCU_IMAGE_MODE -eq 'inline') -and [string]::IsNullOrWhiteSpace($OutputPath)
+  $skipTempForInline = $IncludeImageData -and ([string]$env:DSHCW_IMAGE_MODE -eq 'inline') -and [string]::IsNullOrWhiteSpace($OutputPath)
   $willWriteTempShot = (-not $InMemory) -and (-not $skipTempForInline)
   if ($willWriteTempShot -and (Test-Path function:Remove-OldScreenshots)) { Remove-OldScreenshots }
   # Query live physical virtual screen via GetVirtualScreen() so display hot-plug /
@@ -17217,7 +17217,7 @@ function Capture-Screenshot {
             if ($null -ne $directCrop) { $clipAlreadyApplied = $true; $appliedClipRect = $directCrop }
           }
         } catch {
-          if ((& $isSecurityBlockMessage $_.Exception.Message) -or ($_.Exception.Message -match '^WCU_DISPLAY_TOPOLOGY_CHANGED:')) { throw }
+          if ((& $isSecurityBlockMessage $_.Exception.Message) -or ($_.Exception.Message -match '^DSHCW_DISPLAY_TOPOLOGY_CHANGED:')) { throw }
           # The native window capture chain remains available after a race or
           # an unavailable desktop surface; no focus change is requested here.
         } finally {
@@ -17263,14 +17263,14 @@ function Capture-Screenshot {
   }
 
   if ($null -eq $bmp) {
-    if ($WindowOnly) { throw 'WCU_VISUAL_CAPTURE: no unobstructed window image.' }
-    if ($background) { throw 'WCU_BACKGROUND_DESKTOP_LIMIT: Windows could not capture this window on the background desktop.' }
+    if ($WindowOnly) { throw 'DSHCW_VISUAL_CAPTURE: no unobstructed window image.' }
+    if ($background) { throw 'DSHCW_BACKGROUND_DESKTOP_LIMIT: Windows could not capture this window on the background desktop.' }
     if ($windowCaptureFailed) {
       # Target window has no capturable surface (minimized/hidden): never apply
       # a window-relative clip or gridCell onto the desktop origin, which would
       # silently crop the top-left of the primary monitor.
       if (($hasClip -and $effectiveClipSpace -eq 'window') -or $hasGridCell) {
-        throw 'WCU_CLIP_WINDOW_UNAVAILABLE: target window could not be captured; window-space clip cannot fall back to desktop.'
+        throw 'DSHCW_CLIP_WINDOW_UNAVAILABLE: target window could not be captured; window-space clip cannot fall back to desktop.'
       }
       $windowCaptureFailed = $true
     }
@@ -17413,14 +17413,14 @@ function Capture-Screenshot {
     if ($ReturnBitmap) { $returnBitmapObj = $bmp; $bmp = $null }
     else { $bmp.Dispose(); $bmp = $null }
     $byteLength = $pngBytes.Length
-    # Skip redundant %TEMP% PNG write ONLY when WCU_IMAGE_MODE=inline (preserving legacy $shot.path when unset/empty).
+    # Skip redundant %TEMP% PNG write ONLY when DSHCW_IMAGE_MODE=inline (preserving legacy $shot.path when unset/empty).
     $writeTempFile = (-not $InMemory) -and (-not $skipTempForInline)
     if ($writeTempFile) {
-      $file = if (-not [string]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath } else { Join-Path $env:TEMP ("windows-computer-use-" + [Guid]::NewGuid().ToString("N") + ".png") }
+      $file = if (-not [string]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath } else { Join-Path $env:TEMP ("dsh-control-windows-" + [Guid]::NewGuid().ToString("N") + ".png") }
       [System.IO.File]::WriteAllBytes($file, $pngBytes)
     }
   } else {
-    $file = if (-not [string]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath } else { Join-Path $env:TEMP ("windows-computer-use-" + [Guid]::NewGuid().ToString("N") + ".png") }
+    $file = if (-not [string]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath } else { Join-Path $env:TEMP ("dsh-control-windows-" + [Guid]::NewGuid().ToString("N") + ".png") }
     $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
     if ($ReturnBitmap) { $returnBitmapObj = $bmp; $bmp = $null }
     else { $bmp.Dispose(); $bmp = $null }
@@ -17723,7 +17723,7 @@ function Confirm-VisualPoint {
   param([object]$InputObject,[object]$Point,[bool]$Foreground)
   $guard = Get-Prop $InputObject '_visualGuard' $null
   if ($null -eq $guard) { return }
-  $stale = 'WCU_VISUAL_STALE: the window or icon changed. Observe the window again.'
+  $stale = 'DSHCW_VISUAL_STALE: the window or icon changed. Observe the window again.'
   $target = Get-ObservationWindow $InputObject
   if ($null -eq $target -or $target.processId -ne $guard.pid -or $target.nativeWindowHandle -ne $InputObject.nativeWindowHandle) { throw $stale }
 
@@ -17752,7 +17752,7 @@ function Confirm-VisualPoint {
       $shot = Capture-Screenshot -WindowElement $target -MaxWidth 1280 -InMemory -WindowOnly -Grid 'none' -Annotate 'none'
     }
   } catch {
-    if ($_.Exception.Message -match '^WCU_(PRIVACY_CURTAIN_ACTIVE|CREDENTIAL_WINDOW_BLOCKED)') { throw }
+    if ($_.Exception.Message -match '^DSHCW_(PRIVACY_CURTAIN_ACTIVE|CREDENTIAL_WINDOW_BLOCKED)') { throw }
     throw $stale
   }
 
@@ -18191,7 +18191,7 @@ function Invoke-BridgeFillAndConfirm {
     if ($fgH -gt 0 -and (Test-Path function:Get-SingleWindowInfo)) { $dlgWin = Get-SingleWindowInfo $fgH }
   }
   if ($null -eq $dlgWin -or -not (Get-Prop $dlgWin 'nativeWindowHandle' 0)) {
-    throw 'WCU_BRIDGE_DIALOG_NOT_FOUND: target native file dialog could not be resolved.'
+    throw 'DSHCW_BRIDGE_DIALOG_NOT_FOUND: target native file dialog could not be resolved.'
   }
   $dlgHwnd = [int64]$dlgWin.nativeWindowHandle
   $dlgCls = [string](Get-Prop $dlgWin 'className' '')
@@ -18204,7 +18204,7 @@ function Invoke-BridgeFillAndConfirm {
     }
   }
   if (-not (Test-IsSupportedNativeDialogClass $dlgCls)) {
-    throw "WCU_BRIDGE_NOT_NATIVE_DIALOG: target window (HWND $dlgHwnd, class '$dlgCls') is not a supported native file dialog."
+    throw "DSHCW_BRIDGE_NOT_NATIVE_DIALOG: target window (HWND $dlgHwnd, class '$dlgCls') is not a supported native file dialog."
   }
   if (Test-Path function:Assert-NativeInputTarget) { Assert-NativeInputTarget $dlgHwnd }
   if (Test-Path function:Assert-NotCredentialWindow) { Assert-NotCredentialWindow -WindowElement $dlgWin -Context 'bridge_fill_and_confirm' }
@@ -18215,11 +18215,11 @@ function Invoke-BridgeFillAndConfirm {
   }
   $nativeDlg = Resolve-NativeDialogControls -Window $dlgWin -WindowRoot $winRoot -KnownFolderOverrides $KnownFolderOverrides
   if ($null -eq $nativeDlg -or -not $nativeDlg.Contains('controls')) {
-    throw "WCU_BRIDGE_DIALOG_CONTROLS_MISSING: could not resolve native dialog controls for HWND $dlgHwnd."
+    throw "DSHCW_BRIDGE_DIALOG_CONTROLS_MISSING: could not resolve native dialog controls for HWND $dlgHwnd."
   }
   $ctrls = $nativeDlg['controls']
   if (-not $ctrls.Contains('fileNameInput')) {
-    throw "WCU_BRIDGE_FILENAME_INPUT_MISSING: fileNameInput control was not found on dialog HWND $dlgHwnd."
+    throw "DSHCW_BRIDGE_FILENAME_INPUT_MISSING: fileNameInput control was not found on dialog HWND $dlgHwnd."
   }
   $fnCtrl = $ctrls['fileNameInput']
   $editHwnd = [int64](Get-Prop $fnCtrl 'nativeWindowHandle' 0)
@@ -18231,7 +18231,7 @@ function Invoke-BridgeFillAndConfirm {
     $fnEl = Invoke-Safe { Resolve-Element ([string]$fnCtrl.elementId) $InputObject } $null
   }
   if ($null -eq $fnEl) {
-    throw "WCU_BRIDGE_FILENAME_ELEMENT_MISSING: unable to resolve fileNameInput element for HWND $dlgHwnd."
+    throw "DSHCW_BRIDGE_FILENAME_ELEMENT_MISSING: unable to resolve fileNameInput element for HWND $dlgHwnd."
   }
   if (Test-Path function:Assert-NotPasswordOrCredentialTarget) {
     Assert-NotPasswordOrCredentialTarget -Element $fnEl -Hwnd $editHwnd
@@ -18242,7 +18242,7 @@ function Invoke-BridgeFillAndConfirm {
     $editMethod = Set-ElementValue -Element $fnEl -Value $targetPath
   }
   if ($null -eq $editMethod) {
-    throw "WCU_BRIDGE_SET_FAILED: could not write file path into fileNameInput (HWND $editHwnd)."
+    throw "DSHCW_BRIDGE_SET_FAILED: could not write file path into fileNameInput (HWND $editHwnd)."
   }
 
   $readbackVal = $null
@@ -18259,7 +18259,7 @@ function Invoke-BridgeFillAndConfirm {
       [string]::Equals(([string]$readbackVal).Trim(), $targetPath.Trim(), [System.StringComparison]::Ordinal)
     )
     if (-not $readbackOk) {
-      throw "WCU_BRIDGE_READBACK_MISMATCH: fileNameInput readback did not match requested path; confirmation aborted."
+      throw "DSHCW_BRIDGE_READBACK_MISMATCH: fileNameInput readback did not match requested path; confirmation aborted."
     }
   }
 
@@ -18270,7 +18270,7 @@ function Invoke-BridgeFillAndConfirm {
   $overwriteDlgInfo = $null
   if ($doConfirm) {
     if (-not $ctrls.Contains('confirmButton')) {
-      throw "WCU_BRIDGE_CONFIRM_BUTTON_MISSING: confirmButton control was not found on dialog HWND $dlgHwnd."
+      throw "DSHCW_BRIDGE_CONFIRM_BUTTON_MISSING: confirmButton control was not found on dialog HWND $dlgHwnd."
     }
     $okCtrl = $ctrls['confirmButton']
     $okHwnd = [int64](Get-Prop $okCtrl 'nativeWindowHandle' 0)
@@ -18282,7 +18282,7 @@ function Invoke-BridgeFillAndConfirm {
       $okEl = Invoke-Safe { Resolve-Element ([string]$okCtrl.elementId) $InputObject } $null
     }
     if ($null -eq $okEl) {
-      throw "WCU_BRIDGE_CONFIRM_ELEMENT_MISSING: unable to resolve confirmButton element for HWND $dlgHwnd."
+      throw "DSHCW_BRIDGE_CONFIRM_ELEMENT_MISSING: unable to resolve confirmButton element for HWND $dlgHwnd."
     }
     $dlgPid = if (Test-Path function:Get-WindowProcessId) { Get-WindowProcessId $dlgHwnd } else { [uint32]0 }
     $beforePopups = @()
@@ -18297,7 +18297,7 @@ function Invoke-BridgeFillAndConfirm {
       $confirmMethod = Invoke-ElementPattern -Element $okEl -Hwnd $dlgHwnd
     }
     if ($null -eq $confirmMethod) {
-      throw "WCU_BRIDGE_CONFIRM_FAILED: could not invoke confirmButton on dialog HWND $dlgHwnd."
+      throw "DSHCW_BRIDGE_CONFIRM_FAILED: could not invoke confirmButton on dialog HWND $dlgHwnd."
     }
 
     $pollSw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -21234,7 +21234,7 @@ function Get-TreeResult {
   $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
   $viewMode = Get-ViewMode $InputObject "control"
   $includeOffscreen = [bool](Get-Prop $InputObject "includeOffscreen" $false)
-  $internalDetail = [string](Get-Prop $InputObject "_wcuDetailLevel" "")
+  $internalDetail = [string](Get-Prop $InputObject "_dshcwDetailLevel" "")
   $detailLevel = if ($internalDetail -eq "find") { "find" } else { Get-DetailLevel $InputObject "compact" }
   $budgetMs = [int](Get-Prop $InputObject "treeTimeoutMs" 5000)
   if ($budgetMs -lt 100 -or $budgetMs -gt 30000) { throw "treeTimeoutMs must be between 100 and 30000." }
@@ -21618,11 +21618,11 @@ function Invoke-LaunchApp {
   $rawTarget = [Environment]::ExpandEnvironmentVariables([string](Get-Prop $InputObject 'target' ''))
   if ($rawTarget -match '^[\\/]{2,}') { throw 'LAUNCH_POLICY_DENIED: network paths are not supported.' }
   $resolved = Resolve-LaunchTarget $rawTarget
-  $background = $env:WCU_BACKGROUND_DESKTOP -eq '1'
+  $background = $env:DSHCW_BACKGROUND_DESKTOP -eq '1'
   if ($background -and ($resolved.kind -ne 'file' -or [IO.Path]::GetExtension($resolved.target) -notin @('.exe','.com'))) {
-    throw 'WCU_BACKGROUND_DESKTOP_LIMIT: the hidden desktop starts an application executable only. Shortcuts and installed or Store apps open on the user''s desktop (desktop:"current").'
+    throw 'DSHCW_BACKGROUND_DESKTOP_LIMIT: the hidden desktop starts an application executable only. Shortcuts and installed or Store apps open on the user''s desktop (desktop:"current").'
   }
-  $approved = [bool](Get-Prop $InputObject '_wcuLaunchApproved' $false)
+  $approved = [bool](Get-Prop $InputObject '_dshcwLaunchApproved' $false)
   $arguments = [string](Get-Prop $InputObject 'arguments' '')
   $directory = [string](Get-Prop $InputObject 'workingDirectory' '')
   if ($arguments -match '[\x00\r\n]' -or $directory -match '[\x00-\x1f]') { throw 'LAUNCH_INVALID_ARGUMENTS: arguments and workingDirectory must be single-line strings.' }
@@ -21650,13 +21650,13 @@ function Invoke-LaunchApp {
       }
       finally { foreach ($com in @($link, $shell)) { if ($null -ne $com) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($com) } } }
       if ([string]::IsNullOrWhiteSpace($program)) {
-        if (-not $approved) { throw 'WCU_APPROVAL_REQUIRED: launching shortcuts without a direct local target requires host approval.' }
+        if (-not $approved) { throw 'DSHCW_APPROVAL_REQUIRED: launching shortcuts without a direct local target requires host approval.' }
       } elseif (-not [IO.Path]::IsPathRooted($program)) {
         $program = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetDirectoryName($resolved.target)) $program))
       }
     }
     if ($program -match '^[\\/]{2,}') { throw 'LAUNCH_POLICY_DENIED: network shortcut targets are not supported.' }
-    if ($effectiveArguments.Trim() -and -not $approved) { throw 'WCU_APPROVAL_REQUIRED: launching with arguments requires host approval or explicit standalone configuration.' }
+    if ($effectiveArguments.Trim() -and -not $approved) { throw 'DSHCW_APPROVAL_REQUIRED: launching with arguments requires host approval or explicit standalone configuration.' }
     $commandHosts = @('cmd', 'powershell', 'pwsh', 'wt', 'wsl', 'bash', 'sh', 'conhost', 'wscript', 'cscript', 'mshta', 'rundll32', 'regsvr32', 'msiexec', 'forfiles', 'schtasks', 'pcalua', 'ftp', 'python', 'pythonw', 'node', 'deno', 'bun', 'perl', 'ruby', 'php')
     $name = ([IO.Path]::GetFileNameWithoutExtension($program.TrimEnd('.', ' '))).ToLowerInvariant()
     if ($effectiveArguments.Trim() -and $name -in $commandHosts) { throw "LAUNCH_COMMAND_REFUSED: $name runs the commands in its arguments. launch_app starts command interpreters and script hosts only without arguments; run commands with DSH's own shell tool." }
@@ -21690,7 +21690,7 @@ function Invoke-LaunchApp {
     $cSb = New-Object System.Text.StringBuilder 128
     $selfPid = [uint32]$PID
     $hostPidVal = [uint32]0
-    [void][uint32]::TryParse([string]$env:WCU_HOST_PID, [ref]$hostPidVal)
+    [void][uint32]::TryParse([string]$env:DSHCW_HOST_PID, [ref]$hostPidVal)
     $tkPidVal = [uint32]([Math]::Max(0, [int]$script:TakeoverProcessId))
     $allowDshLaunch = (Test-Path function:Test-AllowDshHostControl) -and (Test-AllowDshHostControl)
     foreach ($h in $Handles) {
@@ -21830,10 +21830,10 @@ function Invoke-LaunchApp {
   }
 
   $initialTopHandles = @([WindowsComputerUseNative]::TopLevelWindows())
-  $buildGrant = Get-Prop $InputObject '_wcuBuildGrant' $null
+  $buildGrant = Get-Prop $InputObject '_dshcwBuildGrant' $null
   $startBuild = {
     if (-not $approved -or $arguments -or $directory -or $resolved.kind -ne 'file' -or $rawTarget -cne $resolved.target) {
-      throw 'WCU_APPROVAL_REQUIRED: invalid build launch.'
+      throw 'DSHCW_APPROVAL_REQUIRED: invalid build launch.'
     }
     $activateBuild = -not $background -and [bool](Get-Prop $InputObject 'activate' $false)
     [WindowsComputerUseNative]::StartTrustedBuild($resolved.target,$buildGrant.root,$buildGrant.rootId,$buildGrant.fileId,$buildGrant.recursive,$buildGrant.expires,$activateBuild)
@@ -21959,7 +21959,7 @@ function Invoke-LaunchApp {
   }
   if ($buildGrant) {
     [void](Test-Failsafe)
-    if ($script:WcuLowDisruption) { [WcuInputHold]::Snapshot() }
+    if ($script:DshcwLowDisruption) { [DshcwInputHold]::Snapshot() }
     $buildPid = & $startBuild
   } else {
     $shellWindows = $null; $desktop = $null; $document = $null; $application = $null
@@ -21975,7 +21975,7 @@ function Invoke-LaunchApp {
       $application = $document.Application
       [void](Test-Failsafe)
       $show = if ([bool](Get-Prop $InputObject 'activate' $false)) { 1 } else { 4 }
-      if ($script:WcuLowDisruption) { [WcuInputHold]::Snapshot() }
+      if ($script:DshcwLowDisruption) { [DshcwInputHold]::Snapshot() }
       $application.ShellExecute($resolved.target, $arguments, $directory, 'open', $show)
     } catch {
       throw ('LAUNCH_SHELL_FAILED: ' + $_.Exception.Message + ' An interactive Explorer desktop is required; the request is not retried as a tool child process.')
@@ -22028,7 +22028,7 @@ function Invoke-LaunchApp {
   # Low disruption: an app that comes forward by itself does not get the
   # user's typing; it goes to the window they were in. Emit the 140B hint once
   # per persistent session to avoid repeating static boilerplate on every launch.
-  if ($script:WcuLowDisruption -and $observed.Count -and [WcuInputHold]::ArmGuard([long[]]@($observed | ForEach-Object { [int64]$_.nativeWindowHandle }), [long[]]@($observed | ForEach-Object { [int64]$_.processId }))) {
+  if ($script:DshcwLowDisruption -and $observed.Count -and [DshcwInputHold]::ArmGuard([long[]]@($observed | ForEach-Object { [int64]$_.nativeWindowHandle }), [long[]]@($observed | ForEach-Object { [int64]$_.processId }))) {
     if (-not $script:LaunchGuardUserInputHintSent) {
       $result['userInput'] = 'If the user types while this app is in front, the foreground goes back to their window first, until they click into it themselves.'
       if ($Persistent) { $script:LaunchGuardUserInputHintSent = $true }
@@ -22055,7 +22055,7 @@ function Get-DesktopInputMutexName {
     try { $script:CachedUserSid = $identity.User.Value }
     finally { $identity.Dispose() }
   }
-  return "Local\DSH-WCU-Input-v1-$script:CachedUserSid"
+  return "Local\DSH-DSHCW-Input-v1-$script:CachedUserSid"
 }
 
 function Enter-DesktopInput {
@@ -22265,13 +22265,13 @@ function Test-PreCommitAnchor {
   $oldName = [string]$entry.name
   $oldAid = [string]$entry.automationId
   if ($oldType -and $newType -and $oldType -ne $newType) {
-    throw "WCU_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' controlType changed from '$oldType' to '$newType' before dispatch; re-observe before acting."
+    throw "DSHCW_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' controlType changed from '$oldType' to '$newType' before dispatch; re-observe before acting."
   }
   if ($oldAid -and $newAid -and $oldAid -ne $newAid) {
-    throw "WCU_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' automationId changed from '$oldAid' to '$newAid' before dispatch; re-observe before acting."
+    throw "DSHCW_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' automationId changed from '$oldAid' to '$newAid' before dispatch; re-observe before acting."
   }
   if ($oldName -and $newName -and $oldName -cne $newName -and (-not $oldAid -or $oldAid -ne $newAid) -and $oldType -in @('Button','MenuItem','Hyperlink','TabItem','ListItem')) {
-    throw "WCU_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' label changed from '$oldName' to '$newName' before dispatch; re-observe before acting."
+    throw "DSHCW_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' label changed from '$oldName' to '$newName' before dispatch; re-observe before acting."
   }
   $newBox = Convert-Rect (Invoke-Safe { $c.BoundingRectangle } $null)
   $newOffscreen = Invoke-Safe { [bool]$c.IsOffscreen } $false
@@ -22283,18 +22283,18 @@ function Test-PreCommitAnchor {
       return [ordered]@{ reanchored = ($dx -ne 0 -or $dy -ne 0); dx = $dx; dy = $dy; x = $newBox.centerX; y = $newBox.centerY; boundingBox = $newBox }
     }
     if ($PatternOnly -and $null -ne $oldBox -and $oldBox.width -gt 0 -and $oldBox.height -gt 0 -and $newOffscreen) {
-      throw "WCU_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' lost its visible bounding box and became offscreen before pattern dispatch (a popup or dialog may have closed); re-observe before acting."
+      throw "DSHCW_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' lost its visible bounding box and became offscreen before pattern dispatch (a popup or dialog may have closed); re-observe before acting."
     }
     return [ordered]@{ reanchored = $false; dx = 0; dy = 0; x = $null; y = $null; boundingBox = $null }
   }
   if ($null -eq $newBox -or $newBox.width -le 0 -or $newBox.height -le 0) {
-    throw "WCU_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' lost its visible bounding box before dispatch; re-observe before acting."
+    throw "DSHCW_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' lost its visible bounding box before dispatch; re-observe before acting."
   }
   $dx = [int]($newBox.centerX - [int]$oldBox.centerX)
   $dy = [int]($newBox.centerY - [int]$oldBox.centerY)
   $dist = [Math]::Sqrt(($dx * $dx) + ($dy * $dy))
   if ($dist -gt $MaxShiftPx) {
-    throw "WCU_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' shifted by $([int][Math]::Round($dist))px (dx=$dx, dy=$dy > ${MaxShiftPx}px) before dispatch; re-observe before acting."
+    throw "DSHCW_TARGET_DRIFTED_BEFORE_COMMIT: element '$ElementId' shifted by $([int][Math]::Round($dist))px (dx=$dx, dy=$dy > ${MaxShiftPx}px) before dispatch; re-observe before acting."
   }
   $entry.boundingBox = $newBox
   if ($dx -ne 0 -or $dy -ne 0) {
@@ -22575,7 +22575,7 @@ function Invoke-DesktopMicroBatch {
         $mdFromStep = if ($LastStepResult.Contains('blockedByModalDialog') -and $null -ne $LastStepResult['blockedByModalDialog']) { $LastStepResult['blockedByModalDialog'] } else { $LastStepResult['openedDialog'] }
         return @{ stop = $true; reason = 'modal_dialog_opened'; modalDialog = $mdFromStep }
       }
-      $batchCurtainOn = if (Test-Path function:Test-PrivacyCurtainEnabled) { Test-PrivacyCurtainEnabled } else { (([string]$env:WCU_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false')) }
+      $batchCurtainOn = if (Test-Path function:Test-PrivacyCurtainEnabled) { Test-PrivacyCurtainEnabled } else { (([string]$env:DSHCW_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false')) }
       if ($batchCurtainOn -and $LastStepResult.Contains('traceMeta') -and $null -ne $LastStepResult['traceMeta'] -and [bool](Get-Prop $LastStepResult['traceMeta'] 'isPassword' $false)) {
         return @{ stop = $true; reason = 'password_focus_blocked' }
       }
@@ -22603,7 +22603,7 @@ function Invoke-DesktopMicroBatch {
       }
     }
     # 4. Password focus guard (Win32 HWND & UIA FocusedElement)
-    $fenceCurtainOn = if (Test-Path function:Test-PrivacyCurtainEnabled) { Test-PrivacyCurtainEnabled } else { (([string]$env:WCU_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false')) }
+    $fenceCurtainOn = if (Test-Path function:Test-PrivacyCurtainEnabled) { Test-PrivacyCurtainEnabled } else { (([string]$env:DSHCW_PRIVACY_CURTAIN_ENABLED).Trim().ToLowerInvariant() -notin @('0','false')) }
     if ($fenceCurtainOn -and $hasFocusedWin -and (Test-Path function:Test-Win32PasswordHwnd)) {
       $focHwnd = [WindowsComputerUseNative]::FocusedWindow([IntPtr]$batchHwnd).ToInt64()
       if ($focHwnd -gt 0 -and (Test-Win32PasswordHwnd $focHwnd)) {
@@ -22653,8 +22653,8 @@ function Invoke-DesktopMicroBatch {
         $stepArgs['nativeWindowHandle'] = $batchHwnd
         if ($expectedPid -gt 0) { $stepArgs['processId'] = $expectedPid }
       }
-      $stepArgs['_wcuBatchStep'] = $true
-      $stepArgs['_wcuBatchIntermediate'] = ($idx -lt ($normalizedSteps.Count - 1))
+      $stepArgs['_dshcwBatchStep'] = $true
+      $stepArgs['_dshcwBatchIntermediate'] = ($idx -lt ($normalizedSteps.Count - 1))
 
       $stRes = $null
       try {
@@ -22667,7 +22667,7 @@ function Invoke-DesktopMicroBatch {
         $errMsg = $_.Exception.Message
         $aborted = $true
         $stepError = $errMsg
-        if ($errMsg -match '(?i)(WCU_USER_STOPPED|USER_STOPPED|FAILSAFE)') {
+        if ($errMsg -match '(?i)(DSHCW_USER_STOPPED|USER_STOPPED|FAILSAFE)') {
           $stopReason = 'userStopped'
           $userStoppedFlag = $true
         } elseif ($errMsg -match '(?i)(PASSWORD_|CREDENTIAL_)') {
@@ -22734,43 +22734,43 @@ function Invoke-DesktopMicroBatch {
 function Invoke-Action {
   param([string]$Action, [object]$inputObject = $null, [switch]$Internal)
 
-  $savedWcuImageData = $script:WcuImageData
-  $savedWcuCornerFailsafe = $script:WcuCornerFailsafe
-  $savedWcuQuiet = $script:WcuQuiet
-  $savedWcuSeries = $script:WcuSeries
-  $savedWcuLowDisruption = $script:WcuLowDisruption
-  $savedWcuHostCompact = $script:WcuHostCompact
-  $savedWcuHolding = $script:WcuHolding
+  $savedDshcwImageData = $script:DshcwImageData
+  $savedDshcwCornerFailsafe = $script:DshcwCornerFailsafe
+  $savedDshcwQuiet = $script:DshcwQuiet
+  $savedDshcwSeries = $script:DshcwSeries
+  $savedDshcwLowDisruption = $script:DshcwLowDisruption
+  $savedDshcwHostCompact = $script:DshcwHostCompact
+  $savedDshcwHolding = $script:DshcwHolding
 
-  $background = $env:WCU_BACKGROUND_DESKTOP -eq '1'
+  $background = $env:DSHCW_BACKGROUND_DESKTOP -eq '1'
   $cornerCfg = $null
   if (-not $Internal) {
     $script:LastPointCoveredDismissCandidates = @()
-    $script:WcuImageData = [bool](Get-Prop $inputObject '_wcuImageData' ($env:WCU_IMAGE_MODE -ne 'file'))
-    $script:WcuCornerFailsafe = [bool](Get-Prop $inputObject '_wcuCornerFailsafe' $true)
+    $script:DshcwImageData = [bool](Get-Prop $inputObject '_dshcwImageData' ($env:DSHCW_IMAGE_MODE -ne 'file'))
+    $script:DshcwCornerFailsafe = [bool](Get-Prop $inputObject '_dshcwCornerFailsafe' $true)
     $cornerCfg = if (Get-Command Sync-CornerFailsafe -ErrorAction SilentlyContinue) {
-      Sync-CornerFailsafe -AllowCorner:$script:WcuCornerFailsafe -StartMonitor:([bool]$Persistent)
+      Sync-CornerFailsafe -AllowCorner:$script:DshcwCornerFailsafe -StartMonitor:([bool]$Persistent)
     } else { $null }
     # Set by the server: a background attempt (no indicator, no Esc stop) and the
     # operation series (host turn) this call belongs to.
-    $script:WcuQuiet = [bool](Get-Prop $inputObject '_wcuQuiet' $false)
-    $script:WcuSeries = Get-Prop $inputObject '_wcuSeries' $null
+    $script:DshcwQuiet = [bool](Get-Prop $inputObject '_dshcwQuiet' $false)
+    $script:DshcwSeries = Get-Prop $inputObject '_dshcwSeries' $null
     # Low disruption on the user's desktop: real input holds the user's own
     # input and replays it afterwards, and a window DSH leaves in front is
-    # guarded (WcuInputHold).
-    $script:WcuLowDisruption = [bool](Get-Prop $inputObject '_wcuLowDisruption' $false) -and -not $background
+    # guarded (DshcwInputHold).
+    $script:DshcwLowDisruption = [bool](Get-Prop $inputObject '_dshcwLowDisruption' $false) -and -not $background
     # DSH's window sits on top in its corner while it works (Step-AsideHostWindow).
-    $script:WcuHostCompact = [bool](Get-Prop $inputObject '_wcuHostCompact' $false) -and -not $background
-    $script:WcuHolding = $false
+    $script:DshcwHostCompact = [bool](Get-Prop $inputObject '_dshcwHostCompact' $false) -and -not $background
+    $script:DshcwHolding = $false
   }
   if ($background) {
     $nativeTarget = Get-Prop $inputObject 'nativeWindowHandle' $null
     if ($null -ne $nativeTarget -and [WindowsComputerUseNative]::TopLevelWindows() -notcontains [IntPtr]([long]$nativeTarget)) {
-      throw 'WCU_BACKGROUND_DESKTOP_WINDOW_UNAVAILABLE: the target window is not on this background desktop.'
+      throw 'DSHCW_BACKGROUND_DESKTOP_WINDOW_UNAVAILABLE: the target window is not on this background desktop.'
     }
     if ($Action -in @('move','drag','focus','activate_window') -or (Get-Prop $inputObject 'activate' $false) -or
         ($Action -eq 'element_info' -and $null -ne (Get-Prop $inputObject 'x' $null))) {
-      throw 'WCU_BACKGROUND_DESKTOP_LIMIT: this action requires the input desktop.'
+      throw 'DSHCW_BACKGROUND_DESKTOP_LIMIT: this action requires the input desktop.'
     }
   }
   if ($Action -notin @('health','wait','disarm_input_hold','release_input','input_state','test_case_application')) {
@@ -22783,19 +22783,19 @@ function Invoke-Action {
     $internalInputActions = @('bridge_fill_and_confirm','desktop_micro_batch')
     if ($Action -in @('launch_app','click','double_click','move','drag','scroll','type_text','keypress','focus','invoke','set_value','activate_window','close_window','move_window') -or (Get-Prop $inputObject 'activate' $false)) {
       $inputLease = Enter-DesktopInput -Skip:$background
-      $script:TakeoverProcessId = [int](Get-Prop $inputObject '_wcuTakeoverPid' 0)
-      if ($env:WCU_CANCEL_EVENT) { [WindowsComputerUseNative]::SetStopListener($script:TakeoverProcessId) }
+      $script:TakeoverProcessId = [int](Get-Prop $inputObject '_dshcwTakeoverPid' 0)
+      if ($env:DSHCW_CANCEL_EVENT) { [WindowsComputerUseNative]::SetStopListener($script:TakeoverProcessId) }
       [void](Test-Failsafe)
     } elseif ($Action -in $internalInputActions) {
       $inputLease = Enter-DesktopInput -Skip:$background
-      $script:TakeoverProcessId = [int](Get-Prop $inputObject '_wcuTakeoverPid' 0)
-      if ($env:WCU_CANCEL_EVENT) { [WindowsComputerUseNative]::SetStopListener($script:TakeoverProcessId) }
+      $script:TakeoverProcessId = [int](Get-Prop $inputObject '_dshcwTakeoverPid' 0)
+      if ($env:DSHCW_CANCEL_EVENT) { [WindowsComputerUseNative]::SetStopListener($script:TakeoverProcessId) }
       [void](Test-Failsafe)
     }
   }
 
   $within = $null
-  $withinId = [string](Get-Prop $inputObject '_wcuWithinId' '')
+  $withinId = [string](Get-Prop $inputObject '_dshcwWithinId' '')
   if ($withinId) {
     $within = Resolve-Element $withinId $inputObject
     if ($Action -ne 'find') {
@@ -22806,7 +22806,7 @@ function Invoke-Action {
   switch ($Action) {
     "launch_app" { return (Invoke-LaunchApp $inputObject) }
     "input_state" {
-      $state = [WcuInputHold]::UserState()
+      $state = [DshcwInputHold]::UserState()
       return [ordered]@{ ok = $true; action = 'input_state'; held = $state.Held; heldKeys = @($state.HeldKeys); fullscreen = $state.Fullscreen; notification = $state.Notification; foreground = $state.Foreground }
     }
     "release_input" {
@@ -22815,13 +22815,13 @@ function Invoke-Action {
       return [ordered]@{ ok = $true; action = 'release_input'; released = @($released) }
     }
     "disarm_input_hold" {
-      $script:WcuHolding = $false
+      $script:DshcwHolding = $false
       $disarmed = $true
       $hooksActive = $false
-      if (('WcuInputHold' -as [type]) -and [WcuInputHold].GetMethod('Disarm') -ne $null) {
-        $disarmed = [bool][WcuInputHold]::Disarm()
-        if ([WcuInputHold].GetMethod('IsHookActive') -ne $null) {
-          $hooksActive = [bool][WcuInputHold]::IsHookActive()
+      if (('DshcwInputHold' -as [type]) -and [DshcwInputHold].GetMethod('Disarm') -ne $null) {
+        $disarmed = [bool][DshcwInputHold]::Disarm()
+        if ([DshcwInputHold].GetMethod('IsHookActive') -ne $null) {
+          $hooksActive = [bool][DshcwInputHold]::IsHookActive()
         }
       }
       return [ordered]@{ ok = $true; action = 'disarm_input_hold'; disarmed = $disarmed; hooksActive = $hooksActive }
@@ -22843,7 +22843,7 @@ function Invoke-Action {
       $active = if ($curtainOn) { $null } else { Get-ObservationWindow ([pscustomobject]@{}) -Foreground }
       if ($null -ne $active) { Update-WindowCache $active }
       Write-BackendStage 'health-native-window-complete'
-      $failsafeBool = if ($null -ne $cornerCfg) { [bool]($cornerCfg.enabled -and $cornerCfg.supported) } else { [bool]($script:WcuCornerFailsafe -and [string]$env:WCU_FAILSAFE -ne '0' -and -not $background) }
+      $failsafeBool = if ($null -ne $cornerCfg) { [bool]($cornerCfg.enabled -and $cornerCfg.supported) } else { [bool]($script:DshcwCornerFailsafe -and [string]$env:DSHCW_FAILSAFE -ne '0' -and -not $background) }
       $healthOut = [ordered]@{
         ok = $true
         platform = "Windows"
@@ -22988,7 +22988,7 @@ function Invoke-Action {
         if ($windowOnly) {
           try { $treeResult.screenshot = Capture-Screenshot @capParams -WindowOnly }
           catch {
-            if ($_.Exception.Message -match '^WCU_(PRIVACY_CURTAIN_ACTIVE|CREDENTIAL_WINDOW_BLOCKED)') { throw }
+            if ($_.Exception.Message -match '^DSHCW_(PRIVACY_CURTAIN_ACTIVE|CREDENTIAL_WINDOW_BLOCKED)') { throw }
             $treeResult['captureError'] = $_.Exception.Message; return $treeResult
           }
         } else {
@@ -23064,7 +23064,7 @@ function Invoke-Action {
         viewMode = Get-ViewMode $inputObject "control"
         includeOffscreen = [bool](Get-Prop $inputObject "includeOffscreen" $false)
         detailLevel = "compact"
-        _wcuDetailLevel = $scanDetail
+        _dshcwDetailLevel = $scanDetail
         treeTimeoutMs = Get-Prop $inputObject "treeTimeoutMs" 5000
         windowTitle = Get-Prop $inputObject "windowTitle" $null
         processId = Get-Prop $inputObject "processId" $null
@@ -23114,7 +23114,7 @@ function Invoke-Action {
             viewMode = $findInput.viewMode
             includeOffscreen = $findInput.includeOffscreen
             detailLevel = "compact"
-            _wcuDetailLevel = $scanDetail
+            _dshcwDetailLevel = $scanDetail
             treeTimeoutMs = [Math]::Min([int]$findInput.treeTimeoutMs, 2500)
             nativeWindowHandle = $pHwnd
             activate = $false
@@ -23161,7 +23161,7 @@ function Invoke-Action {
         $remForPrimary = $maxResults - $results.Count
         $primaryTree = $null
         if ($scope -ne 'desktop' -and $scope -ne 'web_content' -and (Test-Path function:Invoke-FastNativeFind)) {
-          $uniqueEdit = $controlType -eq 'Edit' -and (Get-Prop $inputObject '_wcuUniqueEdit' $false)
+          $uniqueEdit = $controlType -eq 'Edit' -and (Get-Prop $inputObject '_dshcwUniqueEdit' $false)
           $primaryTree = Invoke-FastNativeFind -InputObject $findInput -Scope $scope -Query $query -ControlType $controlType -MaxResults $remForPrimary -ScanDetail $scanDetail -UniqueEdit:$uniqueEdit -FindWithin $within
         }
         if ($null -eq $primaryTree) {
@@ -23202,7 +23202,7 @@ function Invoke-Action {
       }
       # I5-R1: Virtualized List/DataGrid fast-path realization via ItemContainerPattern -> VirtualizedItemPattern.Realize() -> ScrollItemPattern.ScrollIntoView().
       $containerElIdForFind = [string](Get-Prop $inputObject 'containerElementId' '')
-      if ($results.Count -eq 0 -and -not (Get-Prop $inputObject '_wcuPassiveFind' $false) -and -not [string]::IsNullOrWhiteSpace($query) -and $scope -ne 'desktop' -and (Test-Path function:Find-VirtualizedItemsInWindow)) {
+      if ($results.Count -eq 0 -and -not (Get-Prop $inputObject '_dshcwPassiveFind' $false) -and -not [string]::IsNullOrWhiteSpace($query) -and $scope -ne 'desktop' -and (Test-Path function:Find-VirtualizedItemsInWindow)) {
         $virtContainerEl = if (-not [string]::IsNullOrWhiteSpace($containerElIdForFind) -and (Test-Path function:Resolve-Element)) {
           Invoke-Safe { Resolve-Element $containerElIdForFind $inputObject } $null
         } else { $null }
@@ -23219,7 +23219,7 @@ function Invoke-Action {
       }
       $enriched = New-Object System.Collections.Generic.List[object]
       $viewport = $null
-      if ($withinId -and (Get-Prop $inputObject '_wcuViewport' $false)) {
+      if ($withinId -and (Get-Prop $inputObject '_dshcwViewport' $false)) {
         $viewport = Convert-Rect $within.Current.BoundingRectangle
         if ($null -eq $viewport) { throw 'BATCH_CONTAINER_UNCONFIRMED: scroll area has no visible bounds.' }
       }
@@ -23396,7 +23396,7 @@ function Invoke-Action {
       # Resolve element without requiring a non-empty BoundingRectangle when a direct UIA pattern
       # can execute in the background (avoids false errors on UWP/XAML buttons with empty rects).
       $point = Get-PointFromArgs $inputObject -AllowEmptyRect:$canTryPatternFirst
-      if (Get-Prop $inputObject '_wcuGuardBatchButton' $false) { Assert-BatchButton $point.element }
+      if (Get-Prop $inputObject '_dshcwGuardBatchButton' $false) { Assert-BatchButton $point.element }
       $result = [ordered]@{ ok = $true; action = "click"; x = $point.x; y = $point.y; button = $button; elementId = $point.elementId }
       if ($clickCount -gt 1) { $result["clickCount"] = $clickCount }
       if ($modifiers.Count -gt 0) { $result["modifiers"] = $modifiers }
@@ -23539,7 +23539,7 @@ function Invoke-Action {
     "double_click" {
       [void](Test-Failsafe)
       $point = Get-PointFromArgs $inputObject
-      if (Get-Prop $inputObject '_wcuGuardBatchButton' $false) { Assert-BatchButton $point.element }
+      if (Get-Prop $inputObject '_dshcwGuardBatchButton' $false) { Assert-BatchButton $point.element }
       $button = Get-Prop $inputObject "button" "left"
       [void](Get-ButtonFlags $button)
       $dispatch = [string](Get-Prop $inputObject "dispatch" "auto")
@@ -23648,7 +23648,7 @@ function Invoke-Action {
           $fStr = ('' + $rf).Trim()
           if ([string]::IsNullOrWhiteSpace($fStr)) { continue }
           if (-not ([IO.File]::Exists($fStr) -or [IO.Directory]::Exists($fStr))) {
-            throw "WCU_DRAG_FILE_NOT_FOUND: file does not exist: $fStr"
+            throw "DSHCW_DRAG_FILE_NOT_FOUND: file does not exist: $fStr"
           }
           $fileList.Add([IO.Path]::GetFullPath($fStr))
         }
@@ -23771,7 +23771,7 @@ function Invoke-Action {
           throw "INVALID_ARGUMENTS: specify either path or fromText/toText, not both."
         }
         $dragTargetWin = if (Has-WindowTarget $inputObject) { Get-ObservationWindow $inputObject } else { Get-ObservationWindow ([pscustomobject]@{}) 'active_window' }
-        if ($null -eq $dragTargetWin) { throw "WCU_DRAG_TEXT_NOT_FOUND: no active target window available for text-based drag." }
+        if ($null -eq $dragTargetWin) { throw "DSHCW_DRAG_TEXT_NOT_FOUND: no active target window available for text-based drag." }
         $dragHwnd = [int64]$dragTargetWin.nativeWindowHandle
         if (Test-Path function:Assert-NotCredentialWindow) { Assert-NotCredentialWindow -WindowElement $dragTargetWin -Context 'drag' }
         # 1. Try UIA TextPattern.FindText first (exact layout rects, zero OCR latency).
@@ -23827,14 +23827,14 @@ function Invoke-Action {
             includeScreenshot = $false
             resolveControl = $false
             activate = [bool](Get-Prop $inputObject 'activate' $false)
-            _wcuInternalOcr = $true
-            _wcuSeries = $script:WcuSeries
+            _dshcwInternalOcr = $true
+            _dshcwSeries = $script:DshcwSeries
           }
-          $prevLd = $script:WcuLowDisruption; $prevHc = $script:WcuHostCompact; $prevCf = $script:WcuCornerFailsafe; $prevQt = $script:WcuQuiet
+          $prevLd = $script:DshcwLowDisruption; $prevHc = $script:DshcwHostCompact; $prevCf = $script:DshcwCornerFailsafe; $prevQt = $script:DshcwQuiet
           try {
             $ocrRes = Invoke-Action 'ocr' $ocrArgs -Internal
           } finally {
-            $script:WcuLowDisruption = $prevLd; $script:WcuHostCompact = $prevHc; $script:WcuCornerFailsafe = $prevCf; $script:WcuQuiet = $prevQt
+            $script:DshcwLowDisruption = $prevLd; $script:DshcwHostCompact = $prevHc; $script:DshcwCornerFailsafe = $prevCf; $script:DshcwQuiet = $prevQt
           }
           if (Test-Path function:Resolve-OcrDragTextSpan) {
             $spanRes = Resolve-OcrDragTextSpan -OcrLines @($ocrRes.lines) -FromText $fromText -ToText $toText
@@ -23842,7 +23842,7 @@ function Invoke-Action {
               $fromOk = ($null -ne $spanRes -and [bool]$spanRes.fromFound)
               $toOk = ($null -ne $spanRes -and [bool]$spanRes.toFound)
               $missing = if (-not $fromOk -and -not $toOk) { "fromText '$fromText' and toText '$toText'" } elseif (-not $fromOk) { "fromText '$fromText'" } else { "toText '$toText'" }
-              throw "WCU_DRAG_TEXT_NOT_FOUND: could not locate $missing via UIA TextPattern or OCR."
+              throw "DSHCW_DRAG_TEXT_NOT_FOUND: could not locate $missing via UIA TextPattern or OCR."
             }
             $resolvedStart = $spanRes.start
             $resolvedEnd = $spanRes.end
@@ -23857,7 +23857,7 @@ function Invoke-Action {
             }
             if ($null -eq $fromHit -or $null -eq $toHit) {
               $missing = if ($null -eq $fromHit -and $null -eq $toHit) { "fromText '$fromText' and toText '$toText'" } elseif ($null -eq $fromHit) { "fromText '$fromText'" } else { "toText '$toText'" }
-              throw "WCU_DRAG_TEXT_NOT_FOUND: could not locate $missing via UIA TextPattern or OCR."
+              throw "DSHCW_DRAG_TEXT_NOT_FOUND: could not locate $missing via UIA TextPattern or OCR."
             }
             $fb = $fromHit.boundingBox; $tb = $toHit.boundingBox
             $resolvedStart = [pscustomobject]@{ x = [int][Math]::Round($fb.x + 2); y = [int][Math]::Round($fb.y + ($fb.height / 2.0)) }
@@ -23936,14 +23936,14 @@ function Invoke-Action {
           $mouseDown = $true
           # Under Low disruption the user's input waits for the stroke, so a
           # long one moves faster: about a second at most.
-          $pause = if ($script:WcuLowDisruption -and $path.Count -gt 40) { [Math]::Max(8, [int](1000 / $path.Count)) } else { 25 }
+          $pause = if ($script:DshcwLowDisruption -and $path.Count -gt 40) { [Math]::Max(8, [int](1000 / $path.Count)) } else { 25 }
           for ($i = 1; $i -lt $path.Count; $i++) {
             $pt = $path[$i]
             Move-ToPoint -X ([int]$pt.x) -Y ([int]$pt.y) -DragWaypoint
             $state.moved = $pt
             Start-Sleep -Milliseconds $pause
           }
-          if ($script:WcuHostCompact) { [void](Get-InputWindowAt $last.x $last.y) }
+          if ($script:DshcwHostCompact) { [void](Get-InputWindowAt $last.x $last.y) }
         } finally {
           if ($mouseDown -and [WindowsComputerUseNative]::SendMouseEvent(0, 0, [uint32]$flags[1], 0) -ne 1) { throw 'COMPUTER_USE_INPUT_UNAVAILABLE: Windows rejected mouse release.' }
         }
@@ -23959,8 +23959,8 @@ function Invoke-Action {
     }
     "scroll" {
       [void](Test-Failsafe)
-      $strictContainer = [bool](Get-Prop $inputObject '_wcuScrollContainer' $false)
-      if ((Get-Prop $inputObject '_wcuScrollWindow' $false) -and (Has-WindowTarget $inputObject)) {
+      $strictContainer = [bool](Get-Prop $inputObject '_dshcwScrollContainer' $false)
+      if ((Get-Prop $inputObject '_dshcwScrollWindow' $false) -and (Has-WindowTarget $inputObject)) {
         $rect = Get-FreshWindowRect (Get-ObservationWindow $inputObject)
         if ($null -eq $rect -or $rect.width -le 0 -or $rect.height -le 0) { throw 'BATCH_TARGET_CHANGED: window has no visible bounds.' }
         $point = @{ x = [int]($rect.x + $rect.width / 2); y = [int]($rect.y + $rect.height / 2); element = $null; elementId = $null }
@@ -24069,7 +24069,7 @@ function Invoke-Action {
           $typed = Set-FocusedEditText $window $text
           if ($null -ne $typed) {
             if (-not (Test-Path function:Test-IsShellChromeWindow) -or -not (Test-IsShellChromeWindow $window)) {
-              $script:InputWindow = @{ series = $script:WcuSeries; hwnd = [int64]$window; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+              $script:InputWindow = @{ series = $script:DshcwSeries; hwnd = [int64]$window; at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
             }
             # Typed when the field grew by the text, or (in place of a selection)
             # now holds it. Sensitive/password controls are blocked fail-closed.
@@ -24090,8 +24090,8 @@ function Invoke-Action {
               Add-TypedValueReadback -Result $result -ReadBack $value -RequestArgs $inputObject -Element $typedEl -Hwnd ([int64]$typed.hwnd)
             } elseif ($null -ne $value -and ($null -eq $typedEl -or -not (Invoke-Safe { [bool]$typedEl.Current.IsPassword } $true))) {
               $fv = [string]$value
-              $exp = Get-Prop $inputObject '_wcuExpectValue' $null
-              if ($null -ne $exp) { $result['_wcuExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
+              $exp = Get-Prop $inputObject '_dshcwExpectValue' $null
+              if ($null -ne $exp) { $result['_dshcwExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
               $result["verifyValue"] = if ($fv.Length -gt 200) { $fv.Substring(0, 200) + "..." } else { $fv }
             }
             if (-not $verified) { $result["note"] = "The field's length changed by $($typed.grew), not by the length of the text: it may limit its length or drop some characters. Check the field." }
@@ -24187,7 +24187,7 @@ function Invoke-Action {
         $lockedFocusHwnd = [WindowsComputerUseNative]::FocusedWindow($lockedFrontHwnd).ToInt64()
         $lockedFocusEl = Invoke-Safe { [System.Windows.Automation.AutomationElement]::FocusedElement } $null
         if (Test-Path function:Wait-InlineEditFocusReady) {
-          $isBatchType = [bool](Get-Prop $inputObject '_wcuBatchStep' $false) -or [bool](Get-Prop $inputObject '_wcuBatchIntermediate' $false)
+          $isBatchType = [bool](Get-Prop $inputObject '_dshcwBatchStep' $false) -or [bool](Get-Prop $inputObject '_dshcwBatchIntermediate' $false)
           $inlineReady = Wait-InlineEditFocusReady -FrontHwnd $lockedFrontHwnd -CurrentFocusHwnd $lockedFocusHwnd -CurrentFocusElement $lockedFocusEl -IsBatchStep $isBatchType
           if ($null -ne $inlineReady -and [bool]$inlineReady.switched) {
             $lockedFocusHwnd = [int64]$inlineReady.hwnd
@@ -24217,7 +24217,7 @@ function Invoke-Action {
           }
           [void](Test-Failsafe -Corner)
           $ok = [bool][WindowsComputerUseNative]::SendUnicodeText($text, $front, $focus)
-          $isBatchMidStep = [bool](Get-Prop $inputObject '_wcuBatchIntermediate' $false)
+          $isBatchMidStep = [bool](Get-Prop $inputObject '_dshcwBatchIntermediate' $false)
           $typed = Wait-SendInputEdit $front $focus $edit $text.Length -BatchIntermediate:$isBatchMidStep
           if (-not $ok -or $typed -eq 'incomplete') {
             throw 'INPUT_TEXT_INCOMPLETE: the full text was not confirmed in the target. Some text may already be present. Inspect the field before retrying.'
@@ -24227,7 +24227,7 @@ function Invoke-Action {
           $result["verification"] = if ($result["verified"]) { 'observed' } else { 'unconfirmed' }
           if ($typed -eq 'changed') { $result["note"] = 'The field holds the typed text, and the application added text or changed letter case (for example autocomplete). Check the field if the exact value matters.' }
           $siVal = $null
-          $wantSiRead = (-not $result["verified"]) -or ($null -ne (Get-Prop $inputObject '_wcuExpectValue' $null))
+          $wantSiRead = (-not $result["verified"]) -or ($null -ne (Get-Prop $inputObject '_dshcwExpectValue' $null))
           if ($wantSiRead) {
             $siEl = if ($null -ne $lockedFocusEl) { $lockedFocusEl } else { Invoke-Safe { [System.Windows.Automation.AutomationElement]::FocusedElement } $null }
             $siHwnd = if ($focus.ToInt64() -gt 0) { $focus.ToInt64() } else { $lockedFocusHwnd }
@@ -24250,8 +24250,8 @@ function Invoke-Action {
                 Add-TypedValueReadback -Result $result -ReadBack $siVal -RequestArgs $inputObject -Element $siEl -Hwnd $siHwnd
               } elseif (-not $siPwd) {
                 $fv = [string]$siVal
-                $exp = Get-Prop $inputObject '_wcuExpectValue' $null
-                if ($null -ne $exp) { $result['_wcuExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
+                $exp = Get-Prop $inputObject '_dshcwExpectValue' $null
+                if ($null -ne $exp) { $result['_dshcwExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
                 $result["verifyValue"] = if ($fv.Length -gt 200) { $fv.Substring(0, 200) + "..." } else { $fv }
               }
               $siNorm = ([string]$siVal) -replace "`r`n", "`n"
@@ -24349,7 +24349,7 @@ function Invoke-Action {
           if ($script:LastPasteInfo -and -not $script:LastPasteInfo.clipboardRestored -and $restore) { $result["clipboardRestoreNote"] = 'Previous clipboard was not restored because the target read was not confirmed or restoration failed; requested text remains available for a late paste.' }
           # Always attempt lightweight bounded readback whenever a focused element/HWND is available
           # (not only when focusedControl != null), skipping password/sensitive controls fail-closed.
-          $wantExpectRead = $null -ne (Get-Prop $inputObject '_wcuExpectValue' $null)
+          $wantExpectRead = $null -ne (Get-Prop $inputObject '_dshcwExpectValue' $null)
           $pasteVal = $null
           $pasteReadObserved = $false
           $verifyText = if ($format -eq 'html' -and (Test-Path function:Convert-HtmlToPlainFallback)) {
@@ -24548,8 +24548,8 @@ function Invoke-Action {
                 Add-TypedValueReadback -Result $result -ReadBack $pasteVal -RequestArgs $inputObject -Element $pasteVerifyEl -Hwnd $pasteVerifyHwnd
               } elseif ($null -ne $pasteVal -and ($null -eq $pasteVerifyEl -or -not (Invoke-Safe { [bool]$pasteVerifyEl.Current.IsPassword } $true))) {
                 $fv = [string]$pasteVal
-                $exp = Get-Prop $inputObject '_wcuExpectValue' $null
-                if ($null -ne $exp) { $result['_wcuExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
+                $exp = Get-Prop $inputObject '_dshcwExpectValue' $null
+                if ($null -ne $exp) { $result['_dshcwExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
                 $result["verifyValue"] = if ($fv.Length -gt 200) { $fv.Substring(0, 200) + "..." } else { $fv }
               }
               if ($pasteReadObserved) {
@@ -24777,12 +24777,12 @@ function Invoke-Action {
       $elementId = [string](Get-Prop $inputObject "elementId" "")
       $fallback = [bool](Get-Prop $inputObject "fallbackClick" $true)
       $kind = [string](Get-Prop $inputObject "action" "default")
-      $verifyTrayIcon = [bool](Get-Prop $inputObject '_wcuVerifyTrayIcon' $false)
-      $expTrayHwnd = [int64](Get-Prop $inputObject '_wcuExpectedTrayHwnd' 0)
-      $expTrayPid = [int](Get-Prop $inputObject '_wcuExpectedTrayPid' 0)
+      $verifyTrayIcon = [bool](Get-Prop $inputObject '_dshcwVerifyTrayIcon' $false)
+      $expTrayHwnd = [int64](Get-Prop $inputObject '_dshcwExpectedTrayHwnd' 0)
+      $expTrayPid = [int](Get-Prop $inputObject '_dshcwExpectedTrayPid' 0)
       if ($verifyTrayIcon) { $fallback = $false }
       $el = Resolve-Element $elementId $inputObject
-      if (Get-Prop $inputObject '_wcuGuardBatchButton' $false) { Assert-BatchButton $el }
+      if (Get-Prop $inputObject '_dshcwGuardBatchButton' $false) { Assert-BatchButton $el }
       $elHwnd = if ($verifyTrayIcon) { Get-ElementWindow $el -LiveOnly } else { Get-ElementWindow $el }
       if ($verifyTrayIcon) {
         Assert-TrayIconLiveInvoke -Element $el -ElementHwnd $elHwnd -Kind $kind -ExpectedHwnd $expTrayHwnd -ExpectedPid $expTrayPid -ExpectedElementId $elementId
@@ -24811,7 +24811,7 @@ function Invoke-Action {
         # fallback nor a second invocation is safe after a provider error.
         $method = Invoke-Guarded {
           $invokePattern = $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-          if (Get-Prop $inputObject '_wcuGuardBatchButton' $false) { Assert-BatchButton $el }
+          if (Get-Prop $inputObject '_dshcwGuardBatchButton' $false) { Assert-BatchButton $el }
           [void](Test-Failsafe)
           Invoke-BoundedUiaPatternCall -Pattern $invokePattern -MethodName 'Invoke' -Hwnd $elHwnd -TimeoutMs 4000
           'Invoke'
@@ -24916,13 +24916,13 @@ function Invoke-Action {
                 $result['verified'] = $false
                 $result['verification'] = 'unconfirmed'
               }
-              $wantExpect = Get-Prop $inputObject '_wcuExpectValue' $null
+              $wantExpect = Get-Prop $inputObject '_dshcwExpectValue' $null
               if ($null -ne $wantExpect) {
                 $expNum = [double]0
                 if ([double]::TryParse([string]$wantExpect, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$expNum)) {
-                  $result['_wcuExpectValueMatched'] = ([Math]::Abs($ActualRange - $expNum) -lt 1e-6)
+                  $result['_dshcwExpectValueMatched'] = ([Math]::Abs($ActualRange - $expNum) -lt 1e-6)
                 } else {
-                  $result['_wcuExpectValueMatched'] = [string]::Equals($ActualRange.ToString([System.Globalization.CultureInfo]::InvariantCulture), [string]$wantExpect, [System.StringComparison]::Ordinal)
+                  $result['_dshcwExpectValueMatched'] = [string]::Equals($ActualRange.ToString([System.Globalization.CultureInfo]::InvariantCulture), [string]$wantExpect, [System.StringComparison]::Ordinal)
                 }
               }
             }
@@ -25006,10 +25006,10 @@ function Invoke-Action {
                 $result['verification'] = 'unconfirmed'
               }
             }
-            $wantExpect = Get-Prop $inputObject '_wcuExpectValue' $null
+            $wantExpect = Get-Prop $inputObject '_dshcwExpectValue' $null
             if ($null -ne $wantExpect) {
               $normExpect = ([string]$wantExpect) -replace "`r`n", "`n"
-              $result['_wcuExpectValueMatched'] = ([string]::Equals($RbText, [string]$wantExpect, [System.StringComparison]::Ordinal) -or ($normRead -ceq $normExpect))
+              $result['_dshcwExpectValueMatched'] = ([string]::Equals($RbText, [string]$wantExpect, [System.StringComparison]::Ordinal) -or ($normRead -ceq $normExpect))
             }
           }
           $readBack = & $readCurrentValueText
@@ -25172,8 +25172,8 @@ function Invoke-Action {
               Add-TypedValueReadback -Result $result -ReadBack $FbText -RequestArgs $inputObject -Element $el -Hwnd $hwnd
             } elseif (-not (Invoke-Safe { [bool]$el.Current.IsPassword } $true)) {
               $fv = [string]$FbText
-              $exp = Get-Prop $inputObject '_wcuExpectValue' $null
-              if ($null -ne $exp) { $result['_wcuExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
+              $exp = Get-Prop $inputObject '_dshcwExpectValue' $null
+              if ($null -ne $exp) { $result['_dshcwExpectValueMatched'] = [string]::Equals($fv, [string]$exp, [System.StringComparison]::Ordinal) }
               $result["verifyValue"] = if ($fv.Length -gt 200) { $fv.Substring(0, 200) + "..." } else { $fv }
             }
           }
@@ -25236,7 +25236,7 @@ function Invoke-Action {
         return $result
       }
       $wasMinimized = [WindowsComputerUseNative]::IsIconic([IntPtr]$hwnd)
-      if ($script:WcuLowDisruption) { [WcuInputHold]::Snapshot() }
+      if ($script:DshcwLowDisruption) { [DshcwInputHold]::Snapshot() }
       $result.activated = [bool](Set-WindowForeground $window)
       # Report the window as it is now. The entry above was read before the
       # activation, so a window just restored would still show its minimized
@@ -25256,8 +25256,8 @@ function Invoke-Action {
       if ($stillMinimized) { $result.activated = $false } else { Update-WindowCache $result.window }
       Update-WindowIdentity $inputObject $window
       # Kept in front by request; typing without a target goes here too.
-      if ($result.activated) { $script:InputWindow = @{ series = $script:WcuSeries; hwnd = $hwnd; at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds() } }
-      if ($result.activated -and $script:WcuLowDisruption -and [WcuInputHold]::ArmGuard([long[]]@($hwnd), [long[]]@([int64](Get-WindowProcessId $hwnd)))) { $result['userInput'] = [WcuInputHold]::GuardNote }
+      if ($result.activated) { $script:InputWindow = @{ series = $script:DshcwSeries; hwnd = $hwnd; at = [DateTimeOffset]::Now.ToUnixTimeMilliseconds() } }
+      if ($result.activated -and $script:DshcwLowDisruption -and [DshcwInputHold]::ArmGuard([long[]]@($hwnd), [long[]]@([int64](Get-WindowProcessId $hwnd)))) { $result['userInput'] = [DshcwInputHold]::GuardNote }
       if (-not $result.activated) {
         $result["targetResponsive"] = Get-WindowResponsive $window
         $fgDiagAct = if ($script:LastForegroundFailureDiag) { " [$script:LastForegroundFailureDiag]" } else { '' }
@@ -25334,13 +25334,13 @@ function Invoke-Action {
           }
           $ocrAttemptSw = [Diagnostics.Stopwatch]::StartNew()
           # Internal observations never expose an image path to the host, and must not clobber low-disruption flags.
-          $observationArgs = [pscustomobject]@{scope=(Get-Prop $inputObject 'scope' 'active_window');windowTitle=(Get-Prop $inputObject 'windowTitle' $null);processId=(Get-Prop $inputObject 'processId' $null);nativeWindowHandle=(Get-Prop $inputObject 'nativeWindowHandle' $null);query=$query;resolveControl=$false;activate=$false;_wcuSeries=$script:WcuSeries}
-          $observationArgs | Add-Member NoteProperty '_wcuInternalOcr' $true
-          $prevLdW = $script:WcuLowDisruption; $prevHcW = $script:WcuHostCompact; $prevCfW = $script:WcuCornerFailsafe; $prevQtW = $script:WcuQuiet
+          $observationArgs = [pscustomobject]@{scope=(Get-Prop $inputObject 'scope' 'active_window');windowTitle=(Get-Prop $inputObject 'windowTitle' $null);processId=(Get-Prop $inputObject 'processId' $null);nativeWindowHandle=(Get-Prop $inputObject 'nativeWindowHandle' $null);query=$query;resolveControl=$false;activate=$false;_dshcwSeries=$script:DshcwSeries}
+          $observationArgs | Add-Member NoteProperty '_dshcwInternalOcr' $true
+          $prevLdW = $script:DshcwLowDisruption; $prevHcW = $script:DshcwHostCompact; $prevCfW = $script:DshcwCornerFailsafe; $prevQtW = $script:DshcwQuiet
           try {
             $observation = Invoke-Action 'ocr' $observationArgs -Internal
           } finally {
-            $script:WcuLowDisruption = $prevLdW; $script:WcuHostCompact = $prevHcW; $script:WcuCornerFailsafe = $prevCfW; $script:WcuQuiet = $prevQtW
+            $script:DshcwLowDisruption = $prevLdW; $script:DshcwHostCompact = $prevHcW; $script:DshcwCornerFailsafe = $prevCfW; $script:DshcwQuiet = $prevQtW
           }
           $ocrAttemptSw.Stop()
           $ocrAttempts++
@@ -25349,12 +25349,12 @@ function Invoke-Action {
           $conclusive = -not [bool]$observation.occludedPossible
         } else {
           $budget = [Math]::Max(100, [Math]::Min([int](Get-Prop $inputObject 'treeTimeoutMs' 1000), $timeoutMs - [int]$watch.ElapsedMilliseconds))
-          $observationArgs = [pscustomobject]@{scope=(Get-Prop $inputObject 'scope' 'active_window');windowTitle=(Get-Prop $inputObject 'windowTitle' $null);processId=(Get-Prop $inputObject 'processId' $null);nativeWindowHandle=(Get-Prop $inputObject 'nativeWindowHandle' $null);query=$query;controlType=(Get-Prop $inputObject 'controlType' '');viewMode=(Get-Prop $inputObject 'viewMode' 'control');includeOffscreen=(Get-Prop $inputObject 'includeOffscreen' $false);treeTimeoutMs=$budget;maxDepth=(Get-Prop $inputObject 'maxDepth' 8);maxNodes=(Get-Prop $inputObject 'maxNodes' 1200);maxResults=1;_wcuSeries=$script:WcuSeries}
-          $prevLdF = $script:WcuLowDisruption; $prevHcF = $script:WcuHostCompact; $prevCfF = $script:WcuCornerFailsafe; $prevQtF = $script:WcuQuiet
+          $observationArgs = [pscustomobject]@{scope=(Get-Prop $inputObject 'scope' 'active_window');windowTitle=(Get-Prop $inputObject 'windowTitle' $null);processId=(Get-Prop $inputObject 'processId' $null);nativeWindowHandle=(Get-Prop $inputObject 'nativeWindowHandle' $null);query=$query;controlType=(Get-Prop $inputObject 'controlType' '');viewMode=(Get-Prop $inputObject 'viewMode' 'control');includeOffscreen=(Get-Prop $inputObject 'includeOffscreen' $false);treeTimeoutMs=$budget;maxDepth=(Get-Prop $inputObject 'maxDepth' 8);maxNodes=(Get-Prop $inputObject 'maxNodes' 1200);maxResults=1;_dshcwSeries=$script:DshcwSeries}
+          $prevLdF = $script:DshcwLowDisruption; $prevHcF = $script:DshcwHostCompact; $prevCfF = $script:DshcwCornerFailsafe; $prevQtF = $script:DshcwQuiet
           try {
             $observation = Invoke-Action 'find' $observationArgs -Internal
           } finally {
-            $script:WcuLowDisruption = $prevLdF; $script:WcuHostCompact = $prevHcF; $script:WcuCornerFailsafe = $prevCfF; $script:WcuQuiet = $prevQtF
+            $script:DshcwLowDisruption = $prevLdF; $script:DshcwHostCompact = $prevHcF; $script:DshcwCornerFailsafe = $prevCfF; $script:DshcwQuiet = $prevQtF
           }
           $found = $observation.results.Count -gt 0
           $conclusive = $found -or (-not $observation.truncated)
@@ -26191,7 +26191,7 @@ function Invoke-Action {
         Update-WindowCache $winEl
         Update-WindowIdentity $inputObject $winEl
       }
-      $internalOcr = [bool](Get-Prop $inputObject '_wcuInternalOcr' $false)
+      $internalOcr = [bool](Get-Prop $inputObject '_dshcwInternalOcr' $false)
       $includeShot = [bool](Get-Prop $inputObject 'includeScreenshot' $false)
       $region = Get-Prop $inputObject 'region' $null
       $useDirectBitmapOcr = ($PSVersionTable.PSEdition -ne 'Core')
@@ -26702,19 +26702,19 @@ function Invoke-Action {
     throw
   } finally {
     if ($Internal) {
-      $script:WcuImageData = $savedWcuImageData
-      $script:WcuCornerFailsafe = $savedWcuCornerFailsafe
-      $script:WcuQuiet = $savedWcuQuiet
-      $script:WcuSeries = $savedWcuSeries
-      $script:WcuLowDisruption = $savedWcuLowDisruption
-      $script:WcuHostCompact = $savedWcuHostCompact
-      $script:WcuHolding = $savedWcuHolding
+      $script:DshcwImageData = $savedDshcwImageData
+      $script:DshcwCornerFailsafe = $savedDshcwCornerFailsafe
+      $script:DshcwQuiet = $savedDshcwQuiet
+      $script:DshcwSeries = $savedDshcwSeries
+      $script:DshcwLowDisruption = $savedDshcwLowDisruption
+      $script:DshcwHostCompact = $savedDshcwHostCompact
+      $script:DshcwHolding = $savedDshcwHolding
     } else {
       # A step that failed between Start-Input and Complete-Input still replays.
-      if ($script:WcuHolding) { [void](Stop-InputHold) }
+      if ($script:DshcwHolding) { [void](Stop-InputHold) }
       if ($null -ne $script:BatchBorrowedForeground) {
-        $isBatchStepNow = [bool](Get-Prop $inputObject '_wcuBatchStep' $false)
-        $isBatchMidNow = [bool](Get-Prop $inputObject '_wcuBatchIntermediate' $false)
+        $isBatchStepNow = [bool](Get-Prop $inputObject '_dshcwBatchStep' $false)
+        $isBatchMidNow = [bool](Get-Prop $inputObject '_dshcwBatchIntermediate' $false)
         if ($actionThrew -or ($isBatchStepNow -and -not $isBatchMidNow)) {
           $bbfEnd = $script:BatchBorrowedForeground
           $script:BatchBorrowedForeground = $null
@@ -26772,7 +26772,7 @@ try {
   $inner = $_.Exception
   while ($inner.InnerException) { $inner = $inner.InnerException }
   $hresult = if ($inner.HResult) { ' (HRESULT 0x{0:X8})' -f $inner.HResult } else { '' }
-  [Console]::Error.WriteLine(('WCU_BACKEND_STARTUP_FAILED stage={0}: {1}{2}' -f $script:BackendStage, ($_.Exception.Message -replace '\s+', ' ').Trim(), $hresult))
+  [Console]::Error.WriteLine(('DSHCW_BACKEND_STARTUP_FAILED stage={0}: {1}{2}' -f $script:BackendStage, ($_.Exception.Message -replace '\s+', ' ').Trim(), $hresult))
   exit 3
 }
 Write-BackendStage 'backend-ready'
@@ -26824,8 +26824,8 @@ if ($Persistent) {
     $req = $null
     Write-BackendStage 'request-parse-start'
     try { $req = $line | ConvertFrom-Json } catch {
-      [Console]::Error.WriteLine('WCU_BACKEND_PROTOCOL_ERROR: request was not valid JSON')
-      [Console]::Out.WriteLine('{"id":null,"ok":false,"error":"WCU_BACKEND_PROTOCOL_ERROR: request was not valid JSON"}')
+      [Console]::Error.WriteLine('DSHCW_BACKEND_PROTOCOL_ERROR: request was not valid JSON')
+      [Console]::Out.WriteLine('{"id":null,"ok":false,"error":"DSHCW_BACKEND_PROTOCOL_ERROR: request was not valid JSON"}')
       [Console]::Out.Flush()
       continue
     }
@@ -26837,7 +26837,7 @@ if ($Persistent) {
       if ($name -notin $nativeOnlyActions) { Load-Assemblies }
       $result = Invoke-Action -Action $name -InputObject (Get-Prop $req "args" $null)
       if ($null -eq $result) { throw "Unknown action '$name'." }
-      $notice = [WcuInputHold]::TakeNotice()
+      $notice = [DshcwInputHold]::TakeNotice()
       if ($notice -and $result -is [System.Collections.IDictionary]) { $result['userInputNotice'] = $notice }
     } catch {
       $result = [ordered]@{
@@ -26890,7 +26890,7 @@ if ($Persistent) {
     }
   }
   } finally {
-    if (('WcuInputHold' -as [type]) -and [WcuInputHold].GetMethod('Disarm') -ne $null) { try { [void][WcuInputHold]::Disarm() } catch {} }
+    if (('DshcwInputHold' -as [type]) -and [DshcwInputHold].GetMethod('Disarm') -ne $null) { try { [void][DshcwInputHold]::Disarm() } catch {} }
     if (Test-Path function:Stop-OcrProcess) { Stop-OcrProcess }
     if ([WindowsComputerUseNative].GetMethod('StopCornerMonitor') -ne $null) { [WindowsComputerUseNative]::StopCornerMonitor() }
   }
@@ -26918,7 +26918,7 @@ if ($Persistent) {
       $result['dismissCandidates'] = [object[]]@($script:LastPointCoveredDismissCandidates)
     }
   } finally {
-    if (('WcuInputHold' -as [type]) -and [WcuInputHold].GetMethod('Disarm') -ne $null) { try { [void][WcuInputHold]::Disarm() } catch {} }
+    if (('DshcwInputHold' -as [type]) -and [DshcwInputHold].GetMethod('Disarm') -ne $null) { try { [void][DshcwInputHold]::Disarm() } catch {} }
   }
   Write-Host (ConvertTo-FastJson -InputObject $result -Depth 50)
   if (-not $result.ok) { exit 1 }

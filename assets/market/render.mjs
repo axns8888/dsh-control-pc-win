@@ -18,7 +18,7 @@ const browser = [
 if (!browser) throw new Error('Set CHROME_PATH to a Chrome or Edge executable');
 
 // A throwaway profile keeps the user's browser profile untouched.
-const profile = mkdtempSync(path.join(os.tmpdir(), 'wcu-market-'));
+const profile = mkdtempSync(path.join(os.tmpdir(), 'dshcw-market-'));
 const common = ['--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--virtual-time-budget=4000', '--force-device-scale-factor=2'];
 function shot(page, query, width, height, output, background) {
   const url = pathToFileURL(path.join(here, page)).href + query;

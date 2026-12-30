@@ -13,7 +13,7 @@ import { IN_WSL, isDrvFsPath, resolveWslAgentDir } from './browser-wsl.mjs';
 import { browserChildEnv } from './policy.mjs';
 import { trustedRequest } from './diagnostics.mjs';
 
-export const BROWSER_CHECK_ROUTE = '/dsh-computer-use-win/api/browser-check';
+export const BROWSER_CHECK_ROUTE = '/dsh-control-windows/api/browser-check';
 export { chromiumApplication };
 
 const killTree = pid => new Promise(resolve => execFile('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, timeout: 10000 }, () => resolve()));
@@ -79,8 +79,8 @@ export function validateLinuxBrowserExecutable(executable = '', opts = {}) {
 export async function probeChromium({ executable, name, timeoutMs = 20000, spawnImpl = spawn, kill, inWsl = IN_WSL, env = process.env, wslOpts = {} } = {}) {
   const { geckoStartError } = await import('./browser-bidi.mjs');
   if (inWsl) {
-    const baseDir = resolveWslAgentDir({ ...env, WCU_BROWSER_PROFILE: '' }, { ...wslOpts, wsl: true, ensureDir: true });
-    const profile = mkdtempSync(path.posix.join(baseDir, 'wcu-browser-check-'));
+    const baseDir = resolveWslAgentDir({ ...env, DSHCW_BROWSER_PROFILE: '' }, { ...wslOpts, wsl: true, ensureDir: true });
+    const profile = mkdtempSync(path.posix.join(baseDir, 'dshcw-browser-check-'));
     try { (wslOpts.chmodSync ?? chmodSync)(profile, 0o700); } catch { }
     const args = ['--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank'];
     const killPosix = kill ?? (pid => { try { process.kill(pid, 'SIGKILL'); } catch { } });
@@ -128,7 +128,7 @@ export async function probeChromium({ executable, name, timeoutMs = 20000, spawn
     return versionInfo ?? {};
   }
 
-  const profile = mkdtempSync(path.join(os.tmpdir(), 'wcu-browser-check-'));
+  const profile = mkdtempSync(path.join(os.tmpdir(), 'dshcw-browser-check-'));
   const args = chromePlusLaunchArgs(
     executable,
     ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank'],
@@ -194,7 +194,7 @@ export async function checkBrowser({ executable = '', timeoutMs = 20000, gecko, 
   const killWin = kill ?? killTree;
   try {
     if (found.engine === 'gecko') {
-      const root = mkdtempSync(path.join(os.tmpdir(), 'wcu-browser-check-'));
+      const root = mkdtempSync(path.join(os.tmpdir(), 'dshcw-browser-check-'));
       try {
         const owned = await (launch ?? bidi.launchGecko)({ executable, root, headless: true, keep: false, timeoutMs });
         result.seconds = Math.round((Date.now() - started) / 100) / 10;

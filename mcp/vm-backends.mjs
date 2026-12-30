@@ -12,7 +12,7 @@ const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32/
 const scriptArgs = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script];
 const wsbScriptArgs = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', wsbScript];
 
-const REMOTE_HOST_ERROR = 'WCU_REMOTE_HOST_REQUIRED: enter the remote Windows address (IP or computer name, optional :port) in Computer Use settings.';
+const REMOTE_HOST_ERROR = 'DSHCW_REMOTE_HOST_REQUIRED: enter the remote Windows address (IP or computer name, optional :port) in Computer Use settings.';
 const UUID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const GUID_CREDENTIAL_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.credential\.xml$/i;
 
@@ -125,7 +125,7 @@ export function hasVmCredential(backendId, target, { env = process.env, dataRoot
   return false;
 }
 
-export const GUEST_DESKTOP_LOCKED_CODE = 'WCU_HYPERV_DESKTOP_LOCKED';
+export const GUEST_DESKTOP_LOCKED_CODE = 'DSHCW_HYPERV_DESKTOP_LOCKED';
 
 function detectGuestLocked(probeResult, lastError) {
   if (probeResult?.guestLocked === true || probeResult?.details?.guestLocked === true) return true;
@@ -364,10 +364,10 @@ function runProbe(targetScriptArgs, extraArgs, backendId, timeoutError, failErro
 }
 
 function startHyperv(mode, name, env = process.env) {
-  if (process.platform !== 'win32') throw new Error('WCU_HYPERV_UNAVAILABLE: use a native Windows DSH host to run in Hyper-V.');
+  if (process.platform !== 'win32') throw new Error('DSHCW_HYPERV_UNAVAILABLE: use a native Windows DSH host to run in Hyper-V.');
   // A saved name controls one exact VM. Nothing from a tool request becomes a command.
   if (typeof name !== 'string' || !name.trim() || name.startsWith('-') || /[\u0000-\u001f]/.test(name)) {
-    throw new Error('WCU_HYPERV_VM_REQUIRED: choose a local Hyper-V virtual machine in Computer Use settings.');
+    throw new Error('DSHCW_HYPERV_VM_REQUIRED: choose a local Hyper-V virtual machine in Computer Use settings.');
   }
   return spawn(powershell, [...scriptArgs, '-Mode', mode, '-Backend', 'HyperV', '-VMName', name], {
     windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env,
@@ -394,12 +394,12 @@ async function probeHyperv(options = {}) {
 }
 
 function wsbEnv(env = process.env) {
-  if (env.WCU_HOST_NODE || path.basename(process.execPath).toLowerCase() !== 'node.exe') return env;
-  return { ...env, WCU_HOST_NODE: process.execPath };
+  if (env.DSHCW_HOST_NODE || path.basename(process.execPath).toLowerCase() !== 'node.exe') return env;
+  return { ...env, DSHCW_HOST_NODE: process.execPath };
 }
 
 function startWsb(mode, _target, env = process.env) {
-  if (process.platform !== 'win32') throw new Error('WCU_WSB_UNAVAILABLE: use a native Windows DSH host to run in Windows Sandbox.');
+  if (process.platform !== 'win32') throw new Error('DSHCW_WSB_UNAVAILABLE: use a native Windows DSH host to run in Windows Sandbox.');
   return spawn(powershell, [...wsbScriptArgs, '-Mode', mode], {
     windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: wsbEnv(env),
   });
@@ -428,7 +428,7 @@ async function probeWsb(envOrOptions = process.env) {
 }
 
 function startWinrm(mode, target, env = process.env) {
-  if (process.platform !== 'win32') throw new Error('WCU_REMOTE_UNAVAILABLE: use a native Windows DSH host to connect to a remote Windows PC.');
+  if (process.platform !== 'win32') throw new Error('DSHCW_REMOTE_UNAVAILABLE: use a native Windows DSH host to connect to a remote Windows PC.');
   parseRemoteHost(target);
   return spawn(powershell, [...scriptArgs, '-Mode', mode, '-Backend', 'WinRM', '-Target', target.trim()], {
     windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env,
@@ -486,9 +486,9 @@ export const wsbBackend = Object.freeze({
 });
 
 function startVirtualBox(mode, id, env = process.env) {
-  if (process.platform !== 'win32') throw new Error('WCU_VBOX_UNAVAILABLE: use a Windows host for VirtualBox.');
+  if (process.platform !== 'win32') throw new Error('DSHCW_VBOX_UNAVAILABLE: use a Windows host for VirtualBox.');
   if (typeof id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) {
-    throw new Error('WCU_VBOX_VM_REQUIRED: select a registered VirtualBox VM.');
+    throw new Error('DSHCW_VBOX_VM_REQUIRED: select a registered VirtualBox VM.');
   }
   return spawn(powershell, [...scriptArgs, '-Mode', mode, '-Backend', 'VirtualBox', '-Target', id], {
     windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env,
@@ -546,7 +546,7 @@ export const VM_BACKENDS = Object.freeze(Object.assign(Object.create(null), {
 
 export function vmBackend(id = 'hyperv') {
   const backend = typeof id === 'string' && Object.hasOwn(VM_BACKENDS, id) ? VM_BACKENDS[id] : null;
-  if (!backend) throw new Error(`WCU_VM_BACKEND_UNKNOWN: unsupported VM backend '${id}'.`);
+  if (!backend) throw new Error(`DSHCW_VM_BACKEND_UNKNOWN: unsupported VM backend '${id}'.`);
   return backend;
 }
 

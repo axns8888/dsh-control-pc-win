@@ -1,11 +1,11 @@
-// Computer Use Win Browser Connector 0.2.0 — Firefox MV3 Event Page.
+// dsh-control-windows Browser Connector 0.2.0 — Firefox MV3 Event Page.
 // Reuses the shared 0.2.0 access-policy, tab-access, session-store, diagnostics,
 // downloads, tab-groups, library, popup, and sidebar modules, while driving tabs
 // strictly through Mozilla WebExtensions APIs + static local content-agent.js
 // (zero chrome.debugger, zero eval, zero remote code execution).
 (() => {
   const api = typeof globalThis.browser !== 'undefined' ? globalThis.browser : globalThis.chrome;
-  const HOST = 'com.dsh.computer_use';
+  const HOST = 'com.dsh.control_windows';
   const USER_STOP_MS = 10000;
   const MAX_CONNECTED_HOSTS = 8;
   const MAX_SHARED_CONTEXT_CHARS = 4000;
@@ -25,7 +25,7 @@
   const HOST_IDENTITY_DSH_RESERVED_RE = /^(?:deepseek\s*harness|dsh)$/i;
   const HOST_IDENTITY_UNSAFE_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]|\uDB40[\uDC00-\uDC7F]/g;
 
-  const isPermittedUrl = globalThis.cuwinFirefoxPermittedUrl || ((address, blank = false) => {
+  const isPermittedUrl = globalThis.dshcwFirefoxPermittedUrl || ((address, blank = false) => {
     if (blank && address === 'about:blank') return true;
     try {
       const u = new URL(address);
@@ -209,7 +209,7 @@
       if (out.length >= MAX_CONNECTED_HOSTS) break;
       if (!raw || typeof raw !== 'object') continue;
       const rawId = typeof raw.id === 'string' ? raw.id.trim().toLowerCase() : '';
-      const id = /^[a-z][a-z0-9-]{0,31}$/.test(rawId) ? rawId : 'wincu';
+      const id = /^[a-z][a-z0-9-]{0,31}$/.test(rawId) ? rawId : 'dshcw';
       const cleanName = sanitizeHostLabel(raw.name, 32) || id;
       const cleanShort = sanitizeHostLabel(raw.shortName, 16) || cleanName.slice(0, 16);
       if (id !== 'dsh' && (HOST_IDENTITY_DSH_RESERVED_RE.test(cleanName) || HOST_IDENTITY_DSH_RESERVED_RE.test(cleanShort))) continue;
@@ -302,7 +302,7 @@
   }
 
   async function grantedOptionalList() {
-    const permsApi = globalThis.cuwinFirefoxPermissions || api.permissions;
+    const permsApi = globalThis.dshcwFirefoxPermissions || api.permissions;
     const names = ['bookmarks', 'history', 'sessions', 'topSites', 'downloads'];
     const out = [];
     for (const perm of names) {
@@ -361,7 +361,7 @@
   function clearTabWorking(tabId) {
     if (!workingTabs.has(tabId)) return;
     workingTabs.delete(tabId);
-    void api.tabs.sendMessage(tabId, { __cuwinFx: 1, op: 'statusBanner', params: { show: false } }).catch(() => {});
+    void api.tabs.sendMessage(tabId, { __dshcwFx: 1, op: 'statusBanner', params: { show: false } }).catch(() => {});
     refreshBadge();
     broadcastUiChange();
   }
@@ -374,7 +374,7 @@
 
   async function persistUserCanceledLock(locked) {
     userCanceledLock = Boolean(locked);
-    try { await api.storage?.session?.set?.({ cuwinUserCanceledLock: userCanceledLock }); } catch {}
+    try { await api.storage?.session?.set?.({ dshcwUserCanceledLock: userCanceledLock }); } catch {}
   }
 
   async function userStop(source = 'popup') {
@@ -454,7 +454,7 @@
 
   async function ensureContentAgent(tabId, frameId = 0) {
     try {
-      const ping = await api.tabs.sendMessage(tabId, { __cuwinFx: 1, op: 'ping', params: {} }, { frameId });
+      const ping = await api.tabs.sendMessage(tabId, { __dshcwFx: 1, op: 'ping', params: {} }, { frameId });
       if (ping?.ok) return true;
     } catch {}
     await api.scripting.executeScript({
@@ -466,7 +466,7 @@
 
   async function runContentOp(tabId, op, params = {}, frameId = 0) {
     await ensureContentAgent(tabId, frameId);
-    const resp = await api.tabs.sendMessage(tabId, { __cuwinFx: 1, op, params }, { frameId });
+    const resp = await api.tabs.sendMessage(tabId, { __dshcwFx: 1, op, params }, { frameId });
     if (!resp || resp.ok !== true) {
       const code = resp?.error?.code || 'CONTENT_ERROR';
       const msg = resp?.error?.message || `Firefox content op ${op} failed`;
@@ -663,7 +663,7 @@
     }
     const label = connectedHosts.find(h => h.hostSessionId === sid)?.name
       || connectedHosts[0]?.name
-      || 'Computer Use Win';
+      || 'dsh-control-windows';
     void runContentOp(tabId, 'statusBanner', { show: true, text: `${label} 正在操作当前页面` }).catch(() => {});
     return tab;
   }
@@ -860,7 +860,7 @@
             : dshTabAccess.isOwnedTab?.(tabId, sid);
           if (!isOwnedClosable) {
             throw Object.assign(
-              new Error('USER_TAB_CLOSE_FORBIDDEN: Computer Use Win must never close a user-opened tab.'),
+              new Error('USER_TAB_CLOSE_FORBIDDEN: dsh-control-windows must never close a user-opened tab.'),
               { code: 'USER_TAB_CLOSE_FORBIDDEN' },
             );
           }
@@ -873,7 +873,7 @@
           }
           if (liveTab.incognito) {
             throw Object.assign(
-              new Error('USER_TAB_CLOSE_FORBIDDEN: Computer Use Win must never close a private tab.'),
+              new Error('USER_TAB_CLOSE_FORBIDDEN: dsh-control-windows must never close a private tab.'),
               { code: 'USER_TAB_CLOSE_FORBIDDEN' },
             );
           }
@@ -1101,7 +1101,7 @@
             const rawMsg = String(capErr?.message || capErr || '');
             if (/activeTab|host permission|<all_urls>/i.test(rawMsg)) {
               throw Object.assign(
-                new Error('PERMISSION_REQUIRED: Firefox requires site access permission (or clicking the Computer Use Win extension toolbar button on this tab) to capture tab screenshots.'),
+                new Error('PERMISSION_REQUIRED: Firefox requires site access permission (or clicking the dsh-control-windows extension toolbar button on this tab) to capture tab screenshots.'),
                 { code: 'PERMISSION_REQUIRED' },
               );
             }
@@ -1589,8 +1589,8 @@
       profile = `fx-${Math.random().toString(36).slice(2, 14)}`;
     }
     try {
-      const sess = await api.storage?.session?.get?.(['cuwinUserCanceledLock']);
-      if (sess?.cuwinUserCanceledLock === true) {
+      const sess = await api.storage?.session?.get?.(['dshcwUserCanceledLock']);
+      if (sess?.dshcwUserCanceledLock === true) {
         userCanceledLock = true;
         dshTabAccess.setCanceledByUserLock?.(true);
       }
@@ -1598,7 +1598,7 @@
     try { await getSessionStore()?.init?.(); } catch {}
     try { await getAccessPolicy()?.load?.(); } catch {}
     bindDownloadsListeners();
-    const permsEvents = globalThis.cuwinFirefoxPermissions || api.permissions;
+    const permsEvents = globalThis.dshcwFirefoxPermissions || api.permissions;
     if (typeof permsEvents?.onAdded?.addListener === 'function') {
       permsEvents.onAdded.addListener((grant) => {
         if (grant?.permissions?.includes('downloads')) bindDownloadsListeners();

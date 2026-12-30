@@ -86,7 +86,7 @@ function loadArtifactBridge() {
   return _artifactBridgeModPromise;
 }
 
-const WORKFLOW_REF_RE = /^wcu-ref-[a-f0-9]{32,64}$/;
+const WORKFLOW_REF_RE = /^dshcw-ref-[a-f0-9]{32,64}$/;
 const ARTIFACT_ID_RE = /^art_[0-9a-f]{8}$/;
 const ARTIFACT_REF_RE = /^\$artifact:(art_[0-9a-f]{8})$/;
 const DEFAULT_HEAL_BUDGET_FALLBACK = 3;
@@ -297,7 +297,7 @@ function collectWorkflowSaveTextEntries(def) {
 // M1 testCase.save poisoning guard:
 // 1. Always rejects secrets, invisible steganographic text, and imperative prompt-steering
 //    in workflow titles/names/descriptions/notes/metadata (even with explicitUserIntent).
-// 2. Requires explicit user approval (WCU_MEMORY_WRITE_APPROVAL) whenever the session is
+// 2. Requires explicit user approval (DSHCW_MEMORY_WRITE_APPROVAL) whenever the session is
 //    tainted or inside a frustration window (loopWarning or recentErrorCount >= 2) without
 //    explicitUserIntent.
 export function validateWorkflowSaveSafety(
@@ -308,7 +308,7 @@ export function validateWorkflowSaveSafety(
     return {
       allowed: false,
       requiresApproval: false,
-      code: 'WCU_WORKFLOW_SAVE_REJECTED',
+      code: 'DSHCW_WORKFLOW_SAVE_REJECTED',
       reason: 'invalid_workflow_definition',
       violations: []
     };
@@ -343,7 +343,7 @@ export function validateWorkflowSaveSafety(
     return {
       allowed: false,
       requiresApproval: false,
-      code: 'WCU_WORKFLOW_SAVE_REJECTED',
+      code: 'DSHCW_WORKFLOW_SAVE_REJECTED',
       reason,
       violations
     };
@@ -369,7 +369,7 @@ export function validateWorkflowSaveSafety(
     return {
       allowed: false,
       requiresApproval: true,
-      code: 'WCU_MEMORY_WRITE_APPROVAL',
+      code: 'DSHCW_MEMORY_WRITE_APPROVAL',
       reason,
       triggers
     };
@@ -430,7 +430,7 @@ export const caseStepSchema = {
     }
   }
 };
-const workflowRefField = { type: 'string', pattern: '^wcu-ref-[a-f0-9]{32,64}$' };
+const workflowRefField = { type: 'string', pattern: '^dshcw-ref-[a-f0-9]{32,64}$' };
 export const testCaseSchema = {
   type: 'object',
   additionalProperties: false,
@@ -1176,8 +1176,8 @@ export async function updateWorkflowMeta(name, patch = {}, env = process.env) {
 
 const RECHECK_IGNORED_REASONS = new Set([
   'COMPUTER_USE_CANCELLED',
-  'WCU_APPROVAL_REQUIRED',
-  'WCU_POLICY_DENIED',
+  'DSHCW_APPROVAL_REQUIRED',
+  'DSHCW_POLICY_DENIED',
   'WORKFLOW_DISABLED',
   'WORKFLOW_MANUAL_BARRIER',
   'WORKFLOW_REF_INVALID',
@@ -1782,7 +1782,7 @@ function buildPiercedMatchScript(perRootMatchFnSource, { skipTopDocument = false
       };
       collectRoot(document, 0, 0, true);
       if (STASH_MATCHES) {
-        globalThis.__wcuWorkflowMatchedNodes = matches;
+        globalThis.__dshcwWorkflowMatchedNodes = matches;
       }
       return matches.length;
     } catch {
@@ -1882,7 +1882,7 @@ export async function resolveSingleSelector(lane, tab, selector) {
         if (count <= 0) return { status: 'missing' };
         if (count > 1) return { status: 'ambiguous', count };
         const obj = await send('Runtime.evaluate', {
-          expression: 'globalThis.__wcuWorkflowMatchedNodes && globalThis.__wcuWorkflowMatchedNodes[0]',
+          expression: 'globalThis.__dshcwWorkflowMatchedNodes && globalThis.__dshcwWorkflowMatchedNodes[0]',
           returnByValue: false
         });
         objectId = obj?.result?.objectId || '';
@@ -1897,7 +1897,7 @@ export async function resolveSingleSelector(lane, tab, selector) {
         let frameId = '';
         const frameObj = await send('Runtime.evaluate', {
           expression:
-            '(() => { const el = globalThis.__wcuWorkflowMatchedNodes && globalThis.__wcuWorkflowMatchedNodes[0]; return el && el.ownerDocument && el.ownerDocument !== document && el.ownerDocument.defaultView ? el.ownerDocument.defaultView.frameElement || null : null; })()',
+            '(() => { const el = globalThis.__dshcwWorkflowMatchedNodes && globalThis.__dshcwWorkflowMatchedNodes[0]; return el && el.ownerDocument && el.ownerDocument !== document && el.ownerDocument.defaultView ? el.ownerDocument.defaultView.frameElement || null : null; })()',
           returnByValue: false
         }).catch(() => null);
         frameObjectId = frameObj?.result?.objectId || '';
@@ -1912,7 +1912,7 @@ export async function resolveSingleSelector(lane, tab, selector) {
         if (frameObjectId) await send('Runtime.releaseObject', { objectId: frameObjectId }).catch(() => {});
         if (objectId) await send('Runtime.releaseObject', { objectId }).catch(() => {});
         await send('Runtime.evaluate', {
-          expression: 'try { delete globalThis.__wcuWorkflowMatchedNodes; } catch {}',
+          expression: 'try { delete globalThis.__dshcwWorkflowMatchedNodes; } catch {}',
           returnByValue: true
         }).catch(() => {});
       }
@@ -1999,7 +1999,7 @@ export async function resolveSingleSelector(lane, tab, selector) {
               unique.push(el);
             }
           }
-          globalThis.__wcuWorkflowMatchedNodes = unique;
+          globalThis.__dshcwWorkflowMatchedNodes = unique;
           return unique.length;
         } catch {
           return -1;
@@ -2017,7 +2017,7 @@ export async function resolveSingleSelector(lane, tab, selector) {
             const item = snap.snapshotItem(i);
             if (item && item.nodeType === 1) matches.push(item);
           }
-          globalThis.__wcuWorkflowMatchedNodes = matches;
+          globalThis.__dshcwWorkflowMatchedNodes = matches;
           return matches.length;
         } catch {
           return -1;
@@ -2636,7 +2636,7 @@ export async function executeBrowserWorkflow(
   }
   const browserSource = tab?.browser?.source;
   if (browserSource && browserSource !== 'agent' && browserSource !== 'extension') {
-    throw Error('WCU_POLICY_DENIED: browser workflow replay requires the DSH dedicated browser or a connected DSH browser extension.');
+    throw Error('DSHCW_POLICY_DENIED: browser workflow replay requires the DSH dedicated browser or a connected DSH browser extension.');
   }
   const isPersonalExtension = browserSource === 'extension';
   if (isPersonalExtension && tab.browser?.workflowReplay !== true) {
@@ -2689,11 +2689,11 @@ export async function executeBrowserWorkflow(
     const { collectWorkflowOrigins } = await loadPolicy();
     const { origins, hasNonHttpOrigin } = collectWorkflowOrigins(data);
     if (hasNonHttpOrigin || origins.length !== 1) {
-      throw Error('WCU_POLICY_DENIED: personal browser workflow replay in 0.6.9 supports a single disclosed http(s) origin only.');
+      throw Error('DSHCW_POLICY_DENIED: personal browser workflow replay in 0.6.9 supports a single disclosed http(s) origin only.');
     }
     personalAllowedOrigin = origins[0];
     if (!initialBrowserKey || !initialConnectionId || !initialTabGeneration) {
-      throw Error('WCU_POLICY_DENIED: personal browser workflow replay requires verified tab identity metadata.');
+      throw Error('DSHCW_POLICY_DENIED: personal browser workflow replay requires verified tab identity metadata.');
     }
     const personalGrant = (approvalGrants?.workflowRunEntries ?? []).find(
       (entry) =>
@@ -2713,13 +2713,13 @@ export async function executeBrowserWorkflow(
       riskyIndices.length === 0 ||
       (approvedSteps instanceof Set && riskyIndices.every((idx) => approvedSteps.has(idx)));
     if (!personalGrant || !digestMatchesGrant || !liveRiskOk) {
-      throw Error('WCU_APPROVAL_REQUIRED: replaying a workflow in your personal browser requires explicit signed approval bound to this browser tab, origin, generation, and workflow digest.');
+      throw Error('DSHCW_APPROVAL_REQUIRED: replaying a workflow in your personal browser requires explicit signed approval bound to this browser tab, origin, generation, and workflow digest.');
     }
     if (!extSend) {
-      throw Error('WCU_POLICY_DENIED: personal browser workflow replay requires constrained extension dispatch.');
+      throw Error('DSHCW_POLICY_DENIED: personal browser workflow replay requires constrained extension dispatch.');
     }
     if (!Number.isInteger(personalGrant.documentVersion) || personalGrant.documentVersion < 0) {
-      throw Error('WCU_APPROVAL_REQUIRED: personal browser workflow replay requires a signed documentVersion from approval time.');
+      throw Error('DSHCW_APPROVAL_REQUIRED: personal browser workflow replay requires a signed documentVersion from approval time.');
     }
     const liveState = await state();
     if (liveState?.closed || liveState?.dialog) {
@@ -2748,13 +2748,13 @@ export async function executeBrowserWorkflow(
             approvalGrants?.workflows?.has?.(data.name) === true ||
             approvalGrants?.workflowRuns?.has?.(JSON.stringify({ name: data.name, operation: 'run' })) === true));
     if (hasRisky && !workflowRunGranted) {
-      throw Error('WCU_APPROVAL_REQUIRED: executing this workflow requires signed approval matching workflow digest and risky steps.');
+      throw Error('DSHCW_APPROVAL_REQUIRED: executing this workflow requires signed approval matching workflow digest and risky steps.');
     }
   }
   const consumedSteps = new Set();
   const consumeRiskyStep = (stepIndex) => {
     if (!digestMatchesGrant || !(approvedSteps instanceof Set) || !approvedSteps.has(stepIndex) || consumedSteps.has(stepIndex)) {
-      throw Error(`WCU_APPROVAL_REQUIRED: step ${stepIndex + 1} is not covered by signed workflow approval.`);
+      throw Error(`DSHCW_APPROVAL_REQUIRED: step ${stepIndex + 1} is not covered by signed workflow approval.`);
     }
     consumedSteps.add(stepIndex);
   };
@@ -2869,7 +2869,7 @@ export async function executeBrowserWorkflow(
               };
             }
           : null;
-  const selfHealEnabled = Boolean(effectiveLocateFn || enableSelfHeal === true || env?.WCU_DSH_HOST === '1');
+  const selfHealEnabled = Boolean(effectiveLocateFn || enableSelfHeal === true || env?.DSHCW_DSH_HOST === '1');
 
   const checkLiveConnection = (stepIndex) => {
     if (!isPersonalExtension) return null;
@@ -2996,7 +2996,7 @@ export async function executeBrowserWorkflow(
     } else if (firstStep.type !== 'wait_for') {
       const firstExpectedOrigin = firstStep.origin || lastOrigin || data.target?.origin || '';
       if (isPersonalExtension && firstExpectedOrigin !== personalAllowedOrigin) {
-        throw Error('WCU_POLICY_DENIED: step target origin is outside the approved personal browser workflow origin.');
+        throw Error('DSHCW_POLICY_DENIED: step target origin is outside the approved personal browser workflow origin.');
       }
       const firstExpectedRoute = firstStep.expectedRoute || lastRoute || data.target?.route || '';
       const firstQueryRedacted = firstStep.queryOrHashRedacted === true || (!firstStep.expectedRoute && lastRouteQueryOrHashRedacted);
@@ -3068,7 +3068,7 @@ export async function executeBrowserWorkflow(
       if (isPersonalExtension) {
         const navOrigin = originOfUrl(navUrl);
         if (!navOrigin || navOrigin !== personalAllowedOrigin || (step.origin && step.origin !== personalAllowedOrigin)) {
-          throw Error('WCU_POLICY_DENIED: navigation target is outside the approved personal browser workflow origin.');
+          throw Error('DSHCW_POLICY_DENIED: navigation target is outside the approved personal browser workflow origin.');
         }
         const { assertBrowserUrl } = await loadPolicy();
         assertBrowserUrl(navUrl, { env, approved: false, grants: approvalGrants });
@@ -3136,7 +3136,7 @@ export async function executeBrowserWorkflow(
       const expectedOrigin = step.origin || lastOrigin || data.target?.origin || '';
       const navigationOrigin = step.urlPrefix ? originOfUrl(step.urlPrefix) : '';
       if (isPersonalExtension && step.urlPrefix && navigationOrigin !== personalAllowedOrigin) {
-        throw Error('WCU_POLICY_DENIED: wait_for target is outside the approved personal browser workflow origin.');
+        throw Error('DSHCW_POLICY_DENIED: wait_for target is outside the approved personal browser workflow origin.');
       }
       if (!step.urlPrefix) {
         const drift = await checkDrift(expectedOrigin, '', index);
@@ -3203,7 +3203,7 @@ export async function executeBrowserWorkflow(
 
     const expectedOrigin = step.origin || lastOrigin || data.target?.origin || '';
     if (isPersonalExtension && expectedOrigin !== personalAllowedOrigin) {
-      throw Error('WCU_POLICY_DENIED: step target origin is outside the approved personal browser workflow origin.');
+      throw Error('DSHCW_POLICY_DENIED: step target origin is outside the approved personal browser workflow origin.');
     }
     const expectedRoute = step.expectedRoute || lastRoute || data.target?.route || '';
     const expectedQueryOrHashRedacted = step.queryOrHashRedacted === true || (!step.expectedRoute && lastRouteQueryOrHashRedacted);
@@ -3575,7 +3575,7 @@ export async function executeBrowserWorkflow(
           res = await call('set_value', { elementId, value: values[step.inputKey] });
         } catch (err) {
           const code = /^[A-Z][A-Z0-9_]+/.exec(String(err?.message ?? ''))?.[0] || 'TEST_CASE_STEP_FAILED';
-          if (code === 'WCU_APPROVAL_REQUIRED' || code === 'WCU_POLICY_DENIED' || code === 'COMPUTER_USE_CANCELLED') {
+          if (code === 'DSHCW_APPROVAL_REQUIRED' || code === 'DSHCW_POLICY_DENIED' || code === 'COMPUTER_USE_CANCELLED') {
             throw new Error(`${code}: browser workflow execution aborted.`);
           }
           return failed(code);
@@ -3969,7 +3969,7 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
           approvalGrants?.workflowRuns?.has?.(JSON.stringify({ name: workflow.name, operation: 'run' })) === true));
   const policySatisfied = !approvalGrants && policyApproved;
   if (hasRisky && !grantSatisfied && !policySatisfied) {
-    throw Error('WCU_APPROVAL_REQUIRED: executing this workflow requires signed approval matching workflow digest and risky steps.');
+    throw Error('DSHCW_APPROVAL_REQUIRED: executing this workflow requires signed approval matching workflow digest and risky steps.');
   }
 
   const consumedRiskySteps = new Set();
@@ -3979,7 +3979,7 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
       return;
     }
     if (!digestMatchesGrant || !(approvedSteps instanceof Set) || !approvedSteps.has(stepIndex) || consumedRiskySteps.has(stepIndex)) {
-      throw Error(`WCU_APPROVAL_REQUIRED: step ${stepIndex + 1} is not covered by signed workflow approval.`);
+      throw Error(`DSHCW_APPROVAL_REQUIRED: step ${stepIndex + 1} is not covered by signed workflow approval.`);
     }
     consumedRiskySteps.add(stepIndex);
   };
@@ -4070,7 +4070,7 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
       if (verified?.basename) {
         const { isExecutableRiskPath } = await loadArtifactBridge();
         if (isExecutableRiskPath(verified.basename)) {
-          return { ok: false, reason: 'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN', detail: 'executable_artifact', slot };
+          return { ok: false, reason: 'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN', detail: 'executable_artifact', slot };
         }
       }
       if (allowedExts.length > 0 && (!ext || !allowedExts.includes(ext))) {
@@ -4188,7 +4188,7 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
   const browserSource = tab?.browser?.source;
   const isPersonalExtension = hasBrowserStepsInWorkflow && browserSource === 'extension';
   if (hasBrowserStepsInWorkflow && browserSource && browserSource !== 'agent' && browserSource !== 'extension') {
-    throw Error('WCU_POLICY_DENIED: mixed workflow browser replay requires the DSH dedicated browser or a connected DSH browser extension.');
+    throw Error('DSHCW_POLICY_DENIED: mixed workflow browser replay requires the DSH dedicated browser or a connected DSH browser extension.');
   }
   const initialBrowserKey = String(tab?.browser?.key ?? '').trim();
   const initialConnectionId = String(tab?.browser?.connectionId ?? tab?.browser?.url ?? '').trim();
@@ -4210,11 +4210,11 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
     const { collectWorkflowOrigins } = await loadPolicy();
     const { origins, hasNonHttpOrigin } = collectWorkflowOrigins(workflow);
     if (hasNonHttpOrigin || origins.length !== 1) {
-      throw Error('WCU_POLICY_DENIED: personal browser mixed workflow replay supports a single disclosed http(s) origin only.');
+      throw Error('DSHCW_POLICY_DENIED: personal browser mixed workflow replay supports a single disclosed http(s) origin only.');
     }
     personalAllowedOrigin = origins[0];
     if (!initialBrowserKey || !initialConnectionId || !initialTabGeneration) {
-      throw Error('WCU_POLICY_DENIED: personal browser mixed workflow replay requires verified tab identity metadata.');
+      throw Error('DSHCW_POLICY_DENIED: personal browser mixed workflow replay requires verified tab identity metadata.');
     }
     const personalGrant = (approvalGrants?.workflowRunEntries ?? []).find(
       (entry) =>
@@ -4243,7 +4243,7 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
         riskyIndices
       });
       if (guardRes === false || guardRes?.ok === false) {
-        const errCode = typeof guardRes?.code === 'string' && guardRes.code ? guardRes.code : 'WCU_APPROVAL_REQUIRED';
+        const errCode = typeof guardRes?.code === 'string' && guardRes.code ? guardRes.code : 'DSHCW_APPROVAL_REQUIRED';
         throw Error(`${errCode}: ${guardRes?.reason || 'personal browser extension grant verification failed.'}`);
       }
     }
@@ -4251,10 +4251,10 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
       riskyIndices.length === 0 ||
       (approvedSteps instanceof Set && riskyIndices.every((idx) => approvedSteps.has(idx)));
     if (!personalGrant || !digestMatchesGrant || !liveRiskOk) {
-      throw Error('WCU_APPROVAL_REQUIRED: replaying a mixed workflow in your personal browser requires explicit signed approval bound to this browser tab, origin, generation, and workflow digest.');
+      throw Error('DSHCW_APPROVAL_REQUIRED: replaying a mixed workflow in your personal browser requires explicit signed approval bound to this browser tab, origin, generation, and workflow digest.');
     }
     if (!Number.isInteger(personalGrant.documentVersion) || personalGrant.documentVersion < 0) {
-      throw Error('WCU_APPROVAL_REQUIRED: personal browser mixed workflow replay requires a signed documentVersion from approval time.');
+      throw Error('DSHCW_APPROVAL_REQUIRED: personal browser mixed workflow replay requires a signed documentVersion from approval time.');
     }
     if (typeof state === 'function') {
       const liveState = await state();
@@ -4873,7 +4873,7 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
         }
       }
       if (isPersonalExtension && step.origin && step.origin !== personalAllowedOrigin) {
-        throw Error('WCU_POLICY_DENIED: mixed workflow navigate origin is outside the approved personal browser origin.');
+        throw Error('DSHCW_POLICY_DENIED: mixed workflow navigate origin is outside the approved personal browser origin.');
       }
       const { assertBrowserUrl } = await loadPolicy();
       assertBrowserUrl(navUrl, { env, approved: false, grants: approvalGrants });
@@ -4933,7 +4933,7 @@ async function runParameterizedV2Workflow(input, workflow, options, { allowedKin
 
     const expectedOrigin = step.origin || lastOrigin || workflow.target?.origin || '';
     if (isPersonalExtension && expectedOrigin && expectedOrigin !== personalAllowedOrigin) {
-      throw Error('WCU_POLICY_DENIED: mixed workflow browser step origin is outside the approved personal browser origin.');
+      throw Error('DSHCW_POLICY_DENIED: mixed workflow browser step origin is outside the approved personal browser origin.');
     }
     const expectedRoute = step.expectedRoute || lastRoute || workflow.target?.route || '';
     const expectedQueryOrHashRedacted = step.queryOrHashRedacted === true || (!step.expectedRoute && lastRouteQueryOrHashRedacted);

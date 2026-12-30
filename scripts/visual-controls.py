@@ -150,10 +150,10 @@ class Parser:
         import torch
         WindowsGlyphs = _import_windows_glyphs()
         self.root = root
-        device = os.getenv("WCU_VISION_DEVICE", "auto")
+        device = os.getenv("DSHCW_VISION_DEVICE", "auto")
         self.device = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
         if self.device not in ("cpu", "cuda"):
-            raise ValueError("WCU_VISION_DEVICE must be auto, cpu or cuda")
+            raise ValueError("DSHCW_VISION_DEVICE must be auto, cpu or cuda")
         if self.device == "cpu":
             torch.set_num_threads(min(4, torch.get_num_threads()))
         if root is None:
@@ -236,7 +236,7 @@ class Parser:
                 if name.startswith("caption/"):
                     verified_file(self.root, name)
             # Only the three verified modules participate in Florence's relative imports.
-            namespace = "_wcu_florence"
+            namespace = "_dshcw_florence"
             package = ModuleType(namespace)
             package.__path__ = [str(folder)]
             sys.modules[namespace] = package
@@ -341,7 +341,7 @@ def main():
                 from PIL import Image
                 req = json.loads(line)
                 if parser is None:
-                    root = os.environ.get("WCU_VISION_MODELS")
+                    root = os.environ.get("DSHCW_VISION_MODELS")
                     parser = Parser(Path(root).resolve() if root else None)
                 with Image.open(io.BytesIO(base64.b64decode(req["image"], validate=True))) as source:
                     if source.format != "PNG" or source.width * source.height > 20_000_000:

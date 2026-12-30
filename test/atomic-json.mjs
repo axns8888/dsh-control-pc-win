@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { atomicJson } from '../mcp/takeover.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-atomic-json-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-atomic-json-'));
 const file = path.join(root, 'activity.json');
 atomicJson(file, { version: 1 });
 // Read sharing only, like a reader that omits FILE_SHARE_DELETE.

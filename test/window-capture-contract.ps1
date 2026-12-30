@@ -128,7 +128,7 @@ foreach ($name in @('Get-Prop','Invoke-Safe','Get-ExtendedFrameBounds','Try-Prin
   $body = $body.Replace('[System.Windows.Forms.SystemInformation]::VirtualScreen', '([Drawing.Rectangle]::new(0,0,1000,800))')
   . ([scriptblock]::Create($body))
 }
-if ($env:TEMP -notmatch 'wcu-isolated-tests-') { throw 'Run bitmap routing through test/run-tests.mjs with an isolated TEMP directory' }
+if ($env:TEMP -notmatch 'dshcw-isolated-tests-') { throw 'Run bitmap routing through test/run-tests.mjs with an isolated TEMP directory' }
 $target = @{nativeWindowHandle=42}
 [WindowsComputerUseNative]::Foreground = 42
 [WindowsComputerUseNative]::Order = @(42)
@@ -153,7 +153,7 @@ if ($shot.occludedPossible -ne $true -or [WindowsComputerUseNative]::PrintCalls 
 $shot = Capture-Screenshot -WindowElement $target -MaxWidth 0
 if ($shot.occludedPossible -ne $true -or [WindowsComputerUseNative]::PrintCalls -ne 3) { throw 'Geometry race must discard clear crop' }
 [FixtureGraphics]::DuringCopy = $null
-$script:WcuImageData = $false
+$script:DshcwImageData = $false
 [WindowsComputerUseNative]::FrameShift = 0
 $fileOnly = Capture-Screenshot -WindowElement $target -MaxWidth 200
 if ($fileOnly.Contains('base64') -or $fileOnly.bytes -le 0 -or -not (Test-Path -LiteralPath $fileOnly.path)) { throw 'File delivery must save pixels without encoding image data' }
@@ -176,9 +176,9 @@ Write-Output 'PASS actual capture routing: full lower-half pixels, scaling, fail
 # screenshot command is permitted to return a flagged fallback.
 [WindowsComputerUseNative]::Foreground = 99
 try { Capture-Screenshot -WindowElement $target -WindowOnly; throw 'Expected window-only capture failure' }
-catch { if ($_.Exception.Message -notlike 'WCU_VISUAL_CAPTURE*') { throw } }
+catch { if ($_.Exception.Message -notlike 'DSHCW_VISUAL_CAPTURE*') { throw } }
 try { Capture-Screenshot -WindowOnly; throw 'Expected missing target refusal' }
-catch { if ($_.Exception.Message -notlike 'WCU_VISUAL_CAPTURE*') { throw } }
+catch { if ($_.Exception.Message -notlike 'DSHCW_VISUAL_CAPTURE*') { throw } }
 
 # Change the synthetic frame after Node authorized the target, before input.
 $guardDef=$ast.Find({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Confirm-VisualPoint'},$true)
@@ -196,10 +196,10 @@ $point=@{x=0;y=0}
 Confirm-VisualPoint $actionArgs $point $false
 if ($point.x -ne -190 -or $point.y -ne 32) { throw 'Visual target did not follow a translated window' }
 try { Confirm-VisualPoint $actionArgs $point $true; throw 'Expected covered foreground refusal' }
-catch { if ($_.Exception.Message -notlike 'WCU_VISUAL_STALE*') { throw } }
+catch { if ($_.Exception.Message -notlike 'DSHCW_VISUAL_STALE*') { throw } }
 $script:visualMethod='screen-region'
 Confirm-VisualPoint $actionArgs $point $true
 $script:visualBytes[0]=4
 try { Confirm-VisualPoint $actionArgs $point $false; throw 'Expected stale frame refusal' }
-catch { if ($_.Exception.Message -notlike 'WCU_VISUAL_STALE*') { throw } }
+catch { if ($_.Exception.Message -notlike 'DSHCW_VISUAL_STALE*') { throw } }
 Write-Output 'PASS window-only capture, translated visual targets, guarded foreground and dispatch-time stale-frame refusal'

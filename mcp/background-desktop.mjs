@@ -14,8 +14,8 @@ export function backgroundDesktopArgs(name) {
 export const backgroundRequestFile = file => file.replace(/\.json$/i, '') + '-request.json';
 
 export function startBackgroundDesktop(onExit) {
-  if (process.platform !== 'win32') throw new Error('WCU_BACKGROUND_DESKTOP_UNAVAILABLE: use a native Windows DSH host.');
-  const name = 'Wincu-' + randomUUID().replaceAll('-', '');
+  if (process.platform !== 'win32') throw new Error('DSHCW_BACKGROUND_DESKTOP_UNAVAILABLE: use a native Windows DSH host.');
+  const name = 'Dshcw-' + randomUUID().replaceAll('-', '');
   const child = spawn(DEFAULT_POWERSHELL, [...backgroundDesktopArgs(name), '-Own'], { cwd: WORK_DIR, windowsHide: true });
   let disposed = false, started = false, stderr = '';
   child.stdin.on('error', () => {}); // The owner may already have exited at cleanup.

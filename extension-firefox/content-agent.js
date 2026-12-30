@@ -1,9 +1,9 @@
-// Static local content-script engine for Computer Use Win Browser Connector (Firefox 0.2.0).
+// Static local content-script engine for dsh-control-windows Browser Connector (Firefox 0.2.0).
 // Injected on demand into isolated content-script world via browser.scripting.executeScript.
 // Strictly AMO-compliant: zero eval, zero new Function, zero innerHTML, zero remote code.
 (() => {
-  if (globalThis.__cuwinFxAgentInstalled) return;
-  globalThis.__cuwinFxAgentInstalled = true;
+  if (globalThis.__dshcwFxAgentInstalled) return;
+  globalThis.__dshcwFxAgentInstalled = true;
 
   const api = typeof globalThis.browser !== 'undefined' ? globalThis.browser : globalThis.chrome;
   if (!api?.runtime?.onMessage) return;
@@ -1791,7 +1791,7 @@
       if (existing) existing.remove();
       return { ok: true, shown: false };
     }
-    const label = cleanText(params.text || 'Computer Use Win is working on this page', 120);
+    const label = cleanText(params.text || 'dsh-control-windows is working on this page', 120);
     let box = existing;
     if (!box) {
       box = document.createElement('div');
@@ -1910,7 +1910,7 @@
   });
 
   api.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (!message || message.__cuwinFx !== 1) return false;
+    if (!message || message.__dshcwFx !== 1) return false;
     if (sender?.id && sender.id !== api.runtime.id) return false;
     const handler = Object.hasOwn(HANDLERS, message.op) ? HANDLERS[message.op] : null;
     if (!handler) {

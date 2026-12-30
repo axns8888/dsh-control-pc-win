@@ -11,12 +11,12 @@ import electron from 'electron';
 const ownedTmp = !process.argv[2];
 const artifacts = process.argv[2]
   ? path.resolve(process.argv[2])
-  : await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-web-content-'));
+  : await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-web-content-'));
 await mkdir(artifacts, { recursive: true });
 
 const backendScript = path.resolve(import.meta.dirname, '../scripts/windows-uia.ps1');
 const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
-const env = { ...process.env, WCU_INDICATOR: '0' };
+const env = { ...process.env, DSHCW_INDICATOR: '0' };
 delete env.ELECTRON_RUN_AS_NODE;
 
 function collectNodes(node, out = []) {
@@ -271,7 +271,7 @@ try {
   assert.equal(nativeWeb.scope, 'web_content');
   assert.equal(nativeWeb.webContentFallback, true, 'Non-browser WinForms window must set webContentFallback: true');
   assert.equal(nativeWeb.targetResponsive, true);
-  assert.equal(nativeWeb.tree.name, 'WCU issue18 isolated native fixture');
+  assert.equal(nativeWeb.tree.name, 'DSHCW issue18 isolated native fixture');
   assert.ok(nativeWeb.nodeCount >= 3, `Expected fallback tree nodes >= 3, got ${nativeWeb.nodeCount}`);
   const nativeNodes = collectNodes(nativeWeb.tree);
   assert.ok(nativeNodes.some(n => n.name === 'Fixture button'), 'Fallback tree must still expose native window controls');
@@ -283,7 +283,7 @@ try {
     maxDepth: 5,
   });
   assert.equal(nativeSnap.webContentFallback, true);
-  assert.equal(nativeSnap.tree.name, 'WCU issue18 isolated native fixture');
+  assert.equal(nativeSnap.tree.name, 'DSHCW issue18 isolated native fixture');
 
   const nativeFind = await uia.call('find', {
     scope: 'web_content',

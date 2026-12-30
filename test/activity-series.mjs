@@ -7,20 +7,20 @@ import {installActivity,readableAbort,ACTIVITY_IDLE_MS,PLAN_REQUIRED} from '../m
 import {TakeoverControl,atomicJson} from '../mcp/takeover.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {DEFAULT_SETTINGS} from '../mcp/settings.mjs';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-activity-series-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-activity-series-'));
 const activityFile=path.join(root,'activity.json'),configFile=path.join(root,'settings.json');
 const handlers={},disposers=[];
 const ctx={on:(name,fn)=>{handlers[name]=fn;},effect:fn=>disposers.push(fn()),logger:{error:error=>{throw error;}}};
 installActivity(ctx,activityFile);
 const session={id:'a'},agent={session,phase:{kind:'running',turn:4}};
 // A coordinate click uses the real pointer, so its series shows the indicator.
-const call=who=>handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_click',arguments:{x:10,y:10},agent:who,signal:new AbortController().signal},async()=>true);
+const call=who=>handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_click',arguments:{x:10,y:10},agent:who,signal:new AbortController().signal},async()=>true);
 await call(agent);
 assert.equal(JSON.parse(await readFile(activityFile,'utf8')).active,true);
 // DSH's stop button aborts with {kind:'user'}; its MCP client turns that into "[object Object]".
 const stopButton=new AbortController();stopButton.abort({kind:'user'});
 const objectError={isError:true,content:[{type:'text',text:'Error: [object Object]'}],error:{message:'[object Object]'}};
-const stoppedCall=await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait_for',agent,signal:stopButton.signal},async()=>objectError);
+const stoppedCall=await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait_for',agent,signal:stopButton.signal},async()=>objectError);
 assert.match(stoppedCall.content[0].text,/^Error: COMPUTER_USE_STOPPED_IN_DSH/);assert.match(stoppedCall.error.message,/DSH stop button/);
 assert.equal(readableAbort({signal:new AbortController().signal},objectError),objectError,'A call that was not aborted keeps its result');
 const realError={...objectError,error:{message:'BROWSER_TIMEOUT'}};
@@ -71,7 +71,7 @@ const idleHandlers={},idleDisposers=[],idleFile=path.join(root,'idle-activity.js
 installActivity({on:(name,fn)=>{idleHandlers[name]=fn;},effect:fn=>idleDisposers.push(fn()),logger:{error:error=>{throw error;}}},idleFile,{idleMs:100});
 try{
  let finish;
- const pending=idleHandlers['tools/execute']({name:'windows_computer_use_wait',agent,signal:new AbortController().signal},()=>new Promise(resolve=>{finish=resolve;}));
+ const pending=idleHandlers['tools/execute']({name:'dsh_control_windows_wait',agent,signal:new AbortController().signal},()=>new Promise(resolve=>{finish=resolve;}));
  await new Promise(r=>setTimeout(r,1200));
  assert.equal(JSON.parse(await readFile(idleFile,'utf8')).active,true,'An executing tool must not time out as idle');
  finish(true);await pending;
@@ -79,7 +79,7 @@ try{
  const deadline=Date.now()+2500;
  while(JSON.parse(readFileSync(idleFile,'utf8')).active&&Date.now()<deadline)await new Promise(r=>setTimeout(r,50));
  assert.equal(JSON.parse(readFileSync(idleFile,'utf8')).active,false,'No further desktop calls must release the indicator and ownership');
- await idleHandlers['tools/execute']({name:'windows_computer_use_screenshot',agent:{session:{id:'after-idle'},phase:{kind:'running',turn:1}}},async()=>true);
+ await idleHandlers['tools/execute']({name:'dsh_control_windows_screenshot',agent:{session:{id:'after-idle'},phase:{kind:'running',turn:1}}},async()=>true);
  assert.equal(JSON.parse(await readFile(idleFile,'utf8')).sessionId,'after-idle','A new desktop series may start after idle release');
  console.log(JSON.stringify({idleTimeout:true,defaultIdleMs:ACTIVITY_IDLE_MS,longActionStaysActive:true,nextSeriesReacquires:true}));
 }finally{for(const dispose of idleDisposers)dispose?.();}
@@ -88,7 +88,7 @@ try{
 // a stopped series still apply, but only a desktop call turns on the indicator.
 const browserHandlers={},browserDisposers=[],browserFile=path.join(root,'browser-activity.json');
 installActivity({on:(name,fn)=>{browserHandlers[name]=fn;},effect:fn=>browserDisposers.push(fn()),logger:{error:error=>{throw error;}}},browserFile);
-const pageCall=(turn,args,name='snapshot')=>browserHandlers['tools/execute']({name:'mcp__wincu__windows_computer_use_'+name,arguments:args,agent:{session:{id:'web'},phase:{kind:'running',turn}},signal:new AbortController().signal},async()=>true);
+const pageCall=(turn,args,name='snapshot')=>browserHandlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_'+name,arguments:args,agent:{session:{id:'web'},phase:{kind:'running',turn}},signal:new AbortController().signal},async()=>true);
 const browserState=async()=>JSON.parse(await readFile(browserFile,'utf8'));
 const quiet=new TakeoverControl({activityFile:browserFile,configFile,stateFile:path.join(root,'browser-state.json'),testMode:true});
 quiet.disabledForTest=false;
@@ -146,7 +146,7 @@ const modelText=(turn,reasoning,reply)=>{
  stream({type:'chunk',attemptId,chunk:{type:'reasoning-delta',text:reasoning}});
  stream({type:'chunk',attemptId,chunk:{type:'text-delta',text:reply}});
 };
-const textCall=turn=>textHandlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{},agent:textAgent(turn),signal:new AbortController().signal},async()=>true);
+const textCall=turn=>textHandlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{},agent:textAgent(turn),signal:new AbortController().signal},async()=>true);
 const textEnd=turn=>textHandlers['session/event'](textSession,{type:'turn/end',data:{turn,reason:{kind:'completed'}}});
 const textRaw=()=>readFileSync(textFile,'utf8'),textState=()=>JSON.parse(textRaw());
 try{
@@ -205,8 +205,8 @@ try{
  const handlers={},disposers=[];let ask=true,ran=0;
  const planFile=path.join(root,'plan-activity.json');
  const activity=installActivity({on:(name,fn)=>{handlers[name]=fn;},effect:fn=>disposers.push(fn()),logger:{error:error=>{throw error;}}},planFile,{requirePlan:()=>ask});
- const call=(turn,args)=>handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:args,agent:{session:{id:'plan'},phase:{kind:'running',turn}},signal:new AbortController().signal},async()=>{ran++;return {content:[]};});
- const health=await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_tools',arguments:{},agent:{session:{id:'plan'},phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>'next');
+ const call=(turn,args)=>handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:args,agent:{session:{id:'plan'},phase:{kind:'running',turn}},signal:new AbortController().signal},async()=>{ran++;return {content:[]};});
+ const health=await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_tools',arguments:{},agent:{session:{id:'plan'},phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>'next');
  assert.equal(health,'next','The tool loader takes no plan and is never refused');
  const refused=await call(1,{milliseconds:1});
  assert.equal(refused.isError,true);assert.match(refused.content[0].text,/PLAN_REQUIRED:/);assert.equal(ran,0,'A refused call does nothing');
@@ -227,8 +227,8 @@ try{
  const other=(name,args)=>handlers['tools/execute']({name,arguments:args,agent:{session:{id:'plan'},phase:{kind:'running',turn:3}},signal:new AbortController().signal},async()=>({content:[]}));
  await other('todo_write',{todos:[{content:'Host list'}]});
  await call(3,{milliseconds:1,plan:['Check status','Open item'],task:2});
- assert.equal(await brief(),'Open item','The first CUWin plan supersedes a host todo seed');
- await other('mcp__wincu__windows_computer_use_health',{plan:['Health'],task:1});
+ assert.equal(await brief(),'Open item','The first DshControlPcWin plan supersedes a host todo seed');
+ await other('mcp__dshcw__dsh_control_windows_health',{plan:['Health'],task:1});
  assert.equal(activity.getPlanState('plan',3).redundantPlanSeen,false);
  await call(3,{milliseconds:1});
  assert.equal(await brief(),'Open item','A health probe cannot change the card or its current task');
@@ -246,7 +246,7 @@ try{
  installActivity({on:(name,fn)=>{handlers[name]=fn;},effect:fn=>disposers.push(fn()),logger:{error:error=>{throw error;}}},path.join(root,'stop-activity.json'),{stateFile,stateIntervalMs:20});
  const cancels=[];
  const agent={session:{id:'stop-a'},phase:{kind:'running',turn:1},cancel:(...args)=>cancels.push([agent.phase.turn,...args])};
- const call=(next=async()=>({content:[]}))=>handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_click',arguments:{x:1,y:2},agent,signal:new AbortController().signal},next);
+ const call=(next=async()=>({content:[]}))=>handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_click',arguments:{x:1,y:2},agent,signal:new AbortController().signal},next);
  const stop={isError:true,content:[{type:'text',text:'Error: COMPUTER_USE_STOPPED_BY_USER: Stopped by user'}]};
  const end=(turn,kind='aborted')=>handlers['session/event'](agent.session,{type:'turn/end',data:{turn,reason:{kind}}});
  const nextTurn=turn=>{agent.phase={kind:'running',turn};};
@@ -299,10 +299,10 @@ try{
  const handlers={},disposers=[];let nextCalled=0;
  installActivity({on:(name,fn)=>{handlers[name]=fn;},effect:fn=>disposers.push(fn()),logger:{error:error=>{throw error;}}},path.join(root,'busy-wait-activity.json'),{requirePlan:()=>true});
  const sA={id:'sess-a'},sB={id:'sess-b'};
- await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_click',arguments:{x:5,y:5,plan:['任务一'],task:1},agent:{session:sA,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>({content:[]}));
+ await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_click',arguments:{x:5,y:5,plan:['任务一'],task:1},agent:{session:sA,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>({content:[]}));
  let busyErr=null;
  try{
-  await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_list_windows',arguments:{},agent:{session:sB,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>({content:[]}));
+  await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_list_windows',arguments:{},agent:{session:sB,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>({content:[]}));
  }catch(e){busyErr=e;}
  assert.ok(busyErr,'Session B must be rejected with COMPUTER_USE_BUSY while Session A owns desktop');
  assert.match(busyErr.message,/COMPUTER_USE_BUSY:/);
@@ -312,7 +312,7 @@ try{
  // Passive wait without plan succeeds while busy, does NOT call backend, and wakes early when Session A finishes.
  const t0=Date.now();
  setTimeout(()=>{handlers['session/event'](sA,{type:'turn/end',data:{turn:1,reason:{kind:'completed'}}});},180);
- const waitRes=await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{milliseconds:4000},agent:{session:sB,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>{nextCalled++;return {content:[]};});
+ const waitRes=await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{milliseconds:4000},agent:{session:sB,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>{nextCalled++;return {content:[]};});
  const elapsed=Date.now()-t0;
  assert.equal(nextCalled,0,'Passive busy-wait must not invoke desktop backend');
  assert.notEqual(waitRes.isError,true);
@@ -322,16 +322,16 @@ try{
  assert.equal(waitMeta.desktopBusy,false);
  assert.ok(elapsed<2000,`Passive busy-wait must wake early once owner finishes, took ${elapsed}ms`);
  // Abort during the final sleep tick (e.g. 90ms wait aborted at 20ms) MUST return cancelled rather than ok.
- await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_click',arguments:{x:5,y:5,plan:['任务二'],task:1},agent:{session:sA,phase:{kind:'running',turn:2}},signal:new AbortController().signal},async()=>({content:[]}));
+ await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_click',arguments:{x:5,y:5,plan:['任务二'],task:1},agent:{session:sA,phase:{kind:'running',turn:2}},signal:new AbortController().signal},async()=>({content:[]}));
  const abortCtrl=new AbortController();
  setTimeout(()=>abortCtrl.abort({kind:'user'}),20);
- const abortedWait=await handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{milliseconds:90},agent:{session:sB,phase:{kind:'running',turn:1}},signal:abortCtrl.signal},async()=>{nextCalled++;return {content:[]};});
+ const abortedWait=await handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{milliseconds:90},agent:{session:sB,phase:{kind:'running',turn:1}},signal:abortCtrl.signal},async()=>{nextCalled++;return {content:[]};});
  assert.equal(nextCalled,0,'Aborted passive busy-wait must not invoke desktop backend');
  assert.equal(abortedWait.isError,true,'Passive busy-wait aborted during final tick must report error');
  assert.match(abortedWait.content[0].text,/COMPUTER_USE_STOPPED_IN_DSH|COMPUTER_USE_CANCELLED/);
  // Wait with activate:true MUST stay guarded when busy.
  await assert.rejects(
-  handlers['tools/execute']({name:'mcp__wincu__windows_computer_use_wait',arguments:{milliseconds:50,activate:true,plan:['激活'],task:1},agent:{session:sB,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>({content:[]})),
+  handlers['tools/execute']({name:'mcp__dshcw__dsh_control_windows_wait',arguments:{milliseconds:50,activate:true,plan:['激活'],task:1},agent:{session:sB,phase:{kind:'running',turn:1}},signal:new AbortController().signal},async()=>({content:[]})),
   /COMPUTER_USE_BUSY/,
   'wait with activate:true must remain blocked while another conversation owns the desktop'
  );
@@ -346,7 +346,7 @@ try{
  const activity=installActivity({on:(n,f)=>{handlers[n]=f;},effect:f=>disposers.push(f()),logger:{error:e=>{throw e;}}},file);
  const first='t0000000000000001',second='t0000000000000002',popup='t0000000000000003',batchPopup='t0000000000000004';
  const invoke=(id,tool,args,run=async()=>({content:[]}),signal=new AbortController().signal)=>
-  handlers['tools/execute']({agent:{session:{id},phase:{kind:'running',turn:1}},signal,name:'mcp__wincu__windows_computer_use_'+tool,arguments:JSON.stringify(args)},run);
+  handlers['tools/execute']({agent:{session:{id},phase:{kind:'running',turn:1}},signal,name:'mcp__dshcw__dsh_control_windows_'+tool,arguments:JSON.stringify(args)},run);
  const end=id=>handlers['session/event']({id},{type:'turn/end',data:{turn:1,reason:{kind:'completed'}}});
  const state=async()=>JSON.parse(await readFile(file,'utf8'));
  let writes=0;
@@ -408,7 +408,7 @@ try{
 {
  const handlers={},disposers=[],stateFile=path.join(root,'dual-stop.json'),stops=[];
  installActivity({on:(n,f)=>{handlers[n]=f;},effect:f=>disposers.push(f()),logger:{error:e=>{throw e;}}},path.join(root,'dual-stop-activity.json'),{stateFile,stateIntervalMs:15});
- const run=(id,next)=>handlers['tools/execute']({name:'windows_computer_use_find',arguments:{browserTab:'t'+id},agent:{session:{id},phase:{kind:'running',turn:1},cancel:()=>stops.push(id)}},next);
+ const run=(id,next)=>handlers['tools/execute']({name:'dsh_control_windows_find',arguments:{browserTab:'t'+id},agent:{session:{id},phase:{kind:'running',turn:1},cancel:()=>stops.push(id)}},next);
  try{
   await run('a',async()=>({content:[]}));
   let finish;
@@ -427,7 +427,7 @@ try{
 {
  const handlers={},disposers=[],file=path.join(root,'failed-switch.json');
  installActivity({on:(n,f)=>{handlers[n]=f;},effect:f=>disposers.push(f()),logger:{error:e=>{throw e;}}},file);
- const run=(id,next)=>handlers['tools/execute']({name:'windows_computer_use_find',arguments:{browserTab:'t'+id},agent:{session:{id},phase:{kind:'running',turn:1}}},next);
+ const run=(id,next)=>handlers['tools/execute']({name:'dsh_control_windows_find',arguments:{browserTab:'t'+id},agent:{session:{id},phase:{kind:'running',turn:1}}},next);
  try{
   await run('a',async()=>({content:[]}));
   await run('b',async()=>({content:[]}));

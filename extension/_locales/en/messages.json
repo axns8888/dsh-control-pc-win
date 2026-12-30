@@ -1,6 +1,6 @@
 {
   "name": {
-    "message": "Computer Use Win Browser Connector"
+    "message": "dsh-control-windows Browser Connector"
   },
   "description": {
     "message": "Connect DeepSeek Harness (DSH), Antigravity, WorkBuddy, TRAE and opencode at once. Work across browser tabs and Windows apps."
@@ -53,10 +53,10 @@
     "message": "Requires the Windows app"
   },
   "popup_companion_link": {
-    "message": "Computer Use Win 0.6.6 or later"
+    "message": "dsh-control-windows 0.6.6 or later"
   },
   "popup_companion_link_edge_store": {
-    "message": "Computer Use Win 0.6.7 or later"
+    "message": "dsh-control-windows 0.6.7 or later"
   },
   "popup_allow_tab": {
     "message": "Allow this tab"
@@ -704,7 +704,7 @@
     "message": "Local extension connection config mismatch or blocked"
   },
   "diag_host_forbidden_advice": {
-    "message": "Restart your AI client to refresh the local connection config, or in DSH Desktop re-enable “Browser extension” in Computer Use settings or run /wincu doctor."
+    "message": "Restart your AI client to refresh the local connection config, or in DSH Desktop re-enable “Browser extension” in Computer Use settings or run /dshcw doctor."
   },
   "state_connected_host": {
     "message": "Connected to $HOSTS$",
@@ -779,7 +779,7 @@
   "task_step_click": { "message": "Click page" },
   "task_step_read": { "message": "Read page" },
   "task_unknown_page": { "message": "(Unknown page)" },
-  "dash_doc_title": { "message": "Computer Use Win Activity History" },
+  "dash_doc_title": { "message": "dsh-control-windows Activity History" },
   "dash_h1": { "message": "Activity history" },
   "dash_sub": { "message": "Browser actions by AI clients · saved locally only" },
   "dash_view_history": { "message": "View full history →" },

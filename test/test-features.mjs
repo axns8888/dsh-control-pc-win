@@ -7,7 +7,7 @@
 //  6. wait_for + close_window
 import { spawn, execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-const BACKEND = "E:/PythonFiles/dsh-computer-use-win/scripts/windows-uia.ps1";
+const BACKEND = "E:/PythonFiles/dsh-control-windows/scripts/windows-uia.ps1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function spawnApp(exe, args = []) {
@@ -17,13 +17,13 @@ function spawnApp(exe, args = []) {
 }
 // Run a PowerShell snippet from a temp file (avoids nested-quote hell).
 function ps1(script, label) {
-  const f = `C:/Users/ADMINI~1/AppData/Local/Temp/wcu-test-${label}.ps1`;
+  const f = `C:/Users/ADMINI~1/AppData/Local/Temp/dshcw-test-${label}.ps1`;
   writeFileSync(f, script, "utf8");
   try { return execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${f}"`, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
   catch (e) { return "ERR: " + String(e.message).slice(0, 150); }
 }
 
-const child = spawn("powershell", ["-NoLogo", "-NoProfile", "-Sta", "-ExecutionPolicy", "Bypass", "-File", BACKEND, "-Persistent"], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, WCU_FAILSAFE_HOLD_MS: "250", WCU_FAILSAFE_RADIUS: "14" } });
+const child = spawn("powershell", ["-NoLogo", "-NoProfile", "-Sta", "-ExecutionPolicy", "Bypass", "-File", BACKEND, "-Persistent"], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, DSHCW_FAILSAFE_HOLD_MS: "250", DSHCW_FAILSAFE_RADIUS: "14" } });
 let buf = "";
 const waiters = new Map();
 child.stdout.setEncoding("utf8");

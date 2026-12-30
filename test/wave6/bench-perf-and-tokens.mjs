@@ -271,7 +271,7 @@ function encodeRgbaPng(width, height, pixelFn) {
   ]);
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-w6b-bench-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w6b-bench-'));
 const createdLinks = [];
 const report = {
   suite: 'wave6/bench-perf-and-tokens',
@@ -559,7 +559,7 @@ try {
       try { unlinkSync(largePath); } catch {}
     }
 
-    // Files > 256 MiB (ARTIFACT_FULL_HASH_MAX_BYTES) MUST fail closed with WCU_ARTIFACT_FILE_TOO_LARGE
+    // Files > 256 MiB (ARTIFACT_FULL_HASH_MAX_BYTES) MUST fail closed with DSHCW_ARTIFACT_FILE_TOO_LARGE
     const oversizePath = path.join(allowedDir, 'oversize_257mib.csv');
     const oversizeBytes = ARTIFACT_FULL_HASH_MAX_BYTES + 1024 * 1024;
     try {
@@ -573,7 +573,7 @@ try {
       assertThrowsCode(
         () => bridge.registerArtifact({ filePath: oversizePath, sourceLane: 'desktop_file', sessionId: 'bench-lg' }),
         ARTIFACT_ERROR_CODES.FILE_TOO_LARGE,
-        '>256 MiB file must fail closed with WCU_ARTIFACT_FILE_TOO_LARGE',
+        '>256 MiB file must fail closed with DSHCW_ARTIFACT_FILE_TOO_LARGE',
       );
       const oversizeSig = bridge.snapshotFileSignature(oversizePath, { expectedRoot: allowedDir });
       assert.equal(oversizeSig.exists, true);
@@ -692,7 +692,7 @@ try {
       const runCall = (turn, tool, args, payload) =>
         handlers['tools/execute'](
           {
-            name: `mcp__wincu__windows_computer_use_${tool}`,
+            name: `mcp__dshcw__dsh_control_windows_${tool}`,
             arguments: args,
             agent: { session, phase: { kind: 'running', turn } },
             signal: new AbortController().signal,

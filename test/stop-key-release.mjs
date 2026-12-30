@@ -12,7 +12,7 @@ import path from 'node:path';
 import { TakeoverControl } from '../mcp/takeover.mjs';
 
 const ESC = 0x1B, F8 = 0x77, A = 0x41;
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-stop-key-release-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-stop-key-release-'));
 const control = new TakeoverControl({ powershell: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe', stateFile: path.join(root, 'state.json'), testMode: true });
 control.disabledForTest = false;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));

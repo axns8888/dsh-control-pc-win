@@ -8,7 +8,7 @@ import electron from 'electron';
 import {McpTestClient} from './mcp-test-client.mjs';
 const artifacts=path.resolve(process.argv[2]);
 await mkdir(artifacts,{recursive:true});
-const env={...process.env,WCU_INDICATOR:'0'};delete env.ELECTRON_RUN_AS_NODE;
+const env={...process.env,DSHCW_INDICATOR:'0'};delete env.ELECTRON_RUN_AS_NODE;
 const fixture=spawn(electron,[path.join(import.meta.dirname,'uia-chromium-fixture.cjs'),path.join(artifacts,'chromium-profile')],{env,windowsHide:true,stdio:['pipe','pipe','pipe']});
 let ready,buffer='',stderr='',pongs=[];
 fixture.stderr.on('data',b=>stderr+=b);
@@ -21,7 +21,7 @@ async function makeClient(root,powershell,label,overrides={}){
   clients.push(client);await client.init();return client;
 }
 async function call(client,action,args){
-  const start=performance.now();const response=await client.call('windows_computer_use_'+action,args);
+  const start=performance.now();const response=await client.call('dsh_control_windows_'+action,args);
   assert.ok(!response.isError,JSON.stringify(response));
   const r=JSON.parse(response.content.find(x=>x.type==='text').text);
   assert.equal(r.ok,true);results.push({action,args,result:r,wallMs:Math.round(performance.now()-start)});return r;
@@ -32,11 +32,11 @@ try{
   for(const powershell of (process.env.WINDOWS_CU_POWERSHELL?[process.env.WINDOWS_CU_POWERSHELL]:['powershell.exe','pwsh'])){
     const client=await makeClient(path.join(import.meta.dirname,'..'),powershell,'cached');
     const tools=await client.request('tools/list');
-    assert.equal(tools.tools.find(x=>x.name==='windows_computer_use_element_info').inputSchema.properties.detailLevel.default,'compact');
-    for(const name of ['snapshot','accessibility_tree','find']) assert.equal(tools.tools.find(x=>x.name==='windows_computer_use_'+name).inputSchema.properties.treeTimeoutMs.default,5000);
+    assert.equal(tools.tools.find(x=>x.name==='dsh_control_windows_element_info').inputSchema.properties.detailLevel.default,'compact');
+    for(const name of ['snapshot','accessibility_tree','find']) assert.equal(tools.tools.find(x=>x.name==='dsh_control_windows_'+name).inputSchema.properties.treeTimeoutMs.default,5000);
     const target={nativeWindowHandle:ready.hwnd,includeOffscreen:true};
-    if(process.env.WCU_BASELINE_ROOT){
-      const baseline=await makeClient(process.env.WCU_BASELINE_ROOT,powershell,'baseline');
+    if(process.env.DSHCW_BASELINE_ROOT){
+      const baseline=await makeClient(process.env.DSHCW_BASELINE_ROOT,powershell,'baseline');
       // Identical raw projection, caps and metadata. Counterbalance run order;
       // these are fixture measurements, not a claim about the reporter's CEF app.
       for(const order of [[baseline,client],[client,baseline]])for(const probe of order){
@@ -56,11 +56,11 @@ try{
     assert.ok(Number.isInteger(defaults.countedDepth) && defaults.countedDepth <= 6, 'Counted depth follows maxDepth');
     assert.ok(Number.isInteger(defaults.structuralDepth) && defaults.structuralDepth > defaults.countedDepth, 'Chromium layout panes increase structural depth');
     const brokenLane=await makeClient(path.join(import.meta.dirname,'..'),powershell,'failed-agent',{
-      WCU_BROWSER_LANE:'on',WCU_BROWSER_APP:'edge',WCU_BROWSER_EXE:process.execPath,
-      WCU_BROWSER_PROFILE:path.join(artifacts,'failed-agent-profile'),WCU_BROWSER_SIGNIN:'0',
-      WCU_BROWSER_ATTACH_USER:'0',WCU_BROWSER_CDP_URL:'',WCU_BROWSER_BIDI_URL:'',
+      DSHCW_BROWSER_LANE:'on',DSHCW_BROWSER_APP:'edge',DSHCW_BROWSER_EXE:process.execPath,
+      DSHCW_BROWSER_PROFILE:path.join(artifacts,'failed-agent-profile'),DSHCW_BROWSER_SIGNIN:'0',
+      DSHCW_BROWSER_ATTACH_USER:'0',DSHCW_BROWSER_CDP_URL:'',DSHCW_BROWSER_BIDI_URL:'',
     });
-    const launch=await brokenLane.call('windows_computer_use_set_value',{elementId:'new-tab',value:'https://example.test'});
+    const launch=await brokenLane.call('dsh_control_windows_set_value',{elementId:'new-tab',value:'https://example.test'});
     assert.equal(launch.isError,true);assert.match(launch.content[0].text,/BROWSER_LANE_UNAVAILABLE/);
     // The fixture is shown (inactive). Hidden windows stay out of the list: on
     // a busy desktop they alone can fill the 200 entries before the fixture.

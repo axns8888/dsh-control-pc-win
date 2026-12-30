@@ -357,7 +357,7 @@ const fixtureHtml = `<!doctype html>
   const { port } = server.address();
   const fixtureOrigin = `http://127.0.0.1:${port}`;
   const fixtureUrl = `${fixtureOrigin}/w35`;
-  const profileDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w35-real-'));
+  const profileDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w35-real-'));
 
   const browserProc = spawn(
     browserBin,

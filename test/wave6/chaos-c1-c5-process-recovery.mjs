@@ -67,7 +67,7 @@ if (process.platform !== 'win32') {
   throw new Error('Wave 6 Chaos C1-C5 process recovery suite requires Windows.');
 }
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SERVER_PATH = path.join(REPO_ROOT, 'mcp', 'server.mjs');
 const BROKER_MODULE_URL = pathToFileURL(path.join(REPO_ROOT, 'mcp', 'extension-broker.mjs')).href;
@@ -188,28 +188,28 @@ async function createScenarioSandbox(rootDir, sharedBackendTemp, tag) {
     TMP: sharedBackendTemp,
     DSH_HOME: dshHome,
     LOCALAPPDATA: localAppData,
-    WCU_CONTROL_DIR: controlDir,
-    WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-    WCU_ACTIVITY_FILE: activityFile,
-    WCU_BROWSER_ENABLED: '1',
-    WCU_COMPUTER_USE_ENABLED: '1',
-    WCU_TOOL_MODE: 'full',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_BROWSER_SIGNIN: '0',
-    WCU_BROWSER_ATTACH_USER: '0',
-    WCU_BROWSER_DOWNLOADS: downloadsDir,
-    WCU_ALLOWED_FILE_ROOTS: downloadsDir,
-    WCU_BROWSER_PROFILE: browserProfileDir,
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_IMAGE_MODE: 'file',
-    WCU_HANDOFF_FOCUS_POLL_MS: '60',
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+    DSHCW_ACTIVITY_FILE: activityFile,
+    DSHCW_BROWSER_ENABLED: '1',
+    DSHCW_COMPUTER_USE_ENABLED: '1',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_SIGNIN: '0',
+    DSHCW_BROWSER_ATTACH_USER: '0',
+    DSHCW_BROWSER_DOWNLOADS: downloadsDir,
+    DSHCW_ALLOWED_FILE_ROOTS: downloadsDir,
+    DSHCW_BROWSER_PROFILE: browserProfileDir,
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_IMAGE_MODE: 'file',
+    DSHCW_HANDOFF_FOCUS_POLL_MS: '60',
     PSExecutionPolicyPreference: process.env.PSExecutionPolicyPreference || 'Bypass',
   };
-  delete env.WCU_BROWSER_EXTENSION_PIPE;
-  delete env.WCU_ENABLED_TOOLS;
-  delete env.WCU_BROWSER_CDP_URL;
-  delete env.WCU_BROWSER_BIDI_URL;
+  delete env.DSHCW_BROWSER_EXTENSION_PIPE;
+  delete env.DSHCW_ENABLED_TOOLS;
+  delete env.DSHCW_BROWSER_CDP_URL;
+  delete env.DSHCW_BROWSER_BIDI_URL;
 
   return {
     dir,
@@ -254,7 +254,7 @@ function buildC4WinFormsFixtureScript() {
   return `# Non-activating WinForms chaos fixture for Wave 6 C4 (zero focus theft).
 param(
   [Parameter(Mandatory=$true)][string]$CommandPath,
-  [string]$WindowTitle = 'WCU Chaos C4 Window'
+  [string]$WindowTitle = 'DSHCW Chaos C4 Window'
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -505,11 +505,11 @@ function launchC4WinFormsFixture(scriptPath, cmdPath, title, env) {
 async function startExclusiveFileLockChild(targetFile, durationMs, env, guard) {
   const psScript = [
     "$ErrorActionPreference = 'Stop'",
-    `$stream = [System.IO.File]::Open($env:WCU_LOCK_TARGET, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)`,
+    `$stream = [System.IO.File]::Open($env:DSHCW_LOCK_TARGET, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)`,
     'try {',
     "  [Console]::Out.WriteLine('LOCKED')",
     '  [Console]::Out.Flush()',
-    `  Start-Sleep -Milliseconds ([int]$env:WCU_LOCK_DURATION_MS)`,
+    `  Start-Sleep -Milliseconds ([int]$env:DSHCW_LOCK_DURATION_MS)`,
     '} finally {',
     '  $stream.Dispose()',
     "  [Console]::Out.WriteLine('UNLOCKED')",
@@ -523,8 +523,8 @@ async function startExclusiveFileLockChild(targetFile, durationMs, env, guard) {
     {
       env: {
         ...env,
-        WCU_LOCK_TARGET: targetFile,
-        WCU_LOCK_DURATION_MS: String(durationMs),
+        DSHCW_LOCK_TARGET: targetFile,
+        DSHCW_LOCK_DURATION_MS: String(durationMs),
       },
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -1113,7 +1113,7 @@ async function runScenarioC3({ root, telemetry }) {
   const scenarioStartedAtMs = Date.now();
   const c3Dir = path.join(root, 'c3');
   await mkdir(c3Dir, { recursive: true });
-  const pipePath = `\\\\.\\pipe\\wcu-chaos-c3-${randomBytes(6).toString('hex')}`;
+  const pipePath = `\\\\.\\pipe\\dshcw-chaos-c3-${randomBytes(6).toString('hex')}`;
   const secretFile = path.join(c3Dir, 'broker-secret.bin');
   await writeFile(secretFile, randomBytes(32));
 
@@ -1125,8 +1125,8 @@ async function runScenarioC3({ root, telemetry }) {
 
   const primaryChildCode = `
     import { createExtensionBroker } from ${JSON.stringify(BROKER_MODULE_URL)};
-    const pipePath = process.env.WCU_C3_PIPE;
-    const secretFile = process.env.WCU_C3_SECRET_FILE;
+    const pipePath = process.env.DSHCW_C3_PIPE;
+    const secretFile = process.env.DSHCW_C3_SECRET_FILE;
     const broker = createExtensionBroker({
       pipePath,
       secretFile,
@@ -1156,8 +1156,8 @@ async function runScenarioC3({ root, telemetry }) {
     primaryChild = spawn(process.execPath, ['--input-type=module', '-e', primaryChildCode], {
       env: {
         ...process.env,
-        WCU_C3_PIPE: pipePath,
-        WCU_C3_SECRET_FILE: secretFile,
+        DSHCW_C3_PIPE: pipePath,
+        DSHCW_C3_SECRET_FILE: secretFile,
       },
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -1387,7 +1387,7 @@ async function runScenarioC3({ root, telemetry }) {
 async function runScenarioC4({ root, sharedBackendTemp, telemetry }) {
   const scenarioStartedAtMs = Date.now();
   const sb = await createScenarioSandbox(root, sharedBackendTemp, 'c4');
-  sb.env.WCU_BROWSER_ENABLED = '0';
+  sb.env.DSHCW_BROWSER_ENABLED = '0';
   const guard = createProcessGuard({ sampler: telemetry.sampler });
 
   const fixtureScriptPath = path.join(sb.dir, 'c4-winforms-fixture.ps1');
@@ -1402,7 +1402,7 @@ async function runScenarioC4({ root, sharedBackendTemp, telemetry }) {
 
   try {
     // Phase 1: Steady State — non-activating WinForms window #1 + live persistent UIA backend.
-    winForms1 = launchC4WinFormsFixture(fixtureScriptPath, cmdPath1, 'WCU Chaos C4 Window A', sb.env);
+    winForms1 = launchC4WinFormsFixture(fixtureScriptPath, cmdPath1, 'DSHCW Chaos C4 Window A', sb.env);
     guard.track(winForms1.child, 'c4-winforms-1');
     const ready1 = await winForms1.waitReady();
     const hwnd1 = Number(ready1.hwnd);
@@ -1540,7 +1540,7 @@ async function runScenarioC4({ root, sharedBackendTemp, telemetry }) {
     assert.equal(isProcessAlive(backendPid), true, 'C4: persistent UIA backend must stay alive after HWND destruction');
 
     // Phase 4: Assert Immediate Recovery on a Fresh Window + Record MTTR + Zero Orphans
-    winForms2 = launchC4WinFormsFixture(fixtureScriptPath, cmdPath2, 'WCU Chaos C4 Window B', sb.env);
+    winForms2 = launchC4WinFormsFixture(fixtureScriptPath, cmdPath2, 'DSHCW Chaos C4 Window B', sb.env);
     guard.track(winForms2.child, 'c4-winforms-2');
     const ready2 = await winForms2.waitReady();
     const hwnd2 = Number(ready2.hwnd);
@@ -1646,7 +1646,7 @@ async function runScenarioC4({ root, sharedBackendTemp, telemetry }) {
 async function runScenarioC5({ root, sharedBackendTemp, telemetry }) {
   const scenarioStartedAtMs = Date.now();
   const sb = await createScenarioSandbox(root, sharedBackendTemp, 'c5');
-  sb.env.WCU_BROWSER_ENABLED = '0';
+  sb.env.DSHCW_BROWSER_ENABLED = '0';
   const guard = createProcessGuard({ sampler: telemetry.sampler });
 
   const handoffFile = path.join(sb.controlDir, 'handoff.json');
@@ -1883,7 +1883,7 @@ for (const arg of process.argv.slice(2)) {
 const ownedTmp = !positionalRoot;
 const rawRoot = positionalRoot
   ? path.resolve(positionalRoot)
-  : await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-chaos-c1-c5-'));
+  : await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-chaos-c1-c5-'));
 await mkdir(rawRoot, { recursive: true });
 makePrivateTemp(rawRoot);
 const root = (realpathSync.native ?? realpathSync)(rawRoot);
@@ -1893,7 +1893,7 @@ await mkdir(sharedBackendTemp, { recursive: true });
 const telemetry = createTelemetrySession({
   runId: `w6-chaos-${Date.now()}`,
   suiteId: 'chaos-c1-c5-process-recovery',
-  mode: process.env.WCU_CHAOS_MODE || 'standard',
+  mode: process.env.DSHCW_CHAOS_MODE || 'standard',
 });
 
 try {

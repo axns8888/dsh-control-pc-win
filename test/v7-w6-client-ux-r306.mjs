@@ -5,7 +5,7 @@
 // 2. HandoffClientStore runtime tests (monotonic revision guard, submitAction force refresh against
 //    pre-action poll resurrection, focus never locks stop, late focus never resurrects stopped handoff,
 //    SSE exponential backoff)
-// 3. WCU_HYPERV_DESKTOP_LOCKED mapping across Hyper-V / WinRM / VirtualBox + ERROR_HELP_MAP + zero false-green
+// 3. DSHCW_HYPERV_DESKTOP_LOCKED mapping across Hyper-V / WinRM / VirtualBox + ERROR_HELP_MAP + zero false-green
 // 4. DoctorPanel (doctorSeqRef, open_store & non-Settings fallback guides,
 //    compact tooltip + warn/error wrap), WorkflowRunDialog (detailLoading + valuesRef invalidation),
 //    Learned draft double-click guard, ComposerDialogShell aria-label, ComposerToggle Esc stopPropagation + focus return
@@ -56,7 +56,7 @@ function compileClientInMemory() {
     pslData: PUBLIC_SUFFIX_DATA,
     harnessCatalog: HARNESS_CATALOG,
   };
-  let source = mainSource.replace(/\r\n?/g, '\n').replace(/__WCU_BUILD_([A-Za-z_]+)__/g, (_, key) => {
+  let source = mainSource.replace(/\r\n?/g, '\n').replace(/__DSHCW_BUILD_([A-Za-z_]+)__/g, (_, key) => {
     if (!(key in data)) throw new Error('Unknown build placeholder: ' + key);
     return JSON.stringify(data[key], null, 2)
       .replaceAll('<', '\\u003c')
@@ -81,8 +81,8 @@ function loadClientHooks({ fetchImpl } = {}) {
     URL,
     URLSearchParams,
     fetch: fetchImpl,
-    __wcuEnableTestHooks: true,
-    __wcuUpdateDelayMs: -1,
+    __dshcwEnableTestHooks: true,
+    __dshcwUpdateDelayMs: -1,
     window: {
       __ModuleLoader__: {
         load: (entry) => {
@@ -121,8 +121,8 @@ function loadClientHooks({ fetchImpl } = {}) {
     inject: () => {},
   };
   mod.apply(ctx);
-  assert.ok(sandbox.__wcuTestHooks, 'Test hooks must be exposed when __wcuEnableTestHooks is true');
-  return { hooks: sandbox.__wcuTestHooks, sandbox, compiled };
+  assert.ok(sandbox.__dshcwTestHooks, 'Test hooks must be exposed when __dshcwEnableTestHooks is true');
+  return { hooks: sandbox.__dshcwTestHooks, sandbox, compiled };
 }
 
 function deferred() {
@@ -410,7 +410,7 @@ function contrastRatio(hex1, hex2) {
 }
 
 // =========================================================================
-// Suite 3: WCU_HYPERV_DESKTOP_LOCKED mapping & zero false-green guard
+// Suite 3: DSHCW_HYPERV_DESKTOP_LOCKED mapping & zero false-green guard
 // =========================================================================
 {
   const { hooks } = loadClientHooks();
@@ -419,20 +419,20 @@ function contrastRatio(hex1, hex2) {
     ['WINRM_ISSUES', hooks.WINRM_ISSUES],
     ['VBOX_ISSUES', hooks.VBOX_ISSUES],
   ]) {
-    const entry = table.WCU_HYPERV_DESKTOP_LOCKED;
-    assert.ok(Array.isArray(entry) && typeof entry[0] === 'string', `${name} must map WCU_HYPERV_DESKTOP_LOCKED`);
+    const entry = table.DSHCW_HYPERV_DESKTOP_LOCKED;
+    assert.ok(Array.isArray(entry) && typeof entry[0] === 'string', `${name} must map DSHCW_HYPERV_DESKTOP_LOCKED`);
     assert.ok(entry[0] in zh && zh[entry[0]].includes('锁屏'), `zh.${entry[0]} must explain guest desktop lock`);
     assert.ok(entry[0] in en && /locked/i.test(en[entry[0]]), `en.${entry[0]} must explain guest desktop lock`);
   }
-  const zhHelp = hooks.humanizeError('WCU_HYPERV_DESKTOP_LOCKED', (k) => zh[k]);
-  const enHelp = hooks.humanizeError('WCU_HYPERV_DESKTOP_LOCKED', (k) => en[k]);
-  assert.equal(zhHelp?.code, 'WCU_HYPERV_DESKTOP_LOCKED');
+  const zhHelp = hooks.humanizeError('DSHCW_HYPERV_DESKTOP_LOCKED', (k) => zh[k]);
+  const enHelp = hooks.humanizeError('DSHCW_HYPERV_DESKTOP_LOCKED', (k) => en[k]);
+  assert.equal(zhHelp?.code, 'DSHCW_HYPERV_DESKTOP_LOCKED');
   assert.match(zhHelp.summary, /锁屏/);
-  assert.equal(enHelp?.code, 'WCU_HYPERV_DESKTOP_LOCKED');
+  assert.equal(enHelp?.code, 'DSHCW_HYPERV_DESKTOP_LOCKED');
   assert.match(enHelp.summary, /locked/i);
   assert.match(
     mainSource,
-    /data\.missing\|\|\(data\.guestLocked\?'WCU_HYPERV_DESKTOP_LOCKED':''\)/,
+    /data\.missing\|\|\(data\.guestLocked\?'DSHCW_HYPERV_DESKTOP_LOCKED':''\)/,
     'configureHyperv must check guestLocked fallback',
   );
   assert.match(
@@ -528,18 +528,18 @@ function contrastRatio(hex1, hex2) {
   assert.ok(mainSource.includes("void loadExtension('GET',{key:extensionBrowserKeyRef.current});"));
 
   // HandoffCard stop button never locked by focus
-  assert.ok(mainSource.includes("disabled:snap.busyOp==='stop','data-danger':true,'data-wincu-handoff-action':'stop'"));
+  assert.ok(mainSource.includes("disabled:snap.busyOp==='stop','data-danger':true,'data-dshcw-handoff-action':'stop'"));
 
   // DoctorPanel: doctorSeqRef lock, open_store handled, tooltip + warn/error wrap, 2 non-Settings fallback mounts
   assert.ok(mainSource.includes('const doctorSeqRef=React.useRef(0);'));
   assert.ok(mainSource.includes('},[initialReport]);'), 'DoctorPanel load depends only on initialReport');
   assert.ok(mainSource.includes("if(action==='open_store')"));
-  assert.ok(mainSource.includes("h('p',{className:'wcu-doctor-detail',title:detailText||undefined},detailText)"));
-  assert.ok(mainSource.includes('[data-wincu-settings] .wcu-doctor-layer:not([data-status="ok"]) .wcu-doctor-detail{white-space:normal}'));
+  assert.ok(mainSource.includes("h('p',{className:'dshcw-doctor-detail',title:detailText||undefined},detailText)"));
+  assert.ok(mainSource.includes('[data-dshcw-settings] .dshcw-doctor-layer:not([data-status="ok"]) .dshcw-doctor-detail{white-space:normal}'));
   assert.equal(
     (mainSource.match(/onOpenExtensionGuide:\(\)=>(?:t|tr)\('doctorExtGuideFallback'\)/g) || []).length,
     2,
-    'All 2 non-Settings DoctorPanel mounts (WincuCommandRow, SidebarMonitorPane) pass fallback guidance',
+    'All 2 non-Settings DoctorPanel mounts (DshcwCommandRow, SidebarMonitorPane) pass fallback guidance',
   );
 
   // WorkflowRunDialog & Learned draft guard
@@ -548,7 +548,7 @@ function contrastRatio(hex1, hex2) {
   assert.ok(mainSource.includes('const draftActionInFlightRef=React.useRef(false);'));
 
   // ComposerDialogShell aria-label & ComposerToggle Esc stopPropagation + focus return
-  assert.ok(mainSource.includes("'aria-label':closeLabel,title:closeLabel,'data-wincu-dialog-close':true"));
+  assert.ok(mainSource.includes("'aria-label':closeLabel,title:closeLabel,'data-dshcw-dialog-close':true"));
   assert.ok(mainSource.includes("if(e.key==='Escape'){\n              e.preventDefault();\n              e.stopPropagation();\n              setMenuOpen(false);\n              try{triggerRef.current?.focus({preventScroll:true});}catch{}"));
 
   // DOM contracts preserved: 6 top-level <section> cards in SettingsCard + removed presets/density/logo negative contracts
@@ -556,12 +556,12 @@ function contrastRatio(hex1, hex2) {
   assert.equal(hooks.PRESET_ORDER, undefined, 'PRESET_ORDER must not be exposed');
   assert.equal(hooks.SCENE_PRESETS, undefined, 'SCENE_PRESETS must not be exposed');
   assert.equal(hooks.computePresetDiff, undefined, 'computePresetDiff must not be exposed');
-  assert.equal(mainSource.includes('data-wincu-presets'), false, 'data-wincu-presets must be removed');
-  assert.equal(mainSource.includes('data-wincu-density'), false, 'data-wincu-density must be removed');
-  assert.equal(mainSource.includes('cuwinLogo'), false, 'cuwinLogo must be removed');
-  assert.equal(mainSource.includes('[data-wincu-native] .wcu-title-row{order:-1}'), false, '.wcu-title-row{order:-1} must be removed');
+  assert.equal(mainSource.includes('data-dshcw-presets'), false, 'data-dshcw-presets must be removed');
+  assert.equal(mainSource.includes('data-dshcw-density'), false, 'data-dshcw-density must be removed');
+  assert.equal(mainSource.includes('dshcwLogo'), false, 'dshcwLogo must be removed');
+  assert.equal(mainSource.includes('[data-dshcw-native] .dshcw-title-row{order:-1}'), false, '.dshcw-title-row{order:-1} must be removed');
   const settingsCardBody = mainSource.slice(mainSource.indexOf('function SettingsCard('), mainSource.indexOf('const actionKeys='));
-  const sectionMatches = settingsCardBody.match(/h\('section',\{className:'wcu-section'/g) || [];
+  const sectionMatches = settingsCardBody.match(/h\('section',\{className:'dshcw-section'/g) || [];
   assert.equal(sectionMatches.length, 6, 'SettingsCard keeps exact 6 <section> cards');
 }
 

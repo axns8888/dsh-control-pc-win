@@ -4,10 +4,10 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 app.commandLine.appendSwitch('disable-gpu');
-const root = process.env.WCU_E2E_UI_ROOT;
-const repoRoot = process.env.WCU_REPO_ROOT || path.resolve(__dirname, '../..');
-const scenario = process.env.WCU_E2E_SCENARIO || 'settings-vm-backends';
-const payload = JSON.parse(process.env.WCU_E2E_PAYLOAD || '{}');
+const root = process.env.DSHCW_E2E_UI_ROOT;
+const repoRoot = process.env.DSHCW_REPO_ROOT || path.resolve(__dirname, '../..');
+const scenario = process.env.DSHCW_E2E_SCENARIO || 'settings-vm-backends';
+const payload = JSON.parse(process.env.DSHCW_E2E_PAYLOAD || '{}');
 app.setPath('userData', path.join(root, 'user-data'));
 
 async function main() {
@@ -51,11 +51,11 @@ async function main() {
 
   await evaluate(`
     const nativeRequire = window.require;
-    window.__React = nativeRequire(${JSON.stringify(process.env.WCU_REACT_ENTRY)});
-    window.__ReactDOM = nativeRequire(${JSON.stringify(process.env.WCU_REACT_DOM_ENTRY)});
+    window.__React = nativeRequire(${JSON.stringify(process.env.DSHCW_REACT_ENTRY)});
+    window.__ReactDOM = nativeRequire(${JSON.stringify(process.env.DSHCW_REACT_DOM_ENTRY)});
     window.require = undefined;
     window.__ModuleLoader__ = { load: entry => { window.clientModule = entry.factory(name => name === 'react' ? window.__React : nativeRequire(name)); } };
-    window.__wcuUpdateDelayMs = -1;
+    window.__dshcwUpdateDelayMs = -1;
     void 0;
   `);
 
@@ -110,7 +110,7 @@ async function main() {
           return out;
         },
       });
-      if (u.startsWith('/dsh-computer-use-win/api/hyperv')) {
+      if (u.startsWith('/dsh-control-windows/api/hyperv')) {
         if (method === 'GET') {
           const parsed = new URL(u, 'http://127.0.0.1');
           const backend = parsed.searchParams.get('backend') || 'hyperv';
@@ -121,7 +121,7 @@ async function main() {
           return jsonResponse(200, true, { ok: true, missing: null });
         }
       }
-      if (u.startsWith('/dsh-computer-use-win/api/session-tools')) {
+      if (u.startsWith('/dsh-control-windows/api/session-tools')) {
         if (method === 'POST' && body && typeof body === 'object') {
           window.sessionToolsState = { ...window.sessionToolsState, ...body };
           window.notifyProjection?.(window.sessionToolsState);
@@ -237,13 +237,13 @@ async function main() {
       }, [commitTick]);
       return window.__React.createElement(Comp, props);
     }
-    window.__wcuDrainMicrotasks = () => new Promise(resolve => {
+    window.__dshcwDrainMicrotasks = () => new Promise(resolve => {
       const ch = new MessageChannel();
       ch.port1.onmessage = () => resolve();
       ch.port2.postMessage(0);
     });
-    window.__wcuFlushSettingsCommit = async () => {
-      await window.__wcuDrainMicrotasks();
+    window.__dshcwFlushSettingsCommit = async () => {
+      await window.__dshcwDrainMicrotasks();
       if (typeof window.__settingsBumpCommit !== 'function') return;
       await new Promise(resolve => {
         window.__settingsCommitWaiters.push(resolve);
@@ -266,27 +266,27 @@ async function main() {
 
   if (scenario === 'settings-vm-backends') {
     await evaluate(`window.renderSettings('zh');`);
-    await until(`document.getElementById('wincu-page-desktopTarget')`);
-    await evaluate(`(e=>{Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'hyperv');e.dispatchEvent(new Event('change',{bubbles:true}))})(document.getElementById('wincu-page-desktopTarget'))`);
-    await until(`document.querySelector('[data-wincu-hyperv-steps]') && window.fetchCalls.some(c => c.url.includes('/api/hyperv') && c.done)`);
-    await evaluate(`window.__wcuFlushSettingsCommit()`);
+    await until(`document.getElementById('dshcw-page-desktopTarget')`);
+    await evaluate(`(e=>{Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'hyperv');e.dispatchEvent(new Event('change',{bubbles:true}))})(document.getElementById('dshcw-page-desktopTarget'))`);
+    await until(`document.querySelector('[data-dshcw-hyperv-steps]') && window.fetchCalls.some(c => c.url.includes('/api/hyperv') && c.done)`);
+    await evaluate(`window.__dshcwFlushSettingsCommit()`);
     const hypervProbeWait = await evaluate(`window.fetchCalls.some(c => c.url.includes('/api/hyperv') && c.done)`);
     // Hyper-V without a machine name waits: nothing is saved and Configure stays off.
-    await until(`Boolean(document.querySelector('[data-wincu-vm-held]'))`);
-    const configureBtnDisabledBeforeSave = await evaluate(`Boolean(document.querySelector('.wcu-hyperv-action button')?.disabled) && window.snapshot.value.desktopTarget !== 'hyperv'`);
-    const hasWsbRadio = await evaluate(`Boolean(document.getElementById('wincu-page-vmBackend-wsb'))`);
-    assert.ok(hasWsbRadio, 'Issue #105 UI missing #wincu-page-vmBackend-wsb radio button');
+    await until(`Boolean(document.querySelector('[data-dshcw-vm-held]'))`);
+    const configureBtnDisabledBeforeSave = await evaluate(`Boolean(document.querySelector('.dshcw-hyperv-action button')?.disabled) && window.snapshot.value.desktopTarget !== 'hyperv'`);
+    const hasWsbRadio = await evaluate(`Boolean(document.getElementById('dshcw-page-vmBackend-wsb'))`);
+    assert.ok(hasWsbRadio, 'Issue #105 UI missing #dshcw-page-vmBackend-wsb radio button');
     // Windows Sandbox needs no name or address, so choosing it applies at once.
-    await evaluate(`document.getElementById('wincu-page-vmBackend-wsb').click()`);
+    await evaluate(`document.getElementById('dshcw-page-vmBackend-wsb').click()`);
     await until(`window.fetchCalls.some(c => c.url.includes('backend=wsb') && c.done) && window.snapshot.value.desktopTarget === 'hyperv' && window.snapshot.value.vmBackend === 'wsb'`);
-    await evaluate(`window.__wcuFlushSettingsCommit()`);
-    const hasTargetInputInWsb = await evaluate(`Boolean(document.getElementById('wincu-page-hypervVm') || document.getElementById('wincu-page-remoteHost'))`);
+    await evaluate(`window.__dshcwFlushSettingsCommit()`);
+    const hasTargetInputInWsb = await evaluate(`Boolean(document.getElementById('dshcw-page-hypervVm') || document.getElementById('dshcw-page-remoteHost'))`);
     assert.equal(hasTargetInputInWsb, false, 'WSB mode must not render hypervVm or remoteHost input');
-    await until(`Boolean(document.querySelector('.wcu-hyperv-action button') && !document.querySelector('.wcu-hyperv-action button').disabled)`);
-    await evaluate(`document.querySelector('.wcu-hyperv-action button').click()`);
-    await until(`window.fetchCalls.some(c => c.url === '/dsh-computer-use-win/api/hyperv' && c.method === 'POST' && c.done) && Boolean(document.querySelector('[data-wincu-hyperv-result]'))`);
-    const postConfigureCalls = await evaluate(`window.fetchCalls.filter(c => c.url === '/dsh-computer-use-win/api/hyperv' && c.method === 'POST')`);
-    const configureResultTone = await evaluate(`document.querySelector('[data-wincu-hyperv-result]')?.getAttribute('data-tone') || null`);
+    await until(`Boolean(document.querySelector('.dshcw-hyperv-action button') && !document.querySelector('.dshcw-hyperv-action button').disabled)`);
+    await evaluate(`document.querySelector('.dshcw-hyperv-action button').click()`);
+    await until(`window.fetchCalls.some(c => c.url === '/dsh-control-windows/api/hyperv' && c.method === 'POST' && c.done) && Boolean(document.querySelector('[data-dshcw-hyperv-result]'))`);
+    const postConfigureCalls = await evaluate(`window.fetchCalls.filter(c => c.url === '/dsh-control-windows/api/hyperv' && c.method === 'POST')`);
+    const configureResultTone = await evaluate(`document.querySelector('[data-dshcw-hyperv-result]')?.getAttribute('data-tone') || null`);
     result = {
       ok: true,
       hypervProbeWait,
@@ -299,20 +299,20 @@ async function main() {
     };
   } else if (scenario === 'settings-decoupling') {
     await evaluate(`window.renderSettings('zh');`);
-    await until(`document.getElementById('wincu-page-desktopTarget')?.value==='quiet'`);
-    const cuSwitch = await evaluate(`Boolean(document.getElementById('wincu-page-computerUseEnabled'))`);
-    const brSwitch = await evaluate(`Boolean(document.getElementById('wincu-page-browserEnabled'))`);
-    assert.ok(cuSwitch, 'Issue #104 UI missing #wincu-page-computerUseEnabled toggle');
-    assert.ok(brSwitch, 'Issue #104 UI missing #wincu-page-browserEnabled toggle');
+    await until(`document.getElementById('dshcw-page-desktopTarget')?.value==='quiet'`);
+    const cuSwitch = await evaluate(`Boolean(document.getElementById('dshcw-page-computerUseEnabled'))`);
+    const brSwitch = await evaluate(`Boolean(document.getElementById('dshcw-page-browserEnabled'))`);
+    assert.ok(cuSwitch, 'Issue #104 UI missing #dshcw-page-computerUseEnabled toggle');
+    assert.ok(brSwitch, 'Issue #104 UI missing #dshcw-page-browserEnabled toggle');
     // Each switch applies as it is clicked.
-    await evaluate(`document.getElementById('wincu-page-computerUseEnabled').click()`);
+    await evaluate(`document.getElementById('dshcw-page-computerUseEnabled').click()`);
     await until(`window.snapshot.value.computerUseEnabled === false`);
     assert.equal(await evaluate(`window.snapshot.value.browserEnabled`), true, 'Disabling computerUseEnabled must not disable browserEnabled');
-    await evaluate(`document.getElementById('wincu-page-browserEnabled').click()`);
+    await evaluate(`document.getElementById('dshcw-page-browserEnabled').click()`);
     await until(`window.snapshot.value.browserEnabled === false`);
-    const attachDisabled = await evaluate(`Boolean(document.getElementById('wincu-page-browserAttachUser')?.disabled) || !document.getElementById('wincu-page-browserAttachUser')`);
-    await evaluate(`document.getElementById('wincu-page-browserEnabled').click()`);
-    await until(`window.snapshot.value.browserEnabled === true && !document.getElementById('wincu-page-browserAttachUser').disabled`);
+    const attachDisabled = await evaluate(`Boolean(document.getElementById('dshcw-page-browserAttachUser')?.disabled) || !document.getElementById('dshcw-page-browserAttachUser')`);
+    await evaluate(`document.getElementById('dshcw-page-browserEnabled').click()`);
+    await until(`window.snapshot.value.browserEnabled === true && !document.getElementById('dshcw-page-browserAttachUser').disabled`);
     result = { ok: true, cuSwitch, brSwitch, attachDisabled, saved: await evaluate(`window.snapshot.value`) };
   } else if (scenario === 'composer-slot') {
     const slotEntries = await evaluate(`window.entries.filter(e => e.entry.name === 'conversation.input.left' || e.entry.name === 'conversation.input.right').map(e => ({ name: e.entry.name, key: e.entry.key }))`);
@@ -342,9 +342,9 @@ async function main() {
     await until(`document.querySelector('#composer button')`);
     const disabledWhenLocked = await evaluate(`Boolean(document.querySelector('#composer button').disabled)`);
     if (!payload.locked) {
-      await evaluate(`if(!document.querySelector('[data-wincu-composer-master]'))document.querySelector('#composer button').click()`);
-      await until("document.querySelector('[data-wincu-composer-master]')?.disabled===false");
-      await evaluate("document.querySelector('[data-wincu-composer-master]').click()");
+      await evaluate(`if(!document.querySelector('[data-dshcw-composer-master]'))document.querySelector('#composer button').click()`);
+      await until("document.querySelector('[data-dshcw-composer-master]')?.disabled===false");
+      await evaluate("document.querySelector('[data-dshcw-composer-master]').click()");
       await until(`window.commandCalls.length > 0 || window.fetchCalls.some(c => c.url.includes('/api/session-tools') && c.done)`);
     }
     result = {
@@ -384,7 +384,7 @@ async function main() {
             return out;
           },
         });
-        if (u.startsWith('/dsh-computer-use-win/api/session-tools')) {
+        if (u.startsWith('/dsh-control-windows/api/session-tools')) {
           if (method === 'GET') {
             const parsed = new URL(u, 'http://127.0.0.1');
             const sid = parsed.searchParams.get('sessionId') || 'sess-adv-fetch';
@@ -434,8 +434,8 @@ async function main() {
           t: k => (window.dictionary?.en?.[k] ?? k),
         });
       }
-      window.__wcuFlushAdvCommit = async () => {
-        await window.__wcuDrainMicrotasks();
+      window.__dshcwFlushAdvCommit = async () => {
+        await window.__dshcwDrainMicrotasks();
         if (typeof window.__advBumpCommit !== 'function') return;
         await new Promise(resolve => {
           window.__advCommitWaiters.push(resolve);
@@ -448,51 +448,51 @@ async function main() {
       };
       window.renderAdv();
     `);
-    await until(`document.querySelector('[data-wincu-composer-toggle="on"]')`);
+    await until(`document.querySelector('[data-dshcw-composer-toggle="on"]')`);
 
     // 1a. Live globalCapsStore update overrides populated proj (Bug #2)
     await evaluate(`window.scope.mutate([{ op: 'set', path: ['computerUseEnabled'], value: false }, { op: 'set', path: ['browserEnabled'], value: false }], window.snapshot.revision)`);
-    await until(`document.querySelector('#composer .wcu-composer-pill')?.dataset.active === 'false' && document.querySelector('#composer button')?.disabled === true`);
-    const projAfterGlobalDisable = await evaluate(`({ active: document.querySelector('#composer .wcu-composer-pill').dataset.active, disabled: document.querySelector('#composer button').disabled, label: document.querySelector('.wcu-composer-label').textContent })`);
+    await until(`document.querySelector('#composer .dshcw-composer-pill')?.dataset.active === 'false' && document.querySelector('#composer button')?.disabled === true`);
+    const projAfterGlobalDisable = await evaluate(`({ active: document.querySelector('#composer .dshcw-composer-pill').dataset.active, disabled: document.querySelector('#composer button').disabled, label: document.querySelector('.dshcw-composer-label').textContent })`);
     assert.deepEqual(projAfterGlobalDisable, { active: 'false', disabled: true, label: 'Control off' });
 
     // Restore global caps for remaining tests
     await evaluate(`window.scope.mutate([{ op: 'set', path: ['computerUseEnabled'], value: true }, { op: 'set', path: ['browserEnabled'], value: true }], window.snapshot.revision)`);
-    await until(`document.querySelector('#composer .wcu-composer-pill')?.dataset.active === 'true' && document.querySelector('#composer button')?.disabled === false`);
+    await until(`document.querySelector('#composer .dshcw-composer-pill')?.dataset.active === 'true' && document.querySelector('#composer button')?.disabled === false`);
 
     // 1b. Live globalCapsStore update overrides populated HTTP sameFetched (Bug #2)
     await evaluate(`window.renderAdv({ sid: 'sess-adv-fetch', useProj: false })`);
     await until(`window.fetchCalls.some(c => c.method === 'GET' && c.url.includes('sess-adv-fetch') && c.done)`);
-    await evaluate(`window.__wcuFlushAdvCommit()`);
-    await until(`document.querySelector('#composer .wcu-composer-pill')?.dataset.active === 'true'`);
+    await evaluate(`window.__dshcwFlushAdvCommit()`);
+    await until(`document.querySelector('#composer .dshcw-composer-pill')?.dataset.active === 'true'`);
     await evaluate(`window.scope.mutate([{ op: 'set', path: ['computerUseEnabled'], value: false }, { op: 'set', path: ['browserEnabled'], value: false }], window.snapshot.revision)`);
-    await until(`document.querySelector('#composer .wcu-composer-pill')?.dataset.active === 'false' && document.querySelector('#composer button')?.disabled === true`);
-    const fetchedAfterGlobalDisable = await evaluate(`({ active: document.querySelector('#composer .wcu-composer-pill').dataset.active, disabled: document.querySelector('#composer button').disabled, label: document.querySelector('.wcu-composer-label').textContent })`);
+    await until(`document.querySelector('#composer .dshcw-composer-pill')?.dataset.active === 'false' && document.querySelector('#composer button')?.disabled === true`);
+    const fetchedAfterGlobalDisable = await evaluate(`({ active: document.querySelector('#composer .dshcw-composer-pill').dataset.active, disabled: document.querySelector('#composer button').disabled, label: document.querySelector('.dshcw-composer-label').textContent })`);
     assert.deepEqual(fetchedAfterGlobalDisable, { active: 'false', disabled: true, label: 'Control off' });
     await evaluate(`window.scope.mutate([{ op: 'set', path: ['computerUseEnabled'], value: true }, { op: 'set', path: ['browserEnabled'], value: true }], window.snapshot.revision)`);
-    await until(`document.querySelector('#composer .wcu-composer-pill')?.dataset.active === 'true' && document.querySelector('#composer button')?.disabled === false`);
+    await until(`document.querySelector('#composer .dshcw-composer-pill')?.dataset.active === 'true' && document.querySelector('#composer button')?.disabled === false`);
 
     // 2. remoteCommands.execute returning { value: { commandId, result: { kind: 'error' } } } falls back to HTTP POST & surfaces error on HTTP failure (Bug #3)
     await evaluate(`window.fetchCalls = []; window.commandCalls = []; window.renderAdv({ sid: 'sess-adv-proj', useProj: true, cmdBehavior: 'error-shape', postStatus: 200 });`);
-    await until(`document.querySelector('#composer .wcu-composer-pill')?.dataset.active === 'true' && !document.querySelector('#composer button').disabled`);
-    await evaluate(`if(!document.querySelector('[data-wincu-composer-master]'))document.querySelector('#composer button').click()`);
-    await until("document.querySelector('[data-wincu-composer-master]')?.disabled===false");
-    await evaluate("document.querySelector('[data-wincu-composer-master]').click()");
+    await until(`document.querySelector('#composer .dshcw-composer-pill')?.dataset.active === 'true' && !document.querySelector('#composer button').disabled`);
+    await evaluate(`if(!document.querySelector('[data-dshcw-composer-master]'))document.querySelector('#composer button').click()`);
+    await until("document.querySelector('[data-dshcw-composer-master]')?.disabled===false");
+    await evaluate("document.querySelector('[data-dshcw-composer-master]').click()");
     await until(`window.fetchCalls.some(c => c.method === 'POST' && c.body?.sessionId === 'sess-adv-proj' && c.done) && document.querySelector('#composer button')?.disabled === false`);
-    await evaluate(`window.__wcuFlushAdvCommit()`);
-    await evaluate(`window.fetchCalls = []; window.advMode.postStatus = 500; if(!document.querySelector('[data-wincu-composer-master]'))document.querySelector('#composer button').click()`);
-    await until("document.querySelector('[data-wincu-composer-master]')?.disabled===false");
-    await evaluate("document.querySelector('[data-wincu-composer-master]').click()");
-    await until(`window.fetchCalls.some(c => c.method === 'POST' && c.body?.sessionId === 'sess-adv-proj' && c.done) && Boolean(document.querySelector('.wcu-composer-error'))`);
-    const errorBannerText = await evaluate(`document.querySelector('.wcu-composer-error').textContent`);
+    await evaluate(`window.__dshcwFlushAdvCommit()`);
+    await evaluate(`window.fetchCalls = []; window.advMode.postStatus = 500; if(!document.querySelector('[data-dshcw-composer-master]'))document.querySelector('#composer button').click()`);
+    await until("document.querySelector('[data-dshcw-composer-master]')?.disabled===false");
+    await evaluate("document.querySelector('[data-dshcw-composer-master]').click()");
+    await until(`window.fetchCalls.some(c => c.method === 'POST' && c.body?.sessionId === 'sess-adv-proj' && c.done) && Boolean(document.querySelector('.dshcw-composer-error'))`);
+    const errorBannerText = await evaluate(`document.querySelector('.dshcw-composer-error').textContent`);
     assert.ok(errorBannerText.length > 0);
 
     // 3. Rapid session-switch stale-POST race (Bug #4 coverage)
     await evaluate(`window.fetchCalls = []; window.renderAdv({ sid: 'sess-adv-a', useProj: true, cmdBehavior: 'error-shape', postStatus: 200, slowPost: true });`);
-    await until(`document.querySelector('#composer .wcu-composer-pill')?.dataset.active === 'true' && !document.querySelector('#composer button').disabled`);
-    await evaluate(`if(!document.querySelector('[data-wincu-composer-master]'))document.querySelector('#composer button').click()`);
-    await until("document.querySelector('[data-wincu-composer-master]')?.disabled===false");
-    await evaluate("document.querySelector('[data-wincu-composer-master]').click()");
+    await until(`document.querySelector('#composer .dshcw-composer-pill')?.dataset.active === 'true' && !document.querySelector('#composer button').disabled`);
+    await evaluate(`if(!document.querySelector('[data-dshcw-composer-master]'))document.querySelector('#composer button').click()`);
+    await until("document.querySelector('[data-dshcw-composer-master]')?.disabled===false");
+    await evaluate("document.querySelector('[data-dshcw-composer-master]').click()");
     await until(`window.slowPostResolvers.length === 1 && document.querySelector('#composer button').disabled === true`);
     await evaluate(`window.renderAdv({ sid: 'sess-adv-b' })`);
     await until(`document.querySelector('#composer button').disabled === false`);
@@ -500,8 +500,8 @@ async function main() {
     await until(`document.querySelector('#composer button').disabled === false`);
     await evaluate(`window.slowPostResolvers.shift()()`);
     await until(`window.fetchCalls.some(c => c.method === 'POST' && c.body?.sessionId === 'sess-adv-a' && c.done)`);
-    await evaluate(`window.__wcuFlushAdvCommit()`);
-    const pillActiveAfterStalePost = await evaluate(`document.querySelector('#composer .wcu-composer-pill').dataset.active`);
+    await evaluate(`window.__dshcwFlushAdvCommit()`);
+    const pillActiveAfterStalePost = await evaluate(`document.querySelector('#composer .dshcw-composer-pill').dataset.active`);
     assert.equal(pillActiveAfterStalePost, 'true', 'Stale POST resolution after A->B->A switch must be ignored');
 
     // 4. sessionSnap.openState !== 'open' ('error', 'loading') disables ComposerToggle (Bug #4)
@@ -523,7 +523,7 @@ async function main() {
   } else if (scenario === 'legacy-slots-missing') {
     const rendered = await evaluate(`window.renderSettings('zh')`);
     assert.equal(rendered, true, 'settings.section must still mount when conversation.input.* slots are absent');
-    await until(`document.getElementById('wincu-page-tool-screenshot')`);
+    await until(`document.getElementById('dshcw-page-tool-screenshot')`);
     result = { ok: true, rendered, entryNames: await evaluate(`window.entries.map(e => e.entry.name)`) };
   } else {
     throw new Error(`Unknown Electron UI scenario: ${scenario}`);

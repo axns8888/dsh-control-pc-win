@@ -7,12 +7,12 @@ $source=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../scripts/windows-clip
 if(-not (Import-PackagedHelper -Name clipboard -Source $source)){Add-Type -TypeDefinition $source -ReferencedAssemblies System.Windows.Forms,System.Drawing}
 $original=[Windows.Forms.Clipboard]::GetDataObject();$saved=New-Object Windows.Forms.DataObject
 if($original){foreach($format in $original.GetFormats($false)){$saved.SetData($format,$false,$original.GetData($format,$false))}}
-$text='WCU_CHROMIUM_'+[Guid]::NewGuid().ToString('N');$lease=$null
+$text='DSHCW_CHROMIUM_'+[Guid]::NewGuid().ToString('N');$lease=$null
 if($SnapshotOnly){$text=$ExpectedText}
 try{
   if(-not $SnapshotOnly){
-    [Windows.Forms.Clipboard]::SetText('WCU_OLD_CLIPBOARD_FIXTURE')
-    $lease=New-Object WcuClipboardLease($text,$true,$TargetProcessId)
+    [Windows.Forms.Clipboard]::SetText('DSHCW_OLD_CLIPBOARD_FIXTURE')
+    $lease=New-Object DshcwClipboardLease($text,$true,$TargetProcessId)
     $lease.MarkPasteSent([IntPtr]::Zero)
   }
   [Console]::WriteLine((@{kind='ready';text=$text}|ConvertTo-Json -Compress))
@@ -25,5 +25,5 @@ try{
 }finally{
   if($lease){$lease.Dispose();[void]$lease.Complete(2500)}
   $current=[Windows.Forms.Clipboard]::GetText()
-  if($current -eq $text -or $current -eq 'WCU_OLD_CLIPBOARD_FIXTURE'){[Windows.Forms.Clipboard]::SetDataObject($saved,$true)}
+  if($current -eq $text -or $current -eq 'DSHCW_OLD_CLIPBOARD_FIXTURE'){[Windows.Forms.Clipboard]::SetDataObject($saved,$true)}
 }

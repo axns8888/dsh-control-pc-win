@@ -3,8 +3,8 @@
 // Exercises the real persistent Windows desktop MCP stack (real `mcp/server.mjs` +
 // real `scripts/windows-uia.ps1 -Persistent`, zero mock PS1) against a real
 // non-activating WinForms fixture (`ShowWithoutActivation = true`, `WS_EX_NOACTIVATE`,
-// `HWND_BOTTOM`, `windowsHide: true`, zero foreground focus theft, `WCU_TEST_NO_TAKEOVER=1`,
-// `WCU_INDICATOR=0`).
+// `HWND_BOTTOM`, `windowsHide: true`, zero foreground focus theft, `DSHCW_TEST_NO_TAKEOVER=1`,
+// `DSHCW_INDICATOR=0`).
 //
 // Usage:
 //   node test/wave6/soak-s2-desktop-gdi-ocr.mjs [--mode=quick|deep|nightly] [--rounds=N] [--report=<path>] [--timeseries=<path>]
@@ -64,7 +64,7 @@ if (process.platform !== 'win32') {
   throw new Error('Wave 6 Soak S2 (Desktop UIA / WinRT OCR / GDI & Handle Leak) requires Windows.');
 }
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SERVER_PATH = fileURLToPath(new URL('../../mcp/server.mjs', import.meta.url));
 const POWERSHELL = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
@@ -93,31 +93,31 @@ function buildHardGates(mode) {
   const isNightly = mode === 'nightly';
   const isDeep = mode === 'deep';
   return Object.freeze({
-    uiaPsMaxSteadyGdiDelta: envBudget('WCU_SOAK_S2_UIA_MAX_STEADY_GDI', 5),
-    uiaPsMaxSteadyUserDelta: envBudget('WCU_SOAK_S2_UIA_MAX_STEADY_USER', 5),
-    uiaPsMaxSteadyHandleDelta: envBudget('WCU_SOAK_S2_UIA_MAX_STEADY_HANDLE', 35),
-    uiaPsMaxHandleDelta: envBudget('WCU_SOAK_S2_UIA_MAX_HANDLE_DELTA', 80),
-    uiaPsMaxHandleSlopePer100Rounds: envBudget('WCU_SOAK_S2_UIA_MAX_HANDLE_SLOPE', 25),
-    uiaPsMaxPrivateSlopeMbPer100Rounds: envBudget('WCU_SOAK_S2_UIA_MAX_PRIVATE_SLOPE', isNightly ? 1.5 : 30.0),
-    uiaPsMaxTailMedianDeltaMb: envBudget('WCU_SOAK_S2_UIA_MAX_TAIL_MEDIAN_DELTA_MB', isNightly ? 15 : 25),
-    uiaPsMaxPeakPrivateMb: envBudget('WCU_SOAK_S2_UIA_MAX_PEAK_PRIVATE_MB', 384),
-    uiaPsMaxPeakRssMb: envBudget('WCU_SOAK_S2_UIA_MAX_PEAK_RSS_MB', 448),
-    mcpNodeMaxPeakPrivateMb: envBudget('WCU_SOAK_S2_MCP_MAX_PEAK_PRIVATE_MB', 256),
-    mcpNodeMaxPeakRssMb: envBudget('WCU_SOAK_S2_MCP_MAX_PEAK_RSS_MB', 256),
+    uiaPsMaxSteadyGdiDelta: envBudget('DSHCW_SOAK_S2_UIA_MAX_STEADY_GDI', 5),
+    uiaPsMaxSteadyUserDelta: envBudget('DSHCW_SOAK_S2_UIA_MAX_STEADY_USER', 5),
+    uiaPsMaxSteadyHandleDelta: envBudget('DSHCW_SOAK_S2_UIA_MAX_STEADY_HANDLE', 35),
+    uiaPsMaxHandleDelta: envBudget('DSHCW_SOAK_S2_UIA_MAX_HANDLE_DELTA', 80),
+    uiaPsMaxHandleSlopePer100Rounds: envBudget('DSHCW_SOAK_S2_UIA_MAX_HANDLE_SLOPE', 25),
+    uiaPsMaxPrivateSlopeMbPer100Rounds: envBudget('DSHCW_SOAK_S2_UIA_MAX_PRIVATE_SLOPE', isNightly ? 1.5 : 30.0),
+    uiaPsMaxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S2_UIA_MAX_TAIL_MEDIAN_DELTA_MB', isNightly ? 15 : 25),
+    uiaPsMaxPeakPrivateMb: envBudget('DSHCW_SOAK_S2_UIA_MAX_PEAK_PRIVATE_MB', 384),
+    uiaPsMaxPeakRssMb: envBudget('DSHCW_SOAK_S2_UIA_MAX_PEAK_RSS_MB', 448),
+    mcpNodeMaxPeakPrivateMb: envBudget('DSHCW_SOAK_S2_MCP_MAX_PEAK_PRIVATE_MB', 256),
+    mcpNodeMaxPeakRssMb: envBudget('DSHCW_SOAK_S2_MCP_MAX_PEAK_RSS_MB', 256),
     mcpNodeMaxPrivateSlopeMbPer100Rounds: envBudget(
-      'WCU_SOAK_S2_MCP_MAX_PRIVATE_SLOPE',
+      'DSHCW_SOAK_S2_MCP_MAX_PRIVATE_SLOPE',
       isNightly ? 2.0 : isDeep ? 25.0 : 35.0,
     ),
-    mcpNodeMaxTailMedianDeltaMb: envBudget('WCU_SOAK_S2_MCP_MAX_TAIL_MEDIAN_DELTA_MB', isNightly ? 15 : 20),
-    mcpNodeMaxSteadyHandleDelta: envBudget('WCU_SOAK_S2_MCP_MAX_STEADY_HANDLE', 40),
-    mcpNodeMaxHandleDelta: envBudget('WCU_SOAK_S2_MCP_MAX_HANDLE_DELTA', 80),
-    mcpNodeMaxSteadyGdiDelta: envBudget('WCU_SOAK_S2_MCP_MAX_STEADY_GDI', 10),
-    mcpNodeMaxSteadyUserDelta: envBudget('WCU_SOAK_S2_MCP_MAX_STEADY_USER', 10),
-    fixtureMaxPeakPrivateMb: envBudget('WCU_SOAK_S2_FIXTURE_MAX_PEAK_PRIVATE_MB', 384),
-    fixtureMaxPeakRssMb: envBudget('WCU_SOAK_S2_FIXTURE_MAX_PEAK_RSS_MB', 448),
-    fixtureMaxSteadyGdiDelta: envBudget('WCU_SOAK_S2_FIXTURE_MAX_STEADY_GDI', 15),
-    fixtureMaxSteadyUserDelta: envBudget('WCU_SOAK_S2_FIXTURE_MAX_STEADY_USER', 15),
-    fixtureMaxSteadyHandleDelta: envBudget('WCU_SOAK_S2_FIXTURE_MAX_STEADY_HANDLE', 60),
+    mcpNodeMaxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S2_MCP_MAX_TAIL_MEDIAN_DELTA_MB', isNightly ? 15 : 20),
+    mcpNodeMaxSteadyHandleDelta: envBudget('DSHCW_SOAK_S2_MCP_MAX_STEADY_HANDLE', 40),
+    mcpNodeMaxHandleDelta: envBudget('DSHCW_SOAK_S2_MCP_MAX_HANDLE_DELTA', 80),
+    mcpNodeMaxSteadyGdiDelta: envBudget('DSHCW_SOAK_S2_MCP_MAX_STEADY_GDI', 10),
+    mcpNodeMaxSteadyUserDelta: envBudget('DSHCW_SOAK_S2_MCP_MAX_STEADY_USER', 10),
+    fixtureMaxPeakPrivateMb: envBudget('DSHCW_SOAK_S2_FIXTURE_MAX_PEAK_PRIVATE_MB', 384),
+    fixtureMaxPeakRssMb: envBudget('DSHCW_SOAK_S2_FIXTURE_MAX_PEAK_RSS_MB', 448),
+    fixtureMaxSteadyGdiDelta: envBudget('DSHCW_SOAK_S2_FIXTURE_MAX_STEADY_GDI', 15),
+    fixtureMaxSteadyUserDelta: envBudget('DSHCW_SOAK_S2_FIXTURE_MAX_STEADY_USER', 15),
+    fixtureMaxSteadyHandleDelta: envBudget('DSHCW_SOAK_S2_FIXTURE_MAX_STEADY_HANDLE', 60),
     maxLeftoverTempPngs: 0,
     maxOrphanPids: 0,
     maxForegroundStolen: 0,
@@ -288,7 +288,7 @@ $inputFont = New-Object System.Drawing.Font('Segoe UI', 15, [System.Drawing.Font
 $dynFont = New-Object System.Drawing.Font('Segoe UI', 13, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
 
 $form = New-Object W6S2InactiveSoakForm
-$form.Text = 'WCU Wave6 Soak S2 Desktop Fixture'
+$form.Text = 'DSHCW Wave6 Soak S2 Desktop Fixture'
 $form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::None
 $form.Width = 780
 $form.Height = 450
@@ -642,7 +642,7 @@ async function main() {
   const runId = `w6-s2-${Date.now()}-${runNonce}`;
   const sessionId = `sess_${runId}`;
 
-  const rawRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-soak-s2-'));
+  const rawRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-soak-s2-'));
   makePrivateTemp(rawRoot);
   const root = (realpathSync.native ?? realpathSync)(rawRoot);
 
@@ -708,23 +708,23 @@ async function main() {
     TMP: isolatedTemp,
     DSH_HOME: dshHome,
     LOCALAPPDATA: localAppData,
-    WCU_CONTROL_DIR: controlDir,
-    WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-    WCU_ACTIVITY_FILE: activityFile,
-    WCU_BROWSER_ENABLED: '0',
-    WCU_COMPUTER_USE_ENABLED: '1',
-    WCU_TOOL_MODE: 'full',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_IMAGE_MODE: 'file',
-    WCU_FAILSAFE: '0',
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+    DSHCW_ACTIVITY_FILE: activityFile,
+    DSHCW_BROWSER_ENABLED: '0',
+    DSHCW_COMPUTER_USE_ENABLED: '1',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_IMAGE_MODE: 'file',
+    DSHCW_FAILSAFE: '0',
     PSExecutionPolicyPreference: process.env.PSExecutionPolicyPreference || 'Bypass',
   };
-  delete testEnv.WCU_BROWSER_EXTENSION_PIPE;
-  delete testEnv.WCU_ENABLED_TOOLS;
-  delete testEnv.WCU_BROWSER_CDP_URL;
-  delete testEnv.WCU_BROWSER_BIDI_URL;
-  delete testEnv.WCU_BACKGROUND_DESKTOP;
+  delete testEnv.DSHCW_BROWSER_EXTENSION_PIPE;
+  delete testEnv.DSHCW_ENABLED_TOOLS;
+  delete testEnv.DSHCW_BROWSER_CDP_URL;
+  delete testEnv.DSHCW_BROWSER_BIDI_URL;
+  delete testEnv.DSHCW_BACKGROUND_DESKTOP;
 
   const telemetry = createTelemetrySession({
     runId,

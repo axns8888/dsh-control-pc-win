@@ -79,7 +79,7 @@ import {
 const SELF_PATH = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(SELF_PATH), '..', '..');
 const SERVER_PATH = path.join(REPO_ROOT, 'mcp', 'server.mjs');
-const TOOL_PREFIX = 'windows_computer_use_';
+const TOOL_PREFIX = 'dsh_control_windows_';
 const BUSY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const WORKER_RESULT_MARKER = 'LOOPB_WORKER_RESULT:';
 
@@ -113,61 +113,61 @@ function buildLoopBudgets(mode) {
   const isDeep = mode === 'deep';
   return Object.freeze({
     loopA: Object.freeze({
-      maxPeakRssMb: envBudget('WCU_SOAK_S3_LOOPA_MAX_PEAK_RSS_MB', 384),
-      maxPeakPrivateMb: envBudget('WCU_SOAK_S3_LOOPA_MAX_PEAK_PRIVATE_MB', 384),
-      maxTheilSenPrivateMbPer100Ops: envBudget('WCU_SOAK_S3_LOOPA_MAX_SLOPE', isNightly ? 5 : isDeep ? 28 : 35),
-      maxTailMedianDeltaMb: envBudget('WCU_SOAK_S3_LOOPA_MAX_TAIL_DELTA_MB', 25),
-      maxHandleDelta: envBudget('WCU_SOAK_S3_LOOPA_MAX_HANDLE_DELTA', 80),
-      maxSteadyHandleDelta: envBudget('WCU_SOAK_S3_LOOPA_MAX_STEADY_HANDLE_DELTA', 40),
-      maxSteadyGdiDelta: envBudget('WCU_SOAK_S3_LOOPA_MAX_STEADY_GDI', 10),
-      maxSteadyUserDelta: envBudget('WCU_SOAK_S3_LOOPA_MAX_STEADY_USER', 10),
+      maxPeakRssMb: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_PEAK_RSS_MB', 384),
+      maxPeakPrivateMb: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_PEAK_PRIVATE_MB', 384),
+      maxTheilSenPrivateMbPer100Ops: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_SLOPE', isNightly ? 5 : isDeep ? 28 : 35),
+      maxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_TAIL_DELTA_MB', 25),
+      maxHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_HANDLE_DELTA', 80),
+      maxSteadyHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_STEADY_HANDLE_DELTA', 40),
+      maxSteadyGdiDelta: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_STEADY_GDI', 10),
+      maxSteadyUserDelta: envBudget('DSHCW_SOAK_S3_LOOPA_MAX_STEADY_USER', 10),
     }),
     loopBWorkers: Object.freeze({
-      maxPeakRssMb: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_PEAK_RSS_MB', 512),
-      maxPeakPrivateMb: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_PEAK_PRIVATE_MB', 512),
-      maxTailMedianDeltaMb: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_TAIL_DELTA_MB', 45),
-      maxPeakHandleCount: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_PEAK_HANDLES', 1500),
-      maxHandleDelta: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_HANDLE_DELTA', 300),
-      maxSteadyHandleDelta: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_STEADY_HANDLE_DELTA', 200),
-      maxSteadyGdiDelta: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_STEADY_GDI', 15),
-      maxSteadyUserDelta: envBudget('WCU_SOAK_S3_LOOPB_WORKERS_MAX_STEADY_USER', 15),
+      maxPeakRssMb: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_PEAK_RSS_MB', 512),
+      maxPeakPrivateMb: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_PEAK_PRIVATE_MB', 512),
+      maxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_TAIL_DELTA_MB', 45),
+      maxPeakHandleCount: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_PEAK_HANDLES', 1500),
+      maxHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_HANDLE_DELTA', 300),
+      maxSteadyHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_STEADY_HANDLE_DELTA', 200),
+      maxSteadyGdiDelta: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_STEADY_GDI', 15),
+      maxSteadyUserDelta: envBudget('DSHCW_SOAK_S3_LOOPB_WORKERS_MAX_STEADY_USER', 15),
     }),
     loopBCoordinator: Object.freeze({
-      maxPeakRssMb: envBudget('WCU_SOAK_S3_LOOPB_COORD_MAX_PEAK_RSS_MB', 384),
-      maxPeakPrivateMb: envBudget('WCU_SOAK_S3_LOOPB_COORD_MAX_PEAK_PRIVATE_MB', 384),
-      maxTailMedianDeltaMb: envBudget('WCU_SOAK_S3_LOOPB_COORD_MAX_TAIL_DELTA_MB', 30),
-      maxSteadyHandleDelta: envBudget('WCU_SOAK_S3_LOOPB_COORD_MAX_STEADY_HANDLE_DELTA', 80),
-      maxSteadyGdiDelta: envBudget('WCU_SOAK_S3_LOOPB_COORD_MAX_STEADY_GDI', 10),
-      maxSteadyUserDelta: envBudget('WCU_SOAK_S3_LOOPB_COORD_MAX_STEADY_USER', 10),
+      maxPeakRssMb: envBudget('DSHCW_SOAK_S3_LOOPB_COORD_MAX_PEAK_RSS_MB', 384),
+      maxPeakPrivateMb: envBudget('DSHCW_SOAK_S3_LOOPB_COORD_MAX_PEAK_PRIVATE_MB', 384),
+      maxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S3_LOOPB_COORD_MAX_TAIL_DELTA_MB', 30),
+      maxSteadyHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPB_COORD_MAX_STEADY_HANDLE_DELTA', 80),
+      maxSteadyGdiDelta: envBudget('DSHCW_SOAK_S3_LOOPB_COORD_MAX_STEADY_GDI', 10),
+      maxSteadyUserDelta: envBudget('DSHCW_SOAK_S3_LOOPB_COORD_MAX_STEADY_USER', 10),
     }),
     loopCMcpNode: Object.freeze({
-      maxPeakRssMb: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_PEAK_RSS_MB', 320),
-      maxPeakPrivateMb: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_PEAK_PRIVATE_MB', 256),
-      maxTheilSenPrivateMbPer100Ops: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_SLOPE', isNightly ? 5 : isDeep ? 28 : 35),
-      maxTailMedianDeltaMb: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_TAIL_DELTA_MB', isNightly ? 15 : 12),
-      maxSteadyHandleDelta: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_STEADY_HANDLE_DELTA', 40),
-      maxHandleDelta: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_HANDLE_DELTA', 80),
-      maxSteadyGdiDelta: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_STEADY_GDI', 10),
-      maxSteadyUserDelta: envBudget('WCU_SOAK_S3_LOOPC_NODE_MAX_STEADY_USER', 10),
+      maxPeakRssMb: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_PEAK_RSS_MB', 320),
+      maxPeakPrivateMb: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_PEAK_PRIVATE_MB', 256),
+      maxTheilSenPrivateMbPer100Ops: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_SLOPE', isNightly ? 5 : isDeep ? 28 : 35),
+      maxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_TAIL_DELTA_MB', isNightly ? 15 : 12),
+      maxSteadyHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_STEADY_HANDLE_DELTA', 40),
+      maxHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_HANDLE_DELTA', 80),
+      maxSteadyGdiDelta: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_STEADY_GDI', 10),
+      maxSteadyUserDelta: envBudget('DSHCW_SOAK_S3_LOOPC_NODE_MAX_STEADY_USER', 10),
     }),
     loopCMcpTree: Object.freeze({
-      maxPeakRssMb: envBudget('WCU_SOAK_S3_LOOPC_TREE_MAX_PEAK_RSS_MB', 640),
-      maxPeakPrivateMb: envBudget('WCU_SOAK_S3_LOOPC_TREE_MAX_PEAK_PRIVATE_MB', 512),
-      maxTailMedianDeltaMb: envBudget('WCU_SOAK_S3_LOOPC_TREE_MAX_TAIL_DELTA_MB', 48),
-      maxSteadyHandleDelta: envBudget('WCU_SOAK_S3_LOOPC_TREE_MAX_STEADY_HANDLE_DELTA', 120),
-      maxHandleDelta: envBudget('WCU_SOAK_S3_LOOPC_TREE_MAX_HANDLE_DELTA', 200),
-      maxSteadyGdiDelta: envBudget('WCU_SOAK_S3_LOOPC_TREE_MAX_STEADY_GDI', 20),
-      maxSteadyUserDelta: envBudget('WCU_SOAK_S3_LOOPC_TREE_MAX_STEADY_USER', 20),
+      maxPeakRssMb: envBudget('DSHCW_SOAK_S3_LOOPC_TREE_MAX_PEAK_RSS_MB', 640),
+      maxPeakPrivateMb: envBudget('DSHCW_SOAK_S3_LOOPC_TREE_MAX_PEAK_PRIVATE_MB', 512),
+      maxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S3_LOOPC_TREE_MAX_TAIL_DELTA_MB', 48),
+      maxSteadyHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPC_TREE_MAX_STEADY_HANDLE_DELTA', 120),
+      maxHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPC_TREE_MAX_HANDLE_DELTA', 200),
+      maxSteadyGdiDelta: envBudget('DSHCW_SOAK_S3_LOOPC_TREE_MAX_STEADY_GDI', 20),
+      maxSteadyUserDelta: envBudget('DSHCW_SOAK_S3_LOOPC_TREE_MAX_STEADY_USER', 20),
     }),
     loopD: Object.freeze({
-      maxPeakRssMb: envBudget('WCU_SOAK_S3_LOOPD_MAX_PEAK_RSS_MB', 640),
-      maxPeakPrivateMb: envBudget('WCU_SOAK_S3_LOOPD_MAX_PEAK_PRIVATE_MB', 512),
-      maxTheilSenPrivateMbPer100Ops: envBudget('WCU_SOAK_S3_LOOPD_MAX_SLOPE', isNightly ? 5 : isDeep ? 28 : 35),
-      maxTailMedianDeltaMb: envBudget('WCU_SOAK_S3_LOOPD_MAX_TAIL_DELTA_MB', 30),
-      maxSteadyHandleDelta: envBudget('WCU_SOAK_S3_LOOPD_MAX_STEADY_HANDLE_DELTA', 60),
-      maxHandleDelta: envBudget('WCU_SOAK_S3_LOOPD_MAX_HANDLE_DELTA', 120),
-      maxSteadyGdiDelta: envBudget('WCU_SOAK_S3_LOOPD_MAX_STEADY_GDI', 15),
-      maxSteadyUserDelta: envBudget('WCU_SOAK_S3_LOOPD_MAX_STEADY_USER', 15),
+      maxPeakRssMb: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_PEAK_RSS_MB', 640),
+      maxPeakPrivateMb: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_PEAK_PRIVATE_MB', 512),
+      maxTheilSenPrivateMbPer100Ops: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_SLOPE', isNightly ? 5 : isDeep ? 28 : 35),
+      maxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_TAIL_DELTA_MB', 30),
+      maxSteadyHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_STEADY_HANDLE_DELTA', 60),
+      maxHandleDelta: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_HANDLE_DELTA', 120),
+      maxSteadyGdiDelta: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_STEADY_GDI', 15),
+      maxSteadyUserDelta: envBudget('DSHCW_SOAK_S3_LOOPD_MAX_STEADY_USER', 15),
     }),
   });
 }
@@ -385,35 +385,35 @@ function buildIsolatedServerEnv({
 }) {
   const env = { ...process.env };
   const stripKeys = [
-    'WCU_ACTIVITY_FILE',
-    'WCU_LAYOUT_FILE',
-    'WCU_BACKGROUND_FILE',
-    'WCU_BACKGROUND_DESKTOP',
-    'WCU_HANDOFF_FILE',
-    'WCU_APPROVAL_LEDGER',
-    'WCU_APPROVAL_SECRET',
-    'WCU_EVICT_BROWSER_FILE',
-    'WCU_HOST_UI_PID',
-    'WCU_BROWSER_EXTENSION_PIPE',
-    'WCU_BROWSER_PROFILE',
-    'WCU_SETTINGS_JSON',
-    'WCU_DSH_HOST',
+    'DSHCW_ACTIVITY_FILE',
+    'DSHCW_LAYOUT_FILE',
+    'DSHCW_BACKGROUND_FILE',
+    'DSHCW_BACKGROUND_DESKTOP',
+    'DSHCW_HANDOFF_FILE',
+    'DSHCW_APPROVAL_LEDGER',
+    'DSHCW_APPROVAL_SECRET',
+    'DSHCW_EVICT_BROWSER_FILE',
+    'DSHCW_HOST_UI_PID',
+    'DSHCW_BROWSER_EXTENSION_PIPE',
+    'DSHCW_BROWSER_PROFILE',
+    'DSHCW_SETTINGS_JSON',
+    'DSHCW_DSH_HOST',
   ];
   for (const key of stripKeys) delete env[key];
 
   return {
     ...env,
     NODE_ENV: 'test',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_COMPUTER_USE_ENABLED: '1',
-    WCU_BROWSER_ENABLED: '0',
-    WCU_BROWSER_LANE: 'off',
-    WCU_IMAGE_MODE: 'file',
-    WCU_CONTROL_DIR: controlDir,
-    WCU_CONFIG_FILE: configFile,
-    WCU_STATE_FILE: stateFile,
-    WCU_HIBERNATE_POLL_MS: String(hibernatePollMs),
-    WCU_HANDOFF_FOCUS_POLL_MS: String(handoffFocusPollMs),
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_COMPUTER_USE_ENABLED: '1',
+    DSHCW_BROWSER_ENABLED: '0',
+    DSHCW_BROWSER_LANE: 'off',
+    DSHCW_IMAGE_MODE: 'file',
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_CONFIG_FILE: configFile,
+    DSHCW_STATE_FILE: stateFile,
+    DSHCW_HIBERNATE_POLL_MS: String(hibernatePollMs),
+    DSHCW_HANDOFF_FOCUS_POLL_MS: String(handoffFocusPollMs),
     LOCALAPPDATA: localDir,
   };
 }
@@ -597,7 +597,7 @@ async function runLoopA({ soakRoot, rounds, telemetry, loopBudgets }) {
       assert.equal(exactRes.path, exactRec.path);
       boundaryChecks++;
 
-      // ARTIFACT_FULL_HASH_MAX_BYTES + 1 byte (256 MiB + 1) => fail-closed WCU_ARTIFACT_FILE_TOO_LARGE.
+      // ARTIFACT_FULL_HASH_MAX_BYTES + 1 byte (256 MiB + 1) => fail-closed DSHCW_ARTIFACT_FILE_TOO_LARGE.
       const over16Size = ARTIFACT_FULL_HASH_MAX_BYTES + 1;
       createBoundaryFile(
         over16Path,
@@ -1005,7 +1005,7 @@ const LOOP_B_LEAK_PATTERNS = Object.freeze([
   'sec.bearer-tok-999888777',
   'PrivateOwner',
   'secret_vault.csv',
-  'wcu_apv_',
+  'dshcw_apv_',
   'VaultSuperSecretPass',
 ]);
 
@@ -1022,8 +1022,8 @@ async function runLoopBWorker(cli) {
 
   const headers = {
     'content-type': 'application/json',
-    'x-wcu-request': '1',
-    'x-wcu-session': sessionId,
+    'x-dshcw-request': '1',
+    'x-dshcw-session': sessionId,
     origin: baseOrigin,
     'sec-fetch-site': 'same-origin',
   };
@@ -1037,9 +1037,9 @@ async function runLoopBWorker(cli) {
   const traceLane = new BrowserLane({
     env: {
       ...process.env,
-      WCU_CONTROL_DIR: controlDir,
-      WCU_BROWSER_LANE: 'off',
-      WCU_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_CONTROL_DIR: controlDir,
+      DSHCW_BROWSER_LANE: 'off',
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
     },
   });
 
@@ -1450,7 +1450,7 @@ async function runLoopB({ soakRoot, totalCasOps, telemetry, processGuard, loopBu
   const handler = createHandoffHttpHandler(store, {
     trustTransport: true,
     resolveSessionId: req => {
-      const sid = req?.headers?.['x-wcu-session'];
+      const sid = req?.headers?.['x-dshcw-session'];
       return typeof sid === 'string' && sid.trim() ? sid.trim() : null;
     },
   });
@@ -2325,7 +2325,7 @@ async function main() {
     return;
   }
 
-  const soakRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-soak-s3-'));
+  const soakRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-soak-s3-'));
   if (process.platform === 'win32') {
     makePrivateTemp(soakRoot);
   }

@@ -40,8 +40,8 @@ for(const button of document.querySelectorAll('button'))button.onclick=event=>{
 });
 await new Promise(resolve=>server.listen({host:'::',port:0,ipv6Only:false},resolve));
 origin=`http://127.0.0.1:${server.address().port}`;cross=`http://localhost:${server.address().port}`;
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-browser-frames-'));
-const lane=new BrowserLane({env:{...process.env,WCU_BROWSER_PROFILE:root,WCU_BROWSER_HEADLESS:'1',WCU_BROWSER_SIGNIN:'0',WCU_BROWSER_APP:'edge'}});
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-browser-frames-'));
+const lane=new BrowserLane({env:{...process.env,DSHCW_BROWSER_PROFILE:root,DSHCW_BROWSER_HEADLESS:'1',DSHCW_BROWSER_SIGNIN:'0',DSHCW_BROWSER_APP:'edge'}});
 let checks=[];
 try{
   const result=await lane.run('set_value',{elementId:'new-tab',value:origin+'/'},{});
@@ -125,10 +125,10 @@ try{
   assert.equal(tab.frames.has(freshNode.frameId),false,'Timed out waiting for removed child frame to detach');
   await assert.rejects(lane.run('set_value',{elementId:fresh,value:'must not write'},{}),/STALE/);checks.push('frame-removal-invalidates-id');
   // The public MCP path must keep frame output untrusted and use page pixels.
-  const client=new McpTestClient(process.execPath,[path.resolve(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'1',WCU_BROWSER_PROFILE:path.join(root,'mcp'),WCU_BROWSER_HEADLESS:'1',WCU_BROWSER_SIGNIN:'0',WCU_BROWSER_APP:'edge'}});
+  const client=new McpTestClient(process.execPath,[path.resolve(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'1',DSHCW_BROWSER_PROFILE:path.join(root,'mcp'),DSHCW_BROWSER_HEADLESS:'1',DSHCW_BROWSER_SIGNIN:'0',DSHCW_BROWSER_APP:'edge'}});
   try{
     await client.init();
-    const call=async(name,args)=>{const reply=await client.call('windows_computer_use_'+name,args);assert(!reply.isError,JSON.stringify(reply));return {reply,meta:JSON.parse(reply.content[0].text)};};
+    const call=async(name,args)=>{const reply=await client.call('dsh_control_windows_'+name,args);assert(!reply.isError,JSON.stringify(reply));return {reply,meta:JSON.parse(reply.content[0].text)};};
     const opened=await call('set_value',{elementId:'new-tab',value:origin+'/'}),browserTab=opened.meta.opened.id;
     assert.match(JSON.stringify(opened.reply),/untrusted/i);assert.equal(JSON.stringify(opened.reply).includes('frame-secret'),false);
     // Navigation can return the parent before the isolated OOPIF renderer finishes loading.
@@ -145,7 +145,7 @@ try{
     await call('move',{browserTab,x:800,y:100});
     assert.match(JSON.stringify((await call('click',{browserTab,x:800,y:100})).reply),/Canvas clicked/);
     assert.match(JSON.stringify((await call('drag',{browserTab,path:[{x:750,y:150},{x:850,y:150}]})).reply),/Canvas dragged/);
-    const outside=await client.call('windows_computer_use_click',{browserTab,x:-1,y:10});assert.equal(outside.isError,true);checks.push('public-mcp-frame-and-viewport-input');
+    const outside=await client.call('dsh_control_windows_click',{browserTab,x:-1,y:10});assert.equal(outside.isError,true);checks.push('public-mcp-frame-and-viewport-input');
   }finally{client.child.stdin.end();for(let i=0;i<100&&client.child.exitCode===null;i++)await delay(50);if(client.child.exitCode===null)client.close();}
   await lane.send(tab,'Runtime.evaluate',{expression:'scrollTo(0,0)'});
   const originalInput=lane.input.bind(lane),request={};

@@ -47,7 +47,7 @@ if (process.platform !== 'win32') {
   throw new Error('Continuous cross-lane E2E benchmark requires Windows.');
 }
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const SERVER_PATH = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
 const POWERSHELL = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 const EXPECTED_CSV_ROWS = 42;
@@ -231,7 +231,7 @@ public class W5S3InactiveVerifierForm : Form {
 [void][W5S3InactiveVerifierForm]::SetProcessDpiAwarenessContext([IntPtr](-4))
 
 $form = New-Object W5S3InactiveVerifierForm
-$form.Text = 'WCU E2E CSV Verifier'
+$form.Text = 'DSHCW E2E CSV Verifier'
 $form.Width = 560
 $form.Height = 250
 $form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
@@ -274,7 +274,7 @@ $verifyBtn.Add_Click({
     $status = 'ERROR_FILE_NOT_FOUND'
     $resultBox.Text = $status
     $resultLabel.Text = $status
-    $form.Text = "WCU E2E CSV Verifier - $status"
+    $form.Text = "DSHCW E2E CSV Verifier - $status"
     [Console]::WriteLine((@{ event = 'csv_verified'; ok = $false; status = $status; clicks = $script:verifyClicks } | ConvertTo-Json -Compress))
     return
   }
@@ -286,7 +286,7 @@ $verifyBtn.Add_Click({
   $status = "VERIFIED_ROWS=$count"
   $resultBox.Text = $status
   $resultLabel.Text = $status
-  $form.Text = "WCU E2E CSV Verifier - $status"
+  $form.Text = "DSHCW E2E CSV Verifier - $status"
   [Console]::WriteLine((@{
     event = 'csv_verified'
     ok = $true
@@ -460,7 +460,7 @@ async function removeDirWithRetry(dir) {
 const ownedTmp = !process.argv[2];
 const rawRoot = process.argv[2]
   ? path.resolve(process.argv[2])
-  : await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-continuous-e2e-'));
+  : await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-continuous-e2e-'));
 await mkdir(rawRoot, { recursive: true });
 makePrivateTemp(rawRoot);
 const root = (realpathSync.native ?? realpathSync)(rawRoot);
@@ -609,28 +609,28 @@ const testEnv = {
   TMP: root,
   DSH_HOME: dshHome,
   LOCALAPPDATA: localAppData,
-  WCU_CONTROL_DIR: controlDir,
-  WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-  WCU_ACTIVITY_FILE: activityFile,
-  WCU_BROWSER_ENABLED: '1',
-  WCU_COMPUTER_USE_ENABLED: '1',
-  WCU_TOOL_MODE: 'full',
-  WCU_BROWSER_HEADLESS: '1',
-  WCU_BROWSER_ATTACH_USER: '0',
-  WCU_BROWSER_DOWNLOADS: downloadsDir,
-  WCU_ALLOWED_FILE_ROOTS: downloadsDir,
-  WCU_BROWSER_PROFILE: browserProfileDir,
-  WCU_TEST_NO_TAKEOVER: '1',
-  WCU_INDICATOR: '0',
-  WCU_IMAGE_MODE: 'file',
-  WCU_HANDOFF_FOCUS_POLL_MS: '60',
-  WCU_TAINT_USER_SCOPE: `Download Q4 report from http://127.0.0.1:${port} and verify it in powershell.exe`,
+  DSHCW_CONTROL_DIR: controlDir,
+  DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+  DSHCW_ACTIVITY_FILE: activityFile,
+  DSHCW_BROWSER_ENABLED: '1',
+  DSHCW_COMPUTER_USE_ENABLED: '1',
+  DSHCW_TOOL_MODE: 'full',
+  DSHCW_BROWSER_HEADLESS: '1',
+  DSHCW_BROWSER_ATTACH_USER: '0',
+  DSHCW_BROWSER_DOWNLOADS: downloadsDir,
+  DSHCW_ALLOWED_FILE_ROOTS: downloadsDir,
+  DSHCW_BROWSER_PROFILE: browserProfileDir,
+  DSHCW_TEST_NO_TAKEOVER: '1',
+  DSHCW_INDICATOR: '0',
+  DSHCW_IMAGE_MODE: 'file',
+  DSHCW_HANDOFF_FOCUS_POLL_MS: '60',
+  DSHCW_TAINT_USER_SCOPE: `Download Q4 report from http://127.0.0.1:${port} and verify it in powershell.exe`,
   PSExecutionPolicyPreference: process.env.PSExecutionPolicyPreference || 'Bypass',
 };
-delete testEnv.WCU_BROWSER_EXTENSION_PIPE;
-delete testEnv.WCU_ENABLED_TOOLS;
-delete testEnv.WCU_BROWSER_CDP_URL;
-delete testEnv.WCU_BROWSER_BIDI_URL;
+delete testEnv.DSHCW_BROWSER_EXTENSION_PIPE;
+delete testEnv.DSHCW_ENABLED_TOOLS;
+delete testEnv.DSHCW_BROWSER_CDP_URL;
+delete testEnv.DSHCW_BROWSER_BIDI_URL;
 
 await writeFile(fixtureScriptPath, '\ufeff' + buildWinFormsFixtureScript(), 'utf8');
 
@@ -864,7 +864,7 @@ try {
       value: `$artifact:${forgedExecRec.id}`,
     });
     const execRejectV7 = parseErrorV7(execRejectRes);
-    assert.equal(execRejectV7.code, 'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN');
+    assert.equal(execRejectV7.code, 'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN');
     assert.equal(execRejectV7.v7?.dispatch, 'not_sent');
     assert.equal(execRejectV7.v7?.outcome, 'rejected');
 
@@ -885,7 +885,7 @@ try {
       value: `$artifact:${tamperRec.id}`,
     });
     const toctouRejectV7 = parseErrorV7(toctouRejectRes);
-    assert.equal(toctouRejectV7.code, 'WCU_ARTIFACT_TOCTOU_CHANGED');
+    assert.equal(toctouRejectV7.code, 'DSHCW_ARTIFACT_TOCTOU_CHANGED');
     assert.equal(toctouRejectV7.v7?.dispatch, 'not_sent');
     assert.equal(toctouRejectV7.v7?.outcome, 'rejected');
 
@@ -921,7 +921,7 @@ try {
       includeScreenshot: false,
     });
     const blockedSnapV7 = parseErrorV7(blockedSnapRes);
-    assert.equal(blockedSnapV7.code, 'WCU_PRIVACY_CURTAIN_ACTIVE');
+    assert.equal(blockedSnapV7.code, 'DSHCW_PRIVACY_CURTAIN_ACTIVE');
     assert.equal(blockedSnapV7.v7?.dispatch, 'not_sent');
     assert.equal(blockedSnapV7.v7?.outcome, 'rejected');
 
@@ -929,7 +929,7 @@ try {
       nativeWindowHandle: winformsHwnd,
     });
     const blockedTreeV7 = parseErrorV7(blockedTreeRes);
-    assert.equal(blockedTreeV7.code, 'WCU_PRIVACY_CURTAIN_ACTIVE');
+    assert.equal(blockedTreeV7.code, 'DSHCW_PRIVACY_CURTAIN_ACTIVE');
     assert.equal(blockedTreeV7.v7?.dispatch, 'not_sent');
     assert.equal(blockedTreeV7.v7?.outcome, 'rejected');
 

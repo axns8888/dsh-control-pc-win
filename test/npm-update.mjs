@@ -10,8 +10,8 @@ import path from 'node:path';
 import semver from 'semver';
 import { createNpmUpdateHandler, NPM_UPDATE_ROUTE } from '../mcp/npm-update.mjs';
 
-const name = 'dsh-computer-use-win', old = '1.0.0', target = '1.0.1';
-const dir = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wcu-npm-update-')));
+const name = 'dsh-control-windows', old = '1.0.0', target = '1.0.1';
+const dir = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'dshcw-npm-update-')));
 const root = path.join(dir, 'node_modules', name);
 const profileManifest = path.join(dir, 'package.json');
 const manifest = { name, version:target, main:'index.js', dsh:{ bundle:{ patch:'./cordis.patch.yml' } } };
@@ -20,11 +20,11 @@ mkdirSync(root, { recursive:true });
 put(profileManifest, { name:'local-update-test', private:true, dependencies:{ [name]:old }, dsh:{ profile:{ bundles:[name] } } });
 put(path.join(root,'package.json'), { ...manifest, version:old });
 writeFileSync(path.join(dir,'pnpm-workspace.yaml'), 'nodeLinker: hoisted\n');
-const profile = { name:'desktop', dir, installAnchor:process.env.WCU_TEST_DSH_ANCHOR ?? profileManifest,
+const profile = { name:'desktop', dir, installAnchor:process.env.DSHCW_TEST_DSH_ANCHOR ?? profileManifest,
   packageManager:{ command:process.execPath, args:[], env:{} } };
-const pnpm = process.env.WCU_TEST_PNPM_ENTRY;
+const pnpm = process.env.DSHCW_TEST_PNPM_ENTRY;
 if (pnpm) {
-  assert.ok(process.env.WCU_TEST_DSH_ANCHOR, 'Set WCU_TEST_DSH_ANCHOR to the DSH host anchor when testing its pnpm.');
+  assert.ok(process.env.DSHCW_TEST_DSH_ANCHOR, 'Set DSHCW_TEST_DSH_ANCHOR to the DSH host anchor when testing its pnpm.');
   profile.packageManager.args = [pnpm, '--config.minimumReleaseAge=0', '--store-dir='+path.join(dir,'store')];
 }
 let address, handler;
@@ -50,7 +50,7 @@ server.listen(0,'127.0.0.1');
 await once(server,'listening');
 address = 'http://127.0.0.1:'+server.address().port;
 const url=address+NPM_UPDATE_ROUTE;
-const headers={'x-wcu-request':'1'};
+const headers={'x-dshcw-request':'1'};
 const start=(version=target)=>fetch(url+'?version='+version,{method:'POST',headers});
 async function done(id) {
   const deadline=Date.now()+90000;
@@ -156,7 +156,7 @@ try {
   assert.equal(spawnSync(process.execPath,['-p','require("./node_modules/rollback-dependency")'],{cwd:dir,windowsHide:true,encoding:'utf8'}).stdout.trim(),'42');
   // The mock lock is deliberately not a pnpm file. Let the real-pnpm case below create its own.
   unlinkSync(internalLock);
-  assert.ok(!readdirSync(dir).some(item=>item.startsWith('.wcu-update-')));
+  assert.ok(!readdirSync(dir).some(item=>item.startsWith('.dshcw-update-')));
   handler=make({registries:[address+'/not-found',address]});
   registryReads.length=0;
   const absent=await (await start()).json();

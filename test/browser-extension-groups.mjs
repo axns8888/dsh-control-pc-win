@@ -9,7 +9,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-const browser = process.env.WCU_GROUP_TEST_BROWSER || [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
+const browser = process.env.DSHCW_GROUP_TEST_BROWSER || [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
   .filter(Boolean).map(root => path.join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find(existsSync);
 if (!browser) { console.log(JSON.stringify({ skipped: 'Microsoft Edge is not installed' })); process.exit(0); }
 assert.ok(existsSync(browser), 'The selected test browser must exist');
@@ -77,7 +77,7 @@ async function checkGroups() {
     existingOrderPreserved: true, manualGroupPreserved: true, resetKeepsTabs: true, concurrentReset: true };
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-tab-groups-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-tab-groups-'));
 const extension = path.join(root, 'extension');
 await mkdir(extension);
 for (const file of ['task-tab-groups.js', 'debug-policy.js']) {

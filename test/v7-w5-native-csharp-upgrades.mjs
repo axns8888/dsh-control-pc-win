@@ -69,14 +69,14 @@ function compileTempDll(cscPath, sourcePath, outPath, references) {
   );
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-native-csharp-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-native-csharp-'));
 const results = {};
 
 try {
   // 1. Real csc.exe /warnaserror compilation in isolated temp directory (0 errors, 0 warnings)
   const cscPath = locateCsc();
-  const clipboardDll = path.join(root, 'wcu-clipboard-temp.dll');
-  const takeoverDll = path.join(root, 'wcu-takeover-temp.dll');
+  const clipboardDll = path.join(root, 'dshcw-clipboard-temp.dll');
+  const takeoverDll = path.join(root, 'dshcw-takeover-temp.dll');
   compileTempDll(cscPath, clipboardCsPath, clipboardDll, [
     'System.Windows.Forms.dll',
     'System.Drawing.dll',
@@ -266,7 +266,7 @@ public static class W5NativeHarness {
   }
 
   static string ReadUnicode(IntPtr owner) {
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed for reader");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed for reader");
     try {
       IntPtr h = GetClipboardData(13);
       AssertTrue(h != IntPtr.Zero, "CF_UNICODETEXT missing");
@@ -345,7 +345,7 @@ public static class W5NativeHarness {
   public static void RunPrivateStationTests(string fileA, string fileB) {
     // 1. Live EnumWindows IME candidate window test on a hidden desktop inside WinSta0
     //    (invisible to the user, while preserving real WinSta0 desktop visibility semantics).
-    IntPtr imeDesk = CreateDesktop("WCU-W5-IME-" + Guid.NewGuid().ToString("N"), IntPtr.Zero, IntPtr.Zero, 0, 0x1ff, IntPtr.Zero);
+    IntPtr imeDesk = CreateDesktop("DSHCW-W5-IME-" + Guid.NewGuid().ToString("N"), IntPtr.Zero, IntPtr.Zero, 0, 0x1ff, IntPtr.Zero);
     AssertTrue(imeDesk != IntPtr.Zero, "Hidden IME test desktop unavailable");
     Exception imeFailure = null;
     try {
@@ -366,7 +366,7 @@ public static class W5NativeHarness {
 
     // 2. Live clipboard tests inside a private WindowStation (100% isolated clipboard).
     IntPtr original = GetProcessWindowStation();
-    IntPtr station = CreateWindowStation("WCU-W5-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
+    IntPtr station = CreateWindowStation("DSHCW-W5-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
     AssertTrue(station != IntPtr.Zero && SetProcessWindowStation(station), "Private WindowStation unavailable");
     IntPtr desktop = IntPtr.Zero;
     Exception failure = null;
@@ -455,7 +455,7 @@ public static class W5NativeHarness {
       holder.Start();
       AssertTrue(lockedEvt.WaitOne(1000), "Clipboard lock holder did not start");
       var sw = System.Diagnostics.Stopwatch.StartNew();
-      bool acquired = WcuClipboardLease.OpenClipboardWithRetry(hwnd, 6);
+      bool acquired = DshcwClipboardLease.OpenClipboardWithRetry(hwnd, 6);
       sw.Stop();
       holder.Join(1000);
       AssertTrue(acquired, "OpenClipboardWithRetry must recover after brief contention");
@@ -479,7 +479,7 @@ public static class W5NativeHarness {
         PutBytes(8, origDib);
       } finally { CloseClipboard(); }
 
-      using (var lease = new WcuClipboardLease("Leased Paste Payload", true, pid)) {
+      using (var lease = new DshcwClipboardLease("Leased Paste Payload", true, pid)) {
         // Privacy exclusions must be present while lease is active
         AssertAllThreePrivacyFormats(hwnd);
         lease.MarkPasteSent(IntPtr.Zero);
@@ -513,7 +513,7 @@ public static class W5NativeHarness {
       } finally { CloseClipboard(); }
 
       // C. Oversized CF_DIB (> 16MB) safely skipped while preserving CF_UNICODETEXT
-      byte[] hugeDib = new byte[WcuClipboardLease.MaxDibBytes + 4096];
+      byte[] hugeDib = new byte[DshcwClipboardLease.MaxDibBytes + 4096];
       BitConverter.GetBytes(40).CopyTo(hugeDib, 0);
       AssertTrue(OpenClipboard(hwnd), "OpenClipboard failed for oversized DIB test");
       try {
@@ -521,7 +521,7 @@ public static class W5NativeHarness {
         PutBytes(13, Encoding.Unicode.GetBytes("Keep Text Skip Huge DIB\\0"));
         PutBytes(8, hugeDib);
       } finally { CloseClipboard(); }
-      using (var lease = new WcuClipboardLease("Temp Over Huge DIB", true, pid)) {
+      using (var lease = new DshcwClipboardLease("Temp Over Huge DIB", true, pid)) {
         lease.Dispose();
         lease.Complete(2000);
         AssertTrue(lease.Restored, "Cancelled lease over huge DIB must still restore text");
@@ -542,7 +542,7 @@ public static class W5NativeHarness {
           PutBytes(13, Encoding.Unicode.GetBytes("Safe Text Next To Delayed OLE\\0"));
           SetClipboardData(fmtEmbed, IntPtr.Zero); // delayed OLE format!
         } finally { CloseClipboard(); }
-        using (var lease = new WcuClipboardLease("Temp Over Delayed OLE", true, pid)) {
+        using (var lease = new DshcwClipboardLease("Temp Over Delayed OLE", true, pid)) {
           lease.Dispose();
           lease.Complete(2000);
           AssertTrue(lease.Restored, "Cancelled lease over delayed OLE must restore safe text");
@@ -553,7 +553,7 @@ public static class W5NativeHarness {
 
       // E. Sequence-number overwrite guard: user copies new text mid-lease -> MUST NOT overwrite!
       Clipboard.SetText("Before Lease Text");
-      using (var lease = new WcuClipboardLease("Mid Lease Temp", true, pid)) {
+      using (var lease = new DshcwClipboardLease("Mid Lease Temp", true, pid)) {
         uint seqBeforeUser = lease.LeaseSequenceNumber;
         AssertTrue(seqBeforeUser > 0, "LeaseSequenceNumber must be recorded");
         Clipboard.SetText("User Copied Fresh Content");
@@ -606,10 +606,10 @@ Write-Output 'W5_DLL_HARNESS_OK'
   {
     const inboxDir = path.join(root, 'control');
     const inboxFile = path.join(inboxDir, 'handoff-inbox.jsonl');
-    const savedControlDir = process.env.WCU_CONTROL_DIR;
-    const savedInboxFile = process.env.WCU_HANDOFF_INBOX_FILE;
-    process.env.WCU_CONTROL_DIR = inboxDir;
-    delete process.env.WCU_HANDOFF_INBOX_FILE;
+    const savedControlDir = process.env.DSHCW_CONTROL_DIR;
+    const savedInboxFile = process.env.DSHCW_HANDOFF_INBOX_FILE;
+    process.env.DSHCW_CONTROL_DIR = inboxDir;
+    delete process.env.DSHCW_HANDOFF_INBOX_FILE;
 
     const handoffActions = [];
     const ctrl = new TakeoverControl({
@@ -802,10 +802,10 @@ Write-Output 'W5_DLL_HARNESS_OK'
       results.liveImeCandidateDetection = true;
     } finally {
       await ctrl.close();
-      if (savedControlDir === undefined) delete process.env.WCU_CONTROL_DIR;
-      else process.env.WCU_CONTROL_DIR = savedControlDir;
-      if (savedInboxFile === undefined) delete process.env.WCU_HANDOFF_INBOX_FILE;
-      else process.env.WCU_HANDOFF_INBOX_FILE = savedInboxFile;
+      if (savedControlDir === undefined) delete process.env.DSHCW_CONTROL_DIR;
+      else process.env.DSHCW_CONTROL_DIR = savedControlDir;
+      if (savedInboxFile === undefined) delete process.env.DSHCW_HANDOFF_INBOX_FILE;
+      else process.env.DSHCW_HANDOFF_INBOX_FILE = savedInboxFile;
     }
   }
 

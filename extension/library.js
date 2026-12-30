@@ -1017,7 +1017,7 @@ const DIAG_CATALOG = {
       severity: 'danger', badge: '连接配置不匹配',
       title: '扩展本地连接配置不匹配或被浏览器拒绝',
       detail: '浏览器校验扩展本地连接配置中的扩展 ID 或允许来源未通过，因此拒绝建立本地连接。',
-      advice: '请重启 AI 客户端以刷新本地连接配置；DSH Desktop 用户可在“电脑操控”设置中重新开启“浏览器扩展”或运行 /wincu doctor。',
+      advice: '请重启 AI 客户端以刷新本地连接配置；DSH Desktop 用户可在“电脑操控”设置中重新开启“浏览器扩展”或运行 /dshcw doctor。',
     },
     handshake_auth_failed: {
       severity: 'danger', badge: '校验未通过',
@@ -1085,7 +1085,7 @@ const DIAG_CATALOG = {
       severity: 'danger', badge: 'Config mismatch',
       title: 'Local extension connection config mismatch or blocked',
       detail: 'The browser blocked the local extension connection because the extension ID or allowed origins in the connection config did not match.',
-      advice: 'Restart your AI client to refresh the local connection config, or in DSH Desktop re-enable “Browser extension” in Computer Use settings or run /wincu doctor.',
+      advice: 'Restart your AI client to refresh the local connection config, or in DSH Desktop re-enable “Browser extension” in Computer Use settings or run /dshcw doctor.',
     },
     handshake_auth_failed: {
       severity: 'danger', badge: 'Verification failed',

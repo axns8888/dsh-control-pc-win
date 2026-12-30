@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { hostTools } from '../mcp/host-compat.mjs';
 import { executeNative, testAgentRegistrar } from './host-native-tools.mjs';
 
-const modules = process.argv[2] || process.env.WCU_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
+const modules = process.argv[2] || process.env.DSHCW_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
 const require = createRequire(path.resolve(modules, '../package.json'));
 const load = name => import(pathToFileURL(require.resolve(name)));
 
@@ -80,30 +80,30 @@ if (!ptc) {
   try { ptc = await load('@deepseek-ai/dsh-tool-registry-ptc'); } catch {}
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-session-toggle-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-session-toggle-'));
 const pluginRoot = path.join(root, 'plugin');
 const psSpawnLog = path.join(root, 'ps-spawns.log');
 const psReqLog = path.join(root, 'ps-reqs.jsonl');
 const persistRoot = path.join(root, 'sessions-persist');
-const testDataDir = path.join(root, 'wcu-data');
+const testDataDir = path.join(root, 'dshcw-data');
 const clearRememberedChoice = () => rm(path.join(testDataDir, 'last-chat-choice.json'), { force: true }).catch(() => {});
 await mkdir(persistRoot, { recursive: true });
 await mkdir(testDataDir, { recursive: true });
 
 const oldEnv = {
   NODE_ENV: process.env.NODE_ENV,
-  WCU_TEST_NO_TAKEOVER: process.env.WCU_TEST_NO_TAKEOVER,
-  WCU_BROWSER_HEADLESS: process.env.WCU_BROWSER_HEADLESS,
-  WCU_BROWSER_VISIBLE: process.env.WCU_BROWSER_VISIBLE,
-  WCU_DATA_DIR: process.env.WCU_DATA_DIR,
+  DSHCW_TEST_NO_TAKEOVER: process.env.DSHCW_TEST_NO_TAKEOVER,
+  DSHCW_BROWSER_HEADLESS: process.env.DSHCW_BROWSER_HEADLESS,
+  DSHCW_BROWSER_VISIBLE: process.env.DSHCW_BROWSER_VISIBLE,
+  DSHCW_DATA_DIR: process.env.DSHCW_DATA_DIR,
   TEMP: process.env.TEMP,
   TMP: process.env.TMP,
 };
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
-process.env.WCU_BROWSER_HEADLESS = '1';
-process.env.WCU_BROWSER_VISIBLE = '0';
-process.env.WCU_DATA_DIR = testDataDir;
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_BROWSER_HEADLESS = '1';
+process.env.DSHCW_BROWSER_VISIBLE = '0';
+process.env.DSHCW_DATA_DIR = testDataDir;
 process.env.TEMP = root;
 process.env.TMP = root;
 
@@ -190,10 +190,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const registerAgent = await testAgentRegistrar(ctx, load);
     const webServer = ctx.get('webServer');
     let sessionToolsPostBodyDone = 0;
-    let wincuSlashEnqueued = 0;
+    let dshcwSlashEnqueued = 0;
     const origWebRegister = webServer.register.bind(webServer);
     webServer.register = (route) => {
-      if (route?.path === '/dsh-computer-use-win/api/session-tools' && typeof route.handler === 'function') {
+      if (route?.path === '/dsh-control-windows/api/session-tools' && typeof route.handler === 'function') {
         const origHandler = route.handler;
         return origWebRegister({
           ...route,
@@ -213,13 +213,13 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     };
     const origCommandRegister = commandRuntime.register.bind(commandRuntime);
     commandRuntime.register = (cmd) => {
-      if (cmd?.name === 'wincu' && typeof cmd.handler === 'function') {
+      if (cmd?.name === 'dshcw' && typeof cmd.handler === 'function') {
         const origHandler = cmd.handler;
         return origCommandRegister({
           ...cmd,
           handler: (...args) => {
             const out = origHandler(...args);
-            wincuSlashEnqueued += 1;
+            dshcwSlashEnqueued += 1;
             return out;
           },
         });
@@ -227,13 +227,13 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       return origCommandRegister(cmd);
     };
 
-    // Synthetic mcp:wincu section simulating DSH 0.2.x MCP instructions registration
+    // Synthetic mcp:dshcw section simulating DSH 0.2.x MCP instructions registration
     const { buildServerInstructions } = await import(pathToFileURL(path.join(pluginRoot, 'mcp/settings.mjs')));
     const { enabledToolsForSettings, normalizeSettings } = await import(pathToFileURL(path.join(pluginRoot, 'mcp/settings.mjs')));
     const normalized = normalizeSettings(config);
     const globalInstructions = buildServerInstructions(normalized, enabledToolsForSettings(normalized));
     if (globalInstructions) {
-      systemPrompt.section({ name: 'mcp:wincu', order: 60, text: globalInstructions });
+      systemPrompt.section({ name: 'mcp:dshcw', order: 60, text: globalInstructions });
     }
 
     const activePluginRoot = customPluginRoot ?? pluginRoot;
@@ -247,10 +247,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const adapterFork = ctx.plugin(adapter, { indicatorEnabled: false, progressOverlayEnabled: false, ...config });
     await adapterFork;
     await until(() => Boolean(webServer.port), 15000, 'WebServer port');
-    const hasRegisteredWincuTool = () => typeof tools.names === 'function'
-      ? [...tools.names().known].some(n => n.startsWith('mcp__wincu__'))
-      : hostTools(tools).some(t => t.name.startsWith('mcp__wincu__'));
-    if (waitForTools) await until(hasRegisteredWincuTool, 30000, 'MCP tools registered');
+    const hasRegisteredDshcwTool = () => typeof tools.names === 'function'
+      ? [...tools.names().known].some(n => n.startsWith('mcp__dshcw__'))
+      : hostTools(tools).some(t => t.name.startsWith('mcp__dshcw__'));
+    if (waitForTools) await until(hasRegisteredDshcwTool, 30000, 'MCP tools registered');
 
     const created = [];
     const sessionHandles = new WeakMap();
@@ -302,7 +302,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       return systemPrompt.assemble(toolStep ? { agent, scope: agent, toolStep } : { agent, scope: agent });
     };
     const executeTool = async (agent, shortName, args = {}) => {
-      const name = shortName.startsWith('mcp__wincu__') ? shortName : `mcp__wincu__windows_computer_use_${shortName}`;
+      const name = shortName.startsWith('mcp__dshcw__') ? shortName : `mcp__dshcw__dsh_control_windows_${shortName}`;
       const callId = 'test-' + Math.random().toString(36).slice(2, 9);
       return executeNative(tools, callId, name, args, agent);
     };
@@ -318,13 +318,13 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       try {
         await adapterFork.dispose();
         assert.deepEqual(Object.getOwnPropertyDescriptor(systemPrompt, 'assemble'), originalAssemble,
-          'Unloading Wincu must restore the host prompt assembler');
+          'Unloading Dshcw must restore the host prompt assembler');
         assert.deepEqual(Object.getOwnPropertyDescriptor(tools, 'definitions'), originalDefinitions,
-          'Unloading Wincu must restore the host definitions accessor');
+          'Unloading Dshcw must restore the host definitions accessor');
         assert.deepEqual(Object.getOwnPropertyDescriptor(tools, 'visible'), originalVisible,
-          'Unloading Wincu must restore the host tools.visible accessor');
+          'Unloading Dshcw must restore the host tools.visible accessor');
         assert.deepEqual(Object.getOwnPropertyDescriptor(tools, regMethod), originalReg,
-          `Unloading Wincu must restore the host tools.${regMethod} accessor`);
+          `Unloading Dshcw must restore the host tools.${regMethod} accessor`);
       } finally {
         await ctx.fiber.dispose();
       }
@@ -384,7 +384,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       webServer,
       baseUrl: `http://127.0.0.1:${webServer.port}`,
       sessionToolsPostBodyDone: () => sessionToolsPostBodyDone,
-      wincuSlashEnqueued: () => wincuSlashEnqueued,
+      dshcwSlashEnqueued: () => dshcwSlashEnqueued,
       makeAgent,
       executeTool,
       dispose,
@@ -400,94 +400,94 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const savedBR = expected.overrideBrowser === null || expected.overrideBrowser === undefined ? true : expected.overrideBrowser;
     assert.deepEqual(actual, {
       enabled: expected.enabled ?? (cu || br || savedCU || savedBR),
-      savedWincuDesktop: expected.savedWincuDesktop ?? savedCU,
-      savedWincuBrowser: expected.savedWincuBrowser ?? savedBR,
-      priorCuwinUsage: expected.priorCuwinUsage ?? true,
-      desktopEngine: 'wincu',
-      effectiveDesktopEngine: cu ? 'wincu' : 'none',
+      savedDshcwDesktop: expected.savedDshcwDesktop ?? savedCU,
+      savedDshcwBrowser: expected.savedDshcwBrowser ?? savedBR,
+      priorDshControlPcWinUsage: expected.priorDshControlPcWinUsage ?? true,
+      desktopEngine: 'dshcw',
+      effectiveDesktopEngine: cu ? 'dshcw' : 'none',
       overrideDesktopEngine: null,
       overrideControlEnabled: null,
       officialCuaAvailable: false,
-      wincuDesktop: cu,
+      dshcwDesktop: cu,
       officialDesktop: false,
       ...expected,
     });
   };
   try {
-    const initialGlobalCount = hostTools(host.tools).filter(t => t.name.startsWith('mcp__wincu__')).length;
+    const initialGlobalCount = hostTools(host.tools).filter(t => t.name.startsWith('mcp__dshcw__')).length;
     assert.equal(initialGlobalCount, 26);
 
     const { agent: agentA, session: sessionA } = await host.makeAgent('sess-a');
     const { agent: agentB, session: sessionB } = await host.makeAgent('sess-b');
 
-    // 1. Default projection state inherits global (true, true); fresh data dir has priorCuwinUsage=false
-    expectProjView(host.sessionProjections.snapshot(sessionA).values.wincu, {
+    // 1. Default projection state inherits global (true, true); fresh data dir has priorDshControlPcWinUsage=false
+    expectProjView(host.sessionProjections.snapshot(sessionA).values.dshcw, {
       computerUse: true,
       browser: true,
       globalComputerUse: true,
       globalBrowser: true,
       overrideComputerUse: null,
       overrideBrowser: null,
-      priorCuwinUsage: false,
+      priorDshControlPcWinUsage: false,
     });
 
     // Baseline prompt sizes
     const baseAssemblyA = await host.systemPrompt.assemble({ agent: agentA, scope: agentA });
     const baseCharsA = JSON.stringify(baseAssemblyA).length;
-    assert.equal(baseAssemblyA.tools.filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
-    assert.ok(baseAssemblyA.sections.some(s => s.name === 'mcp:wincu'));
+    assert.equal(baseAssemblyA.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
+    assert.ok(baseAssemblyA.sections.some(s => s.name === 'mcp:dshcw'));
 
-    // 2. Toggle sessionA OFF via /wincu off command -> two-session isolation
-    const cmdRes = await executeCommand(host.commandRuntime, agentA, '/wincu off');
+    // 2. Toggle sessionA OFF via /dshcw off command -> two-session isolation
+    const cmdRes = await executeCommand(host.commandRuntime, agentA, '/dshcw off');
     assert.equal(cmdRes.result.kind, 'success');
-    expectProjView(host.sessionProjections.snapshot(sessionA).values.wincu, {
+    expectProjView(host.sessionProjections.snapshot(sessionA).values.dshcw, {
       computerUse: false,
       browser: false,
       globalComputerUse: true,
       globalBrowser: true,
       overrideComputerUse: false,
       overrideBrowser: false,
-      priorCuwinUsage: false,
+      priorDshControlPcWinUsage: false,
     });
-    assert.deepEqual(host.sessionProjections.snapshot(sessionB).values.wincu.computerUse, true);
+    assert.deepEqual(host.sessionProjections.snapshot(sessionB).values.dshcw.computerUse, true);
     if (typeof host.sessionProjections.viewCheckpoint === 'function') {
       const registry = host.sessionProjections;
       const checkpoint = JSON.parse(JSON.stringify(registry.checkpoint(sessionA)));
-      const view = registry.snapshot(sessionA).values.wincu;
-      assert.deepEqual(registry.viewCheckpoint(checkpoint).wincu, view);
+      const view = registry.snapshot(sessionA).values.dshcw;
+      assert.deepEqual(registry.viewCheckpoint(checkpoint).dshcw, view);
       const floor = registry.restoreFloor(checkpoint);
       const restored = registry.restore(checkpoint, eventsOf(sessionA).slice(floor), floor, sessionA.header, sessionA.inheritedEventCount);
-      assert.deepEqual(restored.snapshot.values.wincu, view);
-      assert.deepEqual(restored.checkpoint.wincu.val, { computerUse: false, browser: false });
+      assert.deepEqual(restored.snapshot.values.dshcw, view);
+      assert.deepEqual(restored.checkpoint.dshcw.val, { computerUse: false, browser: false });
     }
 
     const offAssemblyA = await host.systemPrompt.assemble({ agent: agentA, scope: agentA });
     const offCharsA = JSON.stringify(offAssemblyA).length;
-    assert.equal(offAssemblyA.tools.filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
-    assert.equal(offAssemblyA.sections.some(s => s.name === 'mcp:wincu'), false);
+    assert.equal(offAssemblyA.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
+    assert.equal(offAssemblyA.sections.some(s => s.name === 'mcp:dshcw'), false);
     assert.ok(offCharsA < baseCharsA / 2, `Expected substantial prompt reduction (${offCharsA} < ${baseCharsA})`);
 
     // sessionB stays completely unaffected
     const assemblyB = await host.systemPrompt.assemble({ agent: agentB, scope: agentB });
-    assert.equal(assemblyB.tools.filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
-    assert.ok(assemblyB.sections.some(s => s.name === 'mcp:wincu'));
+    assert.equal(assemblyB.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
+    assert.ok(assemblyB.sections.some(s => s.name === 'mcp:dshcw'));
 
     // hostTools(tools, agentA) is empty while global remains 26 (no MCP server restart)
-    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
-    assert.equal(hostTools(host.tools).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
+    assert.equal(hostTools(host.tools).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
 
     // tools.execute(agentA) & tools/pre-execute waterfall fail closed with 0 PS spawns
     const psBefore = await psSpawnCount();
     const deniedExec = await host.executeTool(agentA, 'click', { x: 10, y: 10 });
     assert.equal(deniedExec.isError, true);
-    assert.match(JSON.stringify(deniedExec), /UNKNOWN_TOOL|WCU_DISABLED_IN_SESSION/);
+    assert.match(JSON.stringify(deniedExec), /UNKNOWN_TOOL|DSHCW_DISABLED_IN_SESSION/);
     const directVerdict = await host.ctx.waterfall(agentA, 'tools/pre-execute', {
-      name: 'mcp__wincu__windows_computer_use_click',
+      name: 'mcp__dshcw__dsh_control_windows_click',
       arguments: '{"x":10,"y":10}',
       agent: agentA,
     }, () => Promise.resolve({ kind: 'allow' }));
     assert.equal(directVerdict.kind, 'deny');
-    assert.match(directVerdict.reason, /WCU_DISABLED_IN_SESSION/);
+    assert.match(directVerdict.reason, /DSHCW_DISABLED_IN_SESSION/);
     assert.equal(await psSpawnCount(), psBefore);
 
     // sessionB executes wait cleanly
@@ -495,9 +495,9 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     assert.notEqual(okB.isError, true);
 
     // 3a. Partial component mode (F, T): Computer Use OFF, Browser Use ON via HTTP POST
-    const postFT = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const postFT = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: sessionA.id, computerUse: false, browser: true }),
     });
     assert.equal(postFT.status, 200);
@@ -506,10 +506,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     assert.equal(ftBody.browser, true);
 
     const ftAssemblyA = await host.systemPrompt.assemble({ agent: agentA, scope: agentA });
-    const ftWincuTools = ftAssemblyA.tools.filter(t => t.name.startsWith('mcp__wincu__'));
-    assert.equal(ftWincuTools.length, 23);
-    assert.equal(ftWincuTools.some(t => t.name.endsWith('_launch_app') || t.name.endsWith('_ocr') || t.name.endsWith('_move_window')), false);
-    const ftSetVal = ftWincuTools.find(t => t.name.endsWith('_set_value'));
+    const ftDshcwTools = ftAssemblyA.tools.filter(t => t.name.startsWith('mcp__dshcw__'));
+    assert.equal(ftDshcwTools.length, 23);
+    assert.equal(ftDshcwTools.some(t => t.name.endsWith('_launch_app') || t.name.endsWith('_ocr') || t.name.endsWith('_move_window')), false);
+    const ftSetVal = ftDshcwTools.find(t => t.name.endsWith('_set_value'));
     assert.ok(ftSetVal.parameters.properties.browserTab);
     assert.equal(ftSetVal.parameters.properties.nativeWindowHandle, undefined);
     assert.equal(ftSetVal.parameters.properties.fallbackType, undefined);
@@ -533,24 +533,24 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       assert.equal(host.tools.executable(ftSetVal.name, agentA, step), real);
       assert.ok(real.parameters.properties.nativeWindowHandle, 'The registered schema stays available to other sessions');
     }
-    const ftWaitFor = ftWincuTools.find(t => t.name.endsWith('_wait_for'));
+    const ftWaitFor = ftDshcwTools.find(t => t.name.endsWith('_wait_for'));
     assert.deepEqual(ftWaitFor.parameters.properties.condition.enum, ['element', 'text', 'url', 'network_idle', 'network_status']);
-    const ftSection = ftAssemblyA.sections.find(s => s.name === 'mcp:wincu')?.text ?? '';
+    const ftSection = ftAssemblyA.sections.find(s => s.name === 'mcp:dshcw')?.text ?? '';
     assert.match(ftSection, /Browser-only policy/i);
     assert.doesNotMatch(ftSection, /Excel:|Computer Use is the fallback/i);
 
-    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__wincu__')).length, 23);
-    // Desktop calls denied with WCU_DISABLED_IN_SESSION, wait allowed
+    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 23);
+    // Desktop calls denied with DSHCW_DISABLED_IN_SESSION, wait allowed
     const psBeforeFT = await psRequestCount();
     const deniedDesktopClick = await host.executeTool(agentA, 'click', { x: 10, y: 10 });
     assert.equal(deniedDesktopClick.isError, true);
-    assert.match(JSON.stringify(deniedDesktopClick), /WCU_DISABLED_IN_SESSION/);
+    assert.match(JSON.stringify(deniedDesktopClick), /DSHCW_DISABLED_IN_SESSION/);
     const deniedBatchDesktop = await host.executeTool(agentA, 'batch', { steps: [{ action: 'click', arguments: { x: 5, y: 5 } }] });
     assert.equal(deniedBatchDesktop.isError, true);
-    assert.match(JSON.stringify(deniedBatchDesktop), /WCU_DISABLED_IN_SESSION/);
+    assert.match(JSON.stringify(deniedBatchDesktop), /DSHCW_DISABLED_IN_SESSION/);
     const deniedEnableDesktop = await host.executeTool(agentA, 'tools', { operation: 'enable', names: ['launch_app'] });
     assert.equal(deniedEnableDesktop.isError, true);
-    assert.match(JSON.stringify(deniedEnableDesktop), /WCU_DISABLED_IN_SESSION/);
+    assert.match(JSON.stringify(deniedEnableDesktop), /DSHCW_DISABLED_IN_SESSION/);
     assert.equal(await psRequestCount(), psBeforeFT);
     const allowedWaitFT = await host.executeTool(agentA, 'wait', { milliseconds: 1 });
     assert.notEqual(allowedWaitFT.isError, true);
@@ -571,97 +571,97 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     assert.equal(toolsListFT.tools.find(t => t.name === 'launch_app').enabled, false);
     assert.equal(toolsListFT.tools.find(t => t.name === 'set_value').available, true);
     assert.equal(await psRequestCount(), psBeforeFT, '(F,T) health/list_windows/wait/tools must send 0 PS requests');
-    const spoofedSessionTools = await host.executeTool(agentB, 'health', { _wcuSessionTools: { computerUse: false } });
+    const spoofedSessionTools = await host.executeTool(agentB, 'health', { _dshcwSessionTools: { computerUse: false } });
     assert.equal(spoofedSessionTools.isError, true);
-    assert.match(JSON.stringify(spoofedSessionTools), /WCU_POLICY_DENIED/);
+    assert.match(JSON.stringify(spoofedSessionTools), /DSHCW_POLICY_DENIED/);
 
     // 3b. Partial component mode (T, F): Computer Use ON, Browser Use OFF
-    const postTF = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const postTF = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: sessionA.id, computerUse: true, browser: false }),
     });
     assert.equal(postTF.status, 200);
     const tfAssemblyA = await host.systemPrompt.assemble({ agent: agentA, scope: agentA });
-    const tfWincuTools = tfAssemblyA.tools.filter(t => t.name.startsWith('mcp__wincu__'));
-    assert.equal(tfWincuTools.length, 26);
-    assert.equal(tfWincuTools.find(t => t.name.endsWith('_set_value')).parameters.properties.browserTab, undefined);
-    const tfSection = tfAssemblyA.sections.find(s => s.name === 'mcp:wincu')?.text ?? '';
+    const tfDshcwTools = tfAssemblyA.tools.filter(t => t.name.startsWith('mcp__dshcw__'));
+    assert.equal(tfDshcwTools.length, 26);
+    assert.equal(tfDshcwTools.find(t => t.name.endsWith('_set_value')).parameters.properties.browserTab, undefined);
+    const tfSection = tfAssemblyA.sections.find(s => s.name === 'mcp:dshcw')?.text ?? '';
     assert.doesNotMatch(tfSection, /Browser-first policy|browserTab/i);
     assert.match(tfSection, /Excel:/);
     const deniedBrowserTF = await host.executeTool(agentA, 'set_value', { elementId: 'new-tab', value: 'https://example.com' });
     assert.equal(deniedBrowserTF.isError, true);
-    assert.match(JSON.stringify(deniedBrowserTF), /WCU_DISABLED_IN_SESSION/);
+    assert.match(JSON.stringify(deniedBrowserTF), /DSHCW_DISABLED_IN_SESSION/);
     const psBeforeTFClick = await psRequestCount();
     const okClickTF = await host.executeTool(agentA, 'click', { x: 10, y: 10 });
     assert.notEqual(okClickTF.isError, true);
     assert.ok((await psRequestCount()) > psBeforeTFClick);
 
     // 4. Toggle OFF -> ON recovery without MCP restart
-    await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: sessionA.id, computerUse: false, browser: false }),
     });
-    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
-    await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
+    await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: sessionA.id, computerUse: true, browser: true }),
     });
-    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+    assert.equal(hostTools(host.tools, agentA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
     const restoredAssembly = await host.systemPrompt.assemble({ agent: agentA, scope: agentA });
-    assert.equal(restoredAssembly.tools.filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
-    assert.ok(restoredAssembly.sections.some(s => s.name === 'mcp:wincu'));
+    assert.equal(restoredAssembly.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
+    assert.ok(restoredAssembly.sections.some(s => s.name === 'mcp:dshcw'));
 
     // 6. Code Mode sdkSchemas isolation + non-gated tools/execute TOCTOU
     const toctouExec = {
-      name: 'mcp__wincu__windows_computer_use_screenshot',
+      name: 'mcp__dshcw__dsh_control_windows_screenshot',
       arguments: {},
       agent: agentB,
     };
     const toctouPre = await host.ctx.waterfall(agentB, 'tools/pre-execute', toctouExec, () => Promise.resolve({ kind: 'allow' }));
     assert.equal(toctouPre.kind, 'allow');
-    const toctouOff = await executeCommand(host.commandRuntime, agentB, '/wincu off');
+    const toctouOff = await executeCommand(host.commandRuntime, agentB, '/dshcw off');
     assert.equal(toctouOff.result.kind, 'success');
     let toctouNextRan = false;
     await assert.rejects(
       host.ctx.waterfall(agentB, 'tools/execute', toctouExec, () => { toctouNextRan = true; return Promise.resolve({ ok: true }); }),
-      /WCU_DISABLED_IN_SESSION/,
+      /DSHCW_DISABLED_IN_SESSION/,
     );
     assert.equal(toctouNextRan, false, 'Non-gated tools/execute must fail closed after session toggle OFF');
     const toctouListArgs = {};
     const toctouListExec = {
-      name: 'mcp__wincu__windows_computer_use_list_windows',
+      name: 'mcp__dshcw__dsh_control_windows_list_windows',
       arguments: toctouListArgs,
       agent: agentB,
     };
-    await executeCommand(host.commandRuntime, agentB, '/wincu on');
+    await executeCommand(host.commandRuntime, agentB, '/dshcw on');
     assert.equal((await host.ctx.waterfall(agentB, 'tools/pre-execute', toctouListExec, () => Promise.resolve({ kind: 'allow' }))).kind, 'allow');
-    await executeCommand(host.commandRuntime, agentB, '/wincu desktop off');
+    await executeCommand(host.commandRuntime, agentB, '/dshcw desktop off');
     let observedScopedInExecute;
     await host.ctx.waterfall(agentB, 'tools/execute', toctouListExec, () => {
-      observedScopedInExecute = toctouListExec.arguments._wcuSessionTools;
+      observedScopedInExecute = toctouListExec.arguments._dshcwSessionTools;
       return Promise.resolve({ ok: true });
     });
     assert.deepEqual(observedScopedInExecute, { computerUse: false, browser: true });
-    assert.equal(Object.hasOwn(toctouListExec.arguments, '_wcuSessionTools'), false);
+    assert.equal(Object.hasOwn(toctouListExec.arguments, '_dshcwSessionTools'), false);
     assert.equal(toctouListExec.arguments, toctouListArgs);
-    await executeCommand(host.commandRuntime, agentB, '/wincu on');
+    await executeCommand(host.commandRuntime, agentB, '/dshcw on');
 
     if (WorkerThreadCodeRuntime) {
-      const codeOff = await executeCommand(host.commandRuntime, agentA, '/wincu off');
+      const codeOff = await executeCommand(host.commandRuntime, agentA, '/dshcw off');
       assert.equal(codeOff.result.kind, 'success');
       let disposeCode = () => {};
       const codeFork = agentA.ctx.inject(['tools', 'systemPrompt'], scopedCtx => {
         disposeCode = scopedCtx.tools.presentAs('code');
       });
       await codeFork;
-      assert.equal(host.tools.sdkSchemas(agentA).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
+      assert.equal(host.tools.sdkSchemas(agentA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
       const codeAssembly = await host.systemPrompt.assemble({ agent: agentA, scope: agentA });
       const sdkSectionText = codeAssembly.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
       assert.ok(sdkSectionText.length > 0, 'tools:sdk section must be materialized when presentAs("code") is active');
-      assert.doesNotMatch(sdkSectionText, /windows_computer_use_/);
+      assert.doesNotMatch(sdkSectionText, /dsh_control_windows_/);
 
       // Unregistered agent in scoped presentAs('code') entering system-prompt/assemble is restricted on turn 1
       const unregSession = await host.createSession('sess-unreg-code');
@@ -670,48 +670,48 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       unregAgent.ctx = unregScope.ctx;
       const disposeUnregCode = unregAgent.ctx.inject(['tools', 'systemPrompt'], scopedCtx => scopedCtx.tools.presentAs('code'));
       await disposeUnregCode;
-      await executeCommand(host.commandRuntime, unregAgent, '/wincu off');
+      await executeCommand(host.commandRuntime, unregAgent, '/dshcw off');
       const firstTurnAssembly = await host.systemPrompt.assemble({ agent: unregAgent, scope: unregAgent });
       const firstTurnSdk = firstTurnAssembly.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
       assert.ok(firstTurnSdk.length > 0, 'Unregistered agent tools:sdk section must be materialized');
-      assert.doesNotMatch(firstTurnSdk, /windows_computer_use_/);
+      assert.doesNotMatch(firstTurnSdk, /dsh_control_windows_/);
       disposeUnregCode?.dispose?.();
       unregScope.dispose();
 
       disposeCode();
       codeFork?.dispose?.();
-      await executeCommand(host.commandRuntime, agentA, '/wincu on');
+      await executeCommand(host.commandRuntime, agentA, '/dshcw on');
     }
 
     // 7. HTTP route security & rapid POSTs
-    const unauth = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const unauth = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ sessionId: sessionA.id, computerUse: false }),
     });
     assert.equal(unauth.status, 403);
-    const crossSite = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const crossSite = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1', 'sec-fetch-site': 'cross-site' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1', 'sec-fetch-site': 'cross-site' },
       body: JSON.stringify({ sessionId: sessionA.id, computerUse: false }),
     });
     assert.equal(crossSite.status, 403);
-    const badMethod = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const badMethod = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'DELETE',
-      headers: { 'x-wcu-request': '1' },
+      headers: { 'x-dshcw-request': '1' },
     });
     assert.equal(badMethod.status, 405);
-    const badJson = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const badJson = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: '{invalid',
     });
     assert.equal(badJson.status, 400);
 
     // Leave sessionA with (false, true) via POST and flush persistence for Scenario 8
-    const finalPost = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const finalPost = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: sessionA.id, computerUse: false, browser: true }),
     });
     assert.equal(finalPost.status, 200);
@@ -731,19 +731,19 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const unreg = hostReload.registerAgent(restoredAgent);
     await unreg;
     try {
-      // After prior real tool execution in the first host, reloading sees priorCuwinUsage=true.
-      expectProjView(hostReload.sessionProjections.snapshot(restoredSession).values.wincu, {
+      // After prior real tool execution in the first host, reloading sees priorDshControlPcWinUsage=true.
+      expectProjView(hostReload.sessionProjections.snapshot(restoredSession).values.dshcw, {
         computerUse: false,
         browser: true,
         globalComputerUse: true,
         globalBrowser: true,
         overrideComputerUse: false,
         overrideBrowser: true,
-        priorCuwinUsage: true,
+        priorDshControlPcWinUsage: true,
       });
       const reloadedAssembly = await hostReload.systemPrompt.assemble({ agent: restoredAgent, scope: restoredAgent });
-      assert.equal(reloadedAssembly.tools.filter(t => t.name.startsWith('mcp__wincu__')).length, 23);
-      assert.equal(hostTools(hostReload.tools, restoredAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 23);
+      assert.equal(reloadedAssembly.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 23);
+      assert.equal(hostTools(hostReload.tools, restoredAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 23);
     } finally {
       await unreg();
       scope.dispose();
@@ -757,34 +757,34 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   await clearRememberedChoice();
   const lazyHost = await createFullHost({ toolPreset: 'lazy' });
   try {
-    assert.equal(hostTools(lazyHost.tools).filter(t => t.name.startsWith('mcp__wincu__')).length, 1);
+    assert.equal(hostTools(lazyHost.tools).filter(t => t.name.startsWith('mcp__dshcw__')).length, 1);
     const { agent: lazyA } = await lazyHost.makeAgent('lazy-a');
     const { agent: lazyB } = await lazyHost.makeAgent('lazy-b');
     const { agent: lazyFT } = await lazyHost.makeAgent('lazy-ft');
-    await executeCommand(lazyHost.commandRuntime, lazyA, '/wincu off');
-    assert.equal(hostTools(lazyHost.tools, lazyA).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
+    await executeCommand(lazyHost.commandRuntime, lazyA, '/dshcw off');
+    assert.equal(hostTools(lazyHost.tools, lazyA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
 
     const enabledRes = await lazyHost.executeTool(lazyB, 'tools', { operation: 'enable', names: ['wait', 'health'] });
     assert.notEqual(enabledRes.isError, true);
-    await until(() => hostTools(lazyHost.tools).filter(t => t.name.startsWith('mcp__wincu__')).length === 3, 15000, 'lazy tools expanded to 3');
-    assert.equal(hostTools(lazyHost.tools, lazyA).filter(t => t.name.startsWith('mcp__wincu__')).length, 0, 'Disabled lazy-a must stay restricted after tools/change');
-    assert.equal(hostTools(lazyHost.tools, lazyB).filter(t => t.name.startsWith('mcp__wincu__')).length, 3);
+    await until(() => hostTools(lazyHost.tools).filter(t => t.name.startsWith('mcp__dshcw__')).length === 3, 15000, 'lazy tools expanded to 3');
+    assert.equal(hostTools(lazyHost.tools, lazyA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0, 'Disabled lazy-a must stay restricted after tools/change');
+    assert.equal(hostTools(lazyHost.tools, lazyB).filter(t => t.name.startsWith('mcp__dshcw__')).length, 3);
 
     // Bug #3 regression: (F, T) lazy mode allows tools.enable(['*']) while denying desktop-only explicit names and (F, F) ['*']
-    await executeCommand(lazyHost.commandRuntime, lazyFT, '/wincu desktop off');
+    await executeCommand(lazyHost.commandRuntime, lazyFT, '/dshcw desktop off');
     const deniedLazyFF = await lazyHost.executeTool(lazyA, 'tools', { operation: 'enable', names: ['*'] });
     assert.equal(deniedLazyFF.isError, true);
-    assert.match(JSON.stringify(deniedLazyFF), /WCU_DISABLED_IN_SESSION/);
+    assert.match(JSON.stringify(deniedLazyFF), /DSHCW_DISABLED_IN_SESSION/);
     const deniedLazyDesktop = await lazyHost.executeTool(lazyFT, 'tools', { operation: 'enable', names: ['launch_app'] });
     assert.equal(deniedLazyDesktop.isError, true);
-    assert.match(JSON.stringify(deniedLazyDesktop), /WCU_DISABLED_IN_SESSION/);
+    assert.match(JSON.stringify(deniedLazyDesktop), /DSHCW_DISABLED_IN_SESSION/);
     const allowedLazyWildcardFT = await lazyHost.executeTool(lazyFT, 'tools', { operation: 'enable', names: ['*'] });
     assert.notEqual(allowedLazyWildcardFT.isError, true, JSON.stringify(allowedLazyWildcardFT));
     const ftEnabledList = JSON.parse(allowedLazyWildcardFT.content[0].text).enabled;
     assert.equal(ftEnabledList.length, 23);
     assert.equal(ftEnabledList.some(n => n.endsWith('_launch_app') || n.endsWith('_ocr') || n.endsWith('_move_window')), false);
-    await until(() => hostTools(lazyHost.tools, lazyFT).filter(t => t.name.startsWith('mcp__wincu__')).length === 23, 15000, 'lazy (F,T) wildcard expanded to 23 browser tools');
-    assert.equal(hostTools(lazyHost.tools, lazyA).filter(t => t.name.startsWith('mcp__wincu__')).length, 0, 'Disabled lazy-a must remain at 0 after (F,T) wildcard enable');
+    await until(() => hostTools(lazyHost.tools, lazyFT).filter(t => t.name.startsWith('mcp__dshcw__')).length === 23, 15000, 'lazy (F,T) wildcard expanded to 23 browser tools');
+    assert.equal(hostTools(lazyHost.tools, lazyA).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0, 'Disabled lazy-a must remain at 0 after (F,T) wildcard enable');
   } finally {
     await lazyHost.dispose();
   }
@@ -796,7 +796,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const legacyWarnings = [];
     legacyCtx.logger.warn = (...a) => legacyWarnings.push(a.join(' '));
     const legacySettingsFile = path.join(root, 'legacy-settings.json');
-    await writeFile(legacySettingsFile, JSON.stringify({ 'windows-computer-use': {
+    await writeFile(legacySettingsFile, JSON.stringify({ 'dsh-control-windows': {
       toolPreset: 'custom', enabledTools: ['wait'], showChatControls: false, chatDefault: 'off', chatDefaultSince: 1234,
     } }));
     legacyCtx.provide('systemPrompt', { tools() { return () => {}; }, section() { return () => {}; }, getSectionOrder() { return 0; } });
@@ -806,13 +806,13 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const adapter = await import(pathToFileURL(path.join(pluginRoot, 'mcp/dsh-plugin.mjs')));
     await legacyCtx.plugin(adapter, {});
     try {
-      await until(() => hostTools(legacyTools).filter(t => t.name.startsWith('mcp__wincu__')).length === 1, 30000, 'legacy 1 tool registered');
-      const readLegacy = async () => JSON.parse(await readFile(legacySettingsFile, 'utf8'))['windows-computer-use'];
+      await until(() => hostTools(legacyTools).filter(t => t.name.startsWith('mcp__dshcw__')).length === 1, 30000, 'legacy 1 tool registered');
+      const readLegacy = async () => JSON.parse(await readFile(legacySettingsFile, 'utf8'))['dsh-control-windows'];
       await until(async () => (await readLegacy()).chatDefaultMigrated === true, 5000, 'legacy new-chat migration');
       const saved = await readLegacy();
       assert.deepEqual([saved.showChatControls, saved.chatDefault, saved.chatDefaultSince], [true, 'on', 0]);
       assert.deepEqual(saved.enabledTools, ['wait']);
-      assert.match(hostTools(legacyTools)[0].name, /windows_computer_use_wait$/);
+      assert.match(hostTools(legacyTools)[0].name, /dsh_control_windows_wait$/);
       assert.equal(legacyWarnings.some(w => w.includes('failed to restrict session tools')), false);
     } finally {
       await legacyCtx.fiber.dispose();
@@ -832,7 +832,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     globalSwapCtx.provide('profileContext', { home: root, dir: root, name: 'm3-global-swap' });
     const swapSettingsFile = path.join(root, 'swap-settings.json');
     await writeFile(swapSettingsFile, JSON.stringify({
-      'windows-computer-use': { toolPreset: 'full', computerUseEnabled: false, browserEnabled: true, showChatControls: true },
+      'dsh-control-windows': { toolPreset: 'full', computerUseEnabled: false, browserEnabled: true, showChatControls: true },
     }));
     await globalSwapCtx.plugin(FileSettings, { path: swapSettingsFile, watch: false });
     await globalSwapCtx.plugin(adapter, { indicatorEnabled: false, progressOverlayEnabled: false });
@@ -845,7 +845,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const swapSettings = globalSwapCtx.get('settings');
     try {
       await until(() => Boolean(swapWeb.port), 15000, 'swap WebServer port');
-      await until(() => hostTools(swapTools).filter(t => t.name.startsWith('mcp__wincu__')).length === 23, 30000, 'swap initial 23 FT tools');
+      await until(() => hostTools(swapTools).filter(t => t.name.startsWith('mcp__dshcw__')).length === 23, 30000, 'swap initial 23 FT tools');
       const makeSwapAgent = async id => {
         const session = swapSessions.create(id);
         const agent = { id, session };
@@ -858,17 +858,17 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       const sCmd = await makeSwapAgent('swap-cmd');
       const sHttp = await makeSwapAgent('swap-http');
       try {
-        const cmdOff = await executeCommand(swapCmd, sCmd.agent, '/wincu browser off');
+        const cmdOff = await executeCommand(swapCmd, sCmd.agent, '/dshcw browser off');
         assert.equal(cmdOff.result.kind, 'success');
-        const httpOff = await fetch(`http://127.0.0.1:${swapWeb.port}/dsh-computer-use-win/api/session-tools`, {
+        const httpOff = await fetch(`http://127.0.0.1:${swapWeb.port}/dsh-control-windows/api/session-tools`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ sessionId: sHttp.session.id, browser: false }),
         });
         assert.equal(httpOff.status, 200);
-        await swapSettings.update('windows-computer-use', { toolPreset: 'full', computerUseEnabled: true, browserEnabled: true, showChatControls: true });
-        await until(() => hostTools(swapTools).filter(t => t.name.startsWith('mcp__wincu__')).length === 26, 30000, 'swap restored 26 TT tools');
-        expectProjView(swapProj.snapshot(sCmd.session).values.wincu, {
+        await swapSettings.update('dsh-control-windows', { toolPreset: 'full', computerUseEnabled: true, browserEnabled: true, showChatControls: true });
+        await until(() => hostTools(swapTools).filter(t => t.name.startsWith('mcp__dshcw__')).length === 26, 30000, 'swap restored 26 TT tools');
+        expectProjView(swapProj.snapshot(sCmd.session).values.dshcw, {
           computerUse: true,
           browser: false,
           globalComputerUse: true,
@@ -876,7 +876,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           overrideComputerUse: null,
           overrideBrowser: false,
         });
-        expectProjView(swapProj.snapshot(sHttp.session).values.wincu, {
+        expectProjView(swapProj.snapshot(sHttp.session).values.dshcw, {
           computerUse: true,
           browser: false,
           globalComputerUse: true,
@@ -884,15 +884,15 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           overrideComputerUse: null,
           overrideBrowser: false,
         });
-        assert.equal(hostTools(swapTools, sCmd.agent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
-        assert.equal(hostTools(swapTools, sHttp.agent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+        assert.equal(hostTools(swapTools, sCmd.agent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
+        assert.equal(hostTools(swapTools, sHttp.agent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
 
         // Turning the chat switch off in settings pauses every conversation's
-        // own choice: each follows the settings and /wincu goes away. The
+        // own choice: each follows the settings and /dshcw goes away. The
         // choices stay recorded and apply again when the switch comes back.
-        await swapSettings.update('windows-computer-use', { toolPreset: 'full', computerUseEnabled: true, browserEnabled: true, showChatControls: false });
-        await until(() => swapProj.snapshot(sCmd.session).values.wincu.browser === true, 15000, 'paused choice follows the settings');
-        expectProjView(swapProj.snapshot(sCmd.session).values.wincu, {
+        await swapSettings.update('dsh-control-windows', { toolPreset: 'full', computerUseEnabled: true, browserEnabled: true, showChatControls: false });
+        await until(() => swapProj.snapshot(sCmd.session).values.dshcw.browser === true, 15000, 'paused choice follows the settings');
+        expectProjView(swapProj.snapshot(sCmd.session).values.dshcw, {
           computerUse: true,
           browser: true,
           globalComputerUse: true,
@@ -900,15 +900,15 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           overrideComputerUse: null,
           overrideBrowser: false,
         });
-        const pausedGet = await (await fetch(`http://127.0.0.1:${swapWeb.port}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(sHttp.session.id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+        const pausedGet = await (await fetch(`http://127.0.0.1:${swapWeb.port}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(sHttp.session.id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
         assert.deepEqual([pausedGet.browser, pausedGet.overrideBrowser, pausedGet.paused], [true, false, true], 'The page reads the paused choice and that it is paused');
-        const pausedCmd = await Promise.resolve().then(() => executeCommand(swapCmd, sCmd.agent, '/wincu browser on')).then(r => r, error => ({ error }));
-        assert.notEqual(pausedCmd?.result?.kind, 'success', '/wincu is not registered while the chat switch is off');
-        assert.equal(swapProj.snapshot(sCmd.session).values.wincu.overrideBrowser, false, 'A refused command records nothing');
-        await swapSettings.update('windows-computer-use', { toolPreset: 'full', computerUseEnabled: true, browserEnabled: true, showChatControls: true });
-        await until(() => swapProj.snapshot(sCmd.session).values.wincu.browser === false, 15000, 'the recorded choice applies again');
-        const resumedStatus = await executeCommand(swapCmd, sCmd.agent, '/wincu');
-        assert.equal(resumedStatus.result.kind, 'success', '/wincu is back with the chat switch');
+        const pausedCmd = await Promise.resolve().then(() => executeCommand(swapCmd, sCmd.agent, '/dshcw browser on')).then(r => r, error => ({ error }));
+        assert.notEqual(pausedCmd?.result?.kind, 'success', '/dshcw is not registered while the chat switch is off');
+        assert.equal(swapProj.snapshot(sCmd.session).values.dshcw.overrideBrowser, false, 'A refused command records nothing');
+        await swapSettings.update('dsh-control-windows', { toolPreset: 'full', computerUseEnabled: true, browserEnabled: true, showChatControls: true });
+        await until(() => swapProj.snapshot(sCmd.session).values.dshcw.browser === false, 15000, 'the recorded choice applies again');
+        const resumedStatus = await executeCommand(swapCmd, sCmd.agent, '/dshcw');
+        assert.equal(resumedStatus.result.kind, 'success', '/dshcw is back with the chat switch');
         assert.match(resumedStatus.result.text, statusRe(true, false));
       } finally {
         await sCmd.unregister(); sCmd.scope.dispose();
@@ -926,9 +926,9 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     await clearRememberedChoice();
     const codeHost = await createFullHost({ toolPreset: 'full' }, { toolMode: 'code' });
     try {
-      const postUnregFT = await fetch(`${codeHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+      const postUnregFT = await fetch(`${codeHost.baseUrl}/dsh-control-windows/api/session-tools`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: 'code-unreg-ft', computerUse: false, browser: true }),
       });
       assert.equal(postUnregFT.status, 200);
@@ -940,18 +940,18 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         const turn1FT = await codeHost.assemblePrompt(unregFT);
         const sdk1FT = turn1FT.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
         assert.ok(sdk1FT.length > 0, 'Deployment code mode turn-1 tools:sdk must be populated');
-        assert.doesNotMatch(sdk1FT, /windows_computer_use_launch_app/);
-        assert.doesNotMatch(sdk1FT, /windows_computer_use_ocr/);
-        assert.doesNotMatch(sdk1FT, /windows_computer_use_move_window/);
-        assert.match(sdk1FT, /windows_computer_use_click/);
+        assert.doesNotMatch(sdk1FT, /dsh_control_windows_launch_app/);
+        assert.doesNotMatch(sdk1FT, /dsh_control_windows_ocr/);
+        assert.doesNotMatch(sdk1FT, /dsh_control_windows_move_window/);
+        assert.match(sdk1FT, /dsh_control_windows_click/);
         assert.doesNotMatch(sdk1FT, /nativeWindowHandle/);
       } finally {
         scopeFT.dispose();
       }
 
-      const postUnregFF = await fetch(`${codeHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+      const postUnregFF = await fetch(`${codeHost.baseUrl}/dsh-control-windows/api/session-tools`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: 'code-unreg-ff', computerUse: false, browser: false }),
       });
       assert.equal(postUnregFF.status, 200);
@@ -963,7 +963,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         const turn1FF = await codeHost.assemblePrompt(unregFF);
         const sdk1FF = turn1FF.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
         assert.ok(sdk1FF.length > 0, 'Deployment code mode turn-1 (F,F) tools:sdk header must exist');
-        assert.doesNotMatch(sdk1FF, /windows_computer_use_/);
+        assert.doesNotMatch(sdk1FF, /dsh_control_windows_/);
       } finally {
         scopeFF.dispose();
       }
@@ -972,10 +972,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     }
   }
 
-  // === Scenario 12: Bug #1 (/wincu toggle, desktop toggle, browser toggle on fresh & reloaded sessions) ===
+  // === Scenario 12: Bug #1 (/dshcw toggle, desktop toggle, browser toggle on fresh & reloaded sessions) ===
   await clearRememberedChoice();
   const {
-    foldWincuSessionEvents,
+    foldDshcwSessionEvents,
     formatSessionToolsStatus,
     chatControlsDisabledText,
   } = await import(pathToFileURL(path.join(pluginRoot, 'mcp/session-tools.mjs')));
@@ -1003,10 +1003,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       assert.equal(dualReadPausedRe.test(fx.text), fx.paused, `Legacy paused fixture must still match dual-read paused pattern: ${fx.text}`);
     }
     assert.deepEqual(
-      foldWincuSessionEvents([
-        { type: 'command/run', data: { commandId: 'legacy-1', name: 'wincu', args: ' {"computerUse":false,"browser":true}' } },
+      foldDshcwSessionEvents([
+        { type: 'command/run', data: { commandId: 'legacy-1', name: 'dshcw', args: ' {"computerUse":false,"browser":true}' } },
         { type: 'command/done', data: { commandId: 'legacy-1', kind: 'success', text: legacyFixtures[0].text } },
-        { type: 'command/run', data: { commandId: 'new-2', name: 'wincu', args: ' {"computerUse":true,"browser":true}' } },
+        { type: 'command/run', data: { commandId: 'new-2', name: 'dshcw', args: ' {"computerUse":true,"browser":true}' } },
         { type: 'command/done', data: { commandId: 'new-2', kind: 'success', text: canonicalEnPaused } },
       ], { computerUseEnabled: true, browserEnabled: true, showChatControls: true }),
       { computerUse: true, browser: true },
@@ -1015,39 +1015,39 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   }
   const toggleSeedHost = await createFullHost({ toolPreset: 'full' });
   try {
-    // Fresh session /wincu toggle flips ONCE (T,T) -> (F,F) -> (T,T)
+    // Fresh session /dshcw toggle flips ONCE (T,T) -> (F,F) -> (T,T)
     const { agent: freshTogAgent, session: freshTogSess } = await toggleSeedHost.makeAgent('sess-fresh-toggle');
     const { agent: partialTogAgent, session: partialTogSess } = await toggleSeedHost.makeAgent('sess-partial-toggle');
     const { agent: seedReloadOff } = await toggleSeedHost.makeAgent('sess-reload-toggle');
     const { agent: seedReloadFT } = await toggleSeedHost.makeAgent('sess-reload-dtoggle');
-    const tog1 = await executeCommand(toggleSeedHost.commandRuntime, freshTogAgent, '/wincu toggle');
+    const tog1 = await executeCommand(toggleSeedHost.commandRuntime, freshTogAgent, '/dshcw toggle');
     assert.equal(tog1.result.kind, 'success');
     assert.match(tog1.result.text, statusRe(false, false));
-    expectProjView(toggleSeedHost.sessionProjections.snapshot(freshTogSess).values.wincu, {
+    expectProjView(toggleSeedHost.sessionProjections.snapshot(freshTogSess).values.dshcw, {
       computerUse: false, browser: false, globalComputerUse: true, globalBrowser: true, overrideComputerUse: false, overrideBrowser: false,
     });
-    assert.deepEqual(foldWincuSessionEvents(eventsOf(freshTogSess)), { computerUse: false, browser: false });
-    const getFresh1 = await (await fetch(`${toggleSeedHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(freshTogSess.id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+    assert.deepEqual(foldDshcwSessionEvents(eventsOf(freshTogSess)), { computerUse: false, browser: false });
+    const getFresh1 = await (await fetch(`${toggleSeedHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(freshTogSess.id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.equal(getFresh1.computerUse, false);
     assert.equal(getFresh1.browser, false);
-    assert.equal(hostTools(toggleSeedHost.tools, freshTogAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
+    assert.equal(hostTools(toggleSeedHost.tools, freshTogAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
 
-    const tog2 = await executeCommand(toggleSeedHost.commandRuntime, freshTogAgent, '/wincu toggle');
+    const tog2 = await executeCommand(toggleSeedHost.commandRuntime, freshTogAgent, '/dshcw toggle');
     assert.equal(tog2.result.kind, 'success');
     assert.match(tog2.result.text, statusRe(true, true));
-    assert.equal(hostTools(toggleSeedHost.tools, freshTogAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+    assert.equal(hostTools(toggleSeedHost.tools, freshTogAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
 
-    // Fresh session /wincu desktop toggle & /wincu browser toggle
-    const dt1 = await executeCommand(toggleSeedHost.commandRuntime, partialTogAgent, '/wincu desktop toggle');
+    // Fresh session /dshcw desktop toggle & /dshcw browser toggle
+    const dt1 = await executeCommand(toggleSeedHost.commandRuntime, partialTogAgent, '/dshcw desktop toggle');
     assert.match(dt1.result.text, statusRe(false, true));
-    assert.equal(hostTools(toggleSeedHost.tools, partialTogAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 23);
-    const bt1 = await executeCommand(toggleSeedHost.commandRuntime, partialTogAgent, '/wincu browser toggle');
+    assert.equal(hostTools(toggleSeedHost.tools, partialTogAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 23);
+    const bt1 = await executeCommand(toggleSeedHost.commandRuntime, partialTogAgent, '/dshcw browser toggle');
     assert.match(bt1.result.text, statusRe(false, false));
-    assert.equal(hostTools(toggleSeedHost.tools, partialTogAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
+    assert.equal(hostTools(toggleSeedHost.tools, partialTogAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
 
     // Seed two sessions for reload-before-first-cache toggle test
-    await executeCommand(toggleSeedHost.commandRuntime, seedReloadOff, '/wincu off');
-    await executeCommand(toggleSeedHost.commandRuntime, seedReloadFT, '/wincu desktop off');
+    await executeCommand(toggleSeedHost.commandRuntime, seedReloadOff, '/dshcw off');
+    await executeCommand(toggleSeedHost.commandRuntime, seedReloadFT, '/dshcw desktop off');
     await toggleSeedHost.saveSession(seedReloadOff.session);
     await toggleSeedHost.saveSession(seedReloadFT.session);
   } finally {
@@ -1063,18 +1063,18 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const unregReload = toggleReloadHost.registerAgent(reloadAgent);
     await unregReload;
     try {
-      // Immediately run /wincu toggle BEFORE any HTTP call or assemble touches sessionOverrides
-      const rTog = await executeCommand(toggleReloadHost.commandRuntime, reloadAgent, '/wincu toggle');
+      // Immediately run /dshcw toggle BEFORE any HTTP call or assemble touches sessionOverrides
+      const rTog = await executeCommand(toggleReloadHost.commandRuntime, reloadAgent, '/dshcw toggle');
       assert.equal(rTog.result.kind, 'success');
       assert.match(rTog.result.text, statusRe(true, true));
-      expectProjView(toggleReloadHost.sessionProjections.snapshot(prepAll.session).values.wincu, {
+      expectProjView(toggleReloadHost.sessionProjections.snapshot(prepAll.session).values.dshcw, {
         computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true, overrideComputerUse: true, overrideBrowser: true,
       });
-      assert.deepEqual(foldWincuSessionEvents(eventsOf(prepAll.session)), { computerUse: true, browser: true });
-      const getReloaded = await (await fetch(`${toggleReloadHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(prepAll.session.id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+      assert.deepEqual(foldDshcwSessionEvents(eventsOf(prepAll.session)), { computerUse: true, browser: true });
+      const getReloaded = await (await fetch(`${toggleReloadHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(prepAll.session.id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
       assert.equal(getReloaded.computerUse, true);
       assert.equal(getReloaded.browser, true);
-      assert.equal(hostTools(toggleReloadHost.tools, reloadAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+      assert.equal(hostTools(toggleReloadHost.tools, reloadAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
     } finally {
       await unregReload(); reloadScope.dispose(); await prepAll.dispose?.();
     }
@@ -1086,10 +1086,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const unregReloadFt = toggleReloadHost.registerAgent(reloadFtAgent);
     await unregReloadFt;
     try {
-      const rDt = await executeCommand(toggleReloadHost.commandRuntime, reloadFtAgent, '/wincu desktop toggle');
+      const rDt = await executeCommand(toggleReloadHost.commandRuntime, reloadFtAgent, '/dshcw desktop toggle');
       assert.equal(rDt.result.kind, 'success');
       assert.match(rDt.result.text, statusRe(true, true));
-      assert.equal(hostTools(toggleReloadHost.tools, reloadFtAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+      assert.equal(hostTools(toggleReloadHost.tools, reloadFtAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
     } finally {
       await unregReloadFt(); reloadFtScope.dispose(); await prepFT.dispose?.();
     }
@@ -1116,8 +1116,8 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     agentFF1.ctx = scopeFF1.ctx;
     const unregFF1 = advHost.registerAgent(agentFF1);
     await unregFF1;
-    await executeCommand(advHost.commandRuntime, agentFF1, '/wincu off');
-    assert.equal(hostTools(advHost.tools, agentFF1).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
+    await executeCommand(advHost.commandRuntime, agentFF1, '/dshcw off');
+    assert.equal(hostTools(advHost.tools, agentFF1).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
     await unregFF1();
     scopeFF1.dispose();
 
@@ -1127,10 +1127,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const unregFF2 = advHost.registerAgent(agentFF2);
     await unregFF2;
     // Must be restricted on agent/created, BEFORE systemPrompt.assemble runs!
-    await until(() => hostTools(advHost.tools, agentFF2).filter(t => t.name.startsWith('mcp__wincu__')).length === 0, 5000, 'Recreated (F,F) agent restricted before assemble');
+    await until(() => hostTools(advHost.tools, agentFF2).filter(t => t.name.startsWith('mcp__dshcw__')).length === 0, 5000, 'Recreated (F,F) agent restricted before assemble');
     await unregFF2();
     // agent/disposed must dispose agentRestrictions entry, lifting restriction on scopeFF2 before scopeFF2.dispose()
-    await until(() => hostTools(advHost.tools, agentFF2).filter(t => t.name.startsWith('mcp__wincu__')).length === 26, 5000, 'agent/disposed lifts (F,F) restriction');
+    await until(() => hostTools(advHost.tools, agentFF2).filter(t => t.name.startsWith('mcp__dshcw__')).length === 26, 5000, 'agent/disposed lifts (F,F) restriction');
     scopeFF2.dispose();
 
     const agentFT1 = { id: 'sess-replace-ft', session: sessRepFT };
@@ -1138,8 +1138,8 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     agentFT1.ctx = scopeFT1.ctx;
     const unregFT1 = advHost.registerAgent(agentFT1);
     await unregFT1;
-    await executeCommand(advHost.commandRuntime, agentFT1, '/wincu desktop off');
-    await until(() => hostTools(advHost.tools, agentFT1).filter(t => t.name.startsWith('mcp__wincu__')).length === 23, 5000, 'Initial (F,T) agent restricted');
+    await executeCommand(advHost.commandRuntime, agentFT1, '/dshcw desktop off');
+    await until(() => hostTools(advHost.tools, agentFT1).filter(t => t.name.startsWith('mcp__dshcw__')).length === 23, 5000, 'Initial (F,T) agent restricted');
     await unregFT1();
     scopeFT1.dispose();
 
@@ -1148,28 +1148,28 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     agentFT2.ctx = scopeFT2.ctx;
     const unregFT2 = advHost.registerAgent(agentFT2);
     await unregFT2;
-    await until(() => hostTools(advHost.tools, agentFT2).filter(t => t.name.startsWith('mcp__wincu__')).length === 23, 5000, 'Recreated (F,T) agent restricted before assemble');
-    const ftImmediateTools = hostTools(advHost.tools, agentFT2).filter(t => t.name.startsWith('mcp__wincu__'));
+    await until(() => hostTools(advHost.tools, agentFT2).filter(t => t.name.startsWith('mcp__dshcw__')).length === 23, 5000, 'Recreated (F,T) agent restricted before assemble');
+    const ftImmediateTools = hostTools(advHost.tools, agentFT2).filter(t => t.name.startsWith('mcp__dshcw__'));
     assert.equal(ftImmediateTools.length, 23, 'Recreated (F,T) agent must hide desktop-only tools before assemble');
     assert.equal(ftImmediateTools.some(t => t.name.endsWith('_launch_app') || t.name.endsWith('_ocr') || t.name.endsWith('_move_window')), false);
     await unregFT2();
-    await until(() => hostTools(advHost.tools, agentFT2).filter(t => t.name.startsWith('mcp__wincu__')).length === 26, 5000, 'agent/disposed lifts (F,T) restriction');
+    await until(() => hostTools(advHost.tools, agentFT2).filter(t => t.name.startsWith('mcp__dshcw__')).length === 26, 5000, 'agent/disposed lifts (F,T) restriction');
     scopeFT2.dispose();
 
     // Bug #4: concurrent POST /api/session-tools with delayed async session.append()
     const origAppend = raceSession.append.bind(raceSession);
     let appendCallIdx = 0;
     raceSession.append = async (type, data) => {
-      if (type === 'command/run' && data?.name === 'wincu') {
+      if (type === 'command/run' && data?.name === 'dshcw') {
         appendCallIdx += 1;
         const delayMs = appendCallIdx === 1 ? 80 : 5;
         await new Promise(r => setTimeout(r, delayMs));
       }
       return origAppend(type, data);
     };
-    const postOverride = (session, fields) => fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const postOverride = (session, fields) => fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: session.id, ...fields }),
     });
     const raceSessionFirst = postOverride(raceSession, { computerUse: false, browser: true });
@@ -1181,27 +1181,27 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const raceBody2 = await raceRes2.json();
     assert.deepEqual({ cu: raceBody1.computerUse, br: raceBody1.browser }, { cu: false, br: true }, 'First POST must return its own committed state (F, T)');
     assert.deepEqual({ cu: raceBody2.computerUse, br: raceBody2.browser }, { cu: true, br: true }, 'Second POST must return its own committed state (T, T)');
-    const wincuRunEvents = eventsOf(raceSession).filter(e => e.type === 'command/run' && e.data?.name === 'wincu');
-    const wincuDoneEvents = eventsOf(raceSession).filter(e => e.type === 'command/done' && String(e.data?.commandId || '').startsWith('wcu-http-'));
-    assert.equal(wincuRunEvents.length, 2);
-    assert.deepEqual(JSON.parse(wincuRunEvents[0].data.args.trim()), { computerUse: false, browser: true });
-    assert.deepEqual(JSON.parse(wincuRunEvents[1].data.args.trim()), { computerUse: true, browser: true });
-    assert.match(wincuDoneEvents[0].data.text, statusRe(false, true));
-    assert.match(wincuDoneEvents[1].data.text, statusRe(true, true));
-    assert.deepEqual(foldWincuSessionEvents(eventsOf(raceSession)), { computerUse: true, browser: true });
-    expectProjView(advHost.sessionProjections.snapshot(raceSession).values.wincu, {
+    const dshcwRunEvents = eventsOf(raceSession).filter(e => e.type === 'command/run' && e.data?.name === 'dshcw');
+    const dshcwDoneEvents = eventsOf(raceSession).filter(e => e.type === 'command/done' && String(e.data?.commandId || '').startsWith('dshcw-http-'));
+    assert.equal(dshcwRunEvents.length, 2);
+    assert.deepEqual(JSON.parse(dshcwRunEvents[0].data.args.trim()), { computerUse: false, browser: true });
+    assert.deepEqual(JSON.parse(dshcwRunEvents[1].data.args.trim()), { computerUse: true, browser: true });
+    assert.match(dshcwDoneEvents[0].data.text, statusRe(false, true));
+    assert.match(dshcwDoneEvents[1].data.text, statusRe(true, true));
+    assert.deepEqual(foldDshcwSessionEvents(eventsOf(raceSession)), { computerUse: true, browser: true });
+    expectProjView(advHost.sessionProjections.snapshot(raceSession).values.dshcw, {
       computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true, overrideComputerUse: true, overrideBrowser: true,
     });
-    const getAfterRace = await (await fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(raceSession.id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+    const getAfterRace = await (await fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(raceSession.id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.equal(getAfterRace.computerUse, true);
     assert.equal(getAfterRace.browser, true);
-    assert.equal(hostTools(advHost.tools, raceAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+    assert.equal(hostTools(advHost.tools, raceAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
 
     // Concurrent partial patches merge in serialized order
     const origPartialAppend = partialRaceSess.append.bind(partialRaceSess);
     let pCall = 0;
     partialRaceSess.append = async (type, data) => {
-      if (type === 'command/run' && data?.name === 'wincu') {
+      if (type === 'command/run' && data?.name === 'dshcw') {
         pCall += 1;
         await new Promise(r => setTimeout(r, pCall === 1 ? 60 : 5));
       }
@@ -1214,23 +1214,23 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const pBody2 = await pRes2.json();
     assert.deepEqual({ cu: pBody1.computerUse, br: pBody1.browser }, { cu: false, br: true });
     assert.deepEqual({ cu: pBody2.computerUse, br: pBody2.browser }, { cu: false, br: false });
-    assert.deepEqual(foldWincuSessionEvents(eventsOf(partialRaceSess)), { computerUse: false, browser: false });
+    assert.deepEqual(foldDshcwSessionEvents(eventsOf(partialRaceSess)), { computerUse: false, browser: false });
 
-    // Scenario 15: Mixed POST /api/session-tools + concurrent /wincu toggle (2-way & 3-way) + fast-path check
-    const fastRes = await executeCommand(advHost.commandRuntime, fastAgent, '/wincu toggle');
+    // Scenario 15: Mixed POST /api/session-tools + concurrent /dshcw toggle (2-way & 3-way) + fast-path check
+    const fastRes = await executeCommand(advHost.commandRuntime, fastAgent, '/dshcw toggle');
     assert.equal(fastRes.result.kind, 'success');
-    assert.equal(eventsOf(fastSess).filter(e => e.type === 'command/run' && e.data?.name === 'wincu').length, 1, 'Fast /wincu toggle appends only 1 command/run');
-    assert.equal(eventsOf(fastSess).some(e => String(e.data?.commandId || '').startsWith('wcu-http-')), false, 'Fast /wincu toggle must not append reconciliation wcu-http-* event');
+    assert.equal(eventsOf(fastSess).filter(e => e.type === 'command/run' && e.data?.name === 'dshcw').length, 1, 'Fast /dshcw toggle appends only 1 command/run');
+    assert.equal(eventsOf(fastSess).some(e => String(e.data?.commandId || '').startsWith('dshcw-http-')), false, 'Fast /dshcw toggle must not append reconciliation dshcw-http-* event');
 
     const yieldToMicrotasks = () => new Promise(r => setImmediate(r));
 
-    // 15a: 2-way race: slow POST #1 (F, F) + concurrent /wincu toggle -> (T, T)
+    // 15a: 2-way race: slow POST #1 (F, F) + concurrent /dshcw toggle -> (T, T)
     const origMix2Append = mix2Sess.append.bind(mix2Sess);
     let mix2Post1Entered = false;
     let releaseMix2Post1;
     const mix2Post1Gate = new Promise(r => { releaseMix2Post1 = r; });
     mix2Sess.append = async (type, data) => {
-      if (type === 'command/run' && String(data?.commandId || '').startsWith('wcu-http-') && !mix2Post1Entered) {
+      if (type === 'command/run' && String(data?.commandId || '').startsWith('dshcw-http-') && !mix2Post1Entered) {
         mix2Post1Entered = true;
         await mix2Post1Gate;
       }
@@ -1238,15 +1238,15 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     };
     let mix2Post, mix2CmdPromise;
     try {
-      mix2Post = fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+      mix2Post = fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: mix2Sess.id, computerUse: false, browser: false }),
       });
       await until(() => mix2Post1Entered, 5000, '15a POST #1 entered append');
-      const slashBefore15a = advHost.wincuSlashEnqueued();
-      mix2CmdPromise = executeCommand(advHost.commandRuntime, mix2Agent, '/wincu toggle');
-      await until(() => advHost.wincuSlashEnqueued() > slashBefore15a, 5000, '15a /wincu toggle enqueued');
+      const slashBefore15a = advHost.dshcwSlashEnqueued();
+      mix2CmdPromise = executeCommand(advHost.commandRuntime, mix2Agent, '/dshcw toggle');
+      await until(() => advHost.dshcwSlashEnqueued() > slashBefore15a, 5000, '15a /dshcw toggle enqueued');
     } finally {
       releaseMix2Post1();
       mix2Sess.append = origMix2Append;
@@ -1257,21 +1257,21 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     assert.deepEqual({ cu: mix2PostBody.computerUse, br: mix2PostBody.browser }, { cu: false, br: false });
     assert.equal(mix2CmdRes.result.kind, 'success');
     assert.match(mix2CmdRes.result.text, statusRe(true, true));
-    const mix2Get = await (await fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(mix2Sess.id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+    const mix2Get = await (await fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(mix2Sess.id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.deepEqual({ cu: mix2Get.computerUse, br: mix2Get.browser }, { cu: true, br: true });
-    assert.deepEqual(foldWincuSessionEvents(eventsOf(mix2Sess)), { computerUse: true, browser: true });
-    expectProjView(advHost.sessionProjections.snapshot(mix2Sess).values.wincu, {
+    assert.deepEqual(foldDshcwSessionEvents(eventsOf(mix2Sess)), { computerUse: true, browser: true });
+    expectProjView(advHost.sessionProjections.snapshot(mix2Sess).values.dshcw, {
       computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true, overrideComputerUse: true, overrideBrowser: true,
     });
-    assert.equal(hostTools(advHost.tools, mix2Agent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+    assert.equal(hostTools(advHost.tools, mix2Agent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
 
-    // 15b: 3-way race: slow POST #1 (F) + POST #2 (browser: false -> F,F matching open /wincu toggle!) + /wincu toggle
+    // 15b: 3-way race: slow POST #1 (F) + POST #2 (browser: false -> F,F matching open /dshcw toggle!) + /dshcw toggle
     const origMix3Append = mix3Sess.append.bind(mix3Sess);
     let mix3HttpAppends = 0;
     let releaseMix3Post1;
     const mix3Post1Gate = new Promise(r => { releaseMix3Post1 = r; });
     mix3Sess.append = async (type, data) => {
-      if (type === 'command/run' && String(data?.commandId || '').startsWith('wcu-http-')) {
+      if (type === 'command/run' && String(data?.commandId || '').startsWith('dshcw-http-')) {
         const saved = await origMix3Append(type, data);
         mix3HttpAppends += 1;
         if (mix3HttpAppends === 1) await mix3Post1Gate;
@@ -1281,23 +1281,23 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     };
     let mix3Post1, mix3Post2, mix3CmdPromise;
     try {
-      mix3Post1 = fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+      mix3Post1 = fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: mix3Sess.id, computerUse: false }),
       });
       await until(() => mix3HttpAppends >= 1, 5000, '15b POST #1 entered append');
       const postBodiesBefore15b = advHost.sessionToolsPostBodyDone();
-      mix3Post2 = fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+      mix3Post2 = fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: mix3Sess.id, browser: false }),
       });
       await until(() => advHost.sessionToolsPostBodyDone() > postBodiesBefore15b, 5000, '15b POST #2 body received');
       await yieldToMicrotasks();
-      const slashBefore15b = advHost.wincuSlashEnqueued();
-      mix3CmdPromise = executeCommand(advHost.commandRuntime, mix3Agent, '/wincu toggle');
-      await until(() => advHost.wincuSlashEnqueued() > slashBefore15b, 5000, '15b /wincu toggle enqueued');
+      const slashBefore15b = advHost.dshcwSlashEnqueued();
+      mix3CmdPromise = executeCommand(advHost.commandRuntime, mix3Agent, '/dshcw toggle');
+      await until(() => advHost.dshcwSlashEnqueued() > slashBefore15b, 5000, '15b /dshcw toggle enqueued');
     } finally {
       releaseMix3Post1();
       mix3Sess.append = origMix3Append;
@@ -1310,21 +1310,21 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     assert.deepEqual({ cu: mix3P1Body.computerUse, br: mix3P1Body.browser }, { cu: false, br: true });
     assert.deepEqual({ cu: mix3P2Body.computerUse, br: mix3P2Body.browser }, { cu: false, br: false });
     assert.match(mix3CmdRes.result.text, statusRe(true, true));
-    const mix3Get = await (await fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(mix3Sess.id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+    const mix3Get = await (await fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(mix3Sess.id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.deepEqual({ cu: mix3Get.computerUse, br: mix3Get.browser }, { cu: true, br: true });
-    assert.deepEqual(foldWincuSessionEvents(eventsOf(mix3Sess)), { computerUse: true, browser: true });
-    expectProjView(advHost.sessionProjections.snapshot(mix3Sess).values.wincu, {
+    assert.deepEqual(foldDshcwSessionEvents(eventsOf(mix3Sess)), { computerUse: true, browser: true });
+    expectProjView(advHost.sessionProjections.snapshot(mix3Sess).values.dshcw, {
       computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true, overrideComputerUse: true, overrideBrowser: true,
     });
-    assert.equal(hostTools(advHost.tools, mix3Agent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+    assert.equal(hostTools(advHost.tools, mix3Agent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
 
-    // 15c: 3-way partial race: POST #1 (cu:false) + /wincu desktop toggle + POST #2 (browser:false)
+    // 15c: 3-way partial race: POST #1 (cu:false) + /dshcw desktop toggle + POST #2 (browser:false)
     const origMix3bAppend = mix3bSess.append.bind(mix3bSess);
     let mix3bHttpAppends = 0;
     let releaseMix3bPost1;
     const mix3bPost1Gate = new Promise(r => { releaseMix3bPost1 = r; });
     mix3bSess.append = async (type, data) => {
-      if (type === 'command/run' && String(data?.commandId || '').startsWith('wcu-http-')) {
+      if (type === 'command/run' && String(data?.commandId || '').startsWith('dshcw-http-')) {
         mix3bHttpAppends += 1;
         if (mix3bHttpAppends === 1) await mix3bPost1Gate;
       }
@@ -1332,19 +1332,19 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     };
     let m3bP1, m3bCmd, m3bP2;
     try {
-      m3bP1 = fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+      m3bP1 = fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: mix3bSess.id, computerUse: false }),
       });
       await until(() => mix3bHttpAppends >= 1, 5000, '15c POST #1 entered append');
-      const slashBefore15c = advHost.wincuSlashEnqueued();
-      m3bCmd = executeCommand(advHost.commandRuntime, mix3bAgent, '/wincu desktop toggle');
-      await until(() => advHost.wincuSlashEnqueued() > slashBefore15c, 5000, '15c /wincu desktop toggle enqueued');
+      const slashBefore15c = advHost.dshcwSlashEnqueued();
+      m3bCmd = executeCommand(advHost.commandRuntime, mix3bAgent, '/dshcw desktop toggle');
+      await until(() => advHost.dshcwSlashEnqueued() > slashBefore15c, 5000, '15c /dshcw desktop toggle enqueued');
       const postBodiesBefore15c = advHost.sessionToolsPostBodyDone();
-      m3bP2 = fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+      m3bP2 = fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ sessionId: mix3bSess.id, browser: false }),
       });
       await until(() => advHost.sessionToolsPostBodyDone() > postBodiesBefore15c, 5000, '15c POST #2 body received');
@@ -1359,10 +1359,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     assert.match(m3bCmdRes.result.text, statusRe(true, true));
     const m3bP2Body = await m3bP2Res.json();
     assert.deepEqual({ cu: m3bP2Body.computerUse, br: m3bP2Body.browser }, { cu: true, br: false });
-    const m3bGet = await (await fetch(`${advHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(mix3bSess.id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+    const m3bGet = await (await fetch(`${advHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(mix3bSess.id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.deepEqual({ cu: m3bGet.computerUse, br: m3bGet.browser }, { cu: true, br: false });
-    assert.deepEqual(foldWincuSessionEvents(eventsOf(mix3bSess)), { computerUse: true, browser: false });
-    expectProjView(advHost.sessionProjections.snapshot(mix3bSess).values.wincu, {
+    assert.deepEqual(foldDshcwSessionEvents(eventsOf(mix3bSess)), { computerUse: true, browser: false });
+    expectProjView(advHost.sessionProjections.snapshot(mix3bSess).values.dshcw, {
       computerUse: true, browser: false, globalComputerUse: true, globalBrowser: true, overrideComputerUse: true, overrideBrowser: false,
     });
   } finally {
@@ -1373,32 +1373,32 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
   const pausedHost = await createFullHost({ toolPreset: 'full', showChatControls: false });
   try {
     const { agent: pausedAgent, session: pausedSess } = await pausedHost.makeAgent('sess-paused');
-    const pausedStatusCmd = await executeCommand(pausedHost.commandRuntime, pausedAgent, '/wincu');
-    assert.equal(pausedStatusCmd.result.kind, 'success', '/wincu status works while per-chat switches follow global settings');
+    const pausedStatusCmd = await executeCommand(pausedHost.commandRuntime, pausedAgent, '/dshcw');
+    assert.equal(pausedStatusCmd.result.kind, 'success', '/dshcw status works while per-chat switches follow global settings');
     assert.match(pausedStatusCmd.result.text, statusRe(true, true));
     assert.match(pausedStatusCmd.result.text, pausedStatusRe);
-    const refused = await Promise.resolve().then(() => executeCommand(pausedHost.commandRuntime, pausedAgent, '/wincu off')).then(r => r, error => ({ error }));
-    assert.notEqual(refused?.result?.kind, 'success', '/wincu toggle is refused while the chat switch is off');
+    const refused = await Promise.resolve().then(() => executeCommand(pausedHost.commandRuntime, pausedAgent, '/dshcw off')).then(r => r, error => ({ error }));
+    assert.notEqual(refused?.result?.kind, 'success', '/dshcw toggle is refused while the chat switch is off');
     if (refused?.result?.text) assert.match(refused.result.text, disabledToggleRe);
-    const pausedPost = await fetch(`${pausedHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+    const pausedPost = await fetch(`${pausedHost.baseUrl}/dsh-control-windows/api/session-tools`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: pausedSess.id, computerUse: false, browser: false }),
     });
     assert.equal(pausedPost.status, 200);
-    const pausedDoneEvent = eventsOf(pausedSess).findLast(e => e.type === 'command/done' && String(e.data?.commandId || '').startsWith('wcu-http-'));
+    const pausedDoneEvent = eventsOf(pausedSess).findLast(e => e.type === 'command/done' && String(e.data?.commandId || '').startsWith('dshcw-http-'));
     assert.ok(pausedDoneEvent?.data?.text, 'Paused HTTP POST records canonical command/done status text');
     assert.match(pausedDoneEvent.data.text, statusRe(true, true));
     assert.match(pausedDoneEvent.data.text, pausedStatusRe);
     const pausedBody = await pausedPost.json();
     assert.deepEqual([pausedBody.computerUse, pausedBody.browser, pausedBody.overrideComputerUse, pausedBody.overrideBrowser, pausedBody.paused], [true, true, false, false, true],
       'A choice made while paused is recorded but the conversation follows the settings');
-    expectProjView(pausedHost.sessionProjections.snapshot(pausedSess).values.wincu, {
+    expectProjView(pausedHost.sessionProjections.snapshot(pausedSess).values.dshcw, {
       computerUse: true, browser: true, globalComputerUse: true, globalBrowser: true, overrideComputerUse: false, overrideBrowser: false,
     });
-    assert.equal(hostTools(pausedHost.tools, pausedAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 26, 'Paused choices restrict no tools');
+    assert.equal(hostTools(pausedHost.tools, pausedAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 26, 'Paused choices restrict no tools');
     const pausedAssembly = await pausedHost.systemPrompt.assemble({ agent: pausedAgent, scope: pausedAgent });
-    assert.equal(pausedAssembly.tools.filter(t => t.name.startsWith('mcp__wincu__')).length, 26);
+    assert.equal(pausedAssembly.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 26);
     const pausedRun = await pausedHost.executeTool(pausedAgent, 'wait', { milliseconds: 1 });
     assert.notEqual(pausedRun.isError, true, JSON.stringify(pausedRun));
   } finally {
@@ -1407,42 +1407,42 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
 
   // === Scenario 17: new chats start with control off (#116) ===
   // Default off counts from chatDefaultSince: a chat created before keeps
-  // control, a new one has no wincu tools until it is turned on, and a
+  // control, a new one has no dshcw tools until it is turned on, and a
   // subagent follows the chat that started it.
   {
     const since = Date.now();
     const offHost = await createFullHost({ toolPreset: 'full', chatDefault: 'off', chatDefaultSince: since });
     try {
-      const wincuCount = agent => hostTools(offHost.tools, agent).filter(t => t.name.startsWith('mcp__wincu__')).length;
-      const view = async id => (await fetch(`${offHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(id)}`, { headers: { 'x-wcu-request': '1' } })).json();
-      const post = async (id, body) => (await fetch(`${offHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-wcu-request': '1' }, body: JSON.stringify({ sessionId: id, ...body }),
+      const dshcwCount = agent => hostTools(offHost.tools, agent).filter(t => t.name.startsWith('mcp__dshcw__')).length;
+      const view = async id => (await fetch(`${offHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
+      const post = async (id, body) => (await fetch(`${offHost.baseUrl}/dsh-control-windows/api/session-tools`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' }, body: JSON.stringify({ sessionId: id, ...body }),
       })).json();
       const { agent: olderAgent } = await offHost.makeAgent('sess-older', { meta: { createdAt: since - 60000 } });
       const { agent: newAgent, session: newSess } = await offHost.makeAgent('sess-new');
       assert.ok(newSess.header.createdAt >= since, 'the fixture chat is newer than the choice');
-      assert.equal(wincuCount(olderAgent), 26, 'A chat from before Default off keeps control');
-      assert.equal(wincuCount(newAgent), 0, 'A new chat starts without the wincu tools');
+      assert.equal(dshcwCount(olderAgent), 26, 'A chat from before Default off keeps control');
+      assert.equal(dshcwCount(newAgent), 0, 'A new chat starts without the dshcw tools');
       const newAssembly = await offHost.systemPrompt.assemble({ agent: newAgent, scope: newAgent });
-      assert.equal(newAssembly.tools.filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
-      assert.equal(newAssembly.sections.some(sec => sec?.name === 'mcp:wincu'), false, 'and without the wincu instructions');
+      assert.equal(newAssembly.tools.filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
+      assert.equal(newAssembly.sections.some(sec => sec?.name === 'mcp:dshcw'), false, 'and without the dshcw instructions');
       const refused = await offHost.executeTool(newAgent, 'wait', { milliseconds: 1 });
       assert.equal(refused.isError, true, 'a call from a chat that is off is refused');
       assert.deepEqual(await view('sess-new').then(v => [v.computerUse, v.browser, v.overrideComputerUse, v.defaultComputerUse, v.defaultBrowser]), [false, false, null, false, false]);
       assert.deepEqual(await view('sess-older').then(v => [v.computerUse, v.defaultComputerUse]), [true, true]);
-      await executeCommand(offHost.commandRuntime, olderAgent, '/wincu toggle');
-      assert.equal(wincuCount(olderAgent), 0);
-      const olderView = offHost.sessionProjections.snapshot(olderAgent.session).values.wincu;
+      await executeCommand(offHost.commandRuntime, olderAgent, '/dshcw toggle');
+      assert.equal(dshcwCount(olderAgent), 0);
+      const olderView = offHost.sessionProjections.snapshot(olderAgent.session).values.dshcw;
       assert.equal(olderView.overrideComputerUse, false, 'the recorded toggle agrees with the live older chat');
       await offHost.saveSession(olderAgent.session);
       // A subagent of the new chat follows it.
       const { agent: childAgent } = await offHost.makeAgent('sess-new-child', { meta: { parentSession: 'sess-new', origin: 'subagent', delegationDepth: 1 } });
-      assert.equal(wincuCount(childAgent), 0, 'A subagent of a chat that is off has no wincu tools');
+      assert.equal(dshcwCount(childAgent), 0, 'A subagent of a chat that is off has no dshcw tools');
       // Turned on in the chat (the switch beside the message box).
       const on = await post('sess-new', { computerUse: true, browser: true });
       assert.deepEqual([on.computerUse, on.browser, on.overrideComputerUse, on.defaultComputerUse], [true, true, true, false]);
-      assert.equal(wincuCount(newAgent), 26, 'Turned on, the chat gets the tools');
-      assert.equal(wincuCount(childAgent), 26, 'and so does its subagent');
+      assert.equal(dshcwCount(newAgent), 26, 'Turned on, the chat gets the tools');
+      assert.equal(dshcwCount(childAgent), 26, 'and so does its subagent');
       // A real fork copies the parent's command history at its branch point.
       const fork = await offHost.forkSession(newSess, 'sess-fork');
       assert.equal((await view(fork.id)).computerUse, true);
@@ -1451,16 +1451,16 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       // Switched off in the chat: its subagents lose control too, which
       // before 0.6.6 they kept (they had no choice of their own).
       await post('sess-new', { computerUse: false, browser: false });
-      assert.equal(wincuCount(childAgent), 0, 'Switching a chat off covers its subagents');
+      assert.equal(dshcwCount(childAgent), 0, 'Switching a chat off covers its subagents');
       assert.equal((await view(fork.id)).computerUse, true, 'the copied explicit choice belongs to the fork');
       // A choice made in the subagent's own chat still wins.
       await post('sess-new-child', { computerUse: true });
-      assert.equal(wincuCount(childAgent) > 0, true);
-      // /wincu toggle starts from what the chat has now, its default included.
+      assert.equal(dshcwCount(childAgent) > 0, true);
+      // /dshcw toggle starts from what the chat has now, its default included.
       const { agent: toggleAgent } = await offHost.makeAgent('sess-toggle');
-      const toggled = await executeCommand(offHost.commandRuntime, toggleAgent, '/wincu toggle');
+      const toggled = await executeCommand(offHost.commandRuntime, toggleAgent, '/dshcw toggle');
       assert.equal(toggled?.result?.kind ?? toggled?.kind, 'success', JSON.stringify(toggled));
-      assert.equal(wincuCount(toggleAgent), 26, 'toggle turns a chat that started off on');
+      assert.equal(dshcwCount(toggleAgent), 26, 'toggle turns a chat that started off on');
       await offHost.saveSession(toggleAgent.session);
     } finally {
       await offHost.dispose();
@@ -1470,7 +1470,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       for (const [id, expected] of [['sess-older', false], ['sess-toggle', true]]) {
         const restored = await reopened.reloadSession(id);
         try {
-          const view = reopened.sessionProjections.snapshot(restored.session).values.wincu;
+          const view = reopened.sessionProjections.snapshot(restored.session).values.dshcw;
           assert.deepEqual([view.overrideComputerUse, view.overrideBrowser], [expected, expected],
             'the saved choice survives a restart and a change of default');
         } finally { await restored.dispose?.(); }
@@ -1481,7 +1481,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const allOffHost = await createFullHost({ toolPreset: 'full', chatDefault: 'off' });
     try {
       const { agent: oldAgent } = await allOffHost.makeAgent('sess-any', { meta: { createdAt: 1 } });
-      assert.equal(hostTools(allOffHost.tools, oldAgent).filter(t => t.name.startsWith('mcp__wincu__')).length, 0);
+      assert.equal(hostTools(allOffHost.tools, oldAgent).filter(t => t.name.startsWith('mcp__dshcw__')).length, 0);
     } finally {
       await allOffHost.dispose();
     }
@@ -1492,103 +1492,103 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     await clearRememberedChoice();
     const remHost = await createFullHost({ toolPreset: 'full' });
     try {
-      const wincuCount = agent => hostTools(remHost.tools, agent).filter(t => t.name.startsWith('mcp__wincu__')).length;
-      const view = async id => (await fetch(`${remHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(id)}`, { headers: { 'x-wcu-request': '1' } })).json();
-      const post = async (id, body) => (await fetch(`${remHost.baseUrl}/dsh-computer-use-win/api/session-tools`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-wcu-request': '1' }, body: JSON.stringify({ sessionId: id, ...body }),
+      const dshcwCount = agent => hostTools(remHost.tools, agent).filter(t => t.name.startsWith('mcp__dshcw__')).length;
+      const view = async id => (await fetch(`${remHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
+      const post = async (id, body) => (await fetch(`${remHost.baseUrl}/dsh-control-windows/api/session-tools`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' }, body: JSON.stringify({ sessionId: id, ...body }),
       })).json();
 
       // 18a. Fresh install starts ON; turning chat1 OFF leaves already-open chatOld ON, while new chat2 starts OFF.
       const { agent: chat1 } = await remHost.makeAgent('rem-chat-1');
       const { agent: chatOld } = await remHost.makeAgent('rem-chat-old');
-      assert.equal(wincuCount(chat1), 26);
-      assert.equal(wincuCount(chatOld), 26);
+      assert.equal(dshcwCount(chat1), 26);
+      assert.equal(dshcwCount(chatOld), 26);
       await post('rem-chat-1', { controlEnabled: false });
-      assert.equal(wincuCount(chat1), 0);
-      assert.equal(wincuCount(chatOld), 26, 'Already-open chat must stay isolated after another chat toggles OFF');
+      assert.equal(dshcwCount(chat1), 0);
+      assert.equal(dshcwCount(chatOld), 26, 'Already-open chat must stay isolated after another chat toggles OFF');
 
       const { agent: chat2 } = await remHost.makeAgent('rem-chat-2');
-      assert.equal(wincuCount(chat2), 0, 'New chat must inherit remembered OFF choice');
+      assert.equal(dshcwCount(chat2), 0, 'New chat must inherit remembered OFF choice');
       const v2 = await view('rem-chat-2');
-      assert.deepEqual([v2.enabled, v2.defaultControlEnabled, v2.savedWincuDesktop, v2.savedWincuBrowser], [false, false, true, true]);
+      assert.deepEqual([v2.enabled, v2.defaultControlEnabled, v2.savedDshcwDesktop, v2.savedDshcwBrowser], [false, false, true, true]);
 
       // 18b. R9 P0-3 & P0-1: partial disable/engine commands on remembered OFF chat stay OFF (no privilege escalation),
-      //      and /wincu on -> /wincu toggle can turn OFF cleanly!
+      //      and /dshcw on -> /dshcw toggle can turn OFF cleanly!
       const { agent: chatOffPartial } = await remHost.makeAgent('rem-chat-off-partial');
       const { agent: chatToggleCycle } = await remHost.makeAgent('rem-chat-toggle-cycle');
-      assert.equal(wincuCount(chatOffPartial), 0);
-      await executeCommand(remHost.commandRuntime, chatOffPartial, '/wincu desktop off');
-      assert.equal(wincuCount(chatOffPartial), 0, 'R9 P0-3: /wincu desktop off on remembered OFF must stay OFF (0 tools)');
+      assert.equal(dshcwCount(chatOffPartial), 0);
+      await executeCommand(remHost.commandRuntime, chatOffPartial, '/dshcw desktop off');
+      assert.equal(dshcwCount(chatOffPartial), 0, 'R9 P0-3: /dshcw desktop off on remembered OFF must stay OFF (0 tools)');
       await post('rem-chat-off-partial', { desktopEngine: 'official' });
-      assert.equal(wincuCount(chatOffPartial), 0, 'R9 P0-3: engine-only POST on remembered OFF must stay OFF');
+      assert.equal(dshcwCount(chatOffPartial), 0, 'R9 P0-3: engine-only POST on remembered OFF must stay OFF');
       await remHost.saveSession(chat2.session);
 
-      // R9 P0-1 & R10-2: /wincu on -> /wincu desktop off (23 tools) -> /wincu toggle (0 tools) on remembered OFF chat!
-      assert.equal(wincuCount(chatToggleCycle), 0);
-      await executeCommand(remHost.commandRuntime, chatToggleCycle, '/wincu on');
-      assert.equal(wincuCount(chatToggleCycle), 26);
-      await executeCommand(remHost.commandRuntime, chatToggleCycle, '/wincu desktop off');
-      assert.equal(wincuCount(chatToggleCycle), 23, 'R10-2: /wincu desktop off after /wincu on on remembered OFF must keep Browser-only (23 tools), not kill all');
-      await executeCommand(remHost.commandRuntime, chatToggleCycle, '/wincu toggle');
-      assert.equal(wincuCount(chatToggleCycle), 0, 'R9 P0-1: /wincu toggle after /wincu on must disable tools');
+      // R9 P0-1 & R10-2: /dshcw on -> /dshcw desktop off (23 tools) -> /dshcw toggle (0 tools) on remembered OFF chat!
+      assert.equal(dshcwCount(chatToggleCycle), 0);
+      await executeCommand(remHost.commandRuntime, chatToggleCycle, '/dshcw on');
+      assert.equal(dshcwCount(chatToggleCycle), 26);
+      await executeCommand(remHost.commandRuntime, chatToggleCycle, '/dshcw desktop off');
+      assert.equal(dshcwCount(chatToggleCycle), 23, 'R10-2: /dshcw desktop off after /dshcw on on remembered OFF must keep Browser-only (23 tools), not kill all');
+      await executeCommand(remHost.commandRuntime, chatToggleCycle, '/dshcw toggle');
+      assert.equal(dshcwCount(chatToggleCycle), 0, 'R9 P0-1: /dshcw toggle after /dshcw on must disable tools');
 
-      // Re-enabling in chat2 via /wincu updates remembered choice to ON for chat3.
-      await executeCommand(remHost.commandRuntime, chat2, '/wincu {"controlEnabled":true}');
-      assert.equal(wincuCount(chat2), 26);
+      // Re-enabling in chat2 via /dshcw updates remembered choice to ON for chat3.
+      await executeCommand(remHost.commandRuntime, chat2, '/dshcw {"controlEnabled":true}');
+      assert.equal(dshcwCount(chat2), 26);
       const { agent: chat3 } = await remHost.makeAgent('rem-chat-3');
-      assert.equal(wincuCount(chat3), 26, 'New chat must inherit remembered ON choice');
+      assert.equal(dshcwCount(chat3), 26, 'New chat must inherit remembered ON choice');
 
       // 18c. Browser-only -> remembered for chat4 (kept untouched for restart test!); turning master OFF in chat3 remembers OFF + Browser-only for chat5;
-      //      re-enabling chat5 via /wincu toggle restores Browser-only (23 tools), NOT Desktop+Browser (26).
+      //      re-enabling chat5 via /dshcw toggle restores Browser-only (23 tools), NOT Desktop+Browser (26).
       await post('rem-chat-3', { computerUse: false, browser: true, controlEnabled: true });
       const { agent: chat4 } = await remHost.makeAgent('rem-chat-4');
-      assert.equal(wincuCount(chat4), 23, 'New chat inherits remembered Browser-only');
+      assert.equal(dshcwCount(chat4), 23, 'New chat inherits remembered Browser-only');
       const v4 = await view('rem-chat-4');
-      assert.deepEqual([v4.enabled, v4.wincuDesktop, v4.browser, v4.defaultComputerUse, v4.defaultBrowser], [true, false, true, false, true]);
-      await executeCommand(remHost.commandRuntime, chat4, '/wincu status');
+      assert.deepEqual([v4.enabled, v4.dshcwDesktop, v4.browser, v4.defaultComputerUse, v4.defaultBrowser], [true, false, true, false, true]);
+      await executeCommand(remHost.commandRuntime, chat4, '/dshcw status');
       await remHost.saveSession(chat4.session);
       await post('rem-chat-3', { controlEnabled: false });
 
       const { agent: chat5 } = await remHost.makeAgent('rem-chat-5');
       const { agent: chat5UntouchedOff } = await remHost.makeAgent('rem-chat-5-untouched-off');
-      await executeCommand(remHost.commandRuntime, chat5UntouchedOff, '/wincu status');
+      await executeCommand(remHost.commandRuntime, chat5UntouchedOff, '/dshcw status');
       await remHost.saveSession(chat5UntouchedOff.session);
-      assert.equal(wincuCount(chat5), 0, 'New chat inherits remembered master OFF');
+      assert.equal(dshcwCount(chat5), 0, 'New chat inherits remembered master OFF');
       const v5Off = await view('rem-chat-5');
-      assert.deepEqual([v5Off.enabled, v5Off.defaultControlEnabled, v5Off.savedWincuDesktop, v5Off.savedWincuBrowser], [false, false, false, true]);
-      const tog5 = await executeCommand(remHost.commandRuntime, chat5, '/wincu toggle');
+      assert.deepEqual([v5Off.enabled, v5Off.defaultControlEnabled, v5Off.savedDshcwDesktop, v5Off.savedDshcwBrowser], [false, false, false, true]);
+      const tog5 = await executeCommand(remHost.commandRuntime, chat5, '/dshcw toggle');
       assert.equal(tog5.result.kind, 'success');
-      assert.equal(wincuCount(chat5), 23, '/wincu toggle on remembered OFF+Browser-only restores Browser-only (23 tools)');
+      assert.equal(dshcwCount(chat5), 23, '/dshcw toggle on remembered OFF+Browser-only restores Browser-only (23 tools)');
       await remHost.saveSession(chat5.session);
 
       // 18d. Subagent toggling OFF & unregistered sessionId HTTP POST must NEVER overwrite remembered top-level choice.
       const { agent: sub5 } = await remHost.makeAgent('rem-sub-5', { meta: { parentSession: 'rem-chat-5', origin: 'subagent', delegationDepth: 1 } });
-      assert.equal(wincuCount(sub5), 23);
+      assert.equal(dshcwCount(sub5), 23);
       await post('rem-sub-5', { controlEnabled: false });
-      assert.equal(wincuCount(sub5), 0);
+      assert.equal(dshcwCount(sub5), 0);
       await post('rem-unknown-unregistered-subagent', { controlEnabled: false });
       const { agent: chat6 } = await remHost.makeAgent('rem-chat-6');
-      assert.equal(wincuCount(chat6), 23, 'Subagent toggle & unknown-session POST must not overwrite remembered top-level choice');
+      assert.equal(dshcwCount(chat6), 23, 'Subagent toggle & unknown-session POST must not overwrite remembered top-level choice');
 
-      // 18e. Official engine choice (with savedWincuDesktop=false!) is remembered & preserved on engine-only updates.
+      // 18e. Official engine choice (with savedDshcwDesktop=false!) is remembered & preserved on engine-only updates.
       remHost.ctx.provide('cuaEnabled', true);
-      await executeCommand(remHost.commandRuntime, chat6, '/wincu {"desktopEngine":"official","controlEnabled":true}');
+      await executeCommand(remHost.commandRuntime, chat6, '/dshcw {"desktopEngine":"official","controlEnabled":true}');
       const { agent: chat7 } = await remHost.makeAgent('rem-chat-7');
       const v7 = await view('rem-chat-7');
-      assert.deepEqual([v7.enabled, v7.desktopEngine, v7.defaultDesktopEngine, v7.officialDesktop, v7.wincuDesktop, v7.browser], [true, 'official', 'official', true, false, false]);
-      assert.equal(wincuCount(chat7), 0, 'New chat inheriting DSH Official exposes 0 CUWin tools');
-      // R9 P0-3 & R10-1: engine-only command on remembered Official + savedWincuDesktop=false stays ON,
-      // while explicit /wincu off on another Official+desktop=false chat MUST disable Official cleanly!
+      assert.deepEqual([v7.enabled, v7.desktopEngine, v7.defaultDesktopEngine, v7.officialDesktop, v7.dshcwDesktop, v7.browser], [true, 'official', 'official', true, false, false]);
+      assert.equal(dshcwCount(chat7), 0, 'New chat inheriting DSH Official exposes 0 DshControlPcWin tools');
+      // R9 P0-3 & R10-1: engine-only command on remembered Official + savedDshcwDesktop=false stays ON,
+      // while explicit /dshcw off on another Official+desktop=false chat MUST disable Official cleanly!
       const { agent: chat7Off } = await remHost.makeAgent('rem-chat-7-off');
-      await executeCommand(remHost.commandRuntime, chat7, '/wincu engine official');
+      await executeCommand(remHost.commandRuntime, chat7, '/dshcw engine official');
       const v7After = await view('rem-chat-7');
-      assert.equal(v7After.officialDesktop, true, 'R9 P0-3: /wincu engine official on remembered Official+desktop=false stays ON');
-      await executeCommand(remHost.commandRuntime, chat7Off, '/wincu off');
+      assert.equal(v7After.officialDesktop, true, 'R9 P0-3: /dshcw engine official on remembered Official+desktop=false stays ON');
+      await executeCommand(remHost.commandRuntime, chat7Off, '/dshcw off');
       const v7OffAfter = await view('rem-chat-7-off');
-      assert.equal(v7OffAfter.officialDesktop, false, 'R10-1: /wincu off on remembered Official+desktop=false must disable Official');
+      assert.equal(v7OffAfter.officialDesktop, false, 'R10-1: /dshcw off on remembered Official+desktop=false must disable Official');
       assert.equal(v7OffAfter.enabled, false);
       // Restore Official ON in chat7 so Scenario 18f tests Official persistence across restart
-      await executeCommand(remHost.commandRuntime, chat7, '/wincu {"desktopEngine":"official","controlEnabled":true}');
+      await executeCommand(remHost.commandRuntime, chat7, '/dshcw {"desktopEngine":"official","controlEnabled":true}');
     } finally {
       await remHost.dispose();
     }
@@ -1599,22 +1599,22 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     const remRestarted = await createFullHost({ toolPreset: 'full' });
     try {
       remRestarted.ctx.provide('cuaEnabled', true);
-      const wincuCount = agent => hostTools(remRestarted.tools, agent).filter(t => t.name.startsWith('mcp__wincu__')).length;
-      const view = async id => (await fetch(`${remRestarted.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=${encodeURIComponent(id)}`, { headers: { 'x-wcu-request': '1' } })).json();
+      const dshcwCount = agent => hostTools(remRestarted.tools, agent).filter(t => t.name.startsWith('mcp__dshcw__')).length;
+      const view = async id => (await fetch(`${remRestarted.baseUrl}/dsh-control-windows/api/session-tools?sessionId=${encodeURIComponent(id)}`, { headers: { 'x-dshcw-request': '1' } })).json();
       const { agent: chat8 } = await remRestarted.makeAgent('rem-chat-8');
       const v8 = await view('rem-chat-8');
       assert.deepEqual([v8.enabled, v8.desktopEngine, v8.defaultDesktopEngine, v8.officialDesktop], [true, 'official', 'official', true]);
-      assert.equal(wincuCount(chat8), 0);
+      assert.equal(dshcwCount(chat8), 0);
 
       const { agent: ancient } = await remRestarted.makeAgent('rem-chat-ancient', { meta: { createdAt: 1 } });
-      assert.equal(wincuCount(ancient), 26, 'Older chat created before remembered choice keeps its original default');
+      assert.equal(dshcwCount(ancient), 26, 'Older chat created before remembered choice keeps its original default');
 
       // R9 P0-2: untouched inherited-OFF chat5UntouchedOff & inherited-Browser-only chat4 survive later choices + restart!
       const restoredOff = await remRestarted.reloadSession('rem-chat-5-untouched-off');
       try {
         const vOffReload = await view('rem-chat-5-untouched-off');
         assert.equal(vOffReload.enabled, false, 'R9 P0-2: untouched inherited-OFF chat must stay OFF after restart even when lastChoice later changed');
-        assert.equal(vOffReload.wincuDesktop, false);
+        assert.equal(vOffReload.dshcwDesktop, false);
         assert.equal(vOffReload.browser, false);
       } finally {
         await restoredOff.dispose?.();
@@ -1622,15 +1622,15 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       const restored4 = await remRestarted.reloadSession('rem-chat-4');
       try {
         const v4Reload = await view('rem-chat-4');
-        assert.deepEqual([v4Reload.enabled, v4Reload.wincuDesktop, v4Reload.browser], [true, false, true], 'R9 P0-2: untouched inherited Browser-only chat preserves its birth baseline across restart');
+        assert.deepEqual([v4Reload.enabled, v4Reload.dshcwDesktop, v4Reload.browser], [true, false, true], 'R9 P0-2: untouched inherited Browser-only chat preserves its birth baseline across restart');
       } finally {
         await restored4.dispose?.();
       }
 
       const restored5 = await remRestarted.reloadSession('rem-chat-5');
       try {
-        const snap5 = remRestarted.sessionProjections.snapshot(restored5.session).values.wincu;
-        assert.deepEqual([snap5.wincuDesktop, snap5.browser], [false, true], 'Materialized Browser-only choice on chat5 survives restart even after lastChoice changed to Official');
+        const snap5 = remRestarted.sessionProjections.snapshot(restored5.session).values.dshcw;
+        assert.deepEqual([snap5.dshcwDesktop, snap5.browser], [false, true], 'Materialized Browser-only choice on chat5 survives restart even after lastChoice changed to Official');
       } finally {
         await restored5.dispose?.();
       }
@@ -1643,7 +1643,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     try {
       const restoredOffUnderAlwaysOff = await stricterHost.reloadSession('rem-chat-5-untouched-off');
       try {
-        const vStrict = await (await fetch(`${stricterHost.baseUrl}/dsh-computer-use-win/api/session-tools?sessionId=rem-chat-5-untouched-off`, { headers: { 'x-wcu-request': '1' } })).json();
+        const vStrict = await (await fetch(`${stricterHost.baseUrl}/dsh-control-windows/api/session-tools?sessionId=rem-chat-5-untouched-off`, { headers: { 'x-dshcw-request': '1' } })).json();
         assert.equal(vStrict.enabled, false, 'R9 P0-2: switching to Always off must never flip a pinned OFF chat back ON');
       } finally {
         await restoredOffUnderAlwaysOff.dispose?.();
@@ -1719,10 +1719,10 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
             sameLayerScopes.push(sc);
           }
         });
-        await executeCommand(ptcHost.commandRuntime, agentB, '/wincu engine official');
+        await executeCommand(ptcHost.commandRuntime, agentB, '/dshcw engine official');
 
         // Doctor in PTC mode must report real registeredTools (1 in lazy preset), not 0 from getAll()=[run_code].
-        const docRes = await fetch(`${ptcHost.baseUrl}/dsh-computer-use-win/api/doctor?force=1`, { headers: { 'x-wcu-request': '1' } });
+        const docRes = await fetch(`${ptcHost.baseUrl}/dsh-control-windows/api/doctor?force=1`, { headers: { 'x-dshcw-request': '1' } });
         assert.equal(docRes.status, 200);
         const docBody = await docRes.json();
         const docL1 = docBody.layers.find(l => l.id === 'desktop_backend');
@@ -1735,75 +1735,75 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           agent, toolStep, signal: new AbortController().signal,
         })).results[0].result;
 
-        // Session A (wincu): same-layer cua & inherited cua_get_api_reference hidden from SDK/registered/visible/run_code; lazy CUWin entry present.
+        // Session A (dshcw): same-layer cua & inherited cua_get_api_reference hidden from SDK/registered/visible/run_code; lazy DshControlPcWin entry present.
         const stepA1 = ToolStep.capture(ptcHost.tools, agentA);
         const asmA1 = await ptcHost.systemPrompt.assemble({ agent: agentA, scope: agentA, toolStep: stepA1 });
         const sdkA1 = asmA1.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
-        assert.match(sdkA1, /mcp__wincu__windows_computer_use_tools:/, 'CUWin lazy entry must appear in PTC tools:sdk');
-        assert.doesNotMatch(sdkA1, officialCuaSignature, 'Same-layer official cua must be hidden from PTC tools:sdk when CUWin is active');
-        assert.doesNotMatch(sdkA1, /cua_get_api_reference:/, 'Inherited official CUA must be hidden from PTC tools:sdk when CUWin is active');
+        assert.match(sdkA1, /mcp__dshcw__dsh_control_windows_tools:/, 'DshControlPcWin lazy entry must appear in PTC tools:sdk');
+        assert.doesNotMatch(sdkA1, officialCuaSignature, 'Same-layer official cua must be hidden from PTC tools:sdk when DshControlPcWin is active');
+        assert.doesNotMatch(sdkA1, /cua_get_api_reference:/, 'Inherited official CUA must be hidden from PTC tools:sdk when DshControlPcWin is active');
         assert.equal(ptcHost.tools[regMethod]('cua', agentA), undefined);
         assert.equal(ptcHost.tools.visible(agentA).has('cua'), false);
         assert.equal(ptcHost.tools.names(agentA).known.has('cua'), true, 'names().known must remain intact for toolOrder');
         assert.equal(asmA1.sections.some(s => s.name === 'computer-use:dsh-cua'), false, 'Official CUA prompt section must be stripped');
-        assert.equal(asmA1.sections.some(s => s.name === 'mcp:wincu'), true);
+        assert.equal(asmA1.sections.some(s => s.name === 'mcp:dshcw'), true);
 
         const runAKeys = await runPtcCode(agentA, stepA1, 'rc-a-keys', { inspectKeys: true });
         assert.notEqual(runAKeys.isError, true, JSON.stringify(runAKeys));
         const keysA = JSON.parse(runAKeys.content.map(b => b.text ?? '').join(''));
-        assert.equal(keysA.includes('cua'), false, 'run_code bindings for CUWin session must not bind cua');
+        assert.equal(keysA.includes('cua'), false, 'run_code bindings for DshControlPcWin session must not bind cua');
         assert.equal(keysA.includes('cua_get_api_reference'), false);
-        assert.equal(keysA.includes('mcp__wincu__windows_computer_use_tools'), true);
+        assert.equal(keysA.includes('mcp__dshcw__dsh_control_windows_tools'), true);
 
-        const runAWincu = await runPtcCode(agentA, stepA1, 'rc-a-wincu', { call: 'mcp__wincu__windows_computer_use_tools', args: { operation: 'list' } });
-        assert.notEqual(runAWincu.isError, true, JSON.stringify(runAWincu));
+        const runADshcw = await runPtcCode(agentA, stepA1, 'rc-a-dshcw', { call: 'mcp__dshcw__dsh_control_windows_tools', args: { operation: 'list' } });
+        assert.notEqual(runADshcw.isError, true, JSON.stringify(runADshcw));
 
-        // Session B (official): same-layer cua & inherited cua_get_api_reference visible, CUWin hidden, exact definition identity preserved.
+        // Session B (official): same-layer cua & inherited cua_get_api_reference visible, DshControlPcWin hidden, exact definition identity preserved.
         const stepB1 = ToolStep.capture(ptcHost.tools, agentB);
         const asmB1 = await ptcHost.systemPrompt.assemble({ agent: agentB, scope: agentB, toolStep: stepB1 });
         const sdkB1 = asmB1.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
         assert.match(sdkB1, officialCuaSignature, 'Official session must expose cua in PTC tools:sdk');
         assert.match(sdkB1, /cua_get_api_reference:/);
-        assert.doesNotMatch(sdkB1, /mcp__wincu__/);
+        assert.doesNotMatch(sdkB1, /mcp__dshcw__/);
         assert.equal(ptcHost.tools[regMethod]('cua', agentB), cuaToolB, 'Official session must preserve exact tool definition identity');
         assert.equal(asmB1.sections.some(s => s.name === 'computer-use:dsh-cua'), true, 'Official CUA prompt section must be kept');
-        assert.equal(asmB1.sections.some(s => s.name === 'mcp:wincu'), false);
+        assert.equal(asmB1.sections.some(s => s.name === 'mcp:dshcw'), false);
 
         const runBCua = await runPtcCode(agentB, stepB1, 'rc-b-cua', { call: 'cua', args: { method: 'getCapabilities' } });
         assert.notEqual(runBCua.isError, true, JSON.stringify(runBCua));
         assert.equal(cuaCalls.length, 1);
 
-        // Stale stepB1 after switching Session B to CUWin: old step SDK stays pinned, registered('cua') is undefined, and executing cua on stale step is blocked!
-        await executeCommand(ptcHost.commandRuntime, agentB, '/wincu engine wincu');
+        // Stale stepB1 after switching Session B to DshControlPcWin: old step SDK stays pinned, registered('cua') is undefined, and executing cua on stale step is blocked!
+        await executeCommand(ptcHost.commandRuntime, agentB, '/dshcw engine dshcw');
         const staleAsmB = await ptcHost.systemPrompt.assemble({ agent: agentB, scope: agentB, toolStep: stepB1 });
         const staleSdkB = staleAsmB.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
         assert.match(staleSdkB, officialCuaSignature, 'Old pinned ToolStep cache must not be mutated retroactively');
         assert.equal(ptcHost.tools[regMethod]('cua', agentB), undefined);
         assert.equal(ptcHost.tools.names(agentB).known.has('cua'), true);
         const staleExecB = await runPtcCode(agentB, stepB1, 'rc-b-stale', { call: 'cua', args: { method: 'getCapabilities' } });
-        assert.equal(staleExecB.isError, true, 'Stale step cua call after switch to CUWin must fail');
-        assert.equal(cuaCalls.length, 1, 'Synthetic cua must not have executed after switch to CUWin');
+        assert.equal(staleExecB.isError, true, 'Stale step cua call after switch to DshControlPcWin must fail');
+        assert.equal(cuaCalls.length, 1, 'Synthetic cua must not have executed after switch to DshControlPcWin');
 
-        // Fresh step on Session B immediately reflects CUWin!
+        // Fresh step on Session B immediately reflects DshControlPcWin!
         const stepB2 = ToolStep.capture(ptcHost.tools, agentB);
         const asmB2 = await ptcHost.systemPrompt.assemble({ agent: agentB, scope: agentB, toolStep: stepB2 });
         const sdkB2 = asmB2.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
         assert.doesNotMatch(sdkB2, officialCuaSignature);
-        assert.match(sdkB2, /mcp__wincu__windows_computer_use_tools:/);
+        assert.match(sdkB2, /mcp__dshcw__dsh_control_windows_tools:/);
 
-        // Reverse switch Session A: wincu -> official -> off -> wincu
-        await executeCommand(ptcHost.commandRuntime, agentA, '/wincu engine official');
+        // Reverse switch Session A: dshcw -> official -> off -> dshcw
+        await executeCommand(ptcHost.commandRuntime, agentA, '/dshcw engine official');
         const asmAOffl = await ptcHost.assemblePrompt(agentA);
         assert.match(asmAOffl.sections.find(s => s.name === 'tools:sdk')?.text ?? '', officialCuaSignature);
         assert.equal(asmAOffl.sections.some(s => s.name === 'computer-use:dsh-cua'), true);
 
-        await executeCommand(ptcHost.commandRuntime, agentA, '/wincu off');
+        await executeCommand(ptcHost.commandRuntime, agentA, '/dshcw off');
         const asmAOff = await ptcHost.assemblePrompt(agentA);
         const sdkAOff = asmAOff.sections.find(s => s.name === 'tools:sdk')?.text ?? '';
         assert.doesNotMatch(sdkAOff, officialCuaSignature);
-        assert.doesNotMatch(sdkAOff, /mcp__wincu__/);
+        assert.doesNotMatch(sdkAOff, /mcp__dshcw__/);
         assert.equal(asmAOff.sections.some(s => s.name === 'computer-use:dsh-cua'), false);
-        assert.equal(asmAOff.sections.some(s => s.name === 'mcp:wincu'), false);
+        assert.equal(asmAOff.sections.some(s => s.name === 'mcp:dshcw'), false);
 
         // Non-agent scopes (undefined, preset {}), non-CUA agent map identity preserved without copying
         const rawUnscoped = Object.getPrototypeOf(ptcHost.tools).visible.call(ptcHost.tools, undefined);
@@ -1837,12 +1837,12 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
             nativeScopes.push(sc);
           }
         });
-        await executeCommand(native254Host.commandRuntime, natB, '/wincu engine official');
+        await executeCommand(native254Host.commandRuntime, natB, '/dshcw engine official');
         const stepNatA = ToolStep.capture(native254Host.tools, natA);
         const asmNatA = await native254Host.systemPrompt.assemble({ agent: natA, scope: natA, toolStep: stepNatA });
-        assert.equal(asmNatA.tools.some(t => t.name === 'cua_run_code'), false, 'Native mode CUWin session must hide same-layer cua_run_code');
-        assert.equal(asmNatA.tools.some(t => t.name === 'mcp__wincu__windows_computer_use_tools'), true);
-        assert.equal(stepNatA.declares(native254Host.tools.get('mcp__wincu__windows_computer_use_tools', natA)), true);
+        assert.equal(asmNatA.tools.some(t => t.name === 'cua_run_code'), false, 'Native mode DshControlPcWin session must hide same-layer cua_run_code');
+        assert.equal(asmNatA.tools.some(t => t.name === 'mcp__dshcw__dsh_control_windows_tools'), true);
+        assert.equal(stepNatA.declares(native254Host.tools.get('mcp__dshcw__dsh_control_windows_tools', natA)), true);
         assert.equal(asmNatA.sections.some(s => s.name === 'computer-use:dsh-cua'), false);
 
         const stepNatB = ToolStep.capture(native254Host.tools, natB);
@@ -1942,7 +1942,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           },
         });
         try {
-          const docOk = await (await fetch(`${recoveredHost.baseUrl}/dsh-computer-use-win/api/doctor?force=1`, { headers: { 'x-wcu-request': '1' } })).json();
+          const docOk = await (await fetch(`${recoveredHost.baseUrl}/dsh-control-windows/api/doctor?force=1`, { headers: { 'x-dshcw-request': '1' } })).json();
           const l1Ok = docOk.layers.find(l => l.id === 'desktop_backend');
           assert.equal(l1Ok.facts.bridgeState, 'connected');
           assert.equal(l1Ok.facts.registeredTools, 1);
@@ -1958,7 +1958,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           waitForTools: false,
         });
         try {
-          const docFail = await (await fetch(`${brokenHost.baseUrl}/dsh-computer-use-win/api/doctor?force=1`, { headers: { 'x-wcu-request': '1' } })).json();
+          const docFail = await (await fetch(`${brokenHost.baseUrl}/dsh-control-windows/api/doctor?force=1`, { headers: { 'x-dshcw-request': '1' } })).json();
           const l1Fail = docFail.layers.find(l => l.id === 'desktop_backend');
           assert.equal(l1Fail.status, 'error');
           assert.equal(l1Fail.facts.registeredTools, 0);
@@ -1977,7 +1977,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
       const legacy254Host = await createFullHost({ toolPreset: 'lazy' });
       try {
         const { agent: legA } = await legacy254Host.makeAgent('leg-254-a');
-        assert.equal(hostTools(legacy254Host.tools, legA).some(t => t.name.startsWith('mcp__wincu__')), true);
+        assert.equal(hostTools(legacy254Host.tools, legA).some(t => t.name.startsWith('mcp__dshcw__')), true);
       } finally {
         await legacy254Host.dispose();
       }
@@ -1998,7 +1998,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     persistenceRoundtrip: true,
     legacyHostCompatibility: Boolean(FileSettings),
     globalPartialInheritRestore: Boolean(FileSettings),
-    wincuToggleFreshAndReload: true,
+    dshcwToggleFreshAndReload: true,
     agentCreatedDisposedLifecycle: true,
     concurrentPostSerialized: true,
     mixedPostAndSlashCommandSerialized: true,

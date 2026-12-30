@@ -33,9 +33,9 @@ assert.deepEqual(wsbBackend.capabilities, {
   requiresHostNode: true,
   guestNodeMajor: 22,
 });
-assert.throws(() => vmBackend('vmware'), /WCU_VM_BACKEND_UNKNOWN/);
+assert.throws(() => vmBackend('vmware'), /DSHCW_VM_BACKEND_UNKNOWN/);
 for (const badBackend of ['toString', 'constructor', '__proto__', 'valueOf', '', null]) {
-  assert.throws(() => vmBackend(badBackend), /WCU_VM_BACKEND_UNKNOWN/, `Expected reject for ${String(badBackend)}`);
+  assert.throws(() => vmBackend(badBackend), /DSHCW_VM_BACKEND_UNKNOWN/, `Expected reject for ${String(badBackend)}`);
 }
 
 assert.deepEqual(parseRemoteHost('192.168.56.10'), { host: '192.168.56.10', port: 5985 });
@@ -43,21 +43,21 @@ assert.deepEqual(parseRemoteHost('vm-01:5986'), { host: 'vm-01', port: 5986 });
 assert.deepEqual(parseRemoteHost('[fe80::1]:5985'), { host: 'fe80::1', port: 5985 });
 assert.deepEqual(parseRemoteHost('win11.local'), { host: 'win11.local', port: 5985 });
 for (const bad of ['', '-x', 'a b', 'host:0', 'host:70000', 'a\nb', '[:::]', '[1:2:3:4:5:6:7:8:9]']) {
-  assert.throws(() => parseRemoteHost(bad), /WCU_REMOTE_HOST_REQUIRED/, `Expected reject for ${JSON.stringify(bad)}`);
+  assert.throws(() => parseRemoteHost(bad), /DSHCW_REMOTE_HOST_REQUIRED/, `Expected reject for ${JSON.stringify(bad)}`);
 }
 
 const virtualbox = vmBackend('virtualbox');
 assert.equal(virtualbox.capabilities.isolatedDesktop, true);
 if (process.platform === 'win32') {
   for (const id of ['', 'Windows 11', '--help', 'a'.repeat(36)]) {
-    assert.throws(() => virtualbox.start('Relay', id), /WCU_VBOX_VM_REQUIRED/);
+    assert.throws(() => virtualbox.start('Relay', id), /DSHCW_VBOX_VM_REQUIRED/);
   }
 }
 
 const trustedHeaders = {
   host: '127.0.0.1:43120',
   origin: 'http://127.0.0.1:43120',
-  'x-wcu-request': '1',
+  'x-dshcw-request': '1',
   'sec-fetch-site': 'same-origin',
 };
 const makeResponse = () => {
@@ -94,14 +94,14 @@ assert.equal(probeCalls, 1);
 assert.equal(probeBackends.at(-1), 'hyperv');
 
 res = makeResponse();
-await handler({ method: 'GET', url: '/dsh-computer-use-win/api/hyperv?backend=wsb', headers: trustedHeaders }, res);
+await handler({ method: 'GET', url: '/dsh-control-windows/api/hyperv?backend=wsb', headers: trustedHeaders }, res);
 assert.equal(res.status, 200);
 assert.equal(JSON.parse(res.body).backend, 'wsb');
 assert.deepEqual(JSON.parse(res.body).capabilities, wsbBackend.capabilities);
 assert.equal(probeBackends.at(-1), 'wsb');
 
 res = makeResponse();
-await handler({ method: 'GET', url: '/dsh-computer-use-win/api/hyperv?backend=winrm', headers: trustedHeaders }, res);
+await handler({ method: 'GET', url: '/dsh-control-windows/api/hyperv?backend=winrm', headers: trustedHeaders }, res);
 assert.equal(res.status, 200);
 assert.equal(JSON.parse(res.body).backend, 'winrm');
 assert.equal(probeBackends.at(-1), 'winrm');
@@ -109,18 +109,18 @@ assert.equal(probeBackends.at(-1), 'winrm');
 const defaultSetupHandler = createHypervSetupHandler({ settings: () => currentSettings });
 for (const badBackend of ['vmware', 'toString', 'constructor', '__proto__']) {
   res = makeResponse();
-  await handler({ method: 'GET', url: `/dsh-computer-use-win/api/hyperv?backend=${badBackend}`, headers: trustedHeaders }, res);
+  await handler({ method: 'GET', url: `/dsh-control-windows/api/hyperv?backend=${badBackend}`, headers: trustedHeaders }, res);
   assert.equal(res.status, 400);
-  assert.match(JSON.parse(res.body).error, /WCU_VM_BACKEND_UNKNOWN/);
+  assert.match(JSON.parse(res.body).error, /DSHCW_VM_BACKEND_UNKNOWN/);
   res = makeResponse();
-  await defaultSetupHandler({ method: 'GET', url: `/dsh-computer-use-win/api/hyperv?backend=${badBackend}`, headers: trustedHeaders }, res);
+  await defaultSetupHandler({ method: 'GET', url: `/dsh-control-windows/api/hyperv?backend=${badBackend}`, headers: trustedHeaders }, res);
   assert.equal(res.status, 400);
-  assert.match(JSON.parse(res.body).error, /WCU_VM_BACKEND_UNKNOWN/);
+  assert.match(JSON.parse(res.body).error, /DSHCW_VM_BACKEND_UNKNOWN/);
 }
 assert.equal(probeCalls, 3);
 
 res = makeResponse();
-await handler({ method: 'GET', headers: { ...trustedHeaders, 'x-wcu-request': undefined } }, res);
+await handler({ method: 'GET', headers: { ...trustedHeaders, 'x-dshcw-request': undefined } }, res);
 assert.equal(res.status, 403);
 assert.equal(probeCalls, 3);
 
@@ -139,7 +139,7 @@ currentSettings = { vmBackend: 'winrm', remoteHost: '', hypervVm: '' };
 res = makeResponse();
 await handler({ method: 'POST', headers: trustedHeaders }, res);
 assert.equal(res.status, 400);
-assert.equal(JSON.parse(res.body).error, 'WCU_REMOTE_HOST_REQUIRED');
+assert.equal(JSON.parse(res.body).error, 'DSHCW_REMOTE_HOST_REQUIRED');
 
 currentSettings = { vmBackend: 'winrm', remoteHost: '10.0.0.5', hypervVm: '' };
 res = makeResponse();
@@ -149,7 +149,7 @@ assert.deepEqual(setupCalls.at(-1), ['10.0.0.5', 'winrm']);
 assert.deepEqual(reconnects.at(-1), ['10.0.0.5', 'winrm']);
 const reconnectsAfterWinrm = reconnects.length;
 
-setupResult = { ok: true, missing: 'WCU_HYPERV_DESKTOP_REQUIRED' };
+setupResult = { ok: true, missing: 'DSHCW_HYPERV_DESKTOP_REQUIRED' };
 res = makeResponse();
 await handler({ method: 'POST', headers: trustedHeaders }, res);
 assert.equal(res.status, 200);
@@ -189,7 +189,7 @@ if (process.platform === 'win32') {
   assert.equal(typeof wsbProbe.available, 'boolean');
   const defaultHandler = createHypervSetupHandler({ settings: () => currentSettings });
   const defaultRes = makeResponse();
-  await defaultHandler({ method: 'GET', url: '/dsh-computer-use-win/api/hyperv?backend=wsb', headers: trustedHeaders }, defaultRes);
+  await defaultHandler({ method: 'GET', url: '/dsh-control-windows/api/hyperv?backend=wsb', headers: trustedHeaders }, defaultRes);
   assert.equal(defaultRes.status, 200);
   assert.deepEqual(JSON.parse(defaultRes.body).capabilities, wsbBackend.capabilities);
   const child = winrmBackend.start('Probe', 'localhost', { ...process.env, PSExecutionPolicyPreference: 'Restricted' });
@@ -207,7 +207,7 @@ currentSettings = { vmBackend: 'virtualbox', virtualboxVm: '', hypervVm: 'wrong'
 res = makeResponse();
 await handler({ method: 'POST', headers: trustedHeaders }, res);
 assert.equal(res.status, 400);
-assert.match(res.body, /WCU_VBOX_VM_REQUIRED/);
+assert.match(res.body, /DSHCW_VBOX_VM_REQUIRED/);
 const id = 'a08107d8-eab8-4c14-901a-925d9f95eeb2';
 currentSettings.virtualboxVm = id;
 res = makeResponse();
@@ -257,12 +257,12 @@ async function request(method, params) {
 }
 try {
   assert.equal((await request('server/discover')).error.code, -32601);
-  assert.equal((await request('initialize')).result.serverInfo.name, 'windows-computer-use');
-  assert.ok((await request('tools/list')).result.tools.some(tool => tool.name === 'windows_computer_use_tools'));
-  assert.ok(!(await request('tools/call', { name: 'windows_computer_use_tools', arguments: { operation: 'list' } })).result.isError);
-  assert.equal((await request('tools/call', { name: 'windows_computer_use_unknown' })).result.isError, true);
+  assert.equal((await request('initialize')).result.serverInfo.name, 'dsh-control-windows');
+  assert.ok((await request('tools/list')).result.tools.some(tool => tool.name === 'dsh_control_windows_tools'));
+  assert.ok(!(await request('tools/call', { name: 'dsh_control_windows_tools', arguments: { operation: 'list' } })).result.isError);
+  assert.equal((await request('tools/call', { name: 'dsh_control_windows_unknown' })).result.isError, true);
   assert.equal(launches, 0);
-  const health = { name: 'windows_computer_use_health', arguments: {} };
+  const health = { name: 'dsh_control_windows_health', arguments: {} };
   assert.equal((await request('tools/call', health)).result.guest, 1);
   assert.deepEqual(workerCalls.slice(0, 3), ['initialize', 'notifications/initialized', 'tools/call']);
   assert.equal((await request('tools/call', { ...health, arguments: { disconnect: true } })).error.code, -32000);

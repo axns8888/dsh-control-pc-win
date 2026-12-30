@@ -58,7 +58,7 @@ function assertThrowsCode(fn, expectedCode, label) {
   return caught;
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-v7-iter1-ab-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-v7-iter1-ab-'));
 
 try {
   // ==========================================================================
@@ -426,7 +426,7 @@ try {
     for (let i = 0; i < 10; i += 1) {
       clockMs += 1000;
       const cloned = resolveWindowsKnownFolders({
-        env: { ...process.env, WCU_ITER2_NOISE: `call_${i}` },
+        env: { ...process.env, DSHCW_ITER2_NOISE: `call_${i}` },
         now: fakeNow,
       });
       assert.deepEqual(cloned, first, `cloned env call #${i} must return identical KnownFolders`);
@@ -438,15 +438,15 @@ try {
     assert.equal(afterCloned.regQueries, initialRegQueries, 'cloned env calls must spawn 0 extra reg.exe processes');
     assert.equal(afterCloned.psQueries, initialPsQueries, 'cloned env calls must spawn 0 extra powershell.exe processes');
 
-    // 3. Fresh installHostPolicy-shaped env subset (omitting HOMEDRIVE/HOMEPATH, adding WCU_LOCALE)
+    // 3. Fresh installHostPolicy-shaped env subset (omitting HOMEDRIVE/HOMEPATH, adding DSHCW_LOCALE)
     //    must share the exact same normalized cache entry (0 extra spawns).
     const hostPolicyEnv = {
       ...(process.env.USERPROFILE ? { userprofile: process.env.USERPROFILE } : {}),
       ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
       ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
-      ...(process.env.WCU_BROWSER_DOWNLOADS ? { WCU_BROWSER_DOWNLOADS: process.env.WCU_BROWSER_DOWNLOADS } : {}),
-      ...(process.env.WCU_DOWNLOADS_DIR ? { WCU_DOWNLOADS_DIR: process.env.WCU_DOWNLOADS_DIR } : {}),
-      WCU_LOCALE: 'zh-CN',
+      ...(process.env.DSHCW_BROWSER_DOWNLOADS ? { DSHCW_BROWSER_DOWNLOADS: process.env.DSHCW_BROWSER_DOWNLOADS } : {}),
+      ...(process.env.DSHCW_DOWNLOADS_DIR ? { DSHCW_DOWNLOADS_DIR: process.env.DSHCW_DOWNLOADS_DIR } : {}),
+      DSHCW_LOCALE: 'zh-CN',
     };
     const fromHostPolicyShape = resolveWindowsKnownFolders({ env: hostPolicyEnv, now: fakeNow });
     assert.deepEqual(fromHostPolicyShape, first);
@@ -454,9 +454,9 @@ try {
     assert.equal(afterHostPolicyShape.hits, 11, 'hostPolicy-shaped subset env must hit normalized cache');
     assert.equal(afterHostPolicyShape.liveQueries, 1, 'hostPolicy-shaped subset env must cause 0 extra spawns');
 
-    // 4. Changing a relevant env var (WCU_DOWNLOADS_DIR) creates a separate cached entry,
+    // 4. Changing a relevant env var (DSHCW_DOWNLOADS_DIR) creates a separate cached entry,
     //    and subsequent clones of that env hit cache cleanly.
-    const customDlEnv = { ...process.env, WCU_DOWNLOADS_DIR: 'D:\\CustomDownloadsCacheTest' };
+    const customDlEnv = { ...process.env, DSHCW_DOWNLOADS_DIR: 'D:\\CustomDownloadsCacheTest' };
     const customFirst = resolveWindowsKnownFolders({ env: customDlEnv, now: fakeNow });
     assert.ok(customFirst.downloads.includes('D:\\CustomDownloadsCacheTest'));
     const customSecond = resolveWindowsKnownFolders({

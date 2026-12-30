@@ -152,35 +152,35 @@ import { McpTestClient } from './mcp-test-client.mjs';
   assert.ok(promptInstr.includes('"dsh:new-tab"'), 'Routing instructions must recommend dsh:new-tab for external isolated opens');
 
   // Synchronous policy tightening gate in mcp/policy.mjs (pre-execute & execute)
-  assert.equal(isBrowserSignInGatedCall('windows_computer_use_set_value', { elementId: 'new-tab', value: 'https://example.com' }), true);
-  assert.equal(isBrowserSignInGatedCall('windows_computer_use_list_windows', {}), true);
-  assert.equal(isBrowserSignInGatedCall('windows_computer_use_click', { nativeWindowHandle: 123 }), false);
+  assert.equal(isBrowserSignInGatedCall('dsh_control_windows_set_value', { elementId: 'new-tab', value: 'https://example.com' }), true);
+  assert.equal(isBrowserSignInGatedCall('dsh_control_windows_list_windows', {}), true);
+  assert.equal(isBrowserSignInGatedCall('dsh_control_windows_click', { nativeWindowHandle: 123 }), false);
   {
     let pending = true;
     const hooks = {};
     const fakeCtx = { on: (name, fn) => { hooks[name] = fn; return () => {}; } };
     installHostPolicy(fakeCtx, { browserSignInPending: () => pending });
     const preDenied = await hooks['tools/pre-execute'](
-      { name: 'windows_computer_use_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'https://github.com' }) },
+      { name: 'dsh_control_windows_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'https://github.com' }) },
       async () => ({ kind: 'allow' })
     );
     assert.equal(preDenied.kind, 'deny');
-    assert.match(preDenied.reason, /WCU_BROWSER_SIGNIN_APPLYING/);
+    assert.match(preDenied.reason, /DSHCW_BROWSER_SIGNIN_APPLYING/);
     const preDesktopOk = await hooks['tools/pre-execute'](
-      { name: 'windows_computer_use_click', arguments: JSON.stringify({ nativeWindowHandle: 123 }) },
+      { name: 'dsh_control_windows_click', arguments: JSON.stringify({ nativeWindowHandle: 123 }) },
       async () => ({ kind: 'allow' })
     );
     assert.equal(preDesktopOk.kind, 'allow');
     await assert.rejects(
       () => hooks['tools/execute'](
-        { name: 'windows_computer_use_click', arguments: JSON.stringify({ browserTab: 't1', elementId: 't1:1' }) },
+        { name: 'dsh_control_windows_click', arguments: JSON.stringify({ browserTab: 't1', elementId: 't1:1' }) },
         async () => ({ ok: true })
       ),
-      /WCU_BROWSER_SIGNIN_APPLYING/
+      /DSHCW_BROWSER_SIGNIN_APPLYING/
     );
     pending = false;
     const preAllowed = await hooks['tools/pre-execute'](
-      { name: 'windows_computer_use_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'https://github.com' }) },
+      { name: 'dsh_control_windows_set_value', arguments: JSON.stringify({ elementId: 'new-tab', value: 'https://github.com' }) },
       async () => ({ kind: 'allow' })
     );
     assert.equal(preAllowed.kind, 'allow');
@@ -203,7 +203,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
     assert.equal(isSignInPolicyTightening(allDefaults, normalizeSettings({ browserEnabled: true, browserSignIn: true, browserSignInMode: 'allowlist', browserSignInSites: ['site-a.localhost'] })), true);
 
     // Real dsh-plugin.mjs apply() settings-save -> bridge-apply -> policy gate integration
-    const fixtureRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-dsh-apply-'));
+    const fixtureRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-dsh-apply-'));
     const pkgDir = path.join(fixtureRoot, 'pkg');
     const peerDir = path.join(pkgDir, 'node_modules', '@deepseek-ai');
     const fakeBridgeDir = path.join(peerDir, 'dsh-mcp-client');
@@ -229,7 +229,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
 
       const fakeCtx = {
         logger: { info() {}, warn() {}, error() {}, debug() {} },
-        fiber: { entry: { options: { id: 'wincu-test', config: storedCfg } } },
+        fiber: { entry: { options: { id: 'dshcw-test', config: storedCfg } } },
         get: () => undefined,
         effect: fn => { const undo = fn(); if (typeof undo === 'function') cleanups.push(undo); },
         on: (name, fn) => {
@@ -291,10 +291,10 @@ import { McpTestClient } from './mcp-test-client.mjs';
         return next();
       };
       const getSignInStatus = async () => {
-        const h = routes.get('/dsh-computer-use-win/api/browser-signin');
+        const h = routes.get('/dsh-control-windows/api/browser-signin');
         const req = new (await import('node:events')).EventEmitter();
         req.method = 'GET';
-        req.headers = { host: '127.0.0.1:7777', 'x-wcu-request': '1' };
+        req.headers = { host: '127.0.0.1:7777', 'x-dshcw-request': '1' };
         req.socket = { remoteAddress: '127.0.0.1' };
         let body;
         const res = { writeHead() {}, end: t => { body = JSON.parse(t); } };
@@ -305,7 +305,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
       };
 
       assert.equal((await getSignInStatus()).applying, false);
-      assert.equal((await runPre('windows_computer_use_list_windows', {})).kind, 'allow');
+      assert.equal((await runPre('dsh_control_windows_list_windows', {})).kind, 'allow');
 
       // Repro Codex Round 2 P1: allowlist -> turn off browserSignIn -> restore defaults.
       storedCfg = normalizeSettings({ ...storedCfg, browserSignIn: false });
@@ -316,8 +316,8 @@ import { McpTestClient } from './mcp-test-client.mjs';
       await watchCb(storedCfg);
       assert.equal(bridgeCalls.length, callsBeforeRestore, 'Restoring hidden allowlist defaults while browserSignIn=false does not force a bridge restart');
       assert.equal((await getSignInStatus()).applying, false, 'Restore defaults while browserSignIn=false must NOT lock applying=true');
-      assert.equal((await runPre('windows_computer_use_list_windows', {})).kind, 'allow', 'list_windows must remain allowed after restore defaults');
-      assert.equal((await runExec('windows_computer_use_set_value', { elementId: 'new-tab', value: 'https://example.com' })).ok, true);
+      assert.equal((await runPre('dsh_control_windows_list_windows', {})).kind, 'allow', 'list_windows must remain allowed after restore defaults');
+      assert.equal((await runExec('dsh_control_windows_set_value', { elementId: 'new-tab', value: 'https://example.com' })).ok, true);
 
       // Re-enable in 'all' mode, then tighten all -> allowlist while pausing/failing bridge restart
       storedCfg = normalizeSettings({ ...storedCfg, browserSignIn: true, browserSignInMode: 'all' });
@@ -331,24 +331,24 @@ import { McpTestClient } from './mcp-test-client.mjs';
       for (let i = 0; i < 40 && !failCtrl.reject; i++) await delay(15);
       assert.ok(failCtrl.reject, 'Tightening bypasses 700ms settle delay and invokes bridge replacement immediately');
       assert.equal((await getSignInStatus()).applying, true, 'API reports applying=true during tightening bridge swap');
-      const blockedPre = await runPre('windows_computer_use_set_value', { elementId: 'new-tab', value: 'https://site-a.localhost' });
+      const blockedPre = await runPre('dsh_control_windows_set_value', { elementId: 'new-tab', value: 'https://site-a.localhost' });
       assert.equal(blockedPre.kind, 'deny');
-      assert.match(blockedPre.reason, /WCU_BROWSER_SIGNIN_APPLYING/);
-      assert.equal((await runPre('windows_computer_use_list_windows', {})).kind, 'deny');
-      await assert.rejects(() => runExec('windows_computer_use_list_windows', {}), /WCU_BROWSER_SIGNIN_APPLYING/);
-      await assert.rejects(() => runExec('windows_computer_use_health', {}), /WCU_DESKTOP_SWITCHING/);
+      assert.match(blockedPre.reason, /DSHCW_BROWSER_SIGNIN_APPLYING/);
+      assert.equal((await runPre('dsh_control_windows_list_windows', {})).kind, 'deny');
+      await assert.rejects(() => runExec('dsh_control_windows_list_windows', {}), /DSHCW_BROWSER_SIGNIN_APPLYING/);
+      await assert.rejects(() => runExec('dsh_control_windows_health', {}), /DSHCW_DESKTOP_SWITCHING/);
 
       // Bridge failure stays fail-closed until a subsequent restart succeeds
       failCtrl.reject(new Error('Simulated bridge failure'));
       await tightenPromise.catch(() => {});
       assert.equal((await getSignInStatus()).applying, true, 'Failed tightening bridge stays fail-closed (applying=true)');
-      assert.equal((await runPre('windows_computer_use_set_value', { elementId: 'new-tab', value: 'https://site-a.localhost' })).kind, 'deny');
+      assert.equal((await runPre('dsh_control_windows_set_value', { elementId: 'new-tab', value: 'https://site-a.localhost' })).kind, 'deny');
 
       // Retry succeeds -> gate clears cleanly
       await watchCb(storedCfg);
       assert.equal((await getSignInStatus()).applying, false, 'Successful retry clears applying gate');
-      assert.equal((await runPre('windows_computer_use_list_windows', {})).kind, 'allow');
-      assert.equal((await runPre('windows_computer_use_set_value', { elementId: 'new-tab', value: 'https://site-a.localhost' })).kind, 'allow');
+      assert.equal((await runPre('dsh_control_windows_list_windows', {})).kind, 'allow');
+      assert.equal((await runPre('dsh_control_windows_set_value', { elementId: 'new-tab', value: 'https://site-a.localhost' })).kind, 'allow');
     } finally {
       for (const fn of cleanups) { try { fn(); } catch {} }
       await rm(fixtureRoot, { recursive: true, force: true }).catch(() => {});
@@ -356,7 +356,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
   }
 
   // Firefox BiDi fails closed when allowlist mode is requested.
-  const bidi = new BidiBrowserLane({ env: { WCU_BROWSER_SIGNIN: '1', WCU_BROWSER_SIGNIN_MODE: 'allowlist', WCU_BROWSER_SIGNIN_SITES: '["github.com"]' } });
+  const bidi = new BidiBrowserLane({ env: { DSHCW_BROWSER_SIGNIN: '1', DSHCW_BROWSER_SIGNIN_MODE: 'allowlist', DSHCW_BROWSER_SIGNIN_SITES: '["github.com"]' } });
   await assert.rejects(() => bidi.ensure(), /BROWSER_SIGNIN_ALLOWLIST_UNSUPPORTED_IN_FIREFOX/);
   bidi.close();
 }
@@ -387,7 +387,7 @@ const server = http.createServer((req, res) => {
       res.end(`<!doctype html><title>set-${host}</title><h1>setting</h1><p id="status">pending</p><script>(async()=>{try{
         localStorage.setItem('lsKey', ${JSON.stringify(host + '-ls')});
         await new Promise((resolve, reject) => {
-          const open = indexedDB.open('wcu_test_db', 1);
+          const open = indexedDB.open('dshcw_test_db', 1);
           open.onupgradeneeded = () => open.result.createObjectStore('kv');
           open.onsuccess = () => {
             const tx = open.result.transaction('kv', 'readwrite');
@@ -431,7 +431,7 @@ const server = http.createServer((req, res) => {
           let idbVal = 'none';
           try {
             idbVal = await new Promise((resolve) => {
-              const open = indexedDB.open('wcu_test_db', 1);
+              const open = indexedDB.open('dshcw_test_db', 1);
               open.onupgradeneeded = () => { if (!open.result.objectStoreNames.contains('kv')) open.result.createObjectStore('kv'); };
               open.onsuccess = () => {
                 if (!open.result.objectStoreNames.contains('kv')) { open.result.close(); return resolve('none'); }
@@ -521,13 +521,13 @@ async function startServer(env = {}) {
       ...process.env,
       LOCALAPPDATA: local,
       DSH_HOME: dshHome,
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_PROFILE: agentDir,
-      WCU_BROWSER_APP: 'edge',
-      WCU_BROWSER_SIGNIN: '1',
-      WCU_BROWSER_SIGNIN_MODE: 'allowlist',
-      WCU_BROWSER_SIGNIN_MATCH: 'subdomains',
-      WCU_BROWSER_SIGNIN_SITES: '[]',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_PROFILE: agentDir,
+      DSHCW_BROWSER_APP: 'edge',
+      DSHCW_BROWSER_SIGNIN: '1',
+      DSHCW_BROWSER_SIGNIN_MODE: 'allowlist',
+      DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains',
+      DSHCW_BROWSER_SIGNIN_SITES: '[]',
       ...env,
     },
   });
@@ -537,7 +537,7 @@ async function startServer(env = {}) {
 }
 
 async function call(client, tool, args, expectErrorPattern) {
-  const response = await client.call('windows_computer_use_' + tool, args);
+  const response = await client.call('dsh_control_windows_' + tool, args);
   const fullText = response.content.map(c => c.text ?? '').join('\n');
   if (expectErrorPattern) {
     assert.equal(response.isError, true, `Expected error matching ${expectErrorPattern}, got OK: ${fullText}`);
@@ -568,19 +568,19 @@ async function waitForText(client, browserTab, query) {
 }
 
 const keptDirs = () => existsSync(agentDir) ? readdirSync(agentDir).filter(e => e.startsWith('kept-')) : [];
-const trace = msg => { if (process.env.WCU_SIGNIN_TRACE === '1') process.stderr.write(`[signin-test ${new Date().toISOString()}] ${msg}\n`); };
+const trace = msg => { if (process.env.DSHCW_SIGNIN_TRACE === '1') process.stderr.write(`[signin-test ${new Date().toISOString()}] ${msg}\n`); };
 
 try {
   // A. Empty allowlist fails closed (0 persistent profiles)
   trace('step A start');
   {
-    const c1 = await startServer({ WCU_BROWSER_SIGNIN_SITES: '[]' });
+    const c1 = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: '[]' });
     const setTab = (await call(c1, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/set') })).meta.opened.id;
     await waitForText(c1, setTab, 'stored-');
     assert.deepEqual(keptDirs(), [], 'Empty allowlist must create 0 kept-* directories');
     await endServer(c1);
 
-    const c2 = await startServer({ WCU_BROWSER_SIGNIN_SITES: '[]' });
+    const c2 = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: '[]' });
     const st = await call(c2, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') });
     await waitForText(c2, st.meta.opened.id, 'idb:none');
     const snap = (await call(c2, 'accessibility_tree', { browserTab: st.meta.opened.id })).page;
@@ -595,7 +595,7 @@ try {
   let siteADir;
   {
     const sitesJson = JSON.stringify(['site-a.localhost']);
-    const c1 = await startServer({ WCU_BROWSER_SIGNIN_SITES: sitesJson, WCU_BROWSER_SIGNIN_MATCH: 'subdomains' });
+    const c1 = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: sitesJson, DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains' });
     trace('B1: opening site-a /set');
     const aTab = (await call(c1, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/set') })).meta.opened.id;
     trace('B2: waiting stored-registered on ' + aTab);
@@ -635,7 +635,7 @@ try {
 
     // Restart: site-a survives (cookies + session cookie + localStorage + IndexedDB + ServiceWorker); site-b is clean
     trace('B10: starting c2');
-    const c2 = await startServer({ WCU_BROWSER_SIGNIN_SITES: sitesJson, WCU_BROWSER_SIGNIN_MATCH: 'subdomains' });
+    const c2 = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: sitesJson, DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains' });
     const aCheck = await call(c2, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') });
     trace('B11: waiting sw:1 on c2');
     await waitForText(c2, aCheck.meta.opened.id, 'sw:1');
@@ -660,7 +660,7 @@ try {
     c2.child.kill();
     for (let i = 0; i < 100 && browsersOn(siteADir); i++) await delay(100);
     trace('B14: starting c3');
-    const c3 = await startServer({ WCU_BROWSER_SIGNIN_SITES: sitesJson, WCU_BROWSER_SIGNIN_MATCH: 'subdomains' });
+    const c3 = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: sitesJson, DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains' });
     const aAfterKill = await call(c3, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') });
     await waitForText(c3, aAfterKill.meta.opened.id, 'idb:site-a.localhost-idb');
     const aKillPage = (await call(c3, 'accessibility_tree', { browserTab: aAfterKill.meta.opened.id })).page;
@@ -742,7 +742,7 @@ try {
     // Exact mode: site-a stays persistent, sub.site-a goes ephemeral & is blocked inside site-a persistent browser
     // including subframes (<iframe>), same-registrable-domain subresource fetch/cookie leaks, and cross-allowlist
     // subresources to site-b, while unrelated third-party static CDNs still load cleanly.
-    const cExact = await startServer({ WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['site-a.localhost', 'site-b.localhost']), WCU_BROWSER_SIGNIN_MATCH: 'exact' });
+    const cExact = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['site-a.localhost', 'site-b.localhost']), DSHCW_BROWSER_SIGNIN_MATCH: 'exact' });
     const aExact = await call(cExact, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') });
     await waitForText(cExact, aExact.meta.opened.id, 'idb:site-a.localhost-idb');
 
@@ -775,7 +775,7 @@ try {
 
     // Multi-site subdomains mode: site-a.localhost + admin.site-a.localhost get two separate persistent profiles
     const twoSites = JSON.stringify(['site-a.localhost', 'admin.site-a.localhost']);
-    const cMulti = await startServer({ WCU_BROWSER_SIGNIN_SITES: twoSites, WCU_BROWSER_SIGNIN_MATCH: 'subdomains' });
+    const cMulti = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: twoSites, DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains' });
     const aTab = (await call(cMulti, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') })).meta.opened;
     const adminTab = (await call(cMulti, 'set_value', { elementId: 'new-tab', value: siteUrl('admin.site-a.localhost', '/set') })).meta.opened;
     await waitForText(cMulti, adminTab.id, 'stored-registered');
@@ -785,12 +785,12 @@ try {
     assert.equal(keptDirs().length, 2, 'Two independent kept-site directories created');
 
     // E. Dual concurrent MCP servers: same policy shares browser; mismatched policy fails with BROWSER_SIGNIN_POLICY_CONFLICT
-    const cSharer = await startServer({ WCU_BROWSER_SIGNIN_SITES: twoSites, WCU_BROWSER_SIGNIN_MATCH: 'subdomains' });
+    const cSharer = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: twoSites, DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains' });
     const aShared = await call(cSharer, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') });
     await waitForText(cSharer, aShared.meta.opened.id, 'idb:site-a.localhost-idb');
     assert.equal(browsersOn(siteADir), 1, 'Matching concurrent servers share one site-a browser');
 
-    const cConflict = await startServer({ WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['site-a.localhost']), WCU_BROWSER_SIGNIN_MATCH: 'exact' });
+    const cConflict = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['site-a.localhost']), DSHCW_BROWSER_SIGNIN_MATCH: 'exact' });
     await call(cConflict, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') }, /BROWSER_SIGNIN_POLICY_CONFLICT/);
     await endServer(cConflict);
     await endServer(cSharer);
@@ -826,7 +826,7 @@ try {
     assert.ok(legacyEntry && legacyEntry.kind === 'all', 'Legacy kept-edge is preserved and listed');
 
     // Removing site-a from allowlist never silently deletes disk data; runtime uses ephemeral profile
-    const cRemoved = await startServer({ WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['admin.site-a.localhost']) });
+    const cRemoved = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['admin.site-a.localhost']) });
     const aAfterRemove = await call(cRemoved, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') });
     await waitForText(cRemoved, aAfterRemove.meta.opened.id, 'idb:none');
     assert.ok(existsSync(siteADir), 'Removing site from allowlist must NOT silently delete disk data');
@@ -838,7 +838,7 @@ try {
     assert.equal(badClear.error, 'INVALID_PROFILE_ID');
 
     // Active running server + agentsRunning=true -> clear refuses with reason: 'inUse'
-    const cLive = await startServer({ WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['site-a.localhost']) });
+    const cLive = await startServer({ DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['site-a.localhost']) });
     const liveTab = await call(cLive, 'set_value', { elementId: 'new-tab', value: siteUrl('site-a.localhost', '/state') });
     await waitForText(cLive, liveTab.meta.opened.id, 'idb:site-a.localhost-idb');
     const inUseRes = await clearKeptProfiles({
@@ -902,43 +902,43 @@ try {
 
     // Untrusted requests rejected with 403: missing header, missing socket/remoteAddress, non-loopback socket, or forwarded proxy header
     assert.equal((await invoke('GET', { host: '127.0.0.1:7000' })).status, 403);
-    assert.equal((await invoke('GET', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, undefined, null)).status, 403);
-    assert.equal((await invoke('GET', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, undefined, '192.168.1.50')).status, 403);
-    assert.equal((await invoke('GET', { host: '127.0.0.1:7000', 'x-wcu-request': '1', 'x-forwarded-for': '203.0.113.9' })).status, 403);
+    assert.equal((await invoke('GET', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, undefined, null)).status, 403);
+    assert.equal((await invoke('GET', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, undefined, '192.168.1.50')).status, 403);
+    assert.equal((await invoke('GET', { host: '127.0.0.1:7000', 'x-dshcw-request': '1', 'x-forwarded-for': '203.0.113.9' })).status, 403);
 
-    const getOk = await invoke('GET', { host: '127.0.0.1:7000', 'x-wcu-request': '1' });
+    const getOk = await invoke('GET', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' });
     assert.equal(getOk.status, 200);
     assert.equal(getOk.body.applying, true);
     assert.equal(getOk.body.profiles.length, 3);
     applyingFlag = false;
 
     // Direct clear without server-issued confirmToken is rejected (403 CONFIRMATION_REQUIRED)
-    const noTok = await invoke('POST', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, { op: 'clear', target: 'single', id: siteAEntry.id });
+    const noTok = await invoke('POST', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, { op: 'clear', target: 'single', id: siteAEntry.id });
     assert.equal(noTok.status, 403);
     assert.equal(noTok.body.error, 'CONFIRMATION_REQUIRED');
 
     // Prepare token for single site-a -> cannot be escalated to 'every' or another id
-    const prepOne = await invoke('POST', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, { op: 'prepare-clear', target: 'single', id: siteAEntry.id });
+    const prepOne = await invoke('POST', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, { op: 'prepare-clear', target: 'single', id: siteAEntry.id });
     assert.equal(prepOne.status, 200);
     assert.ok(typeof prepOne.body.confirmToken === 'string' && prepOne.body.confirmToken.length >= 32);
-    const escalated = await invoke('POST', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, { op: 'clear', target: 'every', confirmToken: prepOne.body.confirmToken });
+    const escalated = await invoke('POST', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, { op: 'clear', target: 'every', confirmToken: prepOne.body.confirmToken });
     assert.equal(escalated.status, 403);
     assert.equal(escalated.body.error, 'CONFIRMATION_REQUIRED');
 
     // Valid single clear consumes token (replay fails)
-    const clearOne = await invoke('POST', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, { op: 'clear', target: 'single', id: siteAEntry.id, confirmToken: prepOne.body.confirmToken });
+    const clearOne = await invoke('POST', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, { op: 'clear', target: 'single', id: siteAEntry.id, confirmToken: prepOne.body.confirmToken });
     assert.equal(clearOne.status, 200);
     assert.equal(clearOne.body.ok, true);
     assert.deepEqual(clearOne.body.removed, [siteAEntry.id]);
     assert.equal(existsSync(siteADir), false);
-    const replay = await invoke('POST', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, { op: 'clear', target: 'single', id: siteAEntry.id, confirmToken: prepOne.body.confirmToken });
+    const replay = await invoke('POST', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, { op: 'clear', target: 'single', id: siteAEntry.id, confirmToken: prepOne.body.confirmToken });
     assert.equal(replay.status, 403);
     assert.equal(replay.body.error, 'CONFIRMATION_REQUIRED');
 
     // Clear remaining profiles ('every') with its own confirmation token -> leaves outside junction target intact
-    const prepAll = await invoke('POST', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, { op: 'prepare-clear', target: 'every' });
+    const prepAll = await invoke('POST', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, { op: 'prepare-clear', target: 'every' });
     assert.equal(prepAll.status, 200);
-    const clearAll = await invoke('POST', { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, { op: 'clear', target: 'every', confirmToken: prepAll.body.confirmToken });
+    const clearAll = await invoke('POST', { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, { op: 'clear', target: 'every', confirmToken: prepAll.body.confirmToken });
     assert.equal(clearAll.status, 200);
     assert.equal(clearAll.body.ok, true);
     assert.equal(clearAll.body.profiles.length, 0);

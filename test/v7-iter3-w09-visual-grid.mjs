@@ -500,7 +500,7 @@ const summary = {};
 // ============================================================================
 {
   const candidatePythons = [
-    process.env.WCU_VISION_PYTHON,
+    process.env.DSHCW_VISION_PYTHON,
     'D:\\anaconda3\\envs\\mypy\\python.exe',
     'python',
   ].filter(Boolean);

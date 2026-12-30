@@ -167,7 +167,7 @@ async function startFixtureServer() {
 // 1. D8: Address-bar navigation download causal binding (unit + protocol checks)
 // ============================================================================
 test('D8: Browser.downloadWillBegin binds matching nav download via redirect chain without backfilling stale click', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = {
     key: 'agent',
     name: 'MockChrome',
@@ -268,7 +268,7 @@ test('D8: Browser.downloadWillBegin binds matching nav download via redirect cha
 });
 
 test('D8: unrelated async background download during navigation is strictly NOT attributed to navActionId', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = {
     key: 'agent',
     name: 'MockChrome',
@@ -334,7 +334,7 @@ test('D8: unrelated async background download during navigation is strictly NOT 
 // 2. D12: Clipboard shortcut guidance, activate_window v7, Fetch policy cache
 // ============================================================================
 test('D12: BROWSER_CLIPBOARD_SHORTCUT includes element_info(detailLevel:"full") guidance', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = {
     key: 'agent',
     name: 'MockChrome',
@@ -365,7 +365,7 @@ test('D12: BROWSER_CLIPBOARD_SHORTCUT includes element_info(detailLevel:"full") 
 
 test('D12: activate_window returns deterministic v7 { v: 1, backend: cdp, dispatch: sent, outcome: confirmed }', async () => {
   const sent = [];
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const browser = {
     key: 'agent',
     name: 'MockChrome',
@@ -395,7 +395,7 @@ test('D12: activate_window returns deterministic v7 { v: 1, backend: cdp, dispat
 
 test('D12: Fetch.requestPaused caches static subresource policy decisions and invalidates on policy change while preserving all security blocks', async () => {
   const cdpCalls = [];
-  const env = { ...process.env, WCU_BROWSER_LANE: 'on', WCU_BROWSER_SIGNIN: '1', WCU_BROWSER_SIGNIN_MODE: 'allowlist', WCU_BROWSER_SIGNIN_SITES: 'app.localhost' };
+  const env = { ...process.env, DSHCW_BROWSER_LANE: 'on', DSHCW_BROWSER_SIGNIN: '1', DSHCW_BROWSER_SIGNIN_MODE: 'allowlist', DSHCW_BROWSER_SIGNIN_SITES: 'app.localhost' };
   const lane = new BrowserLane({ env });
   const browser = {
     key: 'agent',
@@ -448,15 +448,15 @@ test('D12: Fetch.requestPaused caches static subresource policy decisions and in
 // ============================================================================
 test('E2E D9 + D10 + D8: real Chromium outline (scrollable/draggable/dropzone/virtualized), canvas ROI diff + repeat guard, and address-bar download', async () => {
   const { server, baseUrl } = await startFixtureServer();
-  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w8-ultra-'));
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w8-ultra-'));
   const downloadDir = path.join(tempRoot, 'downloads');
   const lane = new BrowserLane({
     env: {
       ...process.env,
-      WCU_BROWSER_LANE: 'on',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_PROFILE: path.join(tempRoot, 'profile'),
-      WCU_DOWNLOAD_DIR: downloadDir,
+      DSHCW_BROWSER_LANE: 'on',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_PROFILE: path.join(tempRoot, 'profile'),
+      DSHCW_DOWNLOAD_DIR: downloadDir,
     },
   });
 
@@ -618,7 +618,7 @@ test('E2E D9 + D10 + D8: real Chromium outline (scrollable/draggable/dropzone/vi
 //    cached objectIds whose sessionId changed.
 // ============================================================================
 test('Regression: idFor refreshes sessionId on same-document reattach while keeping un-reobserved IDs fail-closed', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const frames = lane.frames;
   let currentSession = 'S1';
   const tab = {
@@ -800,7 +800,7 @@ test('Regression: extension debug-policy.js detects autofilled empty password fi
 });
 
 test('Regression: direct-CDP BrowserLane.probeAutofilledPasswordNodes detects autofill safely, caps at 4, and skips extension tabs', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   const calls = [];
   lane.send = async (_tab, method, params) => {
     calls.push({ method, params });
@@ -862,7 +862,7 @@ test('Regression: iconfont PUA-only link/button names surface desc/title hints i
 });
 
 test('Regression: BrowserLane invoke supports expand/collapse (idempotent + click toggle) and scroll_into_view', async () => {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   let mouseClicks = 0;
   let scrollIntoViewCalls = 0;
   let probeState = { ariaExpanded: 'true' };

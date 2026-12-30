@@ -87,7 +87,7 @@ function test(name, fn) {
   tests.push({ name, fn });
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter3-w06-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter3-w06-'));
 
 try {
   // ==========================================================================
@@ -114,7 +114,7 @@ try {
     // Failed multi-file attempt (2 files for 1 slot) must reject and NOT consume the slot prematurely.
     assert.throws(
       () => assertUpload([fileA, fileB], { grants: consumed.grants, browserTab: 't10' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     assert.equal(consumed.grants._consumedArtifactUploadIndices?.size ?? 0, 0, 'Failed call must not consume slot');
 
@@ -127,12 +127,12 @@ try {
     // Second upload reusing the SAME grants object (e.g. a later batch step) MUST fail!
     assert.throws(
       () => assertUpload([fileB], { grants: consumed.grants, browserTab: 't10' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Consumed $artifact: slot must NEVER be reusable in a second assertUpload call',
     );
     assert.throws(
       () => assertUpload([fileA], { grants: consumed.grants, browserTab: 't10' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Even repeating the same path must fail once unbound $artifact: slot is consumed',
     );
 
@@ -153,7 +153,7 @@ try {
     assert.equal(bConsumed.grants._consumedArtifactUploadIndices.size, 2);
     assert.throws(
       () => assertUpload([fileC], { grants: bConsumed.grants, browserTab: 't20' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       '3rd step in 2-slot batch must be rejected',
     );
 
@@ -165,7 +165,7 @@ try {
     assert.doesNotThrow(() => assertUpload([fileA], { grants: fConsumed.grants, browserTab: 't10' }));
     assert.throws(
       () => assertUpload([fileB], { grants: fConsumed.grants, browserTab: 't10' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
   });
 
@@ -202,12 +202,12 @@ try {
     // Different file on same tab MUST be rejected (re-bound entry is NOT a wildcard slot!).
     assert.throws(
       () => assertUpload([otherFile], { grants: reboundGrants, browserTab: 't55' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     // Exact file on wrong tab MUST be rejected.
     assert.throws(
       () => assertUpload([approvedFile], { grants: reboundGrants, browserTab: 't99' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
   });
 
@@ -248,14 +248,14 @@ try {
 
     // Full mint -> consume -> assertOperation with normalized args (zero nonce burn!).
     const secret = 'iter3-w06-obs-key-secret';
-    const prep = prepareApprovalCheck('windows_computer_use_keypress', rawShiftDel);
+    const prep = prepareApprovalCheck('dsh_control_windows_keypress', rawShiftDel);
     assert.equal(prep.decision.kind, 'ask');
     assert.equal(prep.hardGate, true);
-    const token = mintGrant('windows_computer_use_keypress', rawShiftDel, secret, 50_000, { reqs: prep.reqs });
-    const consumed = consumeGrantSnapshot(token, 'windows_computer_use_keypress', rawShiftDel, secret, new Map(), 50_000);
+    const token = mintGrant('dsh_control_windows_keypress', rawShiftDel, secret, 50_000, { reqs: prep.reqs });
+    const consumed = consumeGrantSnapshot(token, 'dsh_control_windows_keypress', rawShiftDel, secret, new Map(), 50_000);
     assert.equal(consumed.ok, true);
     assert.doesNotThrow(
-      () => assertOperation('windows_computer_use_keypress', normalizedShiftDel, { grants: consumed.grants }),
+      () => assertOperation('dsh_control_windows_keypress', normalizedShiftDel, { grants: consumed.grants }),
       'Approved hardGate keypress must pass assertOperation after observation keys are stripped/defaulted',
     );
 
@@ -266,8 +266,8 @@ try {
       'Changing nativeWindowHandle on keypress MUST change desktopActionKey',
     );
     assert.throws(
-      () => assertOperation('windows_computer_use_keypress', { keys: ['Shift', 'Delete'], nativeWindowHandle: 9999 }, { grants: consumed.grants }),
-      /WCU_APPROVAL_REQUIRED/,
+      () => assertOperation('dsh_control_windows_keypress', { keys: ['Shift', 'Delete'], nativeWindowHandle: 9999 }, { grants: consumed.grants }),
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
     // wait ignores WAIT_IGNORED_TARGET_KEYS only on wait (never on click/keypress/type_text).
@@ -634,11 +634,11 @@ try {
 
     // Allowed upload root allows drag.files; outside root blocks without approval
     assert.doesNotThrow(() =>
-      assertOperation('drag', { toElementId: 't10:5', files: [allowedFile] }, { env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir } }),
+      assertOperation('drag', { toElementId: 't10:5', files: [allowedFile] }, { env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir } }),
     );
     assert.throws(
-      () => assertOperation('drag', { toElementId: 't10:5', files: [secretFile] }, { env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir } }),
-      /WCU_APPROVAL_REQUIRED/,
+      () => assertOperation('drag', { toElementId: 't10:5', files: [secretFile] }, { env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir } }),
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
     // Mint + consume grant for drag.files -> passes for exact file + tab, fails for wrong tab or other file
@@ -650,12 +650,12 @@ try {
     assert.doesNotThrow(() => assertOperation('drag', dragArgs, { grants: dragConsumed.grants }));
     assert.throws(
       () => assertOperation('drag', { toElementId: 't99:5', files: [secretFile] }, { grants: dragConsumed.grants }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'drag.files grant bound to t10 must reject t99',
     );
     assert.throws(
       () => assertOperation('drag', { toElementId: 't10:5', files: [allowedFile] }, { grants: dragConsumed.grants }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'drag.files grant bound to secretFile must reject different file',
     );
 
@@ -665,7 +665,7 @@ try {
     assert.equal(dragArtPrep.decision.kind, 'ask');
     assert.equal(dragArtPrep.reqs.uploadEntries[0].artifactRef, '$artifact:art_cafe1234');
     assert.equal(dragArtPrep.reqs.uploadEntries[0].tabKey, 't10');
-    assert.throws(() => assertOperation('drag', dragArtArgs), /WCU_APPROVAL_REQUIRED/);
+    assert.throws(() => assertOperation('drag', dragArtArgs), /DSHCW_APPROVAL_REQUIRED/);
     const dragArtToken = mintGrant('drag', dragArtArgs, secret, 80_000, { reqs: dragArtPrep.reqs });
     const dragArtConsumed = consumeGrantSnapshot(dragArtToken, 'drag', dragArtArgs, secret, new Map(), 80_000);
     assert.doesNotThrow(() => assertOperation('drag', dragArtArgs, { grants: dragArtConsumed.grants }));
@@ -675,7 +675,7 @@ try {
     const mockLedger = {
       checkEscalation(_sid, input) {
         seenCheckInput = input;
-        return { escalated: true, code: 'WCU_TAINT_ESCALATION_REQUIRED', target: { kind: 'upload', action: 'drag' }, reason: 'tainted upload' };
+        return { escalated: true, code: 'DSHCW_TAINT_ESCALATION_REQUIRED', target: { kind: 'upload', action: 'drag' }, reason: 'tainted upload' };
       },
     };
     const taintRes = evaluateTaintGate('drag', { toElementId: 't10:5', files: [secretFile] }, {
@@ -982,21 +982,21 @@ try {
     const gSet = mintSingleArtifactGrant('set_value', { elementId: 't10:4', value: '$artifact:art_10000001' }, 100_000);
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: `$artifact:art_10000001\n${secretFile}` }, { grants: gSet }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'set_value must block $artifact: + unapproved local file in same call',
     );
     assert.equal(gSet._consumedArtifactUploadIndices?.size ?? 0, 0, 'Failed mixed set_value must not consume slot');
 
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: `${secretFile}\n$artifact:art_10000001` }, { grants: gSet }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Reversed order local file + $artifact: must also be blocked',
     );
     assert.equal(gSet._consumedArtifactUploadIndices?.size ?? 0, 0, 'Failed reversed mixed set_value must not consume slot');
 
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: '$artifact:art_10000001\n$artifact:art_10000001' }, { grants: gSet }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Single slot must not authorize duplicate $artifact: tokens in one call',
     );
     assert.equal(gSet._consumedArtifactUploadIndices?.size ?? 0, 0, 'Failed duplicate $artifact: call must not consume slot');
@@ -1004,13 +1004,13 @@ try {
     const gDrag = mintSingleArtifactGrant('drag', { toElementId: 't10:5', files: ['$artifact:art_10000002'] }, 101_000);
     assert.throws(
       () => assertOperation('drag', { toElementId: 't10:5', files: ['$artifact:art_10000002', secretFile] }, { grants: gDrag }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'drag must block $artifact: + unapproved local file in same call',
     );
     assert.equal(gDrag._consumedArtifactUploadIndices?.size ?? 0, 0, 'Failed mixed drag must not consume slot');
     assert.throws(
       () => assertOperation('drag', { toElementId: 't10:5', files: [secretFile, '$artifact:art_10000002'] }, { grants: gDrag }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     assert.equal(gDrag._consumedArtifactUploadIndices?.size ?? 0, 0);
 
@@ -1023,7 +1023,7 @@ try {
           { action: 'set_value', arguments: { elementId: 't10:4', value: secretFile } },
         ],
       }, { grants: gSet }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Batch step 2 must NOT reuse slot consumed by step 1 for arbitrary local file',
     );
     assert.equal(gSet._consumedArtifactUploadIndices?.size ?? 0, 0, 'Failed batch must roll back slot consumption atomically');
@@ -1036,7 +1036,7 @@ try {
           { action: 'drag', arguments: { toElementId: 't10:5', files: [secretFile] } },
         ],
       }, { grants: gDrag }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Drag batch step 2 must NOT reuse slot consumed by step 1 for arbitrary local file',
     );
     assert.equal(gDrag._consumedArtifactUploadIndices?.size ?? 0, 0, 'Failed drag batch must roll back slot consumption atomically');
@@ -1050,22 +1050,22 @@ try {
 
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: '$artifact:art_10000001' }, { grants: gSet }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Consumed slot must NOT allow re-submitting the original $artifact: token via set_value',
     );
     assert.throws(
       () => assertOperation('drag', { toElementId: 't10:5', files: ['$artifact:art_10000001'] }, { grants: gSet }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Consumed slot must NOT allow re-submitting the original $artifact: token via drag',
     );
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: secretFile }, { grants: gSet }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Consumed slot must NOT allow follow-up local file via set_value',
     );
     assert.throws(
       () => assertUpload([secretFile], { grants: gSet, browserTab: 't10' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Consumed slot must NOT allow follow-up local file via assertUpload',
     );
 
@@ -1075,12 +1075,12 @@ try {
     assert.equal(gRev._consumedArtifactUploadIndices.size, 1);
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: '$artifact:art_10000003' }, { grants: gRev }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Slot already consumed by assertUpload must block raw $artifact: in set_value',
     );
     assert.throws(
       () => assertOperation('drag', { toElementId: 't10:5', files: ['$artifact:art_10000003'] }, { grants: gRev }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Slot already consumed by assertUpload must block raw $artifact: in drag',
     );
 
@@ -1090,19 +1090,19 @@ try {
     assert.doesNotThrow(() => assertOperation('set_value', { elementId: 't10:4', value: '$artifact:art_10000004' }, { grants: gFrozen }));
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: '$artifact:art_10000004' }, { grants: gFrozen }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     assert.throws(
       () => assertUpload([secretFile], { grants: gFrozen, browserTab: 't10' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
-    // Legitimate mix: 1 approved $artifact: + 1 file inside WCU_ALLOWED_UPLOAD_ROOTS succeeds and consumes only the artifact slot
+    // Legitimate mix: 1 approved $artifact: + 1 file inside DSHCW_ALLOWED_UPLOAD_ROOTS succeeds and consumes only the artifact slot
     const gMixOk = mintSingleArtifactGrant('drag', { toElementId: 't10:5', files: ['$artifact:art_10000005'] }, 104_000);
     assert.doesNotThrow(
       () => assertOperation('drag', { toElementId: 't10:5', files: ['$artifact:art_10000005', allowedFile] }, {
         grants: gMixOk,
-        env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir },
+        env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir },
       }),
     );
     assert.equal(gMixOk._consumedArtifactUploadIndices.size, 1);
@@ -1124,16 +1124,16 @@ try {
 
     assert.throws(
       () => assertUpload([secretFile], { grants: localGrant }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Empty browserTab must NEVER steal a grant bound to entry.tabKey=t10',
     );
     assert.throws(
       () => assertUpload([secretFile], { grants: localGrant, browserTab: '' }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     assert.throws(
       () => assertOperation('drag', { files: [secretFile] }, { grants: localGrant }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Desktop drag (empty tabKey) must NEVER steal browser tab t10 upload grant',
     );
     assert.doesNotThrow(() => assertUpload([secretFile], { grants: localGrant, browserTab: 't10' }));
@@ -1148,21 +1148,21 @@ try {
 
     assert.throws(
       () => assertUpload([secretFile], { grants: artGrant }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Empty browserTab must NOT consume unbound $artifact: slot bound to t10',
     );
     assert.throws(
       () => assertOperation('drag', { files: ['$artifact:art_10000010'] }, { grants: artGrant }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Desktop drag without tabKey must NOT steal $artifact: grant bound to t10',
     );
     assert.throws(
       () => assertOperation('drag', { toElementId: 't99:5', files: ['$artifact:art_10000010'] }, { grants: artGrant }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     assert.throws(
       () => assertOperation('set_value', { elementId: 't99:4', value: '$artifact:art_10000010' }, { grants: artGrant }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     assert.equal(artGrant._consumedArtifactUploadIndices?.size ?? 0, 0, 'Rejected tabKey theft attempts must not consume slot');
     // Matching tabKey t10 succeeds once
@@ -1180,7 +1180,7 @@ try {
     };
     assert.throws(
       () => assertUpload([secretFile], { grants: reboundGrants }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
       'Re-bound entry with tabKey=t55 must reject empty browserTab',
     );
     assert.doesNotThrow(() => assertUpload([secretFile], { grants: reboundGrants, browserTab: 't55' }));
@@ -1320,7 +1320,7 @@ try {
       assert.equal(termDec.desktopDanger?.fragmented, true);
       assert.throws(
         () => assertOperation('batch', batchAttack, { targetWindow: { processName: 'powershell.exe' } }),
-        /WCU_APPROVAL_REQUIRED/,
+        /DSHCW_APPROVAL_REQUIRED/,
         `assertOperation must block unapproved batch with ${JSON.stringify(editChord)}`,
       );
 
@@ -1408,7 +1408,7 @@ try {
     assert.equal(tabBatchTerm.desktopDanger?.hasAmbiguousEditing, true);
     assert.throws(
       () => assertOperation('batch', tabBatch, { targetWindow: { processName: 'powershell.exe' } }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     const tabBatchUnknown = classifyOperation('batch', tabBatch);
     assert.equal(tabBatchUnknown.kind, 'ask');
@@ -1520,14 +1520,14 @@ try {
 
     // End-to-end mint -> consume -> assertOperation with stripped args (zero nonce burn!)
     const secret = 'wave3d-r2-p0-3-secret';
-    const prep = prepareApprovalCheck('windows_computer_use_keypress', rawArgs);
+    const prep = prepareApprovalCheck('dsh_control_windows_keypress', rawArgs);
     assert.equal(prep.decision.kind, 'ask');
     assert.equal(prep.hardGate, true);
-    const tok = mintGrant('windows_computer_use_keypress', rawArgs, secret, 120_000, { reqs: prep.reqs });
-    const consumed = consumeGrantSnapshot(tok, 'windows_computer_use_keypress', rawArgs, secret, new Map(), 120_000);
+    const tok = mintGrant('dsh_control_windows_keypress', rawArgs, secret, 120_000, { reqs: prep.reqs });
+    const consumed = consumeGrantSnapshot(tok, 'dsh_control_windows_keypress', rawArgs, secret, new Map(), 120_000);
     assert.equal(consumed.ok, true);
     assert.doesNotThrow(
-      () => assertOperation('windows_computer_use_keypress', strippedArgs, { grants: consumed.grants }),
+      () => assertOperation('dsh_control_windows_keypress', strippedArgs, { grants: consumed.grants }),
       'Approved hardGate action carrying plan/task/scope:active_window must pass after server normalization',
     );
 
@@ -1538,8 +1538,8 @@ try {
       'Changing scope to desktop MUST change desktopActionKey',
     );
     assert.throws(
-      () => assertOperation('windows_computer_use_keypress', { keys: ['Shift', 'Delete'], nativeWindowHandle: 5511, scope: 'desktop' }, { grants: consumed.grants }),
-      /WCU_APPROVAL_REQUIRED/,
+      () => assertOperation('dsh_control_windows_keypress', { keys: ['Shift', 'Delete'], nativeWindowHandle: 5511, scope: 'desktop' }, { grants: consumed.grants }),
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
     // Batch top-level & step-level plan/task/scope:active_window parity

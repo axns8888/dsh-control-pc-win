@@ -202,7 +202,7 @@ await test('2b. Cold-start: browser.mjs keeps browser-diagnostics.mjs & public-s
     console.log(JSON.stringify({ ok: true }));
   `;
   const { stdout } = await execFileAsync(process.execPath, ['--input-type=module', '-e', script], {
-    env: { ...process.env, NODE_ENV: 'test', WCU_BROWSER_HEADLESS: '1', WCU_TEST_NO_TAKEOVER: '1', WCU_INDICATOR: '0', WCU_BIDI_OFFLINE: '1' },
+    env: { ...process.env, NODE_ENV: 'test', DSHCW_BROWSER_HEADLESS: '1', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_INDICATOR: '0', DSHCW_BIDI_OFFLINE: '1' },
     timeout: 15000,
   });
   assert.equal(JSON.parse(stdout.trim()).ok, true);
@@ -961,7 +961,7 @@ await test('6. M2 buildQuietScript waits for aria-busy / spinner to clear & retu
 // ============================================================================
 // 7. LIVE HEADLESS CHROMIUM E2E SUITE (ZERO GUI WINDOWS)
 // ============================================================================
-const tempDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter5-w01-'));
+const tempDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter5-w01-'));
 const dropFilePath = path.join(tempDir, 'invoice-q4.txt');
 await writeFile(dropFilePath, 'Invoice Q4 payload', 'utf8');
 
@@ -1390,7 +1390,7 @@ const server = http.createServer((req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 const baseUrl = `http://127.0.0.1:${port}`;
-const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_HEADLESS: '1', WCU_INDICATOR: '0' } });
+const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_HEADLESS: '1', DSHCW_INDICATOR: '0' } });
 
 try {
   await test('7a. Live E2E (I5-R2 #2): Shadow DOM flat-tree belongs() prevents false stickyOccluded on slotted control', async () => {

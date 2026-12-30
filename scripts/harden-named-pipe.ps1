@@ -53,11 +53,11 @@ try {
   }
   $definition = $ast.Find({
     param($node)
-    $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.VariablePath.UserPath -eq 'script:WcuCs'
+    $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.VariablePath.UserPath -eq 'script:DshcwCs'
   }, $true)
   $literal = if ($null -ne $definition) { $definition.Right.Expression } else { $null }
   if ($literal -isnot [Management.Automation.Language.StringConstantExpressionAst] -or [string]::IsNullOrWhiteSpace($literal.Value)) {
-    Write-Result -Ok $false -Status 'degraded' -Code 'wcu_source_missing' -Elevated $serverElevated
+    Write-Result -Ok $false -Status 'degraded' -Code 'dshcw_source_missing' -Elevated $serverElevated
     exit 0
   }
 

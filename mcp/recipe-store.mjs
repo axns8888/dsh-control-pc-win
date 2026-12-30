@@ -50,7 +50,7 @@ async function loadSyncLearnedIndex() {
   return (await learnedIndexModPromise).syncLearnedIndex;
 }
 
-export const RECIPES_ROUTE = '/dsh-computer-use-win/api/recipes';
+export const RECIPES_ROUTE = '/dsh-control-windows/api/recipes';
 export const RECIPE_SCHEMA_VERSION = 'dsh-site-recipe/v1';
 export const RECIPE_WARM_START_MAX_OUTLINE_CHARS = 600;
 
@@ -78,7 +78,7 @@ const MAX_RECIPE_DEPTH = 24;
 const MAX_RECIPE_STEPS = 50;
 const PREVIEW_TTL_MS = 5 * 60 * 1000;
 const MAX_PREVIEW_TOKENS = 64;
-const RECIPE_PREVIEW_TOKEN_RE = /^wcu-recipe-preview-[a-f0-9]{48}$/;
+const RECIPE_PREVIEW_TOKEN_RE = /^dshcw-recipe-preview-[a-f0-9]{48}$/;
 
 const LOOPBACK_ADDRS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOOPBACK_HOST_RE = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
@@ -680,8 +680,8 @@ export function resolveRecipeRoots(rootsOrEnv = {}) {
     )
   );
   const env = isOptions ? (input.env ?? process.env) : (input ?? process.env);
-  const envRecipesDir = typeof env?.WCU_RECIPES_DIR === 'string' && env.WCU_RECIPES_DIR.trim()
-    ? env.WCU_RECIPES_DIR.trim()
+  const envRecipesDir = typeof env?.DSHCW_RECIPES_DIR === 'string' && env.DSHCW_RECIPES_DIR.trim()
+    ? env.DSHCW_RECIPES_DIR.trim()
     : null;
   const dataDir = (isOptions ? input.dataDir : undefined) ?? envRecipesDir ?? path.join(pluginDataRoot(env), 'recipes');
   const defaultBuiltin = isOptions && typeof input.pluginRoot === 'string' && input.pluginRoot.trim()
@@ -1695,7 +1695,7 @@ export async function previewRecipeImport(rawJsonOrOpts, options = {}) {
   if (tokenStore.size >= MAX_PREVIEW_TOKENS) {
     tokenStore.delete(tokenStore.keys().next().value);
   }
-  const previewToken = `wcu-recipe-preview-${randomBytes(24).toString('hex')}`;
+  const previewToken = `dshcw-recipe-preview-${randomBytes(24).toString('hex')}`;
   const expiresAtMs = nowTs + PREVIEW_TTL_MS;
   tokenStore.set(previewToken, {
     manifest: structuredClone(manifest),
@@ -2566,7 +2566,7 @@ export async function removeRecipe(rootsInput, site) {
 }
 
 // ---------------------------------------------------------------------------
-// Loopback HTTP handler (/dsh-computer-use-win/api/recipes)
+// Loopback HTTP handler (/dsh-control-windows/api/recipes)
 // ---------------------------------------------------------------------------
 
 async function isTrustedLoopbackRequest(request, { trustedRequest, trustTransport = false } = {}) {

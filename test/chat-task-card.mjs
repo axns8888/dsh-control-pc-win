@@ -21,11 +21,11 @@ const slots={
 };
 plugin.apply({effect:fn=>fn(),slots,locale:{register:()=>()=>{},bind:()=>key=>key},
   inject:(names,fn)=>{if(names.includes('uiConversation'))fn({slots,uiConversation:{events:{register:definition=>{definitions.push(definition);return ()=>{};}}}});}});
-const tasks=definitions.find(definition=>definition.kind==='wincu-tasks');
-const TaskCard=views.get('conversation.chat.node:wincu-tasks');
-assert.ok(tasks&&TaskCard,'client.js registers the wincu-tasks Definition and its card');
+const tasks=definitions.find(definition=>definition.kind==='dshcw-tasks');
+const TaskCard=views.get('conversation.chat.node:dshcw-tasks');
+assert.ok(tasks&&TaskCard,'client.js registers the dshcw-tasks Definition and its card');
 
-const tool=name=>'mcp__wincu__windows_computer_use_'+name;
+const tool=name=>'mcp__dshcw__dsh_control_windows_'+name;
 const ok=[{type:'text',text:JSON.stringify({ok:true,verification:'observed'})}];
 const failed=[{type:'text',text:'Error: ELEMENT_NOT_FOUND: no such element'}];
 const result=(callId,content,isError=false)=>({role:'tool',source:{kind:'tool',callId},toolCallId:callId,content,isError,id:'m-'+callId});
@@ -40,7 +40,7 @@ function session(){
   const build=()=>{
     const previous=current.get('chat')??null;
     const node=tasks.buildViewNode(context);
-    if(node===null&&previous!==null)throw new Error('conversation Definition "wincu-tasks" withdrew materialized target "chat"; return the same key with hidden visibility instead');
+    if(node===null&&previous!==null)throw new Error('conversation Definition "dshcw-tasks" withdrew materialized target "chat"; return the same key with hidden visibility instead');
     if(node!==null){
       assert.equal(node.key,context.key,'Node key stays stable across updates');
       assert.equal(node.target,'chat','Node target stays chat');
@@ -52,7 +52,7 @@ function session(){
     const event={seq:seq++,type,data:{turn:1,...data}},match=tasks.match(event);
     if(!match)return;
     const full={...match,event},next=match.role==='start'?tasks.start({},full):tasks.update({state:context.state},full);
-    context={key:'wincu-tasks:1',id:'1',start:{location:{kind:'turn'}},state:next,current};
+    context={key:'dshcw-tasks:1',id:'1',start:{location:{kind:'turn'}},state:next,current};
     build();
   };
   return {
@@ -64,7 +64,7 @@ function session(){
 }
 const rows=node=>{
   const html=renderToStaticMarkup(React.createElement(TaskCard,{node,t}));
-  return [...html.matchAll(/<li data-task="([a-z]+)">.*?<\/svg><span>([^<]*)<\/span>(?:<div class="wcu-task-step">([^<]*)(?:<span class="wcu-task-failed">([^<]*)<\/span>)?<\/div>)?<\/li>/g)].map(match=>[match[1],match[2],match[3]??null,match[4]??null].filter(value=>value!==null));
+  return [...html.matchAll(/<li data-task="([a-z]+)">.*?<\/svg><span>([^<]*)<\/span>(?:<div class="dshcw-task-step">([^<]*)(?:<span class="dshcw-task-failed">([^<]*)<\/span>)?<\/div>)?<\/li>/g)].map(match=>[match[1],match[2],match[3]??null,match[4]??null].filter(value=>value!==null));
 };
 
 {
@@ -75,7 +75,7 @@ const rows=node=>{
   assert.equal(s.state,before,'Streamed text before any call leaves the state alone');
   s.call('c1','snapshot',{plan:['打开 Edge 新窗口','用必应搜索“晴天”','滚动到页面最底部'],task:1},null);
   let node=s.node();
-  assert.equal(node.kind,'wincu-tasks');assert.equal(node.groupTree,'turn','The card stands outside the turn\'s folded process');
+  assert.equal(node.kind,'dshcw-tasks');assert.equal(node.groupTree,'turn','The card stands outside the turn\'s folded process');
   assert.deepEqual(rows(node),[['working','打开 Edge 新窗口','step_see'],['todo','用必应搜索“晴天”'],['todo','滚动到页面最底部']]);
   s.feed('tool/result',{message:result('c1',ok)});
   s.feed('assistant/live-chunk',{step:2});
@@ -92,7 +92,7 @@ const rows=node=>{
   assert.deepEqual(rows(s.node()).map(row=>row[0]),['completed','completed','completed','working'],'A successful retry completes a formerly failed task');
   s.feed('turn/end',{reason:{kind:'completed'}});
   const ended=s.node();
-  assert.equal(ended?.key,'wincu-tasks:1','Completed turn keeps the materialized key instead of withdrawing it');
+  assert.equal(ended?.key,'dshcw-tasks:1','Completed turn keeps the materialized key instead of withdrawing it');
   assert.equal(ended?.visibility,'hidden','Completed turn hides the task card');
   assert.equal(renderToStaticMarkup(React.createElement(TaskCard,{node:ended,t})),'','Hidden task card renders nothing');
 }

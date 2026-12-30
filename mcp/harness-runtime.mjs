@@ -1,5 +1,5 @@
-// Narrow versioned read-only runtime contract exported by `dsh-computer-use-win`
-// (`dsh-computer-use-win/harness-runtime`) for the opt-in bundled `wcu-install` CLI.
+// Narrow versioned read-only runtime contract exported by `dsh-control-windows`
+// (`dsh-control-windows/harness-runtime`) for the opt-in bundled `dshcw-install` CLI.
 // Intentionally imports ZERO DSH host or Electron modules so it loads cleanly in plain Node 22+.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,7 @@ export {
 } from './settings-web.mjs';
 
 export const RUNTIME_API_VERSION = 1;
-export const RUNTIME_PACKAGE_NAME = 'dsh-computer-use-win';
+export const RUNTIME_PACKAGE_NAME = 'dsh-control-windows';
 export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SERVER_ENTRY = path.join(PACKAGE_ROOT, 'mcp', 'server.mjs');
 

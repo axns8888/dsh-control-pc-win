@@ -51,7 +51,7 @@ import { normalizeSettings } from '../mcp/settings.mjs';
 import { evaluateUiaHealing } from '../mcp/workflow-healing.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const root = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter3-w08-'));
+const root = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter3-w08-'));
 const results = {};
 
 function makeObsMessage(index, { withImage = false, tool = 'snapshot', imageCount = 1, extraImageUrl = false } = {}) {
@@ -85,7 +85,7 @@ function makeObsMessage(index, { withImage = false, tool = 'snapshot', imageCoun
   }
   return {
     role: 'tool',
-    toolName: `mcp__wincu__windows_computer_use_${tool}`,
+    toolName: `mcp__dshcw__dsh_control_windows_${tool}`,
     content: blocks,
   };
 }
@@ -191,7 +191,7 @@ try {
       if (s % 2 === 0) {
         mixed.push({
           role: 'tool',
-          toolName: 'mcp__wincu__windows_computer_use_batch',
+          toolName: 'mcp__dshcw__dsh_control_windows_batch',
           content: JSON.stringify({
             ok: true,
             action: 'batch',
@@ -208,7 +208,7 @@ try {
       makeObsMessage(7, { withImage: false, tool: 'snapshot' }),
       {
         role: 'tool',
-        toolName: 'mcp__wincu__windows_computer_use_batch',
+        toolName: 'mcp__dshcw__dsh_control_windows_batch',
         content: JSON.stringify({
           ok: true,
           action: 'batch',
@@ -257,8 +257,8 @@ try {
       assert.deepEqual(imgSnaps[s - 1][0], userWithPhoto, `step ${s}: user image must never be modified`);
     }
 
-    // Step 2: decouples immediately to keep latest 1 wincu image (plus 1 user image = 2 total)
-    assert.equal(countInlineImagesInMessages(imgSnaps[1].slice(1)), 1, 'step 2 must keep only 1 latest wincu screenshot');
+    // Step 2: decouples immediately to keep latest 1 dshcw image (plus 1 user image = 2 total)
+    assert.equal(countInlineImagesInMessages(imgSnaps[1].slice(1)), 1, 'step 2 must keep only 1 latest dshcw screenshot');
     assert.equal(imgSnaps[1][1].content.length, 2, 'image-only fold keeps text payload + placeholder');
     assert.ok(imgSnaps[1][1].content[0].text.includes('STEP_1_'), 'image-only fold preserves text JSON of recent obs');
     assert.match(imgSnaps[1][1].content[1].text, /^\[compacted image: screenshot\]/);
@@ -275,7 +275,7 @@ try {
     // - obs 4..5 keep text JSON verbatim, fold images to compact placeholders (0 images)
     // - obs 6 keeps full text + full-res image (1 image total!)
     const imgSnap6 = imgSnaps[5];
-    assert.equal(countInlineImagesInMessages(imgSnap6.slice(1)), 1, 'at quantized boundary step 6, only 1 full-res wincu image remains');
+    assert.equal(countInlineImagesInMessages(imgSnap6.slice(1)), 1, 'at quantized boundary step 6, only 1 full-res dshcw image remains');
     assert.equal(isCompactedTextMsg(imgSnap6[1]), true);
     assert.equal(isCompactedTextMsg(imgSnap6[2]), true);
     assert.equal(isCompactedTextMsg(imgSnap6[3]), true);
@@ -294,9 +294,9 @@ try {
       );
     }
 
-    // Step 12 (second quantized boundary): converges again to exactly 1 full-res wincu screenshot (obs 12)!
+    // Step 12 (second quantized boundary): converges again to exactly 1 full-res dshcw screenshot (obs 12)!
     const imgSnap12 = imgSnaps[11];
-    assert.equal(countInlineImagesInMessages(imgSnap12.slice(1)), 1, 'at quantized boundary step 12, only 1 full-res wincu image remains');
+    assert.equal(countInlineImagesInMessages(imgSnap12.slice(1)), 1, 'at quantized boundary step 12, only 1 full-res dshcw image remains');
     assert.equal(imgSnap12[12].content[1].type, 'image', 'obs 12 retains latest full-resolution image');
     assert.match(imgSnap12[11].content[1].text, /^\[compacted image: screenshot\]/);
     assert.deepEqual(imgSnaps[12].slice(0, imgSnap12.length), imgSnap12, 'step 13 keeps step 12 prefix stable');
@@ -332,8 +332,8 @@ try {
     writeFileSync(path.join(fakePluginRoot, 'extension-host', 'host.mjs'), '// host mjs v1');
 
     const paths = extensionPaths(fakeLocalAppData);
-    const pipe = '\\\\.\\pipe\\dsh-wincu-test-stamp';
-    const hostName = 'com.dsh.computer_use.test';
+    const pipe = '\\\\.\\pipe\\dsh-dshcw-test-stamp';
+    const hostName = 'com.dsh.control_windows.test';
     const programName = 'browser-host-deadbeef1234.exe';
 
     let installCalls = 0;
@@ -659,7 +659,7 @@ try {
           listener: {
             state: 'error',
             reason: 'storage_untrusted',
-            errorCode: 'WCU_STORAGE_ACL_DENIED',
+            errorCode: 'DSHCW_STORAGE_ACL_DENIED',
             aclRuleHint: {
               kind: 'allow_rule',
               ruleSource: 'inherited',
@@ -694,20 +694,20 @@ try {
       assert.equal(errOverFallbackDoc.layers[1].healthy, false);
     }
 
-    // Custom WCU_DATA_DIR must NOT diverge extensionPathsLocal() from extensionPaths() (shared per-user extension root).
+    // Custom DSHCW_DATA_DIR must NOT diverge extensionPathsLocal() from extensionPaths() (shared per-user extension root).
     {
-      const isoDshHome = path.join(root, 'wcu-data-dir-dsh-home');
-      const isoCustomDataDir = path.join(root, 'wcu-data-dir-custom');
-      const isoLocalAppData = path.join(root, 'wcu-data-dir-local');
+      const isoDshHome = path.join(root, 'dshcw-data-dir-dsh-home');
+      const isoCustomDataDir = path.join(root, 'dshcw-data-dir-custom');
+      const isoLocalAppData = path.join(root, 'dshcw-data-dir-local');
       mkdirSync(isoDshHome, { recursive: true });
       mkdirSync(isoCustomDataDir, { recursive: true });
       mkdirSync(isoLocalAppData, { recursive: true });
       const prevDshHome = process.env.DSH_HOME;
-      const prevWcuDataDir = process.env.WCU_DATA_DIR;
+      const prevDshcwDataDir = process.env.DSHCW_DATA_DIR;
       const prevLocalAppData = process.env.LOCALAPPDATA;
       try {
         process.env.DSH_HOME = isoDshHome;
-        process.env.WCU_DATA_DIR = isoCustomDataDir;
+        process.env.DSHCW_DATA_DIR = isoCustomDataDir;
         process.env.LOCALAPPDATA = isoLocalAppData;
 
         const sharedPaths = extensionPaths();
@@ -749,7 +749,7 @@ try {
         assert.equal(
           fpAligned.stampFile,
           path.join(sharedPaths.host, 'host-install-stamp.json'),
-          'computeExtensionHostFingerprint must align with extensionPaths() under custom WCU_DATA_DIR',
+          'computeExtensionHostFingerprint must align with extensionPaths() under custom DSHCW_DATA_DIR',
         );
         assert.equal(fpAligned.stampFile.startsWith(realIsoCustomDataDir), false);
 
@@ -772,13 +772,13 @@ try {
           pipe,
           install: envInstall,
         });
-        assert.equal(envInstallCalls, 1, 'stamp cache must hit when WCU_DATA_DIR is set');
+        assert.equal(envInstallCalls, 1, 'stamp cache must hit when DSHCW_DATA_DIR is set');
         assert.equal(secondEnvRes.fromStampCache, true);
       } finally {
         if (prevDshHome === undefined) delete process.env.DSH_HOME;
         else process.env.DSH_HOME = prevDshHome;
-        if (prevWcuDataDir === undefined) delete process.env.WCU_DATA_DIR;
-        else process.env.WCU_DATA_DIR = prevWcuDataDir;
+        if (prevDshcwDataDir === undefined) delete process.env.DSHCW_DATA_DIR;
+        else process.env.DSHCW_DATA_DIR = prevDshcwDataDir;
         if (prevLocalAppData === undefined) delete process.env.LOCALAPPDATA;
         else process.env.LOCALAPPDATA = prevLocalAppData;
       }
@@ -970,7 +970,7 @@ try {
     // 6a. Desktop set_value with dirty '*' window title & MCP content wrapper -> updates real DirtyEditLedger (zero plaintext!)
     const pending1 = recordDirtyLedgerToolResult(ledger, {
       sessionId: sid,
-      tool: 'mcp__wincu__windows_computer_use_set_value',
+      tool: 'mcp__dshcw__dsh_control_windows_set_value',
       args: {
         nativeWindowHandle: 4040,
         elementId: 'uia:rt:cell-b2',
@@ -1009,7 +1009,7 @@ try {
     const failedLedger = createDirtyEditLedger();
     const blockedRes = recordDirtyLedgerToolResult(failedLedger, {
       sessionId: 'sess-blocked',
-      tool: 'windows_computer_use_type_text',
+      tool: 'dsh_control_windows_type_text',
       args: { nativeWindowHandle: 5050, text: 'blocked' },
       result: {
         isError: false,
@@ -1022,7 +1022,7 @@ try {
     // 6c. Ctrl+S keypress clears unsaved window + uncommitted fields
     const afterSave = recordDirtyLedgerToolResult(ledger, {
       sessionId: sid,
-      tool: 'mcp__wincu__windows_computer_use_keypress',
+      tool: 'mcp__dshcw__dsh_control_windows_keypress',
       args: { nativeWindowHandle: 4040, keys: 'Ctrl+S' },
       result: {
         isError: false,
@@ -1035,7 +1035,7 @@ try {
     // 6d. Browser inline edit wrapped in `{ value: { content: [...] } }` + Enter commit clear
     const browserPending = recordDirtyLedgerToolResult(ledger, {
       sessionId: sid,
-      tool: 'windows_computer_use_type_text',
+      tool: 'dsh_control_windows_type_text',
       args: { browserTab: 't7', elementId: 't7:e12', text: 'PRIVATE_NOTE_88' },
       result: {
         isError: false,
@@ -1051,7 +1051,7 @@ try {
     assert.equal(JSON.stringify(browserPending).includes('PRIVATE_NOTE_88'), false);
     const afterEnter = recordDirtyLedgerToolResult(ledger, {
       sessionId: sid,
-      tool: 'windows_computer_use_keypress',
+      tool: 'dsh_control_windows_keypress',
       args: { browserTab: 't7', keys: 'Enter' },
       result: { isError: false, content: [{ type: 'text', text: JSON.stringify({ ok: true, browserTab: 't7', v7: { backend: 'cdp', outcome: 'confirmed' } }) }] },
     });
@@ -1060,7 +1060,7 @@ try {
     // 6e. list_windows observes dirty title appearing and disappearing after save
     recordDirtyLedgerToolResult(ledger, {
       sessionId: sid,
-      tool: 'windows_computer_use_list_windows',
+      tool: 'dsh_control_windows_list_windows',
       args: {},
       result: {
         isError: false,
@@ -1070,7 +1070,7 @@ try {
     assert.equal(ledger.getPendingCommit(sid)?.unsavedWindows?.length, 1);
     recordDirtyLedgerToolResult(ledger, {
       sessionId: sid,
-      tool: 'windows_computer_use_list_windows',
+      tool: 'dsh_control_windows_list_windows',
       args: {},
       result: {
         isError: false,
@@ -1082,7 +1082,7 @@ try {
     // 6f. batch action records successful sub-steps into dirtyLedger
     const batchPending = recordDirtyLedgerToolResult(ledger, {
       sessionId: sid,
-      tool: 'windows_computer_use_batch',
+      tool: 'dsh_control_windows_batch',
       args: {
         nativeWindowHandle: 8888,
         steps: [
@@ -1114,7 +1114,7 @@ try {
     const arrSid = 'sess-r2-array-keys';
     const arrDirty = recordDirtyLedgerToolResult(arrLedger, {
       sessionId: arrSid,
-      tool: 'mcp__wincu__windows_computer_use_set_value',
+      tool: 'mcp__dshcw__dsh_control_windows_set_value',
       args: { nativeWindowHandle: 9200, elementId: 'uia:rt:editor', value: 'SECRET_ARRAY_KEY_TEXT' },
       result: {
         isError: false,
@@ -1133,7 +1133,7 @@ try {
     assert.equal(arrDirty?.unsavedWindows?.length, 1);
     const afterArrayCtrlS = recordDirtyLedgerToolResult(arrLedger, {
       sessionId: arrSid,
-      tool: 'mcp__wincu__windows_computer_use_keypress',
+      tool: 'mcp__dshcw__dsh_control_windows_keypress',
       args: { nativeWindowHandle: 9200, keys: ['ctrl', 's'] },
       result: {
         isError: false,
@@ -1146,14 +1146,14 @@ try {
     // Browser array keys: ['Enter'] clears uncommitted browser field
     const brDirty = recordDirtyLedgerToolResult(arrLedger, {
       sessionId: arrSid,
-      tool: 'windows_computer_use_type_text',
+      tool: 'dsh_control_windows_type_text',
       args: { browserTab: 't9', elementId: 't9:e5', text: 'SECRET_BR_VAL' },
       result: { isError: false, content: [{ type: 'text', text: JSON.stringify({ ok: true, browserTab: 't9', v7: { backend: 'cdp', outcome: 'confirmed' } }) }] },
     });
     assert.equal(brDirty?.uncommittedCount, 1);
     const afterArrEnter = recordDirtyLedgerToolResult(arrLedger, {
       sessionId: arrSid,
-      tool: 'windows_computer_use_keypress',
+      tool: 'dsh_control_windows_keypress',
       args: { browserTab: 't9', keys: ['Enter'] },
       result: { isError: false, content: [{ type: 'text', text: JSON.stringify({ ok: true, browserTab: 't9', v7: { backend: 'cdp', outcome: 'confirmed' } }) }] },
     });
@@ -1165,7 +1165,7 @@ try {
     const stepsSid = 'sess-r2-batch-steps';
     const partialBatchPending = recordDirtyLedgerToolResult(stepsLedger, {
       sessionId: stepsSid,
-      tool: 'windows_computer_use_batch',
+      tool: 'dsh_control_windows_batch',
       args: {
         nativeWindowHandle: 9300,
         steps: [
@@ -1199,7 +1199,7 @@ try {
     // Step with registeredArtifact in parsed.steps clears dirty window
     const afterArtifactBatch = recordDirtyLedgerToolResult(stepsLedger, {
       sessionId: stepsSid,
-      tool: 'windows_computer_use_batch',
+      tool: 'dsh_control_windows_batch',
       args: {
         nativeWindowHandle: 9300,
         steps: [{ action: 'bridge_wait_dialog', arguments: { expectedKind: 'file_save', confirm: true } }],
@@ -1226,7 +1226,7 @@ try {
     // Step with saved:true in parsed.steps clears dirty window; failed saved:true step is skipped
     recordDirtyLedgerToolResult(stepsLedger, {
       sessionId: stepsSid,
-      tool: 'windows_computer_use_set_value',
+      tool: 'dsh_control_windows_set_value',
       args: { nativeWindowHandle: 9400, elementId: 'uia:rt:sheet', value: 'SECRET_SHEET' },
       result: {
         isError: false,
@@ -1236,7 +1236,7 @@ try {
     assert.equal(stepsLedger.getPendingCommit(stepsSid)?.unsavedWindows?.length, 1);
     const failedSaveBatch = recordDirtyLedgerToolResult(stepsLedger, {
       sessionId: stepsSid,
-      tool: 'windows_computer_use_batch',
+      tool: 'dsh_control_windows_batch',
       args: { nativeWindowHandle: 9400, steps: [{ action: 'click', arguments: { name: 'Save' } }] },
       result: {
         isError: true,
@@ -1256,7 +1256,7 @@ try {
     assert.equal(stepsLedger.getPendingCommit(stepsSid)?.unsavedWindows?.length, 1, 'failed saved:true step must NOT clear dirty window');
     const okSaveBatch = recordDirtyLedgerToolResult(stepsLedger, {
       sessionId: stepsSid,
-      tool: 'windows_computer_use_batch',
+      tool: 'dsh_control_windows_batch',
       args: { nativeWindowHandle: 9400, steps: [{ action: 'click', arguments: { name: 'Save' } }] },
       result: {
         isError: false,
@@ -1456,13 +1456,13 @@ try {
                   routes.set(routePath, handler);
                   // Immediately invoke EXPERIENCE_ROUTE BEFORE apply() reaches learner = installLearner(...)
                   // to prove zero TDZ ReferenceError during early host startup!
-                  if (routePath === '/dsh-computer-use-win/api/experience') {
+                  if (routePath === '/dsh-control-windows/api/experience') {
                     earlyExpPromise = (async () => {
                       await handler(
                         {
                           method: 'GET',
                           url: routePath,
-                          headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' },
+                          headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' },
                           socket: { remoteAddress: '127.0.0.1' },
                         },
                         {
@@ -1473,7 +1473,7 @@ try {
                       const postReq = {
                         method: 'POST',
                         url: routePath,
-                        headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1', 'content-type': 'application/json' },
+                        headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1', 'content-type': 'application/json' },
                         socket: { remoteAddress: '127.0.0.1' },
                         async *[Symbol.asyncIterator]() {
                           yield Buffer.from(JSON.stringify({ op: 'review' }));
@@ -1562,7 +1562,7 @@ try {
       await runChain(
         'tools/execute',
         [{
-          name: 'mcp__wincu__windows_computer_use_set_value',
+          name: 'mcp__dshcw__dsh_control_windows_set_value',
           arguments: JSON.stringify({ nativeWindowHandle: 9100, elementId: 'uia:rt:title', value: 'SECRET_LIVE_TEXT' }),
           agent: fakeAgent,
         }],
@@ -1593,7 +1593,7 @@ try {
       await runChain(
         'tools/execute',
         [{
-          name: 'mcp__wincu__windows_computer_use_keypress',
+          name: 'mcp__dshcw__dsh_control_windows_keypress',
           arguments: JSON.stringify({ nativeWindowHandle: 9100, keys: 'Ctrl+S' }),
           agent: fakeAgent,
         }],
@@ -1636,19 +1636,19 @@ try {
       for (const routeSym of ['UPDATE_READY_ROUTE', 'VISION_CHECK_ROUTE', 'BROWSER_CHECK_ROUTE']) {
         assert.match(pluginSrc, new RegExp(`registerRoute\\(\\s*${routeSym}\\s*,`), `${routeSym} must be registered via registerRoute`);
       }
-      assert.equal(typeof routes.get('/dsh-computer-use-win/api/update-ready'), 'function');
-      assert.equal(typeof routes.get('/dsh-computer-use-win/api/vision-check'), 'function');
-      assert.equal(typeof routes.get('/dsh-computer-use-win/api/browser-check'), 'function');
+      assert.equal(typeof routes.get('/dsh-control-windows/api/update-ready'), 'function');
+      assert.equal(typeof routes.get('/dsh-control-windows/api/vision-check'), 'function');
+      assert.equal(typeof routes.get('/dsh-control-windows/api/browser-check'), 'function');
 
       // Remove vision-check.mjs in the isolated temp plugin copy so dynamic import() throws!
       rmSync(path.join(livePluginRoot, 'mcp', 'vision-check.mjs'), { force: true });
       let lazyFailStatus = 0;
       let lazyFailBody = '';
-      await routes.get('/dsh-computer-use-win/api/vision-check')(
+      await routes.get('/dsh-control-windows/api/vision-check')(
         {
           method: 'POST',
-          url: '/dsh-computer-use-win/api/vision-check',
-          headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' },
+          url: '/dsh-control-windows/api/vision-check',
+          headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' },
           socket: { remoteAddress: '127.0.0.1' },
         },
         {
@@ -1660,13 +1660,13 @@ try {
         },
       );
       assert.equal(lazyFailStatus, 500, 'lazy import failure on VISION_CHECK_ROUTE must be caught and return HTTP 500');
-      assert.deepEqual(JSON.parse(lazyFailBody), { ok: false, error: 'WCU_HOST_REQUEST_FAILED' });
+      assert.deepEqual(JSON.parse(lazyFailBody), { ok: false, error: 'DSHCW_HOST_REQUEST_FAILED' });
 
       // Live tools/execute with array keys: ['ctrl', 's'] also clears DirtyEditLedger end-to-end
       await runChain(
         'tools/execute',
         [{
-          name: 'mcp__wincu__windows_computer_use_set_value',
+          name: 'mcp__dshcw__dsh_control_windows_set_value',
           arguments: JSON.stringify({ nativeWindowHandle: 9101, elementId: 'uia:rt:doc', value: 'SECRET_LIVE_ARR' }),
           agent: fakeAgent,
         }],
@@ -1686,7 +1686,7 @@ try {
       await runChain(
         'tools/execute',
         [{
-          name: 'mcp__wincu__windows_computer_use_keypress',
+          name: 'mcp__dshcw__dsh_control_windows_keypress',
           arguments: JSON.stringify({ nativeWindowHandle: 9101, keys: ['ctrl', 's'] }),
           agent: fakeAgent,
         }],
@@ -1844,11 +1844,11 @@ try {
           calls++;
           if (mode === 'acl') {
             throw new Error(
-              'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-11 (Authenticated Users) (Modify, Synchronize). See README [WCU-ACL].\nAt E:\\AI\\DeepSeekHarness\\home\\dsh-computer-use-win\\check.ps1:78 char:5',
+              'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-11 (Authenticated Users) (Modify, Synchronize). See README [DSHCW-ACL].\nAt E:\\AI\\DeepSeekHarness\\home\\dsh-control-windows\\check.ps1:78 char:5',
             );
           }
           if (mode === 'reparse') {
-            const err = new Error('Refusing symlink or junction at extension storage root: E:\\AI\\DeepSeekHarness\\home\\dsh-computer-use-win');
+            const err = new Error('Refusing symlink or junction at extension storage root: E:\\AI\\DeepSeekHarness\\home\\dsh-control-windows');
             err.code = 'ELOOP';
             throw err;
           }
@@ -1883,7 +1883,7 @@ try {
 
       // forceSetup() still rejects to caller while keeping redacted issue + sanitized aclRuleHint on getResult()
       mode = 'acl';
-      await assert.rejects(ctrl.forceSetup({ browsers: ['chrome'] }), /\[WCU-ACL\]/);
+      await assert.rejects(ctrl.forceSetup({ browsers: ['chrome'] }), /\[DSHCW-ACL\]/);
       assert.deepEqual(await Promise.resolve(ctrl.getResult()), {
         nativeHostIssue: 'acl-failed',
         aclRuleHint: {
@@ -1902,7 +1902,7 @@ try {
         browsersFor: (s) => s.browsers,
         install: async () => {
           throw new Error(
-            'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-123456-789012-345678-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [WCU-ACL].',
+            'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-123456-789012-345678-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [DSHCW-ACL].',
           );
         },
       });
@@ -1958,7 +1958,7 @@ try {
       const pathFragCtrl = createSerializedExtensionHostController({
         browsersFor: (s) => s.browsers,
         install: async () => {
-          const err = new Error("EACCES: permission denied, mkdir 'E:\\JunctionLab\\dsh-computer-use-win'");
+          const err = new Error("EACCES: permission denied, mkdir 'E:\\JunctionLab\\dsh-control-windows'");
           err.code = 'EACCES';
           throw err;
         },
@@ -1977,7 +1977,7 @@ try {
           const id = ++seq;
           if (id === 1) {
             await gate1.promise;
-            throw new Error('Use a private NTFS folder for DSH data. See README [WCU-ACL].');
+            throw new Error('Use a private NTFS folder for DSH data. See README [DSHCW-ACL].');
           }
           await gate2.promise;
           return { registrations: Object.fromEntries(browsers.map((b) => [b, 'added'])) };
@@ -2009,11 +2009,11 @@ try {
     const lrEnv = {
       ...process.env,
       DSH_HOME: path.join(lrBase, 'dsh-home'),
-      WCU_EXPERIENCE_DIR: path.join(lrBase, 'experience'),
-      WCU_TEST_CASE_DIR: path.join(lrBase, 'test-cases'),
-      WCU_LEARNED_INDEX_FILE: path.join(lrBase, 'learned-index.json'),
-      WCU_RECIPES_DIR: path.join(lrBase, 'recipes'),
-      WCU_CONTROL_DIR: path.join(lrBase, 'control'),
+      DSHCW_EXPERIENCE_DIR: path.join(lrBase, 'experience'),
+      DSHCW_TEST_CASE_DIR: path.join(lrBase, 'test-cases'),
+      DSHCW_LEARNED_INDEX_FILE: path.join(lrBase, 'learned-index.json'),
+      DSHCW_RECIPES_DIR: path.join(lrBase, 'recipes'),
+      DSHCW_CONTROL_DIR: path.join(lrBase, 'control'),
     };
     const recipeRoots = resolveRecipeRoots(lrEnv);
     const siteDir = path.join(recipeRoots.installedDir, 'acme-portal');
@@ -2253,7 +2253,7 @@ try {
       let status = 0;
       let body = '';
       await doctorHandler(
-        { method: 'GET', url: '/dsh-computer-use-win/api/doctor?locale=en', headers: { 'x-wcu-request': '1' } },
+        { method: 'GET', url: '/dsh-control-windows/api/doctor?locale=en', headers: { 'x-dshcw-request': '1' } },
         { writeHead: (s) => { status = s; }, end: (d) => { body = String(d ?? ''); } },
       );
       assert.equal(status, 200);
@@ -2511,7 +2511,7 @@ try {
         const res = await pendingForce;
         if (!res?.nativeHostIssue) reconnectTriggered++;
       } catch (err) {
-        forceThrew = /WCU_EXTENSION_SETUP_ABORTED/.test(String(err?.message ?? err));
+        forceThrew = /DSHCW_EXTENSION_SETUP_ABORTED/.test(String(err?.message ?? err));
       }
       assert.equal(forceThrew, true, 'Disabled/unloaded force must reject explicitly instead of returning empty success');
       assert.equal(reconnectTriggered, 0, 'Aborted force must never trigger bridge reconnect');
@@ -2552,7 +2552,7 @@ try {
       repairCtrl.invalidate();
       const newEnsureP = repairCtrl.ensure(currentCfg);
       releaseOldInstall();
-      await assert.rejects(oldRepairP, /WCU_EXTENSION_SETUP_ABORTED/, 'Superseded repair after config switch must reject with WCU_EXTENSION_SETUP_ABORTED');
+      await assert.rejects(oldRepairP, /DSHCW_EXTENSION_SETUP_ABORTED/, 'Superseded repair after config switch must reject with DSHCW_EXTENSION_SETUP_ABORTED');
       const newEnsureRes = await newEnsureP;
       assert.equal(recoveredCalls, 0, 'Superseded repair must not call onRecovered');
       assert.equal(newEnsureRes.nativeHostIssue, 'acl-failed');
@@ -2610,7 +2610,7 @@ try {
       fbCtrl.invalidate();
       const nextEnsure = fbCtrl.ensure({ browserApp: 'firefox' });
       releaseFallbackInstall();
-      await assert.rejects(oldFbForce, /WCU_EXTENSION_SETUP_ABORTED/);
+      await assert.rejects(oldFbForce, /DSHCW_EXTENSION_SETUP_ABORTED/);
       const nextRes = await nextEnsure;
       assert.deepEqual(nextRes.registrations, { edge: 'added' });
       assert.deepEqual(nativeFlags, [true, false, true], 'Invalidated Node fallback must not leak preferNodeHost into new config');

@@ -20,7 +20,7 @@ const browser = [
 if (!browser) throw new Error('Set CHROME_PATH to a Chrome or Edge executable');
 
 // A throwaway profile keeps the user's browser profile untouched.
-const profile = mkdtempSync(path.join(os.tmpdir(), 'wcu-diagrams-'));
+const profile = mkdtempSync(path.join(os.tmpdir(), 'dshcw-diagrams-'));
 const common = ['--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--virtual-time-budget=4000'];
 function run(args) {
   const result = spawnSync(browser, [...common, ...args], { encoding: 'utf8', maxBuffer: 1 << 26, windowsHide: true });

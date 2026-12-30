@@ -1,11 +1,11 @@
 // Debug: homing cache + DwmGetWindowAttribute [ref] behavior.
 import { spawn, execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-const BACKEND = "E:/PythonFiles/dsh-computer-use-win/scripts/windows-uia.ps1";
+const BACKEND = "E:/PythonFiles/dsh-control-windows/scripts/windows-uia.ps1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function ps1(script, label) {
-  const f = `C:/Users/ADMINI~1/AppData/Local/Temp/wcu-dbg-${label}.ps1`;
+  const f = `C:/Users/ADMINI~1/AppData/Local/Temp/dshcw-dbg-${label}.ps1`;
   writeFileSync(f, script, "utf8");
   try { return execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${f}"`, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
   catch (e) { return "ERR: " + String(e.message).slice(0, 200); }

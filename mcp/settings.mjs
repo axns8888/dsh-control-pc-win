@@ -132,7 +132,7 @@ export function browserRoutingInstructions(settings = {}, allowed = enabledTools
     const firefoxFallback = computerUseEnabled
       ? 'Headless pages have no desktop window; never act on unrelated windows.'
       : 'Desktop Computer Use is disabled; browser page ops only.';
-    return `Experimental Firefox browser lane: starts headless (WCU_BROWSER_BIDI_URL attaches one session). Open URLs via set_value(elementId:"new-tab",value:"<url>"); list_windows lists tabs.${local ? ' While the user\'s own browser is connected, "new-tab" opens there with sign-ins; "dsh:new-tab" opens Firefox.' : ''} No Ctrl+C/V/X in browserTab (read: element_info full/tree; write: set_value/type_text). Skip extra scrolls/screenshots on "full-DOM complete". Page IDs use WebDriver BiDi; verify by reading. Never enter passwords/codes; honor disabled tools/stops; observe before retry. ${firefoxFallback} Ask before sending, posting, buying, deleting, or changing account settings unless explicitly requested.`;
+    return `Experimental Firefox browser lane: starts headless (DSHCW_BROWSER_BIDI_URL attaches one session). Open URLs via set_value(elementId:"new-tab",value:"<url>"); list_windows lists tabs.${local ? ' While the user\'s own browser is connected, "new-tab" opens there with sign-ins; "dsh:new-tab" opens Firefox.' : ''} No Ctrl+C/V/X in browserTab (read: element_info full/tree; write: set_value/type_text). Skip extra scrolls/screenshots on "full-DOM complete". Page IDs use WebDriver BiDi; verify by reading. Never enter passwords/codes; honor disabled tools/stops; observe before retry. ${firefoxFallback} Ask before sending, posting, buying, deleting, or changing account settings unless explicitly requested.`;
   }
   const policyIntro = !computerUseEnabled
     ? 'Browser-only policy: Desktop Computer Use is disabled; browser lane only. '
@@ -188,10 +188,10 @@ export function buildServerInstructions(settings = {}, allowed = enabledToolsFor
   if (!hasActionTools) return undefined;
   const isManagementOnly = managementOnly !== undefined ? Boolean(managementOnly) : (toolPreset === 'lazy');
   const capabilityInstructions = !computerUseEnabled && browserEnabled
-    ? 'Browser-only mode (desktop disabled). Pages run in background via browserTab and set_value "new-tab". Tools start unloaded: call windows_computer_use_tools enable (names or ["*"]) or describe.'
+    ? 'Browser-only mode (desktop disabled). Pages run in background via browserTab and set_value "new-tab". Tools start unloaded: call dsh_control_windows_tools enable (names or ["*"]) or describe.'
     : computerUseEnabled && !browserEnabled
-      ? 'Operates Windows apps (UIA, screenshots, OCR, input). Browser Use disabled. Tools start unloaded: call windows_computer_use_tools enable (names or ["*"]) or describe. Prefer UIA over coords.'
-      : 'Operates Windows apps (UIA, screenshots, OCR, input) & Chromium browserTab pages. Tools start unloaded: call windows_computer_use_tools enable (names or ["*"]) or describe. Prefer UIA over coords.';
+      ? 'Operates Windows apps (UIA, screenshots, OCR, input). Browser Use disabled. Tools start unloaded: call dsh_control_windows_tools enable (names or ["*"]) or describe. Prefer UIA over coords.'
+      : 'Operates Windows apps (UIA, screenshots, OCR, input) & Chromium browserTab pages. Tools start unloaded: call dsh_control_windows_tools enable (names or ["*"]) or describe. Prefer UIA over coords.';
   const routingInstructions = browserEnabled
     ? browserRoutingInstructions(normalized, allowedList)
     : computerUseEnabled
@@ -234,7 +234,7 @@ export function buildServerInstructions(settings = {}, allowed = enabledToolsFor
     ? 'Learning: only when asked ("学一下": batch experience.recent; "看我做一遍": testCase.start_record, confirm before save).'
     : '';
   const coexistenceInstructions = officialCuaAvailable && (computerUseEnabled || browserEnabled)
-    ? 'CUWin plugin active: call windows_computer_use_* directly without loading the built-in computer-use skill or calling cua_run_code; find maxDepth<=12.'
+    ? 'DshControlPcWin plugin active: call dsh_control_windows_* directly without loading the built-in computer-use skill or calling cua_run_code; find maxDepth<=12.'
     : '';
   const parts = [isManagementOnly ? capabilityInstructions : '', coexistenceInstructions, sharedCoordHint, routingInstructions, officeInstructions, desktopEfficiencyInstructions, argGuardInstructions, artifactInstructions, learningInstructions, taskInstructions].filter(Boolean);
   return parts.length ? parts.join('\n\n') : undefined;

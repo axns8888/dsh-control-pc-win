@@ -11,14 +11,14 @@ import { makePrivateTemp } from './private-temp.mjs';
 
 // pluginDataRoot() returns the real path, with 8.3 short names such as
 // RUNNER~1 in %TEMP% expanded, so the expected paths start from it too.
-const scratch = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'wcu-paths-')));
+const scratch = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'dshcw-paths-')));
 makePrivateTemp(scratch);
 const home = path.join(scratch, 'user');
 const local = path.join(home, 'AppData', 'Local');
 Object.assign(process.env, { USERPROFILE: home, LOCALAPPDATA: local });
 delete process.env.DSH_HOME;
-delete process.env.WCU_EXPERIENCE_DIR;
-const folder = 'dsh-computer-use-win';
+delete process.env.DSHCW_EXPERIENCE_DIR;
+const folder = 'dsh-control-windows';
 const legacy = path.join(local, folder);
 const dshHome = path.join(home, '.dsh');
 const preferred = path.join(dshHome, folder);
@@ -33,11 +33,11 @@ const installation = {pluginRoot, native:false, browsers:['edge'], reg:async (op
 function checkRoot(expected) {
   assert.equal(pluginDataRoot(), expected);
   assert.equal(extensionPaths().base, expected);
-  assert.equal(new BrowserLane({env: {...process.env, WCU_BROWSER_PROFILE: '', WCU_BROWSER_EXTENSION_PIPE: ''}}).agentDir, path.join(expected, 'agent-browser'));
+  assert.equal(new BrowserLane({env: {...process.env, DSHCW_BROWSER_PROFILE: '', DSHCW_BROWSER_EXTENSION_PIPE: ''}}).agentDir, path.join(expected, 'agent-browser'));
   execFileSync(process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe', [
     '-NoProfile', '-NonInteractive', '-Command',
-    "$ErrorActionPreference='Stop'; . ./scripts/native-loader.ps1; if ((Get-WcuDataRoot) -ne $env:WCU_EXPECTED_ROOT) { throw 'PowerShell chose a different data root' }"
-  ], {cwd:pluginRoot, windowsHide:true, env:{...process.env, WCU_EXPECTED_ROOT:expected}});
+    "$ErrorActionPreference='Stop'; . ./scripts/native-loader.ps1; if ((Get-DshcwDataRoot) -ne $env:DSHCW_EXPECTED_ROOT) { throw 'PowerShell chose a different data root' }"
+  ], {cwd:pluginRoot, windowsHide:true, env:{...process.env, DSHCW_EXPECTED_ROOT:expected}});
 }
 
 checkRoot(preferred);
@@ -61,7 +61,7 @@ const secret = readFileSync(before.secretFile);
 assert.equal(existsSync(preferred), false, 'Upgrade never creates an empty replacement');
 
 // Move the fixture while offline to a DSH home that itself is a junction.
-const volumeFolder = mkdtempSync(path.join(process.env.WCU_TEST_DATA_VOLUME || scratch, 'wcu-迁移 目标-'));
+const volumeFolder = mkdtempSync(path.join(process.env.DSHCW_TEST_DATA_VOLUME || scratch, 'dshcw-迁移 目标-'));
 makePrivateTemp(volumeFolder);
 symlinkSync(volumeFolder, dshHome, 'junction');
 const physical = path.join(realpathSync(volumeFolder), folder);

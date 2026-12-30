@@ -1,11 +1,11 @@
 # 收录条目 —— 提交到 awesome-dsh-plugin 仓库时，放到：
-#   data/plugins/Yu-tao-Li__dsh-computer-use-win.yml
+#   data/plugins/Yu-tao-Li__dsh-control-windows.yml
 # 注意：英文描述含 ": "（冒号+空格），按规则必须加引号。
 # 描述按 0.5.2 写（浏览器操控），要等 0.5.2 发布、assets/market 推到 main 后再提交。
-url: https://github.com/Yu-tao-Li/dsh-computer-use-win
-name: Yu-tao-Li/dsh-computer-use-win
+url: https://github.com/axns8888/dsh-control-windows
+name: axns8888/dsh-control-windows
 category: tools
 description:
   en: 'Lets the DSH agent operate your Windows apps and web pages: it reads controls through UI Automation, clicks, types, captures the screen and reads text with OCR, and works web pages in its own background browser without moving your mouse; when it needs your mouse or keyboard, an on-screen indicator appears and Esc stops it.'
   zh: 让 DSH 的 agent 直接操作你的 Windows 桌面程序和网页：用 UI Automation 读控件，点击、输入、截图、识别文字；网页在它自己的浏览器里后台完成，不动你的鼠标；需要用鼠标键盘时屏幕会提示，按 Esc 立刻停下。
-icon: https://raw.githubusercontent.com/Yu-tao-Li/dsh-computer-use-win/main/assets/market/icon-180.png
+icon: https://raw.githubusercontent.com/axns8888/dsh-control-windows/main/assets/market/icon-180.png

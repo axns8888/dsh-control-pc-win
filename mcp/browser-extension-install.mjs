@@ -17,7 +17,7 @@ import { makeRedactor } from './redact-core.mjs';
 import { classifyStorageSecurityError } from './acl-hint.mjs';
 import { IN_WSL } from './takeover.mjs';
 
-export const HOST_NAME = 'com.dsh.computer_use';
+export const HOST_NAME = 'com.dsh.control_windows';
 // The unpacked development id (manifest key). Store listings add their ids.
 export const EXTENSION_IDS = ['pjibdllmlcihclpkkdagglpoghdnhdoi'];
 // AMO signed / temporary WebExtension ID for Firefox 0.2.0+.
@@ -122,7 +122,7 @@ const defaultAppData = () => process.env.APPDATA || path.join(os.homedir(), 'App
 const DEFAULT_PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export function extensionPaths(localAppData, env = process.env) {
-  const base = localAppData ? path.join(localAppData, 'dsh-computer-use-win') : sharedExtensionDataRoot(env);
+  const base = localAppData ? path.join(localAppData, 'dsh-control-windows') : sharedExtensionDataRoot(env);
   const installRoot = localAppData ? base : sharedExtensionDataPath(env);
   const installFolder = path.join(installRoot, 'browser-extension');
   const firefoxInstallFolder = path.join(installRoot, 'browser-extension-firefox');
@@ -618,7 +618,7 @@ export function createExtensionHostSetup({ install, browsersFor = extensionBrows
       .then(() => install(merged))
       .then(result => {
         if (result?.nativeHostIssue) {
-          logger?.warn?.('dsh-computer-use-win: browser extension host %s', result.nativeHostIssue);
+          logger?.warn?.('dsh-control-windows: browser extension host %s', result.nativeHostIssue);
           if (result.nativeHostIssue === 'policy-blocked') {
             lastIssueTransient = false;
             for (const browser of merged) attemptedBrowsers.add(browser);
@@ -628,7 +628,7 @@ export function createExtensionHostSetup({ install, browsersFor = extensionBrows
           }
         } else {
           lastIssueTransient = false;
-          logger?.info?.('dsh-computer-use-win: browser extension host %o', result?.registrations);
+          logger?.info?.('dsh-control-windows: browser extension host %o', result?.registrations);
           for (const browser of merged) {
             const status = result?.registrations?.[browser];
             if (status === 'added' || status === 'kept') attemptedBrowsers.add(browser);
@@ -655,7 +655,7 @@ export function createExtensionHostSetup({ install, browsersFor = extensionBrows
       const job = run(settings);
       const tracked = job.catch(error => {
         if (latest === tracked) latest = null;
-        logger?.warn?.('dsh-computer-use-win: browser extension host setup failed: %s', error?.message ?? error);
+        logger?.warn?.('dsh-control-windows: browser extension host setup failed: %s', error?.message ?? error);
       });
       latest = tracked;
       return tracked;
@@ -684,11 +684,11 @@ function openBrowserStore(browser, url) {
 // The plugin registers the host only where DSH really runs it. A test copies
 // the plugin into the temporary folder, or loads it from a git checkout, and
 // may not know about this: neither may write the real per-user registrations.
-// WCU_BROWSER_EXTENSION_SETUP=0 turns the setup off, =1 forces it.
+// DSHCW_BROWSER_EXTENSION_SETUP=0 turns the setup off, =1 forces it.
 export function extensionSetupAllowed({ pluginRoot, home, env = process.env, tmp = os.tmpdir(), inWsl = IN_WSL } = {}) {
   if (inWsl) return false;
-  if (env.WCU_BROWSER_EXTENSION_SETUP === '0') return false;
-  if (env.WCU_BROWSER_EXTENSION_SETUP === '1') return true;
+  if (env.DSHCW_BROWSER_EXTENSION_SETUP === '0') return false;
+  if (env.DSHCW_BROWSER_EXTENSION_SETUP === '1') return true;
   if (process.platform !== 'win32' || !pluginRoot) return false;
   // The real path of the nearest existing folder, so short (8.3) names such
   // as ADMINI~1 in TEMP compare equal to long ones.
@@ -813,14 +813,14 @@ export function readRegistryDefaultValueUtf8(key) {
   const ps = powershellExe();
   const script = [
     '$ErrorActionPreference = "Stop"',
-    '$v = (Get-ItemProperty -LiteralPath $env:WCU_REG_KEY_PATH -Name "(default)")."(default)"',
+    '$v = (Get-ItemProperty -LiteralPath $env:DSHCW_REG_KEY_PATH -Name "(default)")."(default)"',
     'if ($null -ne $v) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$v)) }',
   ].join('; ');
   return new Promise(resolve => execFile(ps, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], {
     windowsHide: true,
     timeout: 8000,
     encoding: 'utf8',
-    env: { ...process.env, WCU_REG_KEY_PATH: psPath },
+    env: { ...process.env, DSHCW_REG_KEY_PATH: psPath },
   }, (error, stdout) => {
     if (error) return resolve(null);
     const b64 = String(stdout ?? '').trim().split(/\s+/).pop();
@@ -1102,7 +1102,7 @@ function normalizeWinPathForCompare(rawPath) {
 function assertSafeResetTargetPath(targetPath, env = process.env) {
   const fail = (message) => {
     const err = new Error(message);
-    err.code = 'WCU_ACL_RESET_UNSAFE_PATH';
+    err.code = 'DSHCW_ACL_RESET_UNSAFE_PATH';
     throw err;
   };
   if (typeof targetPath !== 'string' || !targetPath.trim()) {
@@ -1154,7 +1154,7 @@ function assertSafeResetTargetPath(targetPath, env = process.env) {
   }
   const leaf = path.basename(trimmed).toLowerCase();
   const realLeaf = path.basename(cmp).toLowerCase();
-  if (leaf !== 'dsh-computer-use-win' || realLeaf !== 'dsh-computer-use-win') {
+  if (leaf !== 'dsh-control-windows' || realLeaf !== 'dsh-control-windows') {
     fail(`Refusing unexpected extension storage ACL reset leaf directory: ${resolved}`);
   }
   return resolved;
@@ -1163,12 +1163,12 @@ function assertSafeResetTargetPath(targetPath, env = process.env) {
 export async function resetExtensionStorageAcl({ pluginRoot, localAppData, confirmExplicit = false, env = process.env } = {}) {
   if (confirmExplicit !== true) {
     const err = new Error('Explicit user confirmation (confirmExplicit: true) is required before resetting extension storage ACL.');
-    err.code = 'WCU_ACL_RESET_CONFIRMATION_REQUIRED';
+    err.code = 'DSHCW_ACL_RESET_CONFIRMATION_REQUIRED';
     throw err;
   }
   if (localAppData !== undefined && (typeof localAppData !== 'string' || !localAppData.trim())) {
     const err = new Error('Invalid localAppData path for extension storage ACL reset.');
-    err.code = 'WCU_ACL_RESET_UNSAFE_PATH';
+    err.code = 'DSHCW_ACL_RESET_UNSAFE_PATH';
     throw err;
   }
   if (localAppData === undefined) {
@@ -1182,7 +1182,7 @@ export async function resetExtensionStorageAcl({ pluginRoot, localAppData, confi
   const paths = extensionPaths(localAppData, env);
   if (typeof paths.base !== 'string' || paths.base.startsWith('\\\\') || paths.base.startsWith('//') || (process.platform === 'win32' && !/^[A-Za-z]:[\\/]/.test(paths.base))) {
     const err = new Error(`Refusing unsafe extension storage root for ACL reset: ${paths.base}`);
-    err.code = 'WCU_ACL_RESET_UNSAFE_PATH';
+    err.code = 'DSHCW_ACL_RESET_UNSAFE_PATH';
     throw err;
   }
   assertNoAncestorReparsePoints(paths.base, 'extension storage root');
@@ -1200,10 +1200,10 @@ export async function resetExtensionStorageAcl({ pluginRoot, localAppData, confi
       if (!error) return resolve();
       const detail = String(stderr || '').trim() || error.message;
       const err = new Error(detail);
-      if (detail.includes('[WCU-ACL-OWNER-DENIED]')) err.code = 'WCU_ACL_RESET_OWNER_DENIED';
-      else if (detail.includes('[WCU-ACL-REPARSE-DENIED]') || detail.includes('[WCU-ACL-HARDLINK-DENIED]')) err.code = 'ELOOP';
-      else if (detail.includes('[WCU-ACL-UNSAFE-PATH]')) err.code = 'WCU_ACL_RESET_UNSAFE_PATH';
-      else if (detail.includes('[WCU-ACL-CONFIRM-REQUIRED]')) err.code = 'WCU_ACL_RESET_CONFIRMATION_REQUIRED';
+      if (detail.includes('[DSHCW-ACL-OWNER-DENIED]')) err.code = 'DSHCW_ACL_RESET_OWNER_DENIED';
+      else if (detail.includes('[DSHCW-ACL-REPARSE-DENIED]') || detail.includes('[DSHCW-ACL-HARDLINK-DENIED]')) err.code = 'ELOOP';
+      else if (detail.includes('[DSHCW-ACL-UNSAFE-PATH]')) err.code = 'DSHCW_ACL_RESET_UNSAFE_PATH';
+      else if (detail.includes('[DSHCW-ACL-CONFIRM-REQUIRED]')) err.code = 'DSHCW_ACL_RESET_CONFIRMATION_REQUIRED';
       else if (error.killed || error.code === 'ETIMEDOUT' || error.signal === 'SIGTERM') {
         err.code = 'ETIMEDOUT';
         err.killed = Boolean(error.killed);
@@ -1245,8 +1245,8 @@ export async function installExtensionHost({ pluginRoot, executable = process.ex
         if (!error) return resolve();
         const detail = String(stderr || '').trim() || error.message;
         const err = new Error(detail);
-        if (detail.includes('[WCU-ACL-REPARSE-DENIED]') || detail.includes('[WCU-ACL-HARDLINK-DENIED]')) err.code = 'ELOOP';
-        else if (detail.includes('[WCU-ACL-UNSAFE-PATH]')) err.code = 'WCU_ACL_UNSAFE_PATH';
+        if (detail.includes('[DSHCW-ACL-REPARSE-DENIED]') || detail.includes('[DSHCW-ACL-HARDLINK-DENIED]')) err.code = 'ELOOP';
+        else if (detail.includes('[DSHCW-ACL-UNSAFE-PATH]')) err.code = 'DSHCW_ACL_UNSAFE_PATH';
         reject(err);
       },
     ));
@@ -1270,7 +1270,7 @@ export async function installExtensionHost({ pluginRoot, executable = process.ex
           signal: error?.signal,
         }, { includeRawSid: false });
         const safeDetail = classified.kind === 'check_failed'
-          ? `[WCU-STORAGE-CHECK:${classified.category.toUpperCase()}] Storage security verification did not complete (${classified.errorCode}).`
+          ? `[DSHCW-STORAGE-CHECK:${classified.category.toUpperCase()}] Storage security verification did not complete (${classified.errorCode}).`
           : rawDetail;
         const err = new Error(safeDetail);
         if (classified.kind === 'reparse_point') {
@@ -1476,7 +1476,7 @@ export async function installExtensionHost({ pluginRoot, executable = process.ex
     allowed_origins: ids.map(id => `chrome-extension://${id}/`) }, null, 1) + '\n');
   const validFirefoxIds = [...new Set((Array.isArray(firefoxIds) ? firefoxIds : [FIREFOX_EXTENSION_ID]).filter(id => typeof id === 'string' && id.trim()))];
   if (fxEntries || browsers.includes('firefox')) {
-    await write(firefoxManifest, JSON.stringify({ name: hostName, description: 'CUWin Computer Use browser host (Firefox)', path: program, type: 'stdio',
+    await write(firefoxManifest, JSON.stringify({ name: hostName, description: 'DshControlPcWin Computer Use browser host (Firefox)', path: program, type: 'stdio',
       allowed_extensions: validFirefoxIds.length ? validFirefoxIds : [FIREFOX_EXTENSION_ID] }, null, 1) + '\n');
   }
   const registrations = await mapRegistryKeys(
@@ -1515,7 +1515,7 @@ const defaultExecFile = execFile;
 export function buildNativeHostProbeCommand() {
   return [
     'try { $start = New-Object System.Diagnostics.ProcessStartInfo',
-    "$start.FileName = $env:WCU_BROWSER_HOST_PROBE; $start.Arguments = '--probe'; $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden;",
+    "$start.FileName = $env:DSHCW_BROWSER_HOST_PROBE; $start.Arguments = '--probe'; $start.UseShellExecute = $false; $start.CreateNoWindow = $true; $start.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden;",
     '$process = [Diagnostics.Process]::Start($start)',
     'if ($null -eq $process) { exit 1 }',
     'if (-not $process.WaitForExit(3000)) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue; exit 1 }',
@@ -1541,7 +1541,7 @@ export async function probeNativeHost(target, { execFile = defaultExecFile } = {
   const powershell = powershellExe();
   const command = buildNativeHostProbeCommand();
   const result = await new Promise(resolve => execFile(powershell, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', command], {
-    env: { ...process.env, WCU_BROWSER_HOST_PROBE: target }, windowsHide: true, timeout: 5000,
+    env: { ...process.env, DSHCW_BROWSER_HOST_PROBE: target }, windowsHide: true, timeout: 5000,
   }, (error, stdout) => resolve({ error, stdout: typeof stdout === 'string' ? stdout.trim() : '' })));
   if (result.error) return 'launch-failed';
   if (result.stdout === '') return null;
@@ -1834,7 +1834,7 @@ export async function extensionInProfiles(browser, { localAppData = defaultLocal
 // folder to load, and per browser whether it is installed, registered,
 // connected now (the server's state file) or was connected before. POST:
 // register the host now, for a browser installed since DSH started.
-export const BROWSER_EXTENSION_ROUTE = '/dsh-computer-use-win/api/browser-extension';
+export const BROWSER_EXTENSION_ROUTE = '/dsh-control-windows/api/browser-extension';
 // Browsers open their extensions page only from the address bar, never from
 // a command line or a link, so the page shows this address to paste.
 export const EXTENSION_PAGES = { edge: 'edge://extensions', chrome: 'chrome://extensions', brave: 'brave://extensions', chromium: 'chrome://extensions', firefox: 'about:addons' };
@@ -1859,7 +1859,7 @@ export function createBrowserExtensionHandler({ allowed = () => false, stateFile
     const { trustedRequest } = await import('./diagnostics.mjs');
     if (!trustedRequest(request)) return send(403, { ok: false });
     if (!['GET', 'POST'].includes(request.method)) return send(405, { ok: false });
-    const profileFolder = process.env.WCU_BROWSER_PROFILE || path.join(extensionPaths(localAppData).base, 'agent-browser');
+    const profileFolder = process.env.DSHCW_BROWSER_PROFILE || path.join(extensionPaths(localAppData).base, 'agent-browser');
     if (inWsl) return send(200, { ok: true, available: false, profileFolder, browsers: [], reason: 'wsl', mode: 'wsl_boundary' });
     if (!allowed()) return send(200, { ok: true, available: false, profileFolder, browsers: [] });
     const query = new URL(request.url ?? BROWSER_EXTENSION_ROUTE, 'http://localhost').searchParams;

@@ -16,7 +16,7 @@ const executable = ['Google/Chrome/Application/chrome.exe', 'Microsoft/Edge/Appl
   .find(existsSync);
 assert.ok(executable, 'Chrome or Edge is required');
 
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-crash-recovery-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-crash-recovery-'));
 makePrivateTemp(tempRoot);
 
 let sideEffectHits = 0;
@@ -25,13 +25,13 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   res.setHeader('content-type', 'text/html; charset=utf-8');
   if (url.pathname === '/set-state') {
-    res.setHeader('set-cookie', 'wcu_session=alive145; Path=/; Max-Age=3600');
-    res.end(`<!doctype html><title>STATE-SET</title><script>localStorage.setItem('wcu_persist', 'kept-145');</script><p>State written</p>`);
+    res.setHeader('set-cookie', 'dshcw_session=alive145; Path=/; Max-Age=3600');
+    res.end(`<!doctype html><title>STATE-SET</title><script>localStorage.setItem('dshcw_persist', 'kept-145');</script><p>State written</p>`);
     return;
   }
   if (url.pathname === '/check-state') {
     res.end(`<!doctype html><title>STATE-CHECK</title><p id="out"></p><script>
-      const ls = localStorage.getItem('wcu_persist') || 'missing';
+      const ls = localStorage.getItem('dshcw_persist') || 'missing';
       const ck = document.cookie || 'none';
       document.getElementById('out').textContent = 'LS=' + ls + '; CK=' + ck;
     </script>`);
@@ -100,10 +100,10 @@ const createLane = (extraEnv = {}) => {
   const lane = new BrowserLane({
     env: {
       ...process.env,
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_ATTACH_USER: '0',
-      WCU_BROWSER_EXTENSION_PIPE: '',
-      WCU_BROWSER_PROFILE: path.join(tempRoot, `profile-${lanesToClose.length}`),
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_ATTACH_USER: '0',
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_BROWSER_PROFILE: path.join(tempRoot, `profile-${lanesToClose.length}`),
       ...extraEnv,
     },
   });
@@ -117,7 +117,7 @@ try {
 
   // --- Part A: Deterministic unit contracts ---
   {
-    const unitLane = createLane({ WCU_BROWSER_SIGNIN: '0' });
+    const unitLane = createLane({ DSHCW_BROWSER_SIGNIN: '0' });
 
     // 1. Late exit callback from an old generation must NOT evict a newer live browser at the same URL/slot.
     const url = 'pipe://same-url/1';
@@ -177,7 +177,7 @@ try {
     assert.equal(allDeadStartup.exitedSlots?.length, 2);
 
     // 6. Pre-navigation 1-shot retry: dead transport during Target.createTarget auto-recovers once.
-    const retryLane = createLane({ WCU_BROWSER_SIGNIN: '0' });
+    const retryLane = createLane({ DSHCW_BROWSER_SIGNIN: '0' });
     let launchCalls = 0;
     const deadBeforeNav = makeFakeBrowser(retryLane, {
       key: 'bdead0',
@@ -219,7 +219,7 @@ try {
     assert.equal(recoveredTab.browser, freshAfterNav);
 
     // 7. Post-navigation crash MUST NOT replay the navigation (no duplicate HTTP side effects).
-    const noReplayLane = createLane({ WCU_BROWSER_SIGNIN: '0' });
+    const noReplayLane = createLane({ DSHCW_BROWSER_SIGNIN: '0' });
     sideEffectHits = 0;
     let noReplayLaunches = 0;
     const crashAfterNavBrowser = makeFakeBrowser(noReplayLane, {
@@ -258,7 +258,7 @@ try {
 
     // 8. Codex P1-1: Pre-navigation recovery must pin to DSH agent route so a newly connected
     //    personal extension browser can NEVER hijack the retry, and cancellation stops retry.
-    const pinLane = createLane({ WCU_BROWSER_SIGNIN: '0' });
+    const pinLane = createLane({ DSHCW_BROWSER_SIGNIN: '0' });
     const seenRouteKeys = [];
     const deadAgent = makeFakeBrowser(pinLane, {
       key: 'bdeadpin',
@@ -314,7 +314,7 @@ try {
     assert.equal(pinnedTab.browser.source, 'agent', 'Personal extension must NEVER hijack an agent recovery retry');
 
     // 9. Codex P1-2: Live PID + disconnected CDP must report state "disconnected", NOT "dead".
-    const discLane = createLane({ WCU_BROWSER_SIGNIN: '0' });
+    const discLane = createLane({ DSHCW_BROWSER_SIGNIN: '0' });
     const livePidDisc = makeFakeBrowser(discLane, {
       key: 'bdisc1',
       url: 'pipe://disc/1',
@@ -330,12 +330,12 @@ try {
 
     // 10. Codex P1-3: keptBrowser timeout must preserve DevToolsActivePort and refuse duplicate launch;
     //     ENOENT stale endpoint removes DevToolsActivePort and returns null.
-    const keptProbeLane = createLane({ WCU_BROWSER_SIGNIN: '1', WCU_BROWSER_SIGNIN_MODE: 'all' });
+    const keptProbeLane = createLane({ DSHCW_BROWSER_SIGNIN: '1', DSHCW_BROWSER_SIGNIN_MODE: 'all' });
     const fakeProfile = path.join(tempRoot, 'kept-timeout-profile');
     const { mkdir: mkdirAsync, writeFile: writeFileAsync } = await import('node:fs/promises');
     await mkdirAsync(fakeProfile, { recursive: true });
     const fakePortFile = path.join(fakeProfile, 'DevToolsActivePort');
-    await writeFileAsync(fakePortFile, '0\n/devtools/pipe/dsh-wcu-cdp-timeouttest/devtools/browser/timeout-guid\n');
+    await writeFileAsync(fakePortFile, '0\n/devtools/pipe/dsh-dshcw-cdp-timeouttest/devtools/browser/timeout-guid\n');
     keptProbeLane.connect = async () => { throw new Error('BROWSER_TIMEOUT: timed out connecting'); };
     await assert.rejects(
       () => keptProbeLane.keptBrowser(fakeProfile, { key: 'edge', name: 'Microsoft Edge', path: executable }),
@@ -361,7 +361,7 @@ try {
         const leaseProfile = path.join(tempRoot, 'kept-lease-reset-profile');
         await mkdirAsync(leaseProfile, { recursive: true });
         const portFile = path.join(leaseProfile, 'DevToolsActivePort');
-        const route = '/devtools/pipe/dsh-wcu-cdp-leasereset/devtools/browser/lease-guid';
+        const route = '/devtools/pipe/dsh-dshcw-cdp-leasereset/devtools/browser/lease-guid';
         const expectedUrl = `ws+pipe://127.0.0.1${route}`;
         await writeFileAsync(portFile, `0\n${route}\n`);
         const leaseFile = path.join(leaseProfile, `dsh-client-${peerChild.pid}`);
@@ -379,9 +379,9 @@ try {
 
         // Even via launchAgent(), transient reset with live peer lease must abort instead of spawning a 2nd browser.
         const guardLane = createLane({
-          WCU_BROWSER_SIGNIN: '1',
-          WCU_BROWSER_SIGNIN_MODE: 'all',
-          WCU_BROWSER_PROFILE: leaseProfile,
+          DSHCW_BROWSER_SIGNIN: '1',
+          DSHCW_BROWSER_SIGNIN_MODE: 'all',
+          DSHCW_BROWSER_PROFILE: leaseProfile,
         });
         const keptDir = guardLane.keptDir({ key: 'edge', name: 'Microsoft Edge', path: executable }, null);
         await mkdirAsync(keptDir, { recursive: true });
@@ -439,7 +439,7 @@ try {
     }
 
     // 11. Startup failure before ever reaching connected must keep agentStartup state "failed", not "dead".
-    const failLane = createLane({ WCU_BROWSER_SIGNIN: '0' });
+    const failLane = createLane({ DSHCW_BROWSER_SIGNIN: '0' });
     const neverConnected = makeFakeBrowser(failLane, {
       key: 'bstartupfail',
       url: 'pipe://fail/1',
@@ -454,7 +454,7 @@ try {
 
   // --- Part B: Real headless Chromium/Edge direct-pipe crash & recovery ---
   {
-    const lane = createLane({ WCU_BROWSER_SIGNIN: '0' });
+    const lane = createLane({ DSHCW_BROWSER_SIGNIN: '0' });
     const opened = await lane.run('set_value', { elementId: 'new-tab', value: `${baseUrl}/` }, {});
     const tabId = opened.meta.opened.id;
     assert.match(opened.text, /HELLO-145/);
@@ -506,9 +506,9 @@ try {
   {
     const keptRoot = path.join(tempRoot, 'kept-profile-test');
     const keptEnv = {
-      WCU_BROWSER_PROFILE: keptRoot,
-      WCU_BROWSER_SIGNIN: '1',
-      WCU_BROWSER_SIGNIN_MODE: 'all',
+      DSHCW_BROWSER_PROFILE: keptRoot,
+      DSHCW_BROWSER_SIGNIN: '1',
+      DSHCW_BROWSER_SIGNIN_MODE: 'all',
     };
 
     // First persist a sign-in cleanly so Chromium flushes cookies/localStorage to the kept profile on disk.
@@ -549,7 +549,7 @@ try {
     // Relaunch with new-tab: must seamlessly recover on the SAME kept profile and preserve persisted sign-in state.
     const second = await lane.run('set_value', { elementId: 'new-tab', value: `${baseUrl}/check-state` }, {});
     assert.match(second.text, /LS=kept-145/, `kept-profile localStorage should survive browser crash & relaunch, got:\n${second.text}`);
-    assert.match(second.text, /wcu_session=alive145/, `kept-profile cookie should survive browser crash & relaunch, got:\n${second.text}`);
+    assert.match(second.text, /dshcw_session=alive145/, `kept-profile cookie should survive browser crash & relaunch, got:\n${second.text}`);
     const recoveredHealth = await lane.health();
     assert.equal(recoveredHealth.agent.state, 'ready');
     assert.notEqual(recoveredHealth.connected[0].processId, oldPid);

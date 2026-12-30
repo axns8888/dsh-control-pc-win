@@ -1,12 +1,12 @@
 // Iteration 4 Wave-11 (I4-W11) comprehensive regression suite:
-// 1. I4-R4 #6: Host `read_image` wincu temp screenshots folded at stride-6 boundary
+// 1. I4-R4 #6: Host `read_image` dshcw temp screenshots folded at stride-6 boundary
 //    while arbitrary user/project images (e.g. Desktop\chart.png) are NEVER folded.
 // 2. Codex R13: Quantized stride=6 KV-cache prefix stability (20 steps <= 3 prefix
 //    mutations) with `read_image` + causal summaries + honest stride-6 doc comments.
 // 3. I4-R6 M3: Deterministic 1-line causal narrative (`<action> <target> -> <outcome>`)
 //    and per-session `Working Anchor` (`confirmedSlots` + `unsettledRisk`) with strict
 //    URL/sensitive redaction and unconfirmed/error/blocked non-confirmation invariants.
-// 4. Live Bug I4-R3: `/wincu resume` surfaces `manualResumeRequired` & `manualResumePrompt`
+// 4. Live Bug I4-R3: `/dshcw resume` surfaces `manualResumeRequired` & `manualResumePrompt`
 //    in both command response and formatted user text when turn ended before resume.
 // 5. I4-R5: `progress-summary.mjs` timeout `lastInput` handling (bounded recovery after
 //    cooldown, zero infinite retry loop on persistent timeouts or non-timeout errors).
@@ -44,7 +44,7 @@ import {
 } from '../mcp/doctor.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const root = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter4-w11-'));
+const root = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter4-w11-'));
 const results = {};
 
 function countInlineImages(messages) {
@@ -99,7 +99,7 @@ function makeReadImagePair(callId, filePath, { style = 'openai', imageData = 'BA
   ];
 }
 
-function makeWincuObs(step, { tool = 'snapshot', url, title, winTitle, outcome = 'confirmed', extra = {}, isError = false } = {}) {
+function makeDshcwObs(step, { tool = 'snapshot', url, title, winTitle, outcome = 'confirmed', extra = {}, isError = false } = {}) {
   const payload = {
     ok: outcome !== 'failed' && outcome !== 'rejected' && outcome !== 'blocked' && !isError,
     action: tool,
@@ -111,7 +111,7 @@ function makeWincuObs(step, { tool = 'snapshot', url, title, winTitle, outcome =
   };
   return {
     role: 'tool',
-    toolName: `mcp__wincu__windows_computer_use_${tool}`,
+    toolName: `mcp__dshcw__dsh_control_windows_${tool}`,
     ...(isError ? { isError: true } : {}),
     content: [{ type: 'text', text: JSON.stringify(payload) }],
   };
@@ -119,19 +119,19 @@ function makeWincuObs(step, { tool = 'snapshot', url, title, winTitle, outcome =
 
 try {
   // =========================================================================
-  // 1. I4-R4 #6: Host `read_image` Wincu Temp Screenshot Stride-6 Compaction
+  // 1. I4-R4 #6: Host `read_image` Dshcw Temp Screenshot Stride-6 Compaction
   // =========================================================================
   {
     const userChartPath = 'C:\\Users\\me\\Desktop\\chart.png';
-    const projectFakeWincuPath = 'C:\\Users\\me\\Projects\\demo\\windows-computer-use-999.png';
-    const traversalPath = 'C:\\Users\\me\\AppData\\Local\\Temp\\..\\..\\Users\\me\\Desktop\\windows-computer-use-777.png';
+    const projectFakeDshcwPath = 'C:\\Users\\me\\Projects\\demo\\dsh-control-windows-999.png';
+    const traversalPath = 'C:\\Users\\me\\AppData\\Local\\Temp\\..\\..\\Users\\me\\Desktop\\dsh-control-windows-777.png';
     const tempPersonalPath = 'C:\\Users\\me\\AppData\\Local\\Temp\\family-photo.png';
-    const winTempShot1 = 'C:\\Users\\me\\AppData\\Local\\Temp\\windows-computer-use-123.png';
-    const posixTmpShot2 = '/tmp/wcu-shot-456.png';
-    const browserShot3 = path.join(os.tmpdir(), 'dsh-wcu-browser-screenshots', '12345678-1234-4234-8234-123456789abc.png');
-    const bareShot4 = 'windows-computer-use-789.png';
-    const winTempShot5 = 'C:\\Users\\me\\AppData\\Local\\Temp\\windows-computer-use-500.png';
-    const winTempShot6 = 'C:\\Users\\me\\AppData\\Local\\Temp\\windows-computer-use-600.png';
+    const winTempShot1 = 'C:\\Users\\me\\AppData\\Local\\Temp\\dsh-control-windows-123.png';
+    const posixTmpShot2 = '/tmp/dshcw-shot-456.png';
+    const browserShot3 = path.join(os.tmpdir(), 'dsh-dshcw-browser-screenshots', '12345678-1234-4234-8234-123456789abc.png');
+    const bareShot4 = 'dsh-control-windows-789.png';
+    const winTempShot5 = 'C:\\Users\\me\\AppData\\Local\\Temp\\dsh-control-windows-500.png';
+    const winTempShot6 = 'C:\\Users\\me\\AppData\\Local\\Temp\\dsh-control-windows-600.png';
 
     const messages = [
       {
@@ -143,22 +143,22 @@ try {
       },
       // Protected user/project/traversal images (MUST NEVER be folded)
       ...makeReadImagePair('ri_user_chart', userChartPath, { style: 'openai', imageData: 'CHART_PNG_KEEP' }),
-      ...makeReadImagePair('ri_proj_fake', projectFakeWincuPath, { style: 'anthropic', imageData: 'PROJ_PNG_KEEP' }),
+      ...makeReadImagePair('ri_proj_fake', projectFakeDshcwPath, { style: 'anthropic', imageData: 'PROJ_PNG_KEEP' }),
       ...makeReadImagePair('ri_traversal', traversalPath, { style: 'openai', imageData: 'TRAVERSAL_PNG_KEEP' }),
       ...makeReadImagePair('ri_tmp_personal', tempPersonalPath, { style: 'openai', imageData: 'PERSONAL_PNG_KEEP' }),
-      // 6 wincu temp screenshots interleaved with 6 wincu screenshot metadata calls (file-delivery mode)
-      makeWincuObs(1, { tool: 'screenshot', winTitle: 'App 1' }),
-      ...makeReadImagePair('ri_wcu_1', winTempShot1, { style: 'openai', extraImages: 1 }),
-      makeWincuObs(2, { tool: 'screenshot', winTitle: 'App 2' }),
-      ...makeReadImagePair('ri_wcu_2', posixTmpShot2, { style: 'anthropic' }),
-      makeWincuObs(3, { tool: 'screenshot', winTitle: 'App 3' }),
-      ...makeReadImagePair('ri_wcu_3', browserShot3, { style: 'openai' }),
-      makeWincuObs(4, { tool: 'screenshot', winTitle: 'App 4' }),
-      ...makeReadImagePair('ri_wcu_4', bareShot4, { style: 'anthropic' }),
-      makeWincuObs(5, { tool: 'screenshot', winTitle: 'App 5' }),
-      ...makeReadImagePair('ri_wcu_5', winTempShot5, { style: 'openai' }),
-      makeWincuObs(6, { tool: 'screenshot', winTitle: 'App 6' }),
-      ...makeReadImagePair('ri_wcu_6', winTempShot6, { style: 'openai' }),
+      // 6 dshcw temp screenshots interleaved with 6 dshcw screenshot metadata calls (file-delivery mode)
+      makeDshcwObs(1, { tool: 'screenshot', winTitle: 'App 1' }),
+      ...makeReadImagePair('ri_dshcw_1', winTempShot1, { style: 'openai', extraImages: 1 }),
+      makeDshcwObs(2, { tool: 'screenshot', winTitle: 'App 2' }),
+      ...makeReadImagePair('ri_dshcw_2', posixTmpShot2, { style: 'anthropic' }),
+      makeDshcwObs(3, { tool: 'screenshot', winTitle: 'App 3' }),
+      ...makeReadImagePair('ri_dshcw_3', browserShot3, { style: 'openai' }),
+      makeDshcwObs(4, { tool: 'screenshot', winTitle: 'App 4' }),
+      ...makeReadImagePair('ri_dshcw_4', bareShot4, { style: 'anthropic' }),
+      makeDshcwObs(5, { tool: 'screenshot', winTitle: 'App 5' }),
+      ...makeReadImagePair('ri_dshcw_5', winTempShot5, { style: 'openai' }),
+      makeDshcwObs(6, { tool: 'screenshot', winTitle: 'App 6' }),
+      ...makeReadImagePair('ri_dshcw_6', winTempShot6, { style: 'openai' }),
     ];
 
     const originalClone = structuredClone(messages);
@@ -166,42 +166,42 @@ try {
     assert.deepEqual(messages, originalClone, 'input messages must never be mutated');
     assert.equal(compacted.length, messages.length, 'compaction must preserve message array length');
 
-    // All 5 non-wincu images MUST remain 100% verbatim!
+    // All 5 non-dshcw images MUST remain 100% verbatim!
     const serialized = JSON.stringify(compacted);
     for (const token of ['USER_UPLOADED_IMG_KEEP', 'CHART_PNG_KEEP', 'PROJ_PNG_KEEP', 'TRAVERSAL_PNG_KEEP', 'PERSONAL_PNG_KEEP']) {
       assert.ok(serialized.includes(token), `protected image ${token} must NEVER be folded`);
     }
-    assert.equal(serialized.includes('[compacted wincu screenshot: chart.png]'), false, 'Desktop chart.png must never be folded');
+    assert.equal(serialized.includes('[compacted dshcw screenshot: chart.png]'), false, 'Desktop chart.png must never be folded');
 
-    // Old wincu read_image screenshots MUST be folded to `[compacted wincu screenshot: <basename>]`
+    // Old dshcw read_image screenshots MUST be folded to `[compacted dshcw screenshot: <basename>]`
     assert.ok(
-      serialized.includes('[compacted wincu screenshot: windows-computer-use-123.png] (images=2)'),
-      'multi-image temp wincu read_image must collapse to [compacted wincu screenshot: <basename>] (images=2)',
+      serialized.includes('[compacted dshcw screenshot: dsh-control-windows-123.png] (images=2)'),
+      'multi-image temp dshcw read_image must collapse to [compacted dshcw screenshot: <basename>] (images=2)',
     );
     assert.ok(
-      serialized.includes('[compacted wincu screenshot: wcu-shot-456.png]'),
-      '/tmp/wcu-shot-456.png must be folded at stride-6 boundary',
+      serialized.includes('[compacted dshcw screenshot: dshcw-shot-456.png]'),
+      '/tmp/dshcw-shot-456.png must be folded at stride-6 boundary',
     );
     assert.ok(
-      serialized.includes('[compacted wincu screenshot: 12345678-1234-4234-8234-123456789abc.png]'),
-      'dsh-wcu-browser-screenshots UUID png must be folded at stride-6 boundary',
+      serialized.includes('[compacted dshcw screenshot: 12345678-1234-4234-8234-123456789abc.png]'),
+      'dsh-dshcw-browser-screenshots UUID png must be folded at stride-6 boundary',
     );
     assert.ok(
-      serialized.includes('[compacted wincu screenshot: windows-computer-use-789.png]'),
-      'bare windows-computer-use-789.png must be folded at stride-6 boundary',
+      serialized.includes('[compacted dshcw screenshot: dsh-control-windows-789.png]'),
+      'bare dsh-control-windows-789.png must be folded at stride-6 boundary',
     );
-    // Latest wincu screenshot remains inline
-    const wcuSection = compacted.slice(9);
-    const remainingWcuImages = countInlineImages(wcuSection);
-    assert.ok(remainingWcuImages >= 1 && remainingWcuImages <= 2, `expected 1-2 latest wincu read_image shots retained at boundary, got ${remainingWcuImages}`);
+    // Latest dshcw screenshot remains inline
+    const dshcwSection = compacted.slice(9);
+    const remainingDshcwImages = countInlineImages(dshcwSection);
+    assert.ok(remainingDshcwImages >= 1 && remainingDshcwImages <= 2, `expected 1-2 latest dshcw read_image shots retained at boundary, got ${remainingDshcwImages}`);
     // Verify original full Windows temp path is NOT leaked in placeholder
-    const foldedPlaceholders = serialized.match(/\[compacted wincu screenshot:[^\]]+\]/g) ?? [];
+    const foldedPlaceholders = serialized.match(/\[compacted dshcw screenshot:[^\]]+\]/g) ?? [];
     assert.ok(foldedPlaceholders.length >= 4);
     for (const ph of foldedPlaceholders) {
       assert.equal(/AppData|Users/i.test(ph), false, `placeholder must emit basename only, not full path: ${ph}`);
     }
 
-    results.i4r4HostReadImageCompaction = { passed: true, foldedCount: foldedPlaceholders.length, remainingWcuImages };
+    results.i4r4HostReadImageCompaction = { passed: true, foldedCount: foldedPlaceholders.length, remainingDshcwImages };
   }
 
   // =========================================================================
@@ -212,18 +212,18 @@ try {
     const snapshots = [];
     let prefixMutations = 0;
 
-    // 20-step workflow: 20 wincu observations with host `read_image` on steps 4, 8, 10, 14, 16, 20
+    // 20-step workflow: 20 dshcw observations with host `read_image` on steps 4, 8, 10, 14, 16, 20
     // (1 image before step 6, multiple across subsequent stride-6 windows).
     for (let step = 1; step <= 20; step++) {
       const isShotStep = [4, 8, 10, 14, 16, 20].includes(step);
-      history.push(makeWincuObs(step, {
+      history.push(makeDshcwObs(step, {
         tool: isShotStep ? 'screenshot' : 'snapshot',
         url: isShotStep ? undefined : `https://portal.example.test/step/${step}?session=leak_${step}`,
         title: isShotStep ? undefined : `Step ${step}`,
         winTitle: isShotStep ? `Editor Window ${step}` : undefined,
       }));
       if (isShotStep) {
-        history.push(...makeReadImagePair(`ri_step_${step}`, `C:\\Users\\me\\AppData\\Local\\Temp\\windows-computer-use-step-${step}.png`));
+        history.push(...makeReadImagePair(`ri_step_${step}`, `C:\\Users\\me\\AppData\\Local\\Temp\\dsh-control-windows-step-${step}.png`));
       }
       const compacted = compactHistoricalObservations(history, { keepRecent: 3, keepRecentImages: 1, stride: 6 });
       if (snapshots.length > 0) {
@@ -251,20 +251,20 @@ try {
     }
     // At step 12 boundary, earlier read_image shots from steps 4, 8, 10 are folded cleanly
     const snap12Text = JSON.stringify(snapshots[11]);
-    assert.ok(snap12Text.includes('[compacted wincu screenshot: windows-computer-use-step-4.png]'));
-    assert.ok(snap12Text.includes('[compacted wincu screenshot: windows-computer-use-step-8.png]'));
+    assert.ok(snap12Text.includes('[compacted dshcw screenshot: dsh-control-windows-step-4.png]'));
+    assert.ok(snap12Text.includes('[compacted dshcw screenshot: dsh-control-windows-step-8.png]'));
 
     // Also verify 10 screenshot+read_image rounds (= 20 tool steps): <= 3 mutations
     const pairHistory = [{ role: 'user', content: [{ type: 'text', text: '10 screenshot+read_image rounds' }] }];
     let pairMutations = 0;
     let prevPair = null;
     for (let r = 1; r <= 10; r++) {
-      pairHistory.push(makeWincuObs(r, { tool: 'screenshot', winTitle: `Shot ${r}` }));
+      pairHistory.push(makeDshcwObs(r, { tool: 'screenshot', winTitle: `Shot ${r}` }));
       const c1 = compactHistoricalObservations(pairHistory, { keepRecent: 3, keepRecentImages: 1, stride: 6 });
       if (prevPair && JSON.stringify(c1.slice(0, prevPair.length)) !== JSON.stringify(prevPair)) pairMutations++;
       prevPair = c1;
 
-      pairHistory.push(...makeReadImagePair(`pair_ri_${r}`, `C:\\Temp\\windows-computer-use-r${r}.png`));
+      pairHistory.push(...makeReadImagePair(`pair_ri_${r}`, `C:\\Temp\\dsh-control-windows-r${r}.png`));
       const c2 = compactHistoricalObservations(pairHistory, { keepRecent: 3, keepRecentImages: 1, stride: 6 });
       if (prevPair && JSON.stringify(c2.slice(0, prevPair.length)) !== JSON.stringify(prevPair)) pairMutations++;
       prevPair = c2;
@@ -394,7 +394,7 @@ try {
         isError: false,
         parsed: {
           ok: false,
-          errorCode: 'WCU_POLICY_BLOCKED',
+          errorCode: 'DSHCW_POLICY_BLOCKED',
           settleRisks: ['unsaved_edit', 'pending_approval'],
           v7: { outcome: 'blocked' },
         },
@@ -472,28 +472,28 @@ try {
     const anchorStore = new Map();
     const sixStepHistory = [
       { role: 'user', content: [{ type: 'text', text: 'Fill form and save' }] },
-      makeWincuObs(1, {
+      makeDshcwObs(1, {
         tool: 'snapshot',
         url: 'https://user1:pw1@app.example.test/form?secret=abc#top',
         title: 'Order Form',
         outcome: 'confirmed',
       }),
-      makeWincuObs(2, {
+      makeDshcwObs(2, {
         tool: 'ocr',
         winTitle: 'Dialog.txt* - Notepad',
         outcome: 'unconfirmed',
         extra: { risks: ['ocr_low_conf'], settleRisks: ['never_settled'] },
       }),
-      makeWincuObs(3, {
+      makeDshcwObs(3, {
         tool: 'snapshot',
         url: 'https://app.example.test/review?debug=1',
         title: 'Review',
         outcome: 'confirmed',
         extra: { sensitive: true, fieldLabel: 'CVV_CODE' },
       }),
-      makeWincuObs(4, { tool: 'snapshot', url: 'https://app.example.test/s4', title: 'S4' }),
-      makeWincuObs(5, { tool: 'snapshot', url: 'https://app.example.test/s5', title: 'S5' }),
-      makeWincuObs(6, { tool: 'snapshot', url: 'https://app.example.test/s6', title: 'S6' }),
+      makeDshcwObs(4, { tool: 'snapshot', url: 'https://app.example.test/s4', title: 'S4' }),
+      makeDshcwObs(5, { tool: 'snapshot', url: 'https://app.example.test/s5', title: 'S5' }),
+      makeDshcwObs(6, { tool: 'snapshot', url: 'https://app.example.test/s6', title: 'S6' }),
     ];
     const { messages: compMsgs, anchor: compAnchor } = compactHistoricalObservationsWithAnchor(sixStepHistory, {
       sessionId: 'sess-causal-1',
@@ -530,7 +530,7 @@ try {
   }
 
   // =========================================================================
-  // 4. Live Bug I4-R3: `/wincu resume` Surfacing `manualResumeRequired` & `manualResumePrompt`
+  // 4. Live Bug I4-R3: `/dshcw resume` Surfacing `manualResumeRequired` & `manualResumePrompt`
   // =========================================================================
   {
     const livePluginRoot = path.join(root, 'live-resume-plugin');
@@ -556,7 +556,7 @@ try {
 
     const hooks = new Map();
     const disposers = [];
-    let registeredWincuCmd = null;
+    let registeredDshcwCmd = null;
     const liveCtx = {
       logger: { info() {}, warn() {}, error() {} },
       tools: { schemas: () => [] },
@@ -579,8 +579,8 @@ try {
             ...liveCtx,
             commands: {
               register(cmd) {
-                registeredWincuCmd = cmd;
-                return () => { registeredWincuCmd = null; };
+                registeredDshcwCmd = cmd;
+                return () => { registeredDshcwCmd = null; };
               },
             },
           });
@@ -594,7 +594,7 @@ try {
 
     const prevDshHome4 = process.env.DSH_HOME;
     const isoDshHome4 = path.join(root, 'iso-dsh-sec4');
-    mkdirSync(path.join(isoDshHome4, 'dsh-computer-use-win'), { recursive: true });
+    mkdirSync(path.join(isoDshHome4, 'dsh-control-windows'), { recursive: true });
     process.env.DSH_HOME = isoDshHome4;
     try {
       await liveAdapter.apply(liveCtx, {
@@ -605,20 +605,20 @@ try {
         progressOverlayEnabled: false,
         taskListMode: 'auto',
       });
-      assert.ok(registeredWincuCmd && typeof registeredWincuCmd.handler === 'function', '/wincu command must be registered');
+      assert.ok(registeredDshcwCmd && typeof registeredDshcwCmd.handler === 'function', '/dshcw command must be registered');
 
       const sid = 'sess-i4r3-resume';
       const fakeAgent = { id: sid, session: { id: sid }, phase: { kind: 'running', turn: 1 } };
       const parseCmdBlock = (text) => {
-        const m = /<!--wcu-cmd:v1:(\{[\s\S]*\})-->/.exec(String(text ?? ''));
-        assert.ok(m, `missing structured wcu-cmd block in: ${text}`);
+        const m = /<!--dshcw-cmd:v1:(\{[\s\S]*\})-->/.exec(String(text ?? ''));
+        assert.ok(m, `missing structured dshcw-cmd block in: ${text}`);
         return JSON.parse(m[1]);
       };
 
       // Case 4a: Turn ended while paused -> markTurnEnded sets suspendMode='turn_ended_manual_resume'
-      //          `/wincu resume` MUST surface manualResumeRequired=true & manualResumePrompt in BOTH
+      //          `/dshcw resume` MUST surface manualResumeRequired=true & manualResumePrompt in BOTH
       //          the command result object, the structured command block, AND the formatted user text!
-      const pauseOut = await registeredWincuCmd.handler({ commandId: 'c1', agent: fakeAgent, rawInput: 'pause', sessionId: sid });
+      const pauseOut = await registeredDshcwCmd.handler({ commandId: 'c1', agent: fakeAgent, rawInput: 'pause', sessionId: sid });
       assert.equal(pauseOut.kind, 'success');
       assert.equal(parseCmdBlock(pauseOut.text).state, 'paused_by_user');
 
@@ -627,7 +627,7 @@ try {
         fn({ id: sid }, { type: 'turn/end', data: { turn: 1 } });
       }
 
-      const manualResumeOut = await registeredWincuCmd.handler({ commandId: 'c2', agent: fakeAgent, rawInput: 'resume', sessionId: sid });
+      const manualResumeOut = await registeredDshcwCmd.handler({ commandId: 'c2', agent: fakeAgent, rawInput: 'resume', sessionId: sid });
       assert.equal(manualResumeOut.kind, 'success');
       assert.equal(manualResumeOut.manualResumeRequired, true, 'command response must explicitly expose manualResumeRequired=true');
       assert.ok(
@@ -649,9 +649,9 @@ try {
       assert.equal(manualResumeOut.text.startsWith('Resumed automation;'), false, 'must not claim automatic resume in English when manual chat prompt is required');
 
       // Case 4b: In-turn pause/resume (turn still running) -> manualResumeRequired=false, no manualResumePrompt
-      const pauseInTurn = await registeredWincuCmd.handler({ commandId: 'c3', agent: fakeAgent, rawInput: 'pause', sessionId: sid });
+      const pauseInTurn = await registeredDshcwCmd.handler({ commandId: 'c3', agent: fakeAgent, rawInput: 'pause', sessionId: sid });
       assert.equal(pauseInTurn.kind, 'success');
-      const autoResumeOut = await registeredWincuCmd.handler({ commandId: 'c4', agent: fakeAgent, rawInput: 'resume', sessionId: sid });
+      const autoResumeOut = await registeredDshcwCmd.handler({ commandId: 'c4', agent: fakeAgent, rawInput: 'resume', sessionId: sid });
       assert.equal(autoResumeOut.kind, 'success');
       assert.equal(autoResumeOut.manualResumeRequired, false);
       assert.equal(autoResumeOut.manualResumePrompt, undefined);
@@ -669,13 +669,13 @@ try {
       };
       const liveSixMsgs = [
         { role: 'user', content: [{ type: 'text', text: 'Automate live session' }] },
-        makeWincuObs(1, { tool: 'screenshot', winTitle: 'Live 1' }),
-        ...makeReadImagePair('live_ri_1', 'C:\\Temp\\windows-computer-use-live-1.png'),
-        makeWincuObs(2, { tool: 'snapshot', url: 'https://live.example.test/2?q=secret', title: 'Live 2' }),
-        makeWincuObs(3, { tool: 'snapshot', url: 'https://live.example.test/3', title: 'Live 3', outcome: 'unconfirmed' }),
-        makeWincuObs(4, { tool: 'snapshot', url: 'https://live.example.test/4', title: 'Live 4' }),
-        makeWincuObs(5, { tool: 'snapshot', url: 'https://live.example.test/5', title: 'Live 5' }),
-        makeWincuObs(6, { tool: 'snapshot', url: 'https://live.example.test/6', title: 'Live 6' }),
+        makeDshcwObs(1, { tool: 'screenshot', winTitle: 'Live 1' }),
+        ...makeReadImagePair('live_ri_1', 'C:\\Temp\\dsh-control-windows-live-1.png'),
+        makeDshcwObs(2, { tool: 'snapshot', url: 'https://live.example.test/2?q=secret', title: 'Live 2' }),
+        makeDshcwObs(3, { tool: 'snapshot', url: 'https://live.example.test/3', title: 'Live 3', outcome: 'unconfirmed' }),
+        makeDshcwObs(4, { tool: 'snapshot', url: 'https://live.example.test/4', title: 'Live 4' }),
+        makeDshcwObs(5, { tool: 'snapshot', url: 'https://live.example.test/5', title: 'Live 5' }),
+        makeDshcwObs(6, { tool: 'snapshot', url: 'https://live.example.test/6', title: 'Live 6' }),
       ];
       const liveDec = await runChain(
         'agent/pre-step',
@@ -896,10 +896,10 @@ try {
           env: {
             ...process.env,
             NODE_ENV: 'test',
-            WCU_BROWSER_HEADLESS: '1',
-            WCU_TEST_NO_TAKEOVER: '1',
-            WCU_INDICATOR: '0',
-            WCU_BIDI_OFFLINE: '1',
+            DSHCW_BROWSER_HEADLESS: '1',
+            DSHCW_TEST_NO_TAKEOVER: '1',
+            DSHCW_INDICATOR: '0',
+            DSHCW_BIDI_OFFLINE: '1',
           },
         },
       ).trim(),
@@ -1180,20 +1180,20 @@ try {
     // 9a. Image inversion repro: 1 anchored image BEFORE obs 6 + 7 tail images AFTER obs 6
     const invImgHistory = [{ role: 'user', content: [{ type: 'text', text: 'Monotonic image folding check' }] }];
     for (let s = 1; s <= 6; s++) {
-      invImgHistory.push(makeWincuObs(s, { tool: 'snapshot', url: `https://mono.test/s${s}`, title: `S${s}` }));
+      invImgHistory.push(makeDshcwObs(s, { tool: 'snapshot', url: `https://mono.test/s${s}`, title: `S${s}` }));
       if (s === 4) {
-        invImgHistory.push(...makeReadImagePair('mono_ri_0', 'C:\\Temp\\windows-computer-use-mono-0.png', { imageData: 'IMG_DATA_0' }));
+        invImgHistory.push(...makeReadImagePair('mono_ri_0', 'C:\\Temp\\dsh-control-windows-mono-0.png', { imageData: 'IMG_DATA_0' }));
       }
     }
     for (let t = 1; t <= 7; t++) {
-      invImgHistory.push(...makeReadImagePair(`mono_ri_${t}`, `C:\\Temp\\windows-computer-use-mono-${t}.png`, { imageData: `IMG_DATA_${t}` }));
+      invImgHistory.push(...makeReadImagePair(`mono_ri_${t}`, `C:\\Temp\\dsh-control-windows-mono-${t}.png`, { imageData: `IMG_DATA_${t}` }));
     }
     const monoImgCompacted = compactHistoricalObservations(invImgHistory, { keepRecent: 3, keepRecentImages: 1, stride: 6 });
     const monoImgText = JSON.stringify(monoImgCompacted);
     // Chronological statuses for images 0..7: older images 0..5 MUST be folded; newer 6..7 remain inline!
     const imgFoldStates = [];
     for (let i = 0; i <= 7; i++) {
-      const folded = monoImgText.includes(`[compacted wincu screenshot: windows-computer-use-mono-${i}.png]`);
+      const folded = monoImgText.includes(`[compacted dshcw screenshot: dsh-control-windows-mono-${i}.png]`);
       const inline = monoImgText.includes(`IMG_DATA_${i}`);
       assert.notEqual(folded, inline, `image ${i} must be exclusively folded or inline`);
       imgFoldStates.push(folded);
@@ -1210,12 +1210,12 @@ try {
     let prevBurst = null;
     for (let step = 1; step <= 20; step++) {
       if (step <= 6) {
-        burstHistory.push(makeWincuObs(step, { tool: 'snapshot', url: `https://mono.test/b${step}`, title: `B${step}` }));
+        burstHistory.push(makeDshcwObs(step, { tool: 'snapshot', url: `https://mono.test/b${step}`, title: `B${step}` }));
         if (step === 4) {
-          burstHistory.push(...makeReadImagePair('b_ri_0', 'C:\\Temp\\windows-computer-use-b0.png', { imageData: 'B_IMG_0' }));
+          burstHistory.push(...makeReadImagePair('b_ri_0', 'C:\\Temp\\dsh-control-windows-b0.png', { imageData: 'B_IMG_0' }));
         }
       } else {
-        burstHistory.push(...makeReadImagePair(`b_ri_${step}`, `C:\\Temp\\windows-computer-use-b${step}.png`, { imageData: `B_IMG_${step}` }));
+        burstHistory.push(...makeReadImagePair(`b_ri_${step}`, `C:\\Temp\\dsh-control-windows-b${step}.png`, { imageData: `B_IMG_${step}` }));
       }
       const cur = compactHistoricalObservations(burstHistory, { keepRecent: 3, keepRecentImages: 1, stride: 6 });
       if (prevBurst && JSON.stringify(cur.slice(0, prevBurst.length)) !== JSON.stringify(prevBurst)) {
@@ -1228,7 +1228,7 @@ try {
     // 9b. Action-outline inversion repro: 2 anchored heavy batch actions BEFORE obs 6 + 8 tail heavy batch actions AFTER obs 6
     const makeHeavyBatch = (id) => ({
       role: 'tool',
-      toolName: 'mcp__wincu__windows_computer_use_batch',
+      toolName: 'mcp__dshcw__dsh_control_windows_batch',
       content: JSON.stringify({
         ok: true,
         action: 'batch',
@@ -1239,7 +1239,7 @@ try {
     });
     const invActHistory = [{ role: 'user', content: [{ type: 'text', text: 'Monotonic action compaction check' }] }];
     for (let s = 1; s <= 6; s++) {
-      invActHistory.push(makeWincuObs(s, { tool: 'snapshot', url: `https://mono.test/a${s}`, title: `A${s}` }));
+      invActHistory.push(makeDshcwObs(s, { tool: 'snapshot', url: `https://mono.test/a${s}`, title: `A${s}` }));
       if (s === 2) invActHistory.push(makeHeavyBatch(0));
       if (s === 4) invActHistory.push(makeHeavyBatch(1));
     }
@@ -1275,7 +1275,7 @@ try {
       steps: [
         {
           index: 1,
-          tool: 'windows_computer_use_snapshot',
+          tool: 'dsh_control_windows_snapshot',
           ok: true,
           status: 'observed',
           workingAnchor: '[Working Anchor] confirmedSlots=1[snapshot(Dashboard)] unsettledRisk=none',
@@ -1287,7 +1287,7 @@ try {
           status: 'observed',
           compacted: true,
           message: {
-            content: [{ type: 'text', text: '[compacted wincu screenshot: windows-computer-use-123.png] (images=3)' }],
+            content: [{ type: 'text', text: '[compacted dshcw screenshot: dsh-control-windows-123.png] (images=3)' }],
           },
         },
         {
@@ -1296,7 +1296,7 @@ try {
           ok: true,
           status: 'observed',
           message: {
-            content: [{ type: 'text', text: '[compacted wincu screenshot: wcu-shot-456.png]' }],
+            content: [{ type: 'text', text: '[compacted dshcw screenshot: dshcw-shot-456.png]' }],
           },
         },
         {
@@ -1310,14 +1310,14 @@ try {
         },
         {
           index: 5,
-          tool: 'windows_computer_use_type_text',
+          tool: 'dsh_control_windows_type_text',
           ok: true,
           privacyCurtain: true,
           workingAnchor: '[Working Anchor] LEAKED_PRIVACY_CURTAIN_ANCHOR',
         },
         {
           index: 6,
-          tool: 'windows_computer_use_type_text',
+          tool: 'dsh_control_windows_type_text',
           ok: true,
           receipt: { privacyCurtain: true, workingAnchor: '[Working Anchor] LEAKED_RECEIPT_PRIVACY_ANCHOR' },
         },
@@ -1327,9 +1327,9 @@ try {
     assert.equal(
       reportBuilt.readImageCompactedCount,
       6,
-      `turn-report must count [compacted wincu screenshot: ...] (images=3) + (1) + [compacted image: read_image] (images=2) = 6, got ${reportBuilt.readImageCompactedCount}`,
+      `turn-report must count [compacted dshcw screenshot: ...] (images=3) + (1) + [compacted image: read_image] (images=2) = 6, got ${reportBuilt.readImageCompactedCount}`,
     );
-    assert.ok(reportBuilt.html.includes('data-wcu-read-image-compacted="6"'));
+    assert.ok(reportBuilt.html.includes('data-dshcw-read-image-compacted="6"'));
     assert.equal(reportBuilt.workingAnchor.includes('LEAKED_PRIVACY_CURTAIN_ANCHOR'), false, 'extractWorkingAnchorSummary must skip privacyCurtain steps');
     assert.equal(reportBuilt.workingAnchor.includes('LEAKED_RECEIPT_PRIVACY_ANCHOR'), false, 'extractWorkingAnchorSummary must skip receipt.privacyCurtain steps');
     assert.ok(reportBuilt.workingAnchor.includes('Dashboard'), 'non-privacy earlier step Working Anchor must still be surfaced');
@@ -1362,7 +1362,7 @@ try {
     };
     const natPortPath = '/mnt/c/Users/Alice/AppData/Local/Google/Chrome/User Data/DevToolsActivePort';
     const wslNatReport = await runFourLayerDoctor(healthyProbes, {
-      env: { WSL_DISTRO_NAME: 'Ubuntu-24.04', DISPLAY: ':0', WCU_WIN_LOCALAPPDATA: '/mnt/c/Users/Alice/AppData/Local' },
+      env: { WSL_DISTRO_NAME: 'Ubuntu-24.04', DISPLAY: ':0', DSHCW_WIN_LOCALAPPDATA: '/mnt/c/Users/Alice/AppData/Local' },
       deps: {
         platform: 'linux',
         wsl: true,
@@ -1383,7 +1383,7 @@ try {
     const pkgVer = JSON.parse(readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version;
     const badHelpers = {};
     for (const h of EXPECTED_NATIVE_DLL_HELPERS) {
-      const file = `wcu-${h}-netfx.dll`;
+      const file = `dshcw-${h}-netfx.dll`;
       const bytes = Buffer.from(`MZ-${h}`);
       writeFileSync(path.join(badWinNativeDir, file), h === 'ocr' ? Buffer.from('TAMPERED') : bytes);
       badHelpers[h] = {
@@ -1438,7 +1438,7 @@ try {
     const hooks = new Map();
     const routes = new Map();
     const disposers = [];
-    let registeredWincuCmd = null;
+    let registeredDshcwCmd = null;
     const liveCtx = {
       logger: { info() {}, warn() {}, error() {} },
       tools: { schemas: () => [] },
@@ -1467,8 +1467,8 @@ try {
             ...liveCtx,
             commands: {
               register(cmd) {
-                registeredWincuCmd = cmd;
-                return () => { registeredWincuCmd = null; };
+                registeredDshcwCmd = cmd;
+                return () => { registeredDshcwCmd = null; };
               },
             },
           });
@@ -1502,7 +1502,7 @@ try {
       for (const fn of hooks.get('session/event') ?? []) fn(sess, ev);
     };
     const isAnchorMsg = (m) =>
-      m?.role === 'user' && m?.source?.kind === 'plugin:windows-computer-use' && m?.source?.form === 'working-anchor';
+      m?.role === 'user' && m?.source?.kind === 'plugin:dsh-control-windows' && m?.source?.form === 'working-anchor';
 
     // Faithful DSH Session surface double (supports surface.nodes, eventAt, deriveEventMessage,
     // deriveMessages, surfaceOp replace, fork, restore, and optional legacy events-only mode).
@@ -1610,7 +1610,7 @@ try {
 
     const prevDshHome267 = process.env.DSH_HOME;
     const isoDshHome267 = path.join(root, 'iso-dsh-267');
-    mkdirSync(path.join(isoDshHome267, 'dsh-computer-use-win'), { recursive: true });
+    mkdirSync(path.join(isoDshHome267, 'dsh-control-windows'), { recursive: true });
     process.env.DSH_HOME = isoDshHome267;
     try {
       await liveAdapter.apply(liveCtx, {
@@ -1622,25 +1622,25 @@ try {
         taskListMode: 'plan',
       });
 
-      const execWcu = (agentObj, shortTool, args, responseObj) =>
+      const execDshcw = (agentObj, shortTool, args, responseObj) =>
         runChain(
           'tools/execute',
-          [{ name: `mcp__wincu__windows_computer_use_${shortTool}`, arguments: args, agent: agentObj }],
+          [{ name: `mcp__dshcw__dsh_control_windows_${shortTool}`, arguments: args, agent: agentObj }],
           async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify(responseObj) }] }),
         );
 
-      // 12a. Core #267 repro: 9 WCU steps in Turn 1 -> turn/end -> Turn 2 (3 pure-code steps),
+      // 12a. Core #267 repro: 9 DSHCW steps in Turn 1 -> turn/end -> Turn 2 (3 pure-code steps),
       //      Turn 3 (1 zero-tool reply), Turn 4 (33 pure-code steps) => 0 new working-anchor injections,
       //      even after Live Compact replaces Turn 1's anchor!
       const s1 = createSurfaceSession('sess-267-main');
       const a1 = { id: s1.id, session: s1, phase: { kind: 'running', turn: 1 } };
       s1.append('turn/start', { turn: 1 });
-      // Provide plan on step 1 so planNudge does not interfere with 12a; execute 9 WCU desktop steps.
-      await execWcu(a1, 'snapshot', { plan: ['Inspect', 'Edit', 'Verify'], task: 'Inspect' }, {
+      // Provide plan on step 1 so planNudge does not interfere with 12a; execute 9 DSHCW desktop steps.
+      await execDshcw(a1, 'snapshot', { plan: ['Inspect', 'Edit', 'Verify'], task: 'Inspect' }, {
         ok: true, action: 'snapshot', window: { name: 'Editor - Demo', processName: 'notepad.exe', nativeWindowHandle: 4001 },
       });
       for (let i = 2; i <= 9; i++) {
-        await execWcu(a1, i <= 4 ? 'click' : 'snapshot', { nativeWindowHandle: 4001 }, {
+        await execDshcw(a1, i <= 4 ? 'click' : 'snapshot', { nativeWindowHandle: 4001 }, {
           ok: true, action: i <= 4 ? 'click' : 'snapshot', window: { name: 'Editor - Demo', processName: 'notepad.exe', nativeWindowHandle: 4001 },
           ...(i === 6 ? { handoffState: 'awaiting_human' } : {}), // stale step handoffState must NOT override live idle!
         });
@@ -1659,7 +1659,7 @@ try {
         const res = await runCommittedStep(a1, 1, []);
         activeTurnExtra += res.committed.filter((e) => isAnchorMsg(e.data)).length;
       }
-      assert.equal(activeTurnExtra, 0, '32 unchanged steps in active WCU turn must add 0 duplicate anchors');
+      assert.equal(activeTurnExtra, 0, '32 unchanged steps in active DSHCW turn must add 0 duplicate anchors');
 
       // End Turn 1 cleanly
       s1.append('turn/end', { turn: 1, reason: { kind: 'completed' } });
@@ -1676,7 +1676,7 @@ try {
           const res = await runCommittedStep(a1, turnNum, claimed);
           crossTurnInjections += res.committed.filter((e) => isAnchorMsg(e.data)).length;
         }
-        // Compact Turn 1's anchor mid-Turn 4: completed old WCU task MUST NOT zombie-resurrect!
+        // Compact Turn 1's anchor mid-Turn 4: completed old DSHCW task MUST NOT zombie-resurrect!
         if (turnNum === 4) {
           s1.replaceRange(t1AnchorSeq, t1AnchorSeq, '[Compacted old desktop turn 1]');
           for (let afterCut = 0; afterCut < 5; afterCut++) {
@@ -1692,15 +1692,15 @@ try {
       const unknownTurnRes = await runCommittedStep({ id: s1.id, session: s1, phase: { kind: 'idle' } }, undefined, []);
       assert.equal(unknownTurnRes.committed.filter((e) => isAnchorMsg(e.data)).length, 0, 'unknown turn after done timeline must inject 0');
 
-      // Turn 5: actually calls a WCU tool -> priorContext resumes cross-turn continuity cleanly!
+      // Turn 5: actually calls a DSHCW tool -> priorContext resumes cross-turn continuity cleanly!
       a1.phase = { kind: 'running', turn: 5 };
       s1.append('turn/start', { turn: 5 });
-      await execWcu(a1, 'snapshot', { plan: ['Continue'], task: 'Continue', nativeWindowHandle: 4001 }, {
+      await execDshcw(a1, 'snapshot', { plan: ['Continue'], task: 'Continue', nativeWindowHandle: 4001 }, {
         ok: true, action: 'snapshot', window: { name: 'Editor - Demo', processName: 'notepad.exe', nativeWindowHandle: 4001 },
       });
       const t5Res = await runCommittedStep(a1, 5, []);
       const t5Anchors = t5Res.committed.filter((e) => isAnchorMsg(e.data));
-      assert.equal(t5Anchors.length, 1, 'Turn 5 after real WCU call must resume continuity anchor via priorContext');
+      assert.equal(t5Anchors.length, 1, 'Turn 5 after real DSHCW call must resume continuity anchor via priorContext');
       assert.match(t5Anchors[0].data.content[0].text, /steps=1.*prev=t1:/);
 
       // Ended with stopped/failed: next pure-code turn must NOT treat it as active either!
@@ -1719,7 +1719,7 @@ try {
       s2.append('turn/start', { turn: 1 });
       // 5 list_windows probe steps WITHOUT plan -> triggers BOTH 5-step summary AND needsPlanNudge!
       for (let i = 1; i <= 5; i++) {
-        await execWcu(a2, 'list_windows', {}, {
+        await execDshcw(a2, 'list_windows', {}, {
           ok: true, action: 'list_windows', windows: [{ name: 'Doc.txt - Notepad', processName: 'notepad.exe', nativeWindowHandle: 5001 }],
           window: { name: 'Doc.txt - Notepad', processName: 'notepad.exe', nativeWindowHandle: 5001 },
         });
@@ -1760,19 +1760,19 @@ try {
 
       // A -> B -> C -> A via pause handoff (B) -> resume (C: resuming_verify) -> stop back to idle (exact A!)
       const callHandoffRoute = async (method, bodyObj = null, query = '') => {
-        const handler = routes.get('/dsh-computer-use-win/api/handoff');
+        const handler = routes.get('/dsh-control-windows/api/handoff');
         assert.equal(typeof handler, 'function', 'handoff route must be registered');
         const payload = bodyObj ? Buffer.from(JSON.stringify(bodyObj), 'utf8') : null;
         let statusCode = 0;
         let outBody = '';
         const req = {
           method,
-          url: '/dsh-computer-use-win/api/handoff' + query,
+          url: '/dsh-control-windows/api/handoff' + query,
           headers: {
             host: '127.0.0.1:7000',
             origin: 'http://127.0.0.1:7000',
             'sec-fetch-site': 'same-origin',
-            'x-wcu-request': '1',
+            'x-dshcw-request': '1',
             ...(payload ? { 'content-type': 'application/json' } : {}),
           },
           socket: { remoteAddress: '127.0.0.1' },
@@ -1801,7 +1801,7 @@ try {
         assert.equal(stopRes.statusCode, 200, `stop failed: ${JSON.stringify(stopRes.body)}`);
         return stopRes;
       };
-      const pause1 = await registeredWincuCmd.handler({ commandId: 'p267-1', agent: a2, rawInput: 'pause', sessionId: s2.id });
+      const pause1 = await registeredDshcwCmd.handler({ commandId: 'p267-1', agent: a2, rawInput: 'pause', sessionId: s2.id });
       assert.equal(pause1.kind, 'success');
       const stepB = await runCommittedStep(a2, 1, []);
       const anchorB = stepB.committed.find((e) => isAnchorMsg(e.data));
@@ -1815,7 +1815,7 @@ try {
       const stepB2 = await runCommittedStep(a2, 1, []);
       assert.equal(stepB2.committed.filter((e) => isAnchorMsg(e.data)).length, 0, 'unchanged paused step must skip');
       // Resume -> resuming_verify (C)
-      const resume1 = await registeredWincuCmd.handler({ commandId: 'r267-1', agent: a2, rawInput: 'resume', sessionId: s2.id });
+      const resume1 = await registeredDshcwCmd.handler({ commandId: 'r267-1', agent: a2, rawInput: 'resume', sessionId: s2.id });
       assert.equal(resume1.kind, 'success');
       const stepC = await runCommittedStep(a2, 1, []);
       const anchorC = stepC.committed.find((e) => isAnchorMsg(e.data));
@@ -1880,7 +1880,7 @@ try {
       a2.phase = { kind: 'running', turn: 2 };
       s2.append('turn/start', { turn: 2 });
       // list_windows probe triggers Turn 2 planNudge despite Turn 1 having committed the exact same PLAN_NUDGE_TEXT
-      await execWcu(a2, 'list_windows', {}, {
+      await execDshcw(a2, 'list_windows', {}, {
         ok: true, action: 'list_windows', windows: [{ name: 'notes.txt* - Notepad', processName: 'notepad.exe', nativeWindowHandle: 5002 }],
       });
       const t2PlanOnly = await runCommittedStep(a2, 2, []);
@@ -1891,7 +1891,7 @@ try {
       assert.equal(t2PlanRepeat.committed.filter((e) => isAnchorMsg(e.data)).length, 0, 'same-turn planNudge must not repeat after commit');
 
       // Now execute planned set_value producing dirty state (<5 steps in Turn 2)
-      await execWcu(a2, 'set_value', { plan: ['Edit notes'], task: 'Edit notes', nativeWindowHandle: 5002, elementId: 'e1', value: 'x' }, {
+      await execDshcw(a2, 'set_value', { plan: ['Edit notes'], task: 'Edit notes', nativeWindowHandle: 5002, elementId: 'e1', value: 'x' }, {
         ok: true, action: 'set_value', windowObservation: { hwnd: 5002, title: 'notes.txt* - Notepad', processName: 'notepad.exe' },
         v7: { v: 1, backend: 'uia', dispatch: 'sent', outcome: 'confirmed' },
       });
@@ -1903,13 +1903,13 @@ try {
       const t2DirtyQuiet = await runCommittedStep(a2, 2, []);
       assert.equal(t2DirtyQuiet.committed.filter((e) => isAnchorMsg(e.data)).length, 0, 'unchanged dirty step must skip');
       // Ctrl+S clears dirty state -> no dirty reminder
-      await execWcu(a2, 'keypress', { nativeWindowHandle: 5002, keys: 'Ctrl+S' }, {
+      await execDshcw(a2, 'keypress', { nativeWindowHandle: 5002, keys: 'Ctrl+S' }, {
         ok: true, action: 'keypress', v7: { backend: 'uia', outcome: 'confirmed' },
       });
       const t2Clean = await runCommittedStep(a2, 2, []);
       assert.equal(t2Clean.committed.filter((e) => isAnchorMsg(e.data) && /UNSAVED:|UNCOMMITTED:/.test(e.data.content[0].text)).length, 0, 'Ctrl+S must clear dirty reminder');
       // Re-edit same doc in same turn -> dirty rev bumped -> MUST re-emit [UNSAVED: notes.txt]!
-      await execWcu(a2, 'set_value', { nativeWindowHandle: 5002, elementId: 'e1', value: 'y' }, {
+      await execDshcw(a2, 'set_value', { nativeWindowHandle: 5002, elementId: 'e1', value: 'y' }, {
         ok: true, action: 'set_value', windowObservation: { hwnd: 5002, title: 'notes.txt* - Notepad', processName: 'notepad.exe' },
         v7: { v: 1, backend: 'uia', dispatch: 'sent', outcome: 'confirmed' },
       });
@@ -1918,12 +1918,12 @@ try {
       assert.ok(t2DirtyMsg2 && /UNSAVED:.*notes\.txt/i.test(t2DirtyMsg2.data.content[0].text), 're-dirty after save must re-emit UNSAVED reminder');
 
       // Two distinct handoffs with identical text on a <5-step turn MUST both emit!
-      const pH1 = await registeredWincuCmd.handler({ commandId: 'ph-1', agent: a2, rawInput: 'pause', sessionId: s2.id });
+      const pH1 = await registeredDshcwCmd.handler({ commandId: 'ph-1', agent: a2, rawInput: 'pause', sessionId: s2.id });
       assert.equal(pH1.kind, 'success');
       const h1Step = await runCommittedStep(a2, 2, []);
       assert.ok(h1Step.committed.some((e) => isAnchorMsg(e.data) && e.data.content[0].text.includes('handoff=paused_by_user')), 'first distinct handoff must emit');
       await stopActiveHandoff(s2.id);
-      const pH2 = await registeredWincuCmd.handler({ commandId: 'ph-2', agent: a2, rawInput: 'pause', sessionId: s2.id });
+      const pH2 = await registeredDshcwCmd.handler({ commandId: 'ph-2', agent: a2, rawInput: 'pause', sessionId: s2.id });
       assert.equal(pH2.kind, 'success');
       const h2Step = await runCommittedStep(a2, 2, []);
       assert.ok(h2Step.committed.some((e) => isAnchorMsg(e.data) && e.data.content[0].text.includes('handoff=paused_by_user')), 'second distinct handoff with identical text must also emit');
@@ -1940,7 +1940,7 @@ try {
         const sDirty = createSurfaceSession('sess-267-p1-dirty');
         const aDirty = { id: sDirty.id, session: sDirty, phase: { kind: 'running', turn: 1 } };
         sDirty.append('turn/start', { turn: 1 });
-        await execWcu(aDirty, 'set_value', { plan: ['Edit notes'], task: 1, nativeWindowHandle: 5002, elementId: 'e1', value: 'draft' }, {
+        await execDshcw(aDirty, 'set_value', { plan: ['Edit notes'], task: 1, nativeWindowHandle: 5002, elementId: 'e1', value: 'draft' }, {
           ok: true, action: 'set_value', windowObservation: { hwnd: 5002, title: 'notes.txt - Notepad', processName: 'notepad.exe' },
           v7: { v: 1, backend: 'uia', dispatch: 'sent', outcome: 'confirmed' },
         });
@@ -1965,7 +1965,7 @@ try {
         assert.equal(d2AfterCutQuiet.committed.filter((e) => isAnchorMsg(e.data)).length, 0, 'step after dirty recovery must stay quiet');
 
         // Return to same doc (title still has no '*') -> snapshot keeps UNSAVED intact!
-        await execWcu(aDirty, 'snapshot', { plan: ['Verify notes'], task: 1, nativeWindowHandle: 5002 }, {
+        await execDshcw(aDirty, 'snapshot', { plan: ['Verify notes'], task: 1, nativeWindowHandle: 5002 }, {
           ok: true, action: 'snapshot', window: { name: 'notes.txt - Notepad', processName: 'notepad.exe', nativeWindowHandle: 5002 },
         });
         const d2Resume = await runCommittedStep(aDirty, 2, []);
@@ -1976,7 +1976,7 @@ try {
         assert.equal(d2ResumeQuiet.committed.filter((e) => isAnchorMsg(e.data)).length, 0, 'unchanged step after T2 snapshot must stay quiet');
         sDirty.append('turn/end', { turn: 2, reason: { kind: 'completed' } });
 
-        // Bounded carry-over: T3 is a pure-code turn (0 WCU calls) that finishes -> T4 cut must NOT resurrect stale debt forever!
+        // Bounded carry-over: T3 is a pure-code turn (0 DSHCW calls) that finishes -> T4 cut must NOT resurrect stale debt forever!
         aDirty.phase = { kind: 'running', turn: 3 };
         sDirty.append('turn/start', { turn: 3 });
         const d3Pure = await runCommittedStep(aDirty, 3, []);
@@ -1994,18 +1994,18 @@ try {
           const sRes = createSurfaceSession(`sess-267-p1-${resolutionKind}`);
           const aRes = { id: sRes.id, session: sRes, phase: { kind: 'running', turn: 1 } };
           sRes.append('turn/start', { turn: 1 });
-          await execWcu(aRes, 'set_value', { plan: ['Edit'], task: 1, nativeWindowHandle: 5010, elementId: 'e1', value: 'v' }, {
+          await execDshcw(aRes, 'set_value', { plan: ['Edit'], task: 1, nativeWindowHandle: 5010, elementId: 'e1', value: 'v' }, {
             ok: true, action: 'set_value', windowObservation: { hwnd: 5010, title: 'doc.txt - Notepad', processName: 'notepad.exe' },
             v7: { v: 1, backend: 'uia', dispatch: 'sent', outcome: 'confirmed' },
           });
           const e1 = (await runCommittedStep(aRes, 1, [])).committed.find((e) => isAnchorMsg(e.data));
           assert.ok(e1);
           if (resolutionKind === 'saved') {
-            await execWcu(aRes, 'keypress', { nativeWindowHandle: 5010, keys: 'Ctrl+S' }, {
+            await execDshcw(aRes, 'keypress', { nativeWindowHandle: 5010, keys: 'Ctrl+S' }, {
               ok: true, action: 'keypress', v7: { backend: 'uia', outcome: 'confirmed' },
             });
           } else {
-            await execWcu(aRes, 'close_window', { nativeWindowHandle: 5010 }, {
+            await execDshcw(aRes, 'close_window', { nativeWindowHandle: 5010 }, {
               ok: true, action: 'close_window', closed: true, windowObservation: { hwnd: 5010, title: 'doc.txt - Notepad', processName: 'notepad.exe' },
               v7: { backend: 'uia', outcome: 'confirmed' },
             });
@@ -2016,7 +2016,7 @@ try {
           sRes.append('turn/start', { turn: 2 });
           const r2Pre = await runCommittedStep(aRes, 2, []);
           assert.equal(r2Pre.committed.filter((e) => isAnchorMsg(e.data)).length, 0, `${resolutionKind} doc must not resurrect UNSAVED on T2`);
-          await execWcu(aRes, 'snapshot', { plan: ['Check'], task: 1, nativeWindowHandle: 5010 }, {
+          await execDshcw(aRes, 'snapshot', { plan: ['Check'], task: 1, nativeWindowHandle: 5010 }, {
             ok: true, action: 'snapshot', window: { name: 'doc.txt - Notepad', processName: 'notepad.exe', nativeWindowHandle: 5010 },
           });
           const r2Snap = await runCommittedStep(aRes, 2, []);
@@ -2029,7 +2029,7 @@ try {
         const sShortHandoff = createSurfaceSession('sess-267-p2-short-handoff');
         const aShortHandoff = { id: sShortHandoff.id, session: sShortHandoff, phase: { kind: 'running', turn: 1 } };
         sShortHandoff.append('turn/start', { turn: 1 });
-        const snapShort = (args = {}) => execWcu(aShortHandoff, 'snapshot', args, {
+        const snapShort = (args = {}) => execDshcw(aShortHandoff, 'snapshot', args, {
           ok: true, action: 'snapshot', window: { name: 'Draft - Editor', processName: 'notepad.exe', nativeWindowHandle: 9381 },
         });
         await snapShort({ plan: ['Inspect', 'Edit'], task: 1 });
@@ -2038,7 +2038,7 @@ try {
         assert.equal(shBefore.length, 1);
         assert.ok(shBefore[0].includes(REDUNDANT_PLAN_ANCHOR_TAG));
 
-        const shPause = await registeredWincuCmd.handler({ commandId: 'p267-sh-pause', agent: aShortHandoff, rawInput: 'pause', sessionId: sShortHandoff.id });
+        const shPause = await registeredDshcwCmd.handler({ commandId: 'p267-sh-pause', agent: aShortHandoff, rawInput: 'pause', sessionId: sShortHandoff.id });
         assert.equal(shPause.kind, 'success');
         const shDuring = (await runCommittedStep(aShortHandoff, 1, [])).committed.filter((e) => isAnchorMsg(e.data)).map((e) => e.data.content[0].text);
         assert.equal(shDuring.length, 1, 'pause during short-turn redundant plan must emit handoff');
@@ -2048,7 +2048,7 @@ try {
         const shQuiet = (await runCommittedStep(aShortHandoff, 1, [])).committed.filter((e) => isAnchorMsg(e.data));
         assert.equal(shQuiet.length, 0, 'unchanged paused short-turn step must stay quiet');
 
-        const shResume = await registeredWincuCmd.handler({ commandId: 'p267-sh-resume', agent: aShortHandoff, rawInput: 'resume', sessionId: sShortHandoff.id });
+        const shResume = await registeredDshcwCmd.handler({ commandId: 'p267-sh-resume', agent: aShortHandoff, rawInput: 'resume', sessionId: sShortHandoff.id });
         assert.equal(shResume.kind, 'success');
         const shAfterResume = (await runCommittedStep(aShortHandoff, 1, [])).committed.filter((e) => isAnchorMsg(e.data)).map((e) => e.data.content[0].text);
         assert.equal(shAfterResume.length, 1, 'resume during short-turn redundant plan must emit resuming_verify');
@@ -2060,9 +2060,9 @@ try {
         const sUncommHandoff = createSurfaceSession('sess-267-p2-uncomm-handoff');
         const aUncommHandoff = { id: sUncommHandoff.id, session: sUncommHandoff, phase: { kind: 'running', turn: 1 } };
         sUncommHandoff.append('turn/start', { turn: 1 });
-        await execWcu(aUncommHandoff, 'snapshot', { plan: ['A', 'B'], task: 1 }, { ok: true, action: 'snapshot', window: { name: 'Doc', processName: 'notepad.exe', nativeWindowHandle: 9382 } });
-        await execWcu(aUncommHandoff, 'snapshot', { plan: ['A', 'B'], task: 2 }, { ok: true, action: 'snapshot', window: { name: 'Doc', processName: 'notepad.exe', nativeWindowHandle: 9382 } });
-        await registeredWincuCmd.handler({ commandId: 'p267-uh-pause', agent: aUncommHandoff, rawInput: 'pause', sessionId: sUncommHandoff.id });
+        await execDshcw(aUncommHandoff, 'snapshot', { plan: ['A', 'B'], task: 1 }, { ok: true, action: 'snapshot', window: { name: 'Doc', processName: 'notepad.exe', nativeWindowHandle: 9382 } });
+        await execDshcw(aUncommHandoff, 'snapshot', { plan: ['A', 'B'], task: 2 }, { ok: true, action: 'snapshot', window: { name: 'Doc', processName: 'notepad.exe', nativeWindowHandle: 9382 } });
+        await registeredDshcwCmd.handler({ commandId: 'p267-uh-pause', agent: aUncommHandoff, rawInput: 'pause', sessionId: sUncommHandoff.id });
         const uhCombined = (await runCommittedStep(aUncommHandoff, 1, [])).committed.filter((e) => isAnchorMsg(e.data)).map((e) => e.data.content[0].text);
         assert.equal(uhCombined.length, 1);
         assert.ok(uhCombined[0].includes(REDUNDANT_PLAN_ANCHOR_TAG) && uhCombined[0].includes('handoff=paused_by_user'), 'uncommitted redundant plan + pause must include both');
@@ -2082,7 +2082,7 @@ try {
         const sRed = createSurfaceSession('sess-267-p2-redundant');
         const aRed = { id: sRed.id, session: sRed, phase: { kind: 'running', turn: 1 } };
         sRed.append('turn/start', { turn: 1 });
-        const snapRed = (args = {}) => execWcu(aRed, 'snapshot', args, {
+        const snapRed = (args = {}) => execDshcw(aRed, 'snapshot', args, {
           ok: true, action: 'snapshot', window: { name: 'Draft - Editor', processName: 'notepad.exe', nativeWindowHandle: 9383 },
         });
         const redPlan = { plan: ['Inspect', 'Edit'], task: 1 };
@@ -2111,12 +2111,12 @@ try {
         const sConf = createSurfaceSession('sess-267-p2-confirm');
         const aConf = { id: sConf.id, session: sConf, phase: { kind: 'running', turn: 1 } };
         sConf.append('turn/start', { turn: 1 });
-        await execWcu(aConf, 'list_windows', {}, { ok: true, action: 'list_windows', windows: [] });
+        await execDshcw(aConf, 'list_windows', {}, { ok: true, action: 'list_windows', windows: [] });
         // Unproposed message with same source + PLAN_NUDGE_TEXT must NOT confirm current turn's planNudge!
         sConf.append('user/message', {
           id: 'unproposed-nudge-1',
           role: 'user',
-          source: { kind: 'plugin:windows-computer-use', form: 'working-anchor' },
+          source: { kind: 'plugin:dsh-control-windows', form: 'working-anchor' },
           content: [{ type: 'text', text: PLAN_NUDGE_TEXT }],
         }, { surfaceOp: 'append' });
         const proposed1 = (await runCommittedStep(aConf, 1, [], { commit: false })).dec.messages.filter(isAnchorMsg);
@@ -2133,7 +2133,7 @@ try {
         // Now add 4 more list_windows steps (total 5) so proposal contains BOTH summary AND PLAN_NUDGE_TEXT;
         // outer plugin strips PLAN_NUDGE_TEXT while keeping summary & same id -> planNudge must still retry!
         for (let i = 0; i < 4; i++) {
-          await execWcu(aConf, 'list_windows', {}, { ok: true, action: 'list_windows', windows: [] });
+          await execDshcw(aConf, 'list_windows', {}, { ok: true, action: 'list_windows', windows: [] });
         }
         const proposedMulti = (await runCommittedStep(aConf, 1, [], { commit: false })).dec.messages.filter(isAnchorMsg);
         assert.equal(proposedMulti.length, 1);
@@ -2159,30 +2159,30 @@ try {
           const sClose = createSurfaceSession(`sess-267-r3-close-${closeScenario}`);
           const aClose = { id: sClose.id, session: sClose, phase: { kind: 'running', turn: 1 } };
           sClose.append('turn/start', { turn: 1 });
-          await execWcu(aClose, 'set_value', { plan: ['Edit'], task: 1, nativeWindowHandle: 5002, elementId: 'e1', value: 'v' }, {
+          await execDshcw(aClose, 'set_value', { plan: ['Edit'], task: 1, nativeWindowHandle: 5002, elementId: 'e1', value: 'v' }, {
             ok: true, action: 'set_value', windowObservation: { hwnd: 5002, title: 'notes.txt - Notepad', processName: 'notepad.exe' },
             v7: { v: 1, backend: 'uia', dispatch: 'sent', outcome: 'confirmed' },
           });
           for (let i = 0; i < 3; i++) {
-            await execWcu(aClose, 'snapshot', { nativeWindowHandle: 5002 }, {
+            await execDshcw(aClose, 'snapshot', { nativeWindowHandle: 5002 }, {
               ok: true, action: 'snapshot', window: { name: 'notes.txt - Notepad', processName: 'notepad.exe', nativeWindowHandle: 5002 },
             });
           }
           if (closeScenario === 'vetoed_modal') {
-            await execWcu(aClose, 'close_window', { nativeWindowHandle: 5002 }, {
+            await execDshcw(aClose, 'close_window', { nativeWindowHandle: 5002 }, {
               ok: true, action: 'close_window', posted: true, closed: false, modalDialogDetected: true,
               windowObservation: { hwnd: 5002, title: 'notes.txt - Notepad', processName: 'notepad.exe' },
             });
-            await execWcu(aClose, 'keypress', { nativeWindowHandle: 5002, keys: 'Escape' }, {
+            await execDshcw(aClose, 'keypress', { nativeWindowHandle: 5002, keys: 'Escape' }, {
               ok: true, action: 'keypress', windowObservation: { hwnd: 5002, title: 'notes.txt - Notepad', processName: 'notepad.exe' },
             });
           } else if (closeScenario === 'omitted_closed') {
-            await execWcu(aClose, 'close_window', { nativeWindowHandle: 5002 }, {
+            await execDshcw(aClose, 'close_window', { nativeWindowHandle: 5002 }, {
               ok: true, action: 'close_window', posted: true,
               windowObservation: { hwnd: 5002, title: 'notes.txt - Notepad', processName: 'notepad.exe' },
             });
           } else {
-            await execWcu(aClose, 'close_window', { nativeWindowHandle: 5003 }, {
+            await execDshcw(aClose, 'close_window', { nativeWindowHandle: 5003 }, {
               ok: true, action: 'close_window', closed: true,
               windowObservation: { hwnd: 5003, title: 'another.txt - Notepad', processName: 'notepad.exe' },
             });
@@ -2198,7 +2198,7 @@ try {
           const t2CloseEv = t2CloseRes.committed.find((e) => isAnchorMsg(e.data));
           assert.ok(t2CloseEv && /\[UNSAVED:\s*notes\.txt - Notepad/.test(t2CloseEv.data.content[0].text), `${closeScenario} must recover UNSAVED on T2 after cut`);
           // Confirmed close of actual dirty HWND 5002 DOES clear!
-          await execWcu(aClose, 'close_window', { nativeWindowHandle: 5002 }, {
+          await execDshcw(aClose, 'close_window', { nativeWindowHandle: 5002 }, {
             ok: true, action: 'close_window', closed: true,
             windowObservation: { hwnd: 5002, title: 'notes.txt - Notepad', processName: 'notepad.exe' },
           });
@@ -2211,7 +2211,7 @@ try {
           sClose.append('turn/end', { turn: 3, reason: { kind: 'completed' } });
         }
 
-        // (2) P2-1: Pure non-WCU session with 1000 user/messages + 33 empty pre-steps -> ZERO eventAt scans!
+        // (2) P2-1: Pure non-DSHCW session with 1000 user/messages + 33 empty pre-steps -> ZERO eventAt scans!
         //     And deduped active pre-step scans committed surface at most ONCE!
         const sScan = createSurfaceSession('sess-267-r3-zero-scan');
         const aScan = { id: sScan.id, session: sScan, phase: { kind: 'running', turn: 1 } };
@@ -2226,10 +2226,10 @@ try {
           const emptyStep = await runCommittedStep(aScan, 1, []);
           assert.equal(emptyStep.committed.filter((e) => isAnchorMsg(e.data)).length, 0);
         }
-        assert.equal(eventAtCalls, 0, `pure non-WCU turns with no pending reminder must perform 0 surface eventAt scans, got ${eventAtCalls}`);
+        assert.equal(eventAtCalls, 0, `pure non-DSHCW turns with no pending reminder must perform 0 surface eventAt scans, got ${eventAtCalls}`);
         // Active turn with committed anchor right at tail -> deduped pre-step hits latest node in 1 eventAt call (not 2 scans!)
-        await execWcu(aScan, 'snapshot', { plan: ['Step'], task: 1 }, { ok: true, action: 'snapshot', window: { name: 'ScanWin', processName: 'notepad.exe', nativeWindowHandle: 9401 } });
-        await execWcu(aScan, 'snapshot', { plan: ['Step'], task: 2 }, { ok: true, action: 'snapshot', window: { name: 'ScanWin', processName: 'notepad.exe', nativeWindowHandle: 9401 } });
+        await execDshcw(aScan, 'snapshot', { plan: ['Step'], task: 1 }, { ok: true, action: 'snapshot', window: { name: 'ScanWin', processName: 'notepad.exe', nativeWindowHandle: 9401 } });
+        await execDshcw(aScan, 'snapshot', { plan: ['Step'], task: 2 }, { ok: true, action: 'snapshot', window: { name: 'ScanWin', processName: 'notepad.exe', nativeWindowHandle: 9401 } });
         await runCommittedStep(aScan, 1, []);
         eventAtCalls = 0;
         const dedupOnce = await runCommittedStep(aScan, 1, []);
@@ -2237,7 +2237,7 @@ try {
         assert.equal(eventAtCalls, 1, `deduped pre-step with tail anchor must scan committed surface once (1 eventAt call), got ${eventAtCalls}`);
         // Abort after pre-step (before append) -> turn/end MUST clear stale pendingProposals so Turn 2 empty steps do 0 scans!
         for (let i = 0; i < 3; i++) {
-          await execWcu(aScan, 'snapshot', { nativeWindowHandle: 9401 }, { ok: true, action: 'snapshot', window: { name: 'ScanWin', processName: 'notepad.exe', nativeWindowHandle: 9401 } });
+          await execDshcw(aScan, 'snapshot', { nativeWindowHandle: 9401 }, { ok: true, action: 'snapshot', window: { name: 'ScanWin', processName: 'notepad.exe', nativeWindowHandle: 9401 } });
         }
         const abortedScan = await runCommittedStep(aScan, 1, [], { abortAfterPreStep: true });
         assert.equal(abortedScan.dec.messages.filter(isAnchorMsg).length, 1);
@@ -2249,7 +2249,7 @@ try {
           const postAbortEmpty = await runCommittedStep(aScan, 2, []);
           assert.equal(postAbortEmpty.committed.filter((e) => isAnchorMsg(e.data)).length, 0);
         }
-        assert.equal(eventAtCalls, 0, `pure non-WCU steps after aborted pre-step + turn/end must perform 0 surface eventAt scans, got ${eventAtCalls}`);
+        assert.equal(eventAtCalls, 0, `pure non-DSHCW steps after aborted pre-step + turn/end must perform 0 surface eventAt scans, got ${eventAtCalls}`);
         sScan.append('turn/end', { turn: 2, reason: { kind: 'completed' } });
 
         // (3) P2-2: Window title containing 'handoff=foo' or 'handoff=paused_by_user' must NEVER be rewritten
@@ -2258,11 +2258,11 @@ try {
         const aQuote = { id: sQuote.id, session: sQuote, phase: { kind: 'running', turn: 1 } };
         sQuote.append('turn/start', { turn: 1 });
         for (let i = 1; i <= 5; i++) {
-          await execWcu(aQuote, 'snapshot', { ...(i === 1 ? { plan: ['Check'] } : {}), task: 1, nativeWindowHandle: 9402 }, {
+          await execDshcw(aQuote, 'snapshot', { ...(i === 1 ? { plan: ['Check'] } : {}), task: 1, nativeWindowHandle: 9402 }, {
             ok: true, action: 'snapshot', window: { name: 'handoff=foo', processName: 'notepad.exe', nativeWindowHandle: 9402 },
           });
         }
-        await registeredWincuCmd.handler({ commandId: 'p267-r3-quote-pause', agent: aQuote, rawInput: 'pause', sessionId: sQuote.id });
+        await registeredDshcwCmd.handler({ commandId: 'p267-r3-quote-pause', agent: aQuote, rawInput: 'pause', sessionId: sQuote.id });
         const qRes = await runCommittedStep(aQuote, 1, []);
         const qText = qRes.committed.find((e) => isAnchorMsg(e.data))?.data?.content?.[0]?.text ?? '';
         assert.ok(qText.includes('win="notepad.exe:handoff=foo"'), `window title containing handoff= must stay intact with closing quote, got: ${qText}`);
@@ -2278,7 +2278,7 @@ try {
       sForkBase.append('turn/start', { turn: 1 });
       const preAnchorSeq = sForkBase.append('user/message', { id: 'fb-u1', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'start' }] }, { surfaceOp: 'append' }).seq;
       for (let i = 1; i <= 5; i++) {
-        await execWcu(aForkBase, 'snapshot', { ...(i === 1 ? { plan: ['Step'] } : {}), task: 'Step', nativeWindowHandle: 6001 }, {
+        await execDshcw(aForkBase, 'snapshot', { ...(i === 1 ? { plan: ['Step'] } : {}), task: 'Step', nativeWindowHandle: 6001 }, {
           ok: true, action: 'snapshot', window: { name: 'ForkWin', processName: 'notepad.exe', nativeWindowHandle: 6001 },
         });
       }
@@ -2321,9 +2321,9 @@ try {
       }, { session: sLegacy });
       assert.equal(decLegacyRestore.messages.filter(isAnchorMsg).length, 1, 'legacy events-only session must restore after surfaceOp replace');
 
-      // Both desktop & browser disabled via /wincu off -> 0 injections even when active anchor was compacted away!
+      // Both desktop & browser disabled via /dshcw off -> 0 injections even when active anchor was compacted away!
       sForkBase.replaceRange(parentAnchorEv.seq, parentAnchorEv.seq, '[Compact before off]');
-      await registeredWincuCmd.handler({ commandId: 'off-267', agent: aForkBase, rawInput: 'off', sessionId: sForkBase.id });
+      await registeredDshcwCmd.handler({ commandId: 'off-267', agent: aForkBase, rawInput: 'off', sessionId: sForkBase.id });
       const sOffRes = await runCommittedStep(aForkBase, 1, []);
       assert.equal(sOffRes.committed.filter((e) => isAnchorMsg(e.data)).length, 0, 'both capabilities disabled must inject 0 anchors');
       sForkBase.append('turn/end', { turn: 1, reason: { kind: 'completed' } });

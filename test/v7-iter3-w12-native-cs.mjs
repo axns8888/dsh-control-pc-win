@@ -7,7 +7,7 @@
 //    - Unlocked ProgressFrame header vs PauseZone / Pause disc pixel clearance across 100%-250% DPI
 //    - ProgressFrame MinimumSize DPI scaling + WM_DPICHANGED up/down transitions + HostCompact DPI geometry
 //    - Controller.HideFrames per-window try/catch isolation when a frame handle is already destroyed
-//    - WcuClipboardLease prePasteAuthorizedRendered && pasteSent && !closing && sameSequence gate
+//    - DshcwClipboardLease prePasteAuthorizedRendered && pasteSent && !closing && sameSequence gate
 //      (truth-table matrix + live Win32 unsent timeout, cancelled-in-grace, preempted-in-grace, and valid delivery).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -172,7 +172,7 @@ function compileTempDll(cscPath, sourcePath, outPath, references) {
   );
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w12-native-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w12-native-'));
 const summary = {};
 
 try {
@@ -235,8 +235,8 @@ try {
   // 3. Dry-run csc.exe /warnaserror compilation in %TEMP% (never touches scripts/native/)
   // =========================================================================
   const cscPath = locateCsc();
-  const clipboardDll = path.join(root, 'wcu-iter3-w12-clipboard.dll');
-  const takeoverDll = path.join(root, 'wcu-iter3-w12-takeover.dll');
+  const clipboardDll = path.join(root, 'dshcw-iter3-w12-clipboard.dll');
+  const takeoverDll = path.join(root, 'dshcw-iter3-w12-takeover.dll');
   compileTempDll(cscPath, clipboardCsPath, clipboardDll, [
     'System.Windows.Forms.dll',
     'System.Drawing.dll',
@@ -294,7 +294,7 @@ public static class Iter3W12Harness {
   }
 
   static string ReadUnicodeOrNull(IntPtr owner) {
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
     try {
       IntPtr h = GetClipboardData(13);
       if (h == IntPtr.Zero) return null;
@@ -359,28 +359,28 @@ public static class Iter3W12Harness {
       DshTakeover.Host.ComputeHostCompactBounds(new Rectangle(0, 0, 1920, 1040), new Size(1920, 1040), Single.NaN) == new Rectangle(1344, 16, 560, 686),
       "NaN scale must fall back to 1.0x HostCompact");
 
-    // 4. WcuClipboardLease.ShouldConfirmPrePasteRead matrix
-    AssertTrue(!WcuClipboardLease.ShouldConfirmPrePasteRead(true, false, false, true, true, false, true),
+    // 4. DshcwClipboardLease.ShouldConfirmPrePasteRead matrix
+    AssertTrue(!DshcwClipboardLease.ShouldConfirmPrePasteRead(true, false, false, true, true, false, true),
       "B09 regression: prePasteAuthorizedRendered without pasteSent MUST NOT confirm on timeout");
-    AssertTrue(!WcuClipboardLease.ShouldConfirmPrePasteRead(true, false, false, true, true, true, false),
+    AssertTrue(!DshcwClipboardLease.ShouldConfirmPrePasteRead(true, false, false, true, true, true, false),
       "prePasteAuthorizedRendered without pasteSent MUST NOT confirm on grace");
-    AssertTrue(!WcuClipboardLease.ShouldConfirmPrePasteRead(true, true, true, true, true, true, true),
+    AssertTrue(!DshcwClipboardLease.ShouldConfirmPrePasteRead(true, true, true, true, true, true, true),
       "Cancelled lease (closing=true) MUST NOT confirm pre-paste read");
-    AssertTrue(!WcuClipboardLease.ShouldConfirmPrePasteRead(true, true, false, false, true, true, true),
+    AssertTrue(!DshcwClipboardLease.ShouldConfirmPrePasteRead(true, true, false, false, true, true, true),
       "Preempted owner (ownsClipboard=false) MUST NOT confirm pre-paste read");
-    AssertTrue(!WcuClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, false, true, true),
+    AssertTrue(!DshcwClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, false, true, true),
       "Changed clipboard sequence (sameSequence=false) MUST NOT confirm pre-paste read");
-    AssertTrue(!WcuClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, true, false, false),
+    AssertTrue(!DshcwClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, true, false, false),
       "Active lease inside grace window MUST NOT confirm prematurely");
-    AssertTrue(WcuClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, true, true, false),
+    AssertTrue(DshcwClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, true, true, false),
       "Valid pre-paste read + pasteSent after grace MUST confirm");
-    AssertTrue(WcuClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, true, false, true),
+    AssertTrue(DshcwClipboardLease.ShouldConfirmPrePasteRead(true, true, false, true, true, false, true),
       "Valid pre-paste read + pasteSent at timeout (not closing, intact lease) MUST confirm");
   }
 
   public static void RunPrivateStationChecks() {
     IntPtr original = GetProcessWindowStation();
-    IntPtr station = CreateWindowStation("WCU-W12-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
+    IntPtr station = CreateWindowStation("DSHCW-W12-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
     AssertTrue(station != IntPtr.Zero && SetProcessWindowStation(station), "Private WindowStation unavailable");
     IntPtr desktop = IntPtr.Zero;
     Exception failure = null;
@@ -544,7 +544,7 @@ public static class Iter3W12Harness {
 
       // Case 1 (Core B09 fix): prePasteAuthorizedRendered=true, MarkPasteSent NEVER called -> timeout MUST return false & restore original
       Clipboard.SetText("ORIG_BEFORE_UNSENT_PREPASTE");
-      using (var lease = new WcuClipboardLease("SECRET_UNSENT_PASTE", true, pid)) {
+      using (var lease = new DshcwClipboardLease("SECRET_UNSENT_PASTE", true, pid)) {
         string earlyRead = ReadUnicodeOrNull(hwnd);
         AssertTrue(earlyRead == "SECRET_UNSENT_PASTE", "Authorized early reader should materialize text");
         AssertTrue(lease.PrePasteAuthorizedRendered, "PrePasteAuthorizedRendered must be true before MarkPasteSent");
@@ -557,7 +557,7 @@ public static class Iter3W12Harness {
 
       // Case 2: restore=false + MarkPasteDispatching (no MarkPasteSent) + early authorized render -> must return false & clear clipboard
       Clipboard.SetText("ORIG_BEFORE_DISPATCH_FAIL");
-      using (var lease = new WcuClipboardLease("SECRET_DISPATCH_FAILED", false, pid)) {
+      using (var lease = new DshcwClipboardLease("SECRET_DISPATCH_FAILED", false, pid)) {
         AssertTrue(ReadUnicodeOrNull(hwnd) == "SECRET_DISPATCH_FAILED", "Authorized early read expected");
         AssertTrue(lease.PrePasteAuthorizedRendered, "PrePasteAuthorizedRendered expected");
         lease.MarkPasteDispatching(hwnd);
@@ -571,7 +571,7 @@ public static class Iter3W12Harness {
 
       // Case 3: prePasteAuthorizedRendered=true + MarkPasteSent + cancelled via Dispose during grace window -> must return false & restore
       Clipboard.SetText("ORIG_BEFORE_CANCEL_IN_GRACE");
-      using (var lease = new WcuClipboardLease("SECRET_CANCEL_GRACE", true, pid)) {
+      using (var lease = new DshcwClipboardLease("SECRET_CANCEL_GRACE", true, pid)) {
         AssertTrue(ReadUnicodeOrNull(hwnd) == "SECRET_CANCEL_GRACE", "Authorized early read expected");
         AssertTrue(lease.PrePasteAuthorizedRendered, "PrePasteAuthorizedRendered expected");
         lease.MarkPasteSent(hwnd);
@@ -584,7 +584,7 @@ public static class Iter3W12Harness {
 
       // Case 4: prePasteAuthorizedRendered=true + MarkPasteSent + user preempts clipboard during grace -> must return false & keep user text
       Clipboard.SetText("ORIG_BEFORE_PREEMPT");
-      using (var lease = new WcuClipboardLease("SECRET_PREEMPTED", true, pid)) {
+      using (var lease = new DshcwClipboardLease("SECRET_PREEMPTED", true, pid)) {
         AssertTrue(ReadUnicodeOrNull(hwnd) == "SECRET_PREEMPTED", "Authorized early read expected");
         AssertTrue(lease.PrePasteAuthorizedRendered, "PrePasteAuthorizedRendered expected");
         lease.MarkPasteSent(hwnd);
@@ -598,7 +598,7 @@ public static class Iter3W12Harness {
 
       // Case 5: Happy path — prePasteAuthorizedRendered=true + MarkPasteSent + intact grace window -> MUST confirm true & restore
       Clipboard.SetText("ORIG_BEFORE_VALID_PREPASTE");
-      using (var lease = new WcuClipboardLease("VALID_PREPASTE_TEXT", true, pid)) {
+      using (var lease = new DshcwClipboardLease("VALID_PREPASTE_TEXT", true, pid)) {
         AssertTrue(ReadUnicodeOrNull(hwnd) == "VALID_PREPASTE_TEXT", "Authorized early read expected");
         AssertTrue(lease.PrePasteAuthorizedRendered, "PrePasteAuthorizedRendered expected");
         lease.MarkPasteSent(hwnd);

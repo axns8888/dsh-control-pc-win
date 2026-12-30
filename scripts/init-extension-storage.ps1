@@ -76,44 +76,44 @@ function Normalize-ComparablePath {
 function Resolve-SafeRootPath {
   param([string]$RawRoot)
   if ([string]::IsNullOrWhiteSpace($RawRoot)) {
-    Fail-InitStorage 'Refusing empty root path [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing empty root path [DSHCW-ACL-UNSAFE-PATH].'
   }
   if ($RawRoot -ne $RawRoot.Trim() -or $RawRoot -match '[\x00-\x1F\x7F]') {
-    Fail-InitStorage 'Refusing root path containing control characters or surrounding whitespace [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing root path containing control characters or surrounding whitespace [DSHCW-ACL-UNSAFE-PATH].'
   }
   if ($RawRoot.StartsWith('\\') -or $RawRoot.StartsWith('//')) {
-    Fail-InitStorage 'Refusing UNC or device path as extension storage root [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing UNC or device path as extension storage root [DSHCW-ACL-UNSAFE-PATH].'
   }
   if ($RawRoot -notmatch '^[A-Za-z]:\\') {
-    Fail-InitStorage 'Extension storage root must be a local drive absolute path [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Extension storage root must be a local drive absolute path [DSHCW-ACL-UNSAFE-PATH].'
   }
   if ($RawRoot.Substring(2).Contains(':')) {
-    Fail-InitStorage 'Refusing Alternate Data Stream path [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing Alternate Data Stream path [DSHCW-ACL-UNSAFE-PATH].'
   }
   if ($RawRoot.Contains('..')) {
-    Fail-InitStorage 'Refusing root path containing ".." [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing root path containing ".." [DSHCW-ACL-UNSAFE-PATH].'
   }
   $rawSegments = $RawRoot.Substring(2) -split '[\\/]+'
   foreach ($seg in $rawSegments) {
     if ($seg -eq '.' -or $seg -eq '..') {
-      Fail-InitStorage 'Refusing relative segment in root path [WCU-ACL-UNSAFE-PATH].'
+      Fail-InitStorage 'Refusing relative segment in root path [DSHCW-ACL-UNSAFE-PATH].'
     }
   }
   $fullRoot = $null
   try {
     $fullRoot = [System.IO.Path]::GetFullPath($RawRoot)
   } catch {
-    Fail-InitStorage "Invalid extension storage root path [WCU-ACL-UNSAFE-PATH]."
+    Fail-InitStorage "Invalid extension storage root path [DSHCW-ACL-UNSAFE-PATH]."
   }
   if ($fullRoot.StartsWith('\\') -or $fullRoot -notmatch '^[A-Za-z]:\\') {
-    Fail-InitStorage 'Normalized extension storage root must be a local drive path [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Normalized extension storage root must be a local drive path [DSHCW-ACL-UNSAFE-PATH].'
   }
   if ($fullRoot -match '^[A-Za-z]:\\$') {
-    Fail-InitStorage 'Refusing drive root as extension storage root [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing drive root as extension storage root [DSHCW-ACL-UNSAFE-PATH].'
   }
   $normalized = $fullRoot.TrimEnd('\', '/')
   if ($normalized -match '^[A-Za-z]:$' -or $normalized.Length -le 3) {
-    Fail-InitStorage 'Refusing drive root as extension storage root [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Refusing drive root as extension storage root [DSHCW-ACL-UNSAFE-PATH].'
   }
 
   $forbiddenVars = @(
@@ -132,7 +132,7 @@ function Resolve-SafeRootPath {
     $val = [System.Environment]::GetEnvironmentVariable($varName)
     $cmp = Normalize-ComparablePath -PathValue $val
     if (-not [string]::IsNullOrEmpty($cmp) -and [string]::Equals($normalized, $cmp, [System.StringComparison]::OrdinalIgnoreCase)) {
-      Fail-InitStorage "Refusing protected system or profile root ($varName) [WCU-ACL-UNSAFE-PATH]."
+      Fail-InitStorage "Refusing protected system or profile root ($varName) [DSHCW-ACL-UNSAFE-PATH]."
     }
   }
 
@@ -155,7 +155,7 @@ function Resolve-SafeRootPath {
     try { $sfPath = [System.Environment]::GetFolderPath($sf) } catch { $sfPath = $null }
     $cmp = Normalize-ComparablePath -PathValue $sfPath
     if (-not [string]::IsNullOrEmpty($cmp) -and [string]::Equals($normalized, $cmp, [System.StringComparison]::OrdinalIgnoreCase)) {
-      Fail-InitStorage "Refusing protected system or profile root ($sf) [WCU-ACL-UNSAFE-PATH]."
+      Fail-InitStorage "Refusing protected system or profile root ($sf) [DSHCW-ACL-UNSAFE-PATH]."
     }
   }
 
@@ -190,15 +190,15 @@ function Resolve-SafeRootPath {
   foreach ($entry in $derivedProtected) {
     $cmp = Normalize-ComparablePath -PathValue $entry.path
     if (-not [string]::IsNullOrEmpty($cmp) -and $cmp -notmatch '^[A-Za-z]:\\$' -and [string]::Equals($normalized, $cmp, [System.StringComparison]::OrdinalIgnoreCase)) {
-      Fail-InitStorage "Refusing protected system or profile root ($($entry.label)) [WCU-ACL-UNSAFE-PATH]."
+      Fail-InitStorage "Refusing protected system or profile root ($($entry.label)) [DSHCW-ACL-UNSAFE-PATH]."
     }
   }
 
-  # Strict CUWin leaf directory allowlist (matches Node assertSafeResetTargetPath):
-  #   *\dsh-computer-use-win (case-insensitive)
+  # Strict DshControlPcWin leaf directory allowlist (matches Node assertSafeResetTargetPath):
+  #   *\dsh-control-windows (case-insensitive)
   $leafName = Split-Path -Leaf $normalized
-  if (-not [string]::Equals($leafName, 'dsh-computer-use-win', [System.StringComparison]::OrdinalIgnoreCase)) {
-    Fail-InitStorage 'Refusing extension storage root outside allowed CUWin leaf directory allowlist [WCU-ACL-UNSAFE-PATH].'
+  if (-not [string]::Equals($leafName, 'dsh-control-windows', [System.StringComparison]::OrdinalIgnoreCase)) {
+    Fail-InitStorage 'Refusing extension storage root outside allowed DshControlPcWin leaf directory allowlist [DSHCW-ACL-UNSAFE-PATH].'
   }
 
   return $normalized
@@ -219,10 +219,10 @@ function Assert-NoAncestorReparsePoints {
     $ancEntry = Get-ItemNoFollow -LiteralPath $ancestor
     if ($null -eq $ancEntry) { break }
     if (($ancEntry.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-      Fail-InitStorage 'Reparse point is not allowed on ancestor [WCU-ACL-REPARSE-DENIED].'
+      Fail-InitStorage 'Reparse point is not allowed on ancestor [DSHCW-ACL-REPARSE-DENIED].'
     }
     if (-not $ancEntry.PSIsContainer) {
-      Fail-InitStorage 'Non-directory ancestor is not allowed [WCU-ACL-REPARSE-DENIED].'
+      Fail-InitStorage 'Non-directory ancestor is not allowed [DSHCW-ACL-REPARSE-DENIED].'
     }
   }
 }
@@ -282,7 +282,7 @@ function Get-EntrySecurity {
     }
     return $fi.GetAccessControl($Sections)
   }
-  Fail-InitStorage "Unsupported filesystem entry type for ACL read [WCU-ACL-UNSAFE-PATH]."
+  Fail-InitStorage "Unsupported filesystem entry type for ACL read [DSHCW-ACL-UNSAFE-PATH]."
 }
 
 function Set-EntrySecurity {
@@ -310,7 +310,7 @@ function Set-EntrySecurity {
     }
     return
   }
-  Fail-InitStorage "Unsupported filesystem entry type for ACL write [WCU-ACL-UNSAFE-PATH]."
+  Fail-InitStorage "Unsupported filesystem entry type for ACL write [DSHCW-ACL-UNSAFE-PATH]."
 }
 
 function Assert-ResetOwnerAllowed {
@@ -328,7 +328,7 @@ function Assert-ResetOwnerAllowed {
   $acl = Get-EntrySecurity -Entry $Entry -Sections $sections
   $ownerObj = $acl.GetOwner([System.Security.Principal.SecurityIdentifier])
   if ($null -eq $ownerObj -or [string]::IsNullOrEmpty($ownerObj.Value)) {
-    Fail-InitStorage "Cannot determine owner on $Label [WCU-ACL-OWNER-DENIED]."
+    Fail-InitStorage "Cannot determine owner on $Label [DSHCW-ACL-OWNER-DENIED]."
   }
   $ownerSid = $ownerObj.Value
 
@@ -368,7 +368,7 @@ function Assert-ResetOwnerAllowed {
   }
 
   $displayOwnerSid = if ($ownerSid -match '^S-1-(?:5-21|12-1)-') { '<sid>' } else { $ownerSid }
-  Fail-InitStorage "Refusing ACL reset on $Label owned by $displayOwnerSid [WCU-ACL-OWNER-DENIED]."
+  Fail-InitStorage "Refusing ACL reset on $Label owned by $displayOwnerSid [DSHCW-ACL-OWNER-DENIED]."
 }
 
 function Invoke-StorageCheckSubprocess {
@@ -377,7 +377,7 @@ function Invoke-StorageCheckSubprocess {
     [string]$TargetRoot
   )
   if (-not (Test-Path -LiteralPath $CheckScriptPath -PathType Leaf)) {
-    Fail-InitStorage 'Missing check-extension-storage.ps1 companion script [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'Missing check-extension-storage.ps1 companion script [DSHCW-ACL-UNSAFE-PATH].'
   }
   $hostExe = $null
   try {
@@ -441,7 +441,7 @@ function Reset-EntryToPureInheritance {
     Set-EntrySecurity -Entry $Entry -Security $cleanFile
     return
   }
-  Fail-InitStorage "Unsupported filesystem entry type during inheritance reset [WCU-ACL-UNSAFE-PATH]."
+  Fail-InitStorage "Unsupported filesystem entry type during inheritance reset [DSHCW-ACL-UNSAFE-PATH]."
 }
 
 function Assert-NoHardLinkFile {
@@ -449,7 +449,7 @@ function Assert-NoHardLinkFile {
   if ($Entry -is [System.IO.FileInfo]) {
     $itemInfo = Get-Item -LiteralPath $Entry.FullName -Force -ErrorAction Stop
     if ($itemInfo.LinkType -eq 'HardLink') {
-      Fail-InitStorage 'Hard link is not allowed inside managed subtree [WCU-ACL-HARDLINK-DENIED].'
+      Fail-InitStorage 'Hard link is not allowed inside managed subtree [DSHCW-ACL-HARDLINK-DENIED].'
     }
   }
 }
@@ -467,11 +467,11 @@ function Assert-ControlledSubtreesSafe {
     $dirEntry = Get-ItemNoFollow -LiteralPath $subPath
     if ($null -eq $dirEntry) { continue }
     if (($dirEntry.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-      Fail-InitStorage "Reparse point is not allowed on $subName [WCU-ACL-REPARSE-DENIED]."
+      Fail-InitStorage "Reparse point is not allowed on $subName [DSHCW-ACL-REPARSE-DENIED]."
     }
     Assert-NoHardLinkFile -Entry $dirEntry
     if (-not $dirEntry.PSIsContainer) {
-      Fail-InitStorage "Controlled subtree $subName must be a directory [WCU-ACL-UNSAFE-PATH]."
+      Fail-InitStorage "Controlled subtree $subName must be a directory [DSHCW-ACL-UNSAFE-PATH]."
     }
     Assert-ResetOwnerAllowed -Entry $dirEntry -Label $subName -UserSidValue $UserSidValue -TokenOwnerSidValue $TokenOwnerSidValue -DenyMatchSids $DenyMatchSids
 
@@ -482,7 +482,7 @@ function Assert-ControlledSubtreesSafe {
       foreach ($child in @(Get-ChildItem -LiteralPath $curr.path -Force -ErrorAction Stop)) {
         $childLabel = $curr.label + '\' + $child.Name
         if (($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-          Fail-InitStorage "Reparse point is not allowed on $childLabel [WCU-ACL-REPARSE-DENIED]."
+          Fail-InitStorage "Reparse point is not allowed on $childLabel [DSHCW-ACL-REPARSE-DENIED]."
         }
         Assert-NoHardLinkFile -Entry $child
         Assert-ResetOwnerAllowed -Entry $child -Label $childLabel -UserSidValue $UserSidValue -TokenOwnerSidValue $TokenOwnerSidValue -DenyMatchSids $DenyMatchSids
@@ -505,11 +505,11 @@ function Reset-ControlledSubtree {
   $dirEntry = Get-ItemNoFollow -LiteralPath $DirPath
   if ($null -eq $dirEntry) { return }
   if (($dirEntry.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-    Fail-InitStorage "Reparse point is not allowed on $BaseLabel [WCU-ACL-REPARSE-DENIED]."
+    Fail-InitStorage "Reparse point is not allowed on $BaseLabel [DSHCW-ACL-REPARSE-DENIED]."
   }
   Assert-NoHardLinkFile -Entry $dirEntry
   if (-not $dirEntry.PSIsContainer) {
-    Fail-InitStorage "Controlled subtree $BaseLabel must be a directory [WCU-ACL-UNSAFE-PATH]."
+    Fail-InitStorage "Controlled subtree $BaseLabel must be a directory [DSHCW-ACL-UNSAFE-PATH]."
   }
   Assert-ResetOwnerAllowed -Entry $dirEntry -Label $BaseLabel -UserSidValue $UserSidValue -TokenOwnerSidValue $TokenOwnerSidValue -DenyMatchSids $DenyMatchSids
   Reset-EntryToPureInheritance -Entry $dirEntry
@@ -521,7 +521,7 @@ function Reset-ControlledSubtree {
     foreach ($child in @(Get-ChildItem -LiteralPath $curr.path -Force -ErrorAction Stop)) {
       $childLabel = $curr.label + '\' + $child.Name
       if (($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-        Fail-InitStorage "Reparse point is not allowed on $childLabel [WCU-ACL-REPARSE-DENIED]."
+        Fail-InitStorage "Reparse point is not allowed on $childLabel [DSHCW-ACL-REPARSE-DENIED]."
       }
       Assert-NoHardLinkFile -Entry $child
       Assert-ResetOwnerAllowed -Entry $child -Label $childLabel -UserSidValue $UserSidValue -TokenOwnerSidValue $TokenOwnerSidValue -DenyMatchSids $DenyMatchSids
@@ -535,7 +535,7 @@ function Reset-ControlledSubtree {
 
 $rootPath = Resolve-SafeRootPath -RawRoot $Root
 if ($Mode -eq 'ResetExisting' -and -not $ConfirmExplicit) {
-  Fail-InitStorage 'ResetExisting requires -ConfirmExplicit [WCU-ACL-CONFIRM-REQUIRED].'
+  Fail-InitStorage 'ResetExisting requires -ConfirmExplicit [DSHCW-ACL-CONFIRM-REQUIRED].'
 }
 Assert-NoAncestorReparsePoints -TargetPath $rootPath
 
@@ -558,10 +558,10 @@ try {
     $existingRoot = Get-ItemNoFollow -LiteralPath $rootPath
     if ($null -ne $existingRoot) {
       if (($existingRoot.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-        Fail-InitStorage 'Reparse point is not allowed on root [WCU-ACL-REPARSE-DENIED].'
+        Fail-InitStorage 'Reparse point is not allowed on root [DSHCW-ACL-REPARSE-DENIED].'
       }
       if (-not $existingRoot.PSIsContainer) {
-        Fail-InitStorage 'Extension storage root path exists and is not a directory [WCU-ACL-UNSAFE-PATH].'
+        Fail-InitStorage 'Extension storage root path exists and is not a directory [DSHCW-ACL-UNSAFE-PATH].'
       }
       # Never silently mutate the ACL of an existing directory.
       exit 0
@@ -581,10 +581,10 @@ try {
     $recheckRoot = Get-ItemNoFollow -LiteralPath $rootPath
     if ($null -ne $recheckRoot) {
       if (($recheckRoot.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-        Fail-InitStorage 'Reparse point is not allowed on root [WCU-ACL-REPARSE-DENIED].'
+        Fail-InitStorage 'Reparse point is not allowed on root [DSHCW-ACL-REPARSE-DENIED].'
       }
       if (-not $recheckRoot.PSIsContainer) {
-        Fail-InitStorage 'Extension storage root path exists and is not a directory [WCU-ACL-UNSAFE-PATH].'
+        Fail-InitStorage 'Extension storage root path exists and is not a directory [DSHCW-ACL-UNSAFE-PATH].'
       }
       exit 0
     }
@@ -594,7 +594,7 @@ try {
 
     $createdRoot = Get-ItemNoFollow -LiteralPath $rootPath
     if ($null -eq $createdRoot -or ($createdRoot.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or -not $createdRoot.PSIsContainer) {
-      Fail-InitStorage 'Created extension storage root failed post-creation directory and reparse verification [WCU-ACL-REPARSE-DENIED].'
+      Fail-InitStorage 'Created extension storage root failed post-creation directory and reparse verification [DSHCW-ACL-REPARSE-DENIED].'
     }
     exit 0
   }
@@ -602,13 +602,13 @@ try {
   # Mode: ResetExisting
   $rootEntry = Get-ItemNoFollow -LiteralPath $rootPath
   if ($null -eq $rootEntry) {
-    Fail-InitStorage 'ResetExisting target directory does not exist [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'ResetExisting target directory does not exist [DSHCW-ACL-UNSAFE-PATH].'
   }
   if (($rootEntry.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-    Fail-InitStorage 'Reparse point is not allowed on root [WCU-ACL-REPARSE-DENIED].'
+    Fail-InitStorage 'Reparse point is not allowed on root [DSHCW-ACL-REPARSE-DENIED].'
   }
   if (-not $rootEntry.PSIsContainer) {
-    Fail-InitStorage 'ResetExisting target must be a directory [WCU-ACL-UNSAFE-PATH].'
+    Fail-InitStorage 'ResetExisting target must be a directory [DSHCW-ACL-UNSAFE-PATH].'
   }
 
   $controlledSubtrees = @('browser-host', 'browser-extension', 'browser-extension-firefox')
@@ -631,7 +631,7 @@ try {
 
   $finalCheck = Invoke-StorageCheckSubprocess -CheckScriptPath $checkScript -TargetRoot $rootPath
   if ($finalCheck.ExitCode -ne 0) {
-    $msg = if (-not [string]::IsNullOrEmpty($finalCheck.Stderr)) { $finalCheck.Stderr } else { 'Post-reset storage ACL verification failed [WCU-ACL].' }
+    $msg = if (-not [string]::IsNullOrEmpty($finalCheck.Stderr)) { $finalCheck.Stderr } else { 'Post-reset storage ACL verification failed [DSHCW-ACL].' }
     Fail-InitStorage $msg
   }
   exit 0

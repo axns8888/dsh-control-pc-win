@@ -12,7 +12,7 @@ const fixture=spawn('powershell.exe',['-NoProfile','-Sta','-File',path.join(impo
 let state={},buffer='',stderr='';
 fixture.stderr.on('data',b=>stderr+=b);
 fixture.stdout.on('data',b=>{buffer+=b;let end;while((end=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,end);buffer=buffer.slice(end+1);try{Object.assign(state,JSON.parse(line));}catch{}}});
-const client=new McpTestClient(process.execPath,[path.join(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,WCU_INDICATOR:'0',WINDOWS_CU_POWERSHELL:process.env.WINDOWS_CU_POWERSHELL||'powershell.exe'}});
+const client=new McpTestClient(process.execPath,[path.join(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,DSHCW_INDICATOR:'0',WINDOWS_CU_POWERSHELL:process.env.WINDOWS_CU_POWERSHELL||'powershell.exe'}});
 const results=[];
 // The fixture polls this file every 100 ms. A write that meets its read gets a
 // sharing violation (EBUSY/EPERM) on Windows, so try again briefly.
@@ -22,7 +22,7 @@ async function command(body){
     catch(error){if(!['EBUSY','EPERM'].includes(error.code)||attempt>=20)throw error;await delay(25);}
   }
 }
-async function call(action,args){const start=performance.now();const r=await client.call('windows_computer_use_'+action,args);assert.ok(!r.isError,JSON.stringify(r));const data=JSON.parse(r.content[0].text);results.push({action,args,result:data,wallMs:Math.round(performance.now()-start)});return data;}
+async function call(action,args){const start=performance.now();const r=await client.call('dsh_control_windows_'+action,args);assert.ok(!r.isError,JSON.stringify(r));const data=JSON.parse(r.content[0].text);results.push({action,args,result:data,wallMs:Math.round(performance.now()-start)});return data;}
 try{
   const started=performance.now();await client.init();
   for(let i=0;i<300&&!state.ready;i++){assert.equal(fixture.exitCode,null,stderr);await delay(100);}
@@ -35,7 +35,7 @@ try{
   assert.equal(tree.structuralDepth,tree.countedDepth,'Native window levels all count toward maxDepth');
   const find=await call('find',{...target,query:'native needle'});assert.ok(find.results.length>0);assert.ok(find.results[0].patterns.includes('Value'));
   const info=await call('element_info',{...target,elementId:find.results[0].id,detailLevel:'full'});assert.equal(info.element.value,'native needle');
-  const stale=await client.call('windows_computer_use_element_info',{...target,elementId:'uia:rt:42-999999999'});assert.equal(stale.isError,true);assert.match(stale.content[0].text,/stale/);
+  const stale=await client.call('dsh_control_windows_element_info',{...target,elementId:'uia:rt:42-999999999'});assert.equal(stale.isError,true);assert.match(stale.content[0].text,/stale/);
   // Background element actions: BM_CLICK and EM_REPLACESEL reach the WinForms
   // controls with no pointer, keyboard or clipboard, and the fixture (shown
   // without activation) never comes to the foreground.
@@ -66,13 +66,13 @@ try{
   const postedKey=await call('keypress',{...target,keys:['?'],dispatch:'background'});assert.equal(postedKey.method,'postmessage-wmchar',JSON.stringify(postedKey));assert.equal(postedKey.verified,true,JSON.stringify(postedKey));
   await waitUntil(()=>state.text==='background text typed!?',{timeoutMs:scaleTimeout(5000),intervalMs:50,label:'keypress postmessage-wmchar',describe:()=>state});
   // Without a window target, observations follow the window DSH gave input to.
-  const followed=await call('accessibility_tree',{maxDepth:1});assert.equal(followed.tree.name,'WCU issue18 isolated native fixture',JSON.stringify(followed).slice(0,300));
+  const followed=await call('accessibility_tree',{maxDepth:1});assert.equal(followed.tree.name,'DSHCW issue18 isolated native fixture',JSON.stringify(followed).slice(0,300));
   // An element with its own scroll bar scrolls by WM_VSCROLL.
   const linesBox=(await call('find',{...target,query:'Fixture lines'})).results[0];
   const scrolled=await call('scroll',{...target,elementId:linesBox.id,deltaY:240});assert.equal(scrolled.method,'background:WM_VSCROLL',JSON.stringify(scrolled));
   await command({id:12,action:'first-line'});
   await waitUntil(()=>state.firstLine!==undefined,{timeoutMs:scaleTimeout(5000),intervalMs:50,label:'first-line reported',describe:()=>state});assert.ok(state.firstLine>0,JSON.stringify(state));
-  const noExpand=await client.call('windows_computer_use_invoke',{...target,elementId:button.id,action:'expand'});assert.equal(noExpand.isError,true);assert.match(noExpand.content[0].text,/ELEMENT_ACTION_UNSUPPORTED/);
+  const noExpand=await client.call('dsh_control_windows_invoke',{...target,elementId:button.id,action:'expand'});assert.equal(noExpand.isError,true);assert.match(noExpand.content[0].text,/ELEMENT_ACTION_UNSUPPORTED/);
   if(frontBeforeTyping!==state.hwnd)assert.notEqual(await front(),state.hwnd,'Background typing and scrolling must not bring the fixture forward: '+JSON.stringify(state));
   await command({id:1,action:'hang'});
   await waitUntil(()=>state.hanging===true,{timeoutMs:scaleTimeout(5000),intervalMs:50,label:'fixture entered hang state',describe:()=>state});

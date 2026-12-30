@@ -1,11 +1,11 @@
 // Batch 3B (Tier-A A3-Settings) regression suite:
-// - wcu-settings CLI: get / set / reset / resume / doctor + allowlist + version conflicts + hot vs restart
+// - dshcw-settings CLI: get / set / reset / resume / doctor + allowlist + version conflicts + hot vs restart
 // - Hardened optional localhost Web UI security invariants:
 //   * 127.0.0.1 ephemeral port only, exact Host check (rejects DNS rebinding & localhost)
 //   * Rejects query tokens, cross-origin Origin, cross-site Fetch Metadata, non-JSON, oversized body
 //   * Zero CORS headers, strict CSP (default-src 'none', zero unsafe-inline), no-store, no-referrer, X-Frame-Options DENY
 //   * Static HTML shell contains zero embedded settings data
-//   * One-time pairing secret exchange for in-memory X-WCU-Token; replay & brute-force lockout rejected
+//   * One-time pairing secret exchange for in-memory X-DSHCW-Token; replay & brute-force lockout rejected
 //   * Allowlisted reads/writes, 409 optimistic concurrency conflict, explicit human resume signal, clean shutdown
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -32,11 +32,11 @@ import { makePrivateTemp } from './private-temp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-tierA-settings-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-tierA-settings-'));
 makePrivateTemp(scratch);
 const localApp = path.join(scratch, 'LocalAppData');
 mkdirSync(localApp, { recursive: true });
-const testEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+const testEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
 
 function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, body }) {
   return new Promise((resolve, reject) => {
@@ -139,12 +139,12 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     checkAcl: false,
     checkUpdateFn: async ({ currentVersion }) => ({
       ok: true,
-      packageName: 'dsh-computer-use-win',
+      packageName: 'dsh-control-windows',
       currentVersion,
       latestVersion: '0.7.1',
       updateAvailable: true,
       registry: 'https://registry.npmjs.org',
-      upgradeCommand: 'npm install -g dsh-computer-use-win@latest',
+      upgradeCommand: 'npm install -g dsh-control-windows@latest',
     }),
   });
   try {
@@ -176,7 +176,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(shell.text.includes('progressOverlayOpacity'), false, 'Static shell must contain ZERO settings data');
     assert.equal(shell.text.includes(srv.pairCode), false, 'Static shell must never embed pairCode');
 
-    // 2D. Sensitive reads require X-WCU-Token
+    // 2D. Sensitive reads require X-DSHCW-Token
     const unauthState = await rawHttpRequest({ port: srv.port, reqPath: '/api/state', headers: { Host: srv.host } });
     assert.equal(unauthState.status, 401);
     const unauthDoctor = await rawHttpRequest({ port: srv.port, reqPath: '/api/doctor', headers: { Host: srv.host } });
@@ -239,18 +239,18 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       Origin: srv.origin,
       'Sec-Fetch-Site': 'same-origin',
       'Content-Type': 'application/json',
-      'X-WCU-Token': token,
+      'X-DSHCW-Token': token,
     };
 
     // 2G. Authenticated read + allowlisted write + unknown key rejection + 409 conflict + resume + reset + shutdown
-    const st = await rawHttpRequest({ port: srv.port, reqPath: '/api/state', headers: { Host: srv.host, 'X-WCU-Token': token } });
+    const st = await rawHttpRequest({ port: srv.port, reqPath: '/api/state', headers: { Host: srv.host, 'X-DSHCW-Token': token } });
     assert.equal(st.status, 200);
     assert.equal(st.json.version, 2);
     assert.equal(st.json.restartFields.includes('browserFirst'), false, '/api/state must not expose retired browserFirst');
     assert.equal(Object.hasOwn(st.json.meta, 'browserFirst'), false, '/api/state meta must omit retired browserFirst');
     assert.equal(Object.hasOwn(st.json.effective, 'browserFirst'), false, '/api/state effective must omit retired browserFirst');
 
-    const updRes = await rawHttpRequest({ port: srv.port, reqPath: '/api/update-check', headers: { Host: srv.host, 'X-WCU-Token': token } });
+    const updRes = await rawHttpRequest({ port: srv.port, reqPath: '/api/update-check', headers: { Host: srv.host, 'X-DSHCW-Token': token } });
     assert.equal(updRes.status, 200);
     assert.equal(updRes.json?.updateAvailable, true);
     assert.equal(updRes.json?.latestVersion, '0.7.1');
@@ -291,7 +291,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(resumed.json.scope, 'all');
     assert.ok(resumed.json.resumedAt > 0);
 
-    const docRes = await rawHttpRequest({ port: srv.port, reqPath: '/api/doctor', headers: { Host: srv.host, 'X-WCU-Token': token } });
+    const docRes = await rawHttpRequest({ port: srv.port, reqPath: '/api/doctor', headers: { Host: srv.host, 'X-DSHCW-Token': token } });
     assert.equal(docRes.status, 200);
     assert.equal(docRes.json.ok, true);
 
@@ -325,7 +325,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 
 // 3. R1 P1-3: Default Web UI form round-trip sends ONLY changed keys & preserves explicit learningMode + direct mode
 {
-  const formEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'cursor' };
+  const formEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'cursor' };
   const srv3 = await startSettingsWebServer({ env: formEnv, idleSeconds: 30, checkAcl: false });
   try {
     const appJsRes = await rawHttpRequest({ port: srv3.port, reqPath: '/app.js', headers: { Host: srv3.host } });
@@ -428,7 +428,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 
 // 4. R1 P1-4: Concurrent cross-process CLI saves with same --expected-version 0 -> strictly 1 succeeds, 1 conflicts
 {
-  const raceEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'windsurf' };
+  const raceEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'windsurf' };
   const spawnSet = (key, val) => new Promise(resolve => {
     const child = spawn(process.execPath, [path.join(ROOT, 'mcp', 'settings-web.mjs'), 'set', key, val, '--expected-version', '0', '--json'], {
       cwd: ROOT,
@@ -525,7 +525,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
   }
 
   // R3 P2: POST /api/resume returns HTTP 503 + STANDALONE_SETTINGS_LOCK_TIMEOUT when resume lock is held
-  const resumeLockEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'cline' };
+  const resumeLockEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'cline' };
   const resumeTargetFile = standaloneResumePath(resumeLockEnv);
   const srvLock = await startSettingsWebServer({ env: resumeLockEnv, idleSeconds: 60, checkAcl: false });
   const rHolderScript = `
@@ -559,7 +559,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       port: srvLock.port,
       method: 'POST',
       reqPath: '/api/resume',
-      headers: { Host: srvLock.host, Origin: srvLock.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-WCU-Token': lockTok },
+      headers: { Host: srvLock.host, Origin: srvLock.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-DSHCW-Token': lockTok },
       body: { pid: 48364 },
     });
     assert.equal(lockedRes.status, 503, `Expected 503 on resume lock timeout, got ${lockedRes.status}`);
@@ -574,7 +574,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 
 // 5. Generic hostPreferences extension contract (P1-3 preflight + partialSuccess, P1-4 sibling gate, P2 strict versions)
 {
-  const hpEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+  const hpEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
   let toggleState = false;
   let hostVer = 0;
   let applyCalls = 0;
@@ -628,9 +628,9 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     });
     const tok = pair.json?.token;
     assert.ok(tok);
-    const hdrs = { Host: srvHp.host, Origin: srvHp.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-WCU-Token': tok };
+    const hdrs = { Host: srvHp.host, Origin: srvHp.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-DSHCW-Token': tok };
 
-    const st0 = await rawHttpRequest({ port: srvHp.port, reqPath: '/api/state', headers: { Host: srvHp.host, 'X-WCU-Token': tok } });
+    const st0 = await rawHttpRequest({ port: srvHp.port, reqPath: '/api/state', headers: { Host: srvHp.host, 'X-DSHCW-Token': tok } });
     assert.equal(st0.status, 200);
     assert.equal(st0.json.harnessNamespace, 'antigravity');
     assert.equal(st0.json.harnessDisplayName, 'Antigravity');
@@ -639,7 +639,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(st0.json.effective.indicatorText.includes('DeepSeek Harness'), false, 'Standalone Antigravity default indicatorText must never say DeepSeek Harness');
     assert.equal(st0.json.effective.indicatorText.includes('Antigravity'), true, 'Standalone Antigravity default indicatorText must reflect Antigravity brand');
     assert.equal(
-      readStandaloneSettingsRecord({ ...hpEnv, WCU_HARNESS_ID: 'cursor' }).effective.indicatorText.includes('Cursor'),
+      readStandaloneSettingsRecord({ ...hpEnv, DSHCW_HARNESS_ID: 'cursor' }).effective.indicatorText.includes('Cursor'),
       true,
       'Standalone Cursor default indicatorText must reflect Cursor brand',
     );
@@ -688,7 +688,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(mixedPreflightFail.status, 400);
     assert.equal(mixedPreflightFail.json?.code, 'FOREIGN_PLUGIN_CONFLICT');
     assert.equal(mixedPreflightFail.json?.partialSuccess, undefined);
-    const stAfterRefused = await rawHttpRequest({ port: srvHp.port, reqPath: '/api/state', headers: { Host: srvHp.host, 'X-WCU-Token': tok } });
+    const stAfterRefused = await rawHttpRequest({ port: srvHp.port, reqPath: '/api/state', headers: { Host: srvHp.host, 'X-DSHCW-Token': tok } });
     assert.equal(stAfterRefused.json.version, beforeVer, 'Main settings version must remain unchanged when host preflight fails');
     assert.equal(stAfterRefused.json.effective.indicatorEnabled, beforeInd, 'Main settings value must remain unchanged when host preflight fails');
 
@@ -745,42 +745,42 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     await srvHp.close();
   }
 
-  // P1-4: Pre-import bundled harness layout, explicitHarnessId & WCU_DSH_HOST guard!
+  // P1-4: Pre-import bundled harness layout, explicitHarnessId & DSHCW_DSH_HOST guard!
   assert.equal(
     await loadOptionalSiblingHostPreferences(
-      { ...hpEnv, WCU_HARNESS_ID: 'antigravity' },
-      { rawEnv: { ...hpEnv, WCU_DSH_HOST: '1' }, explicitHarnessId: 'antigravity' },
+      { ...hpEnv, DSHCW_HARNESS_ID: 'antigravity' },
+      { rawEnv: { ...hpEnv, DSHCW_DSH_HOST: '1' }, explicitHarnessId: 'antigravity' },
     ),
     null,
-    'WCU_DSH_HOST=1 in rawEnv must block harness extension loading BEFORE import',
+    'DSHCW_DSH_HOST=1 in rawEnv must block harness extension loading BEFORE import',
   );
   assert.equal(
     await loadOptionalSiblingHostPreferences(
-      { ...hpEnv, WCU_HARNESS_ID: 'antigravity' },
-      { rawEnv: { ...hpEnv, WCU_HARNESS_ID: 'antigravity' } },
+      { ...hpEnv, DSHCW_HARNESS_ID: 'antigravity' },
+      { rawEnv: { ...hpEnv, DSHCW_HARNESS_ID: 'antigravity' } },
     ),
     null,
-    'Omitting explicitHarnessId must NOT fall back to inherited WCU_HARNESS_ID',
+    'Omitting explicitHarnessId must NOT fall back to inherited DSHCW_HARNESS_ID',
   );
   assert.equal(
     await loadOptionalSiblingHostPreferences(
-      { ...hpEnv, WCU_HARNESS_ID: 'antigravity' },
-      { rawEnv: { ...hpEnv, WCU_HARNESS_ID: 'antigravity' }, explicitHarnessId: '' },
+      { ...hpEnv, DSHCW_HARNESS_ID: 'antigravity' },
+      { rawEnv: { ...hpEnv, DSHCW_HARNESS_ID: 'antigravity' }, explicitHarnessId: '' },
     ),
     null,
     'Empty explicitHarnessId must NOT load harness extension',
   );
   const dshPrefix = path.join(scratch, 'dsh-profile-prefix');
-  const dshMain = path.join(dshPrefix, 'node_modules', 'dsh-computer-use-win');
+  const dshMain = path.join(dshPrefix, 'node_modules', 'dsh-control-windows');
   const dshHarnessDir = path.join(dshMain, 'harness');
   mkdirSync(dshHarnessDir, { recursive: true });
   const { writeFileSync } = await import('node:fs');
   writeFileSync(path.join(dshPrefix, 'package.json'), JSON.stringify({ name: 'dsh-desktop', dsh: { profile: true } }), 'utf8');
-  writeFileSync(path.join(dshMain, 'package.json'), JSON.stringify({ name: 'dsh-computer-use-win', version: '0.7.0' }), 'utf8');
+  writeFileSync(path.join(dshMain, 'package.json'), JSON.stringify({ name: 'dsh-control-windows', version: '0.7.0' }), 'utf8');
   writeFileSync(path.join(dshHarnessDir, 'install-harness.mjs'), 'throw new Error("MUST_NEVER_BE_IMPORTED_FROM_DSH_PROFILE");\n', 'utf8');
   assert.equal(
     await loadOptionalSiblingHostPreferences(
-      { ...hpEnv, WCU_HARNESS_ID: 'antigravity' },
+      { ...hpEnv, DSHCW_HARNESS_ID: 'antigravity' },
       { rawEnv: hpEnv, packageRoot: dshMain, explicitHarnessId: 'antigravity' },
     ),
     null,
@@ -791,7 +791,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 // 6. Legacy standalone settings.json with browserFirst:false loads cleanly over HTTP & Web UI omits removed scene presets
 {
   const { writeFileSync } = await import('node:fs');
-  const legacyWebEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'legacy-web-bf' };
+  const legacyWebEnv = { ...process.env, LOCALAPPDATA: localApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'legacy-web-bf' };
   const legacyFile = standaloneSettingsPath(legacyWebEnv);
   mkdirSync(path.dirname(legacyFile), { recursive: true });
   writeFileSync(legacyFile, JSON.stringify({
@@ -819,7 +819,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     });
     assert.equal(pair.status, 200);
     const tok = pair.json.token;
-    const st = await rawHttpRequest({ port: srvLegacy.port, reqPath: '/api/state', headers: { Host: srvLegacy.host, 'X-WCU-Token': tok } });
+    const st = await rawHttpRequest({ port: srvLegacy.port, reqPath: '/api/state', headers: { Host: srvLegacy.host, 'X-DSHCW-Token': tok } });
     assert.equal(st.status, 200, 'Legacy standalone settings with browserFirst:false must return 200, not 422');
     assert.equal(st.json.version, 4);
     assert.equal(Object.hasOwn(st.json.settings, 'browserFirst'), false);
@@ -828,7 +828,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(st.json.effective.browserEnabled, true);
     const badPatch = await rawHttpRequest({
       port: srvLegacy.port, method: 'POST', reqPath: '/api/settings',
-      headers: { Host: srvLegacy.host, Origin: srvLegacy.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-WCU-Token': tok },
+      headers: { Host: srvLegacy.host, Origin: srvLegacy.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-DSHCW-Token': tok },
       body: { expectedVersion: 4, patch: { browserFirst: false } },
     });
     assert.equal(badPatch.status, 400);
@@ -902,7 +902,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       vm.runInNewContext(appJs.text, richSandbox);
       await new Promise(r => setTimeout(r, 150));
       assert.equal(richEls.get('sec-caps-grid').children.length, 3, 'Master switches grid should render 3 tiles (desktop, browser, show window)');
-      assert.equal(richEls.get('sec-caps-grid').children[2].className, 'wcu-tile wcu-tile-wide', 'Show window tile should span full width under the 2 master switches');
+      assert.equal(richEls.get('sec-caps-grid').children[2].className, 'dshcw-tile dshcw-tile-wide', 'Show window tile should span full width under the 2 master switches');
       assert.equal(richEls.get('f-browserFirst'), undefined, 'Rich Web UI must not render f-browserFirst');
       assert.ok(richEls.get('f-computerUseEnabled')?.checked === true && richEls.get('f-browserEnabled')?.checked === true);
       for (const removed of ['preset-grid', 'preset-active-tag', 'daily_office']) {
@@ -924,13 +924,13 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 {
   const uiLocalApp = path.join(scratch, 'LocalAppData-ui');
   mkdirSync(uiLocalApp, { recursive: true });
-  const uiEnv = { ...process.env, LOCALAPPDATA: uiLocalApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+  const uiEnv = { ...process.env, LOCALAPPDATA: uiLocalApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
   const srvUi = await startSettingsWebServer({ env: uiEnv, idleSeconds: 30, checkAcl: false });
   try {
     const shellRes = await rawHttpRequest({ port: srvUi.port, reqPath: '/', headers: { Host: srvUi.host } });
     assert.equal(shellRes.status, 200);
     assert.match(shellRes.text, /<html lang="zh-CN">/);
-    assert.match(shellRes.text, /<title>Computer Use Win — 设置<\/title>/);
+    assert.match(shellRes.text, /<title>dsh-control-windows — 设置<\/title>/);
     assert.match(shellRes.text, /环境检查/);
     assert.match(shellRes.text, /重新检查/);
     assert.doesNotMatch(shellRes.text, /可复用已登录|可与 DSH 共同复用|白名单运行参数|4 项全部正常/);
@@ -1009,7 +1009,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     let mockNextError = null;
 
     const docObj = {
-      title: 'Computer Use Win — 设置',
+      title: 'dsh-control-windows — 设置',
       documentElement: {
         lang: 'zh-CN',
         attrs: new Map(),
@@ -1069,7 +1069,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     await new Promise(r => setTimeout(r, 150));
 
     // 7A. ZH conditional rendering for old Node, missing helpers, missing optional extension host
-    assert.equal(docObj.title, 'Computer Use Win — 设置');
+    assert.equal(docObj.title, 'dsh-control-windows — 设置');
     assert.equal(docObj.documentElement.lang, 'zh-CN');
     assert.equal(els.get('doctor-summary').textContent, '1 正常 · 1 需注意 · 2 异常');
 
@@ -1098,7 +1098,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 
     // 7B. Full EN language switch updates <title>, html lang, placeholders, aria-labels, doctor checks, and API error copy
     els.get('btn-lang').click();
-    assert.equal(docObj.title, 'Computer Use Win — Settings');
+    assert.equal(docObj.title, 'dsh-control-windows — Settings');
     assert.equal(docObj.documentElement.lang, 'en');
     assert.equal(els.get('page-title').textContent, 'Computer Use');
     assert.equal(els.get('doctor-title').textContent, 'Environment check');
@@ -1223,7 +1223,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       env: testEnv,
       checkStorageAcl: () => {
         const err = new Error('exit 1');
-        err.stderr = 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-444-555-666-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [WCU-ACL].';
+        err.stderr = 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-444-555-666-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [DSHCW-ACL].';
         throw err;
       },
     });
@@ -1305,7 +1305,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     await els.get('btn-doctor').listeners.get('click')();
     const timeoutCard = cardAt(3);
     assert.equal(timeoutCard.badge.dataset.status, 'warn', 'STORAGE_ACL_CHECK_FAILED should render as warn (never green ok)');
-    assert.match(timeoutCard.detail.textContent, /\[WCU-ACL\]/);
+    assert.match(timeoutCard.detail.textContent, /\[DSHCW-ACL\]/);
     assert.equal(els.get('doctor-summary').dataset.status, 'warn');
 
     doctorOverride = {
@@ -1352,7 +1352,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       checkStorageAcl: async () => {
         await new Promise((r) => setTimeout(r, 10));
         const err = new Error('exit 1');
-        err.stderr = 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-1-2-3-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [WCU-ACL].';
+        err.stderr = 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-1-2-3-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [DSHCW-ACL].';
         throw err;
       },
     });
@@ -1362,7 +1362,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(asyncAclCheck.ruleHint?.principal, 'local group: CodexSandboxUsers');
 
     if (process.platform === 'win32') {
-      const missingScriptBase = path.join(testEnv.LOCALAPPDATA, 'dsh-computer-use-win');
+      const missingScriptBase = path.join(testEnv.LOCALAPPDATA, 'dsh-control-windows');
       mkdirSync(missingScriptBase, { recursive: true });
       const missingScriptDoc = await runStandaloneDoctorAsync({
         env: testEnv,
@@ -1385,7 +1385,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 {
   const aclLocalApp = path.join(scratch, 'LocalAppData-acl-reset');
   mkdirSync(aclLocalApp, { recursive: true });
-  const aclWebEnv = { ...process.env, LOCALAPPDATA: aclLocalApp, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+  const aclWebEnv = { ...process.env, LOCALAPPDATA: aclLocalApp, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
   const resetInvocations = [];
   let nextResetErr = null;
   const srvAcl = await startSettingsWebServer({
@@ -1428,7 +1428,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       Origin: srvAcl.origin,
       'Sec-Fetch-Site': 'same-origin',
       'Content-Type': 'application/json',
-      'X-WCU-Token': tok,
+      'X-DSHCW-Token': tok,
     };
 
     for (const badBody of [{}, { confirmed: false }, { confirmed: 'true' }]) {
@@ -1471,8 +1471,8 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(resetInvocations.length, 1);
     assert.equal(resetInvocations[0]?.confirmExplicit, true);
 
-    // Timeout error returns 504 WCU_ACL_RESET_TIMEOUT with safe-to-retry bilingual guidance
-    const timeoutErr = new Error('Command timed out on C:\\Users\\SecretBob\\AppData\\Local\\dsh-computer-use-win');
+    // Timeout error returns 504 DSHCW_ACL_RESET_TIMEOUT with safe-to-retry bilingual guidance
+    const timeoutErr = new Error('Command timed out on C:\\Users\\SecretBob\\AppData\\Local\\dsh-control-windows');
     timeoutErr.code = 'ETIMEDOUT';
     timeoutErr.killed = true;
     timeoutErr.signal = 'SIGTERM';
@@ -1485,13 +1485,13 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       body: { confirmed: true },
     });
     assert.equal(timeoutReset.status, 504);
-    assert.equal(timeoutReset.json?.code, 'WCU_ACL_RESET_TIMEOUT');
+    assert.equal(timeoutReset.json?.code, 'DSHCW_ACL_RESET_TIMEOUT');
     assert.match(String(timeoutReset.json?.message || ''), /安全重试/);
     assert.match(String(timeoutReset.json?.messageEn || ''), /safe to retry/i);
     assert.equal(JSON.stringify(timeoutReset.json).includes('SecretBob'), false);
 
     // Hard-link ELOOP error returns 400 ELOOP mentioning hard link in both locales
-    const hardlinkErr = new Error('Hard link is not allowed inside managed subtree [WCU-ACL-HARDLINK-DENIED].');
+    const hardlinkErr = new Error('Hard link is not allowed inside managed subtree [DSHCW-ACL-HARDLINK-DENIED].');
     hardlinkErr.code = 'ELOOP';
     nextResetErr = hardlinkErr;
     const hardlinkReset = await rawHttpRequest({
@@ -1513,7 +1513,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
   // 8B. Standalone Web UI interactive ACL reset gating:
   //     - Renders reset button ONLY for STORAGE_ACL_DENIED (NOT STORAGE_REPARSE_POINT_DENIED)
   //     - First click opens inline confirmation without sending POST; Cancel closes without POST
-  //     - Confirm click sends POST /api/doctor/reset-storage-acl with X-WCU-Token & { confirmed: true },
+  //     - Confirm click sends POST /api/doctor/reset-storage-acl with X-DSHCW-Token & { confirmed: true },
   //       refreshes doctor list, and updates status bar.
   const uiResetCalls = [];
   const srvAclUi = await startSettingsWebServer({
@@ -1622,7 +1622,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       location: { hash: `#pair=${srvAclUi.pairCode}` },
       history: { replaceState() {} },
       document: {
-        title: 'Computer Use Win — 设置',
+        title: 'dsh-control-windows — 设置',
         documentElement: {
           lang: 'zh-CN',
           setAttribute() {},
@@ -1656,7 +1656,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
 
     // STORAGE_REPARSE_POINT_DENIED must NOT render reset button
     const doctorList = els.get('doctor-list');
-    assert.equal(findEl(doctorList, el => el.dataset.wcuAclReset === 'true'), null, 'STORAGE_REPARSE_POINT_DENIED must not render reset button');
+    assert.equal(findEl(doctorList, el => el.dataset.dshcwAclReset === 'true'), null, 'STORAGE_REPARSE_POINT_DENIED must not render reset button');
 
     // Switch to STORAGE_ACL_DENIED -> reset button renders
     doctorOverride = {
@@ -1684,43 +1684,43 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       ],
     };
     await els.get('btn-doctor').listeners.get('click')();
-    const resetBtn = findEl(doctorList, el => el.dataset.wcuAclReset === 'true');
+    const resetBtn = findEl(doctorList, el => el.dataset.dshcwAclReset === 'true');
     assert.ok(resetBtn, 'STORAGE_ACL_DENIED must render reset button');
     assert.equal(resetBtn.getAttribute('aria-expanded'), 'false');
-    assert.equal(findEl(doctorList, el => el.dataset.wcuAclConfirmBox === 'true'), null, 'Confirm box must stay closed before first click');
+    assert.equal(findEl(doctorList, el => el.dataset.dshcwAclConfirmBox === 'true'), null, 'Confirm box must stay closed before first click');
 
     // First click opens inline confirmation WITHOUT sending POST
     resetBtn.click();
     assert.equal(resetPostLog.length, 0, 'First click on reset button must NOT send POST');
     assert.equal(uiResetCalls.length, 0);
-    const confirmBox = findEl(doctorList, el => el.dataset.wcuAclConfirmBox === 'true');
+    const confirmBox = findEl(doctorList, el => el.dataset.dshcwAclConfirmBox === 'true');
     assert.ok(confirmBox, 'First click on reset button must expand inline confirmation box');
-    const confirmPrompt = findEl(confirmBox, el => el.className === 'wcu-doctor-confirm-text');
+    const confirmPrompt = findEl(confirmBox, el => el.className === 'dshcw-doctor-confirm-text');
     assert.ok(confirmPrompt && /SYSTEM/.test(confirmPrompt.textContent) && /管理员/.test(confirmPrompt.textContent) && /无法再读取该目录/.test(confirmPrompt.textContent), 'Standalone ACL reset confirmation must disclose retained principals (user, SYSTEM, Administrators) and sandbox side effect');
-    const cancelBtn = findEl(confirmBox, el => el.dataset.wcuAclCancelBtn === 'true');
+    const cancelBtn = findEl(confirmBox, el => el.dataset.dshcwAclCancelBtn === 'true');
     assert.ok(cancelBtn, 'Inline confirmation box must render cancel button');
 
     // Cancel closes confirmation WITHOUT sending POST
     cancelBtn.click();
-    assert.equal(findEl(doctorList, el => el.dataset.wcuAclConfirmBox === 'true'), null, 'Cancel must close inline confirmation box');
+    assert.equal(findEl(doctorList, el => el.dataset.dshcwAclConfirmBox === 'true'), null, 'Cancel must close inline confirmation box');
     assert.equal(resetPostLog.length, 0, 'Cancel must NOT send POST');
 
     // Re-open and click Confirm -> sends authenticated POST with { confirmed: true }, refreshes doctor list & status bar
-    findEl(doctorList, el => el.dataset.wcuAclReset === 'true').click();
+    findEl(doctorList, el => el.dataset.dshcwAclReset === 'true').click();
     assert.equal(resetPostLog.length, 0);
-    const confirmBtn = findEl(doctorList, el => el.dataset.wcuAclConfirmBtn === 'true');
+    const confirmBtn = findEl(doctorList, el => el.dataset.dshcwAclConfirmBtn === 'true');
     assert.ok(confirmBtn, 'Inline confirmation box must render confirm button');
     confirmBtn.click();
     await new Promise(r => setTimeout(r, 150));
 
     assert.equal(resetPostLog.length, 1, 'Clicking confirm must send exactly one POST /api/doctor/reset-storage-acl');
     assert.equal(resetPostLog[0].method, 'POST');
-    assert.ok(typeof resetPostLog[0].headers['X-WCU-Token'] === 'string' && resetPostLog[0].headers['X-WCU-Token'].length >= 64, 'POST must include X-WCU-Token');
+    assert.ok(typeof resetPostLog[0].headers['X-DSHCW-Token'] === 'string' && resetPostLog[0].headers['X-DSHCW-Token'].length >= 64, 'POST must include X-DSHCW-Token');
     assert.deepEqual(JSON.parse(resetPostLog[0].body), { confirmed: true });
     assert.equal(uiResetCalls.length, 1, 'Server must invoke injected resetStorageAcl once');
-    assert.equal(findEl(doctorList, el => el.dataset.wcuAclReset === 'true'), null, 'Refreshed healthy doctor list must remove reset button');
-    assert.equal(findEl(doctorList, el => el.dataset.wcuAclConfirmBox === 'true'), null, 'Refreshed healthy doctor list must close confirm box');
-    assert.equal(els.get('status-bar').textContent, '已收紧 CUWin 数据目录权限并重新检查。');
+    assert.equal(findEl(doctorList, el => el.dataset.dshcwAclReset === 'true'), null, 'Refreshed healthy doctor list must remove reset button');
+    assert.equal(findEl(doctorList, el => el.dataset.dshcwAclConfirmBox === 'true'), null, 'Refreshed healthy doctor list must close confirm box');
+    assert.equal(els.get('status-bar').textContent, '已收紧 DshControlPcWin 数据目录权限并重新检查。');
   } finally {
     srvAclUi.server.closeAllConnections?.();
     await srvAclUi.close();
@@ -1729,14 +1729,14 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
   // 8C. Issue #219 red-team P1-1:
   //     - Legitimate migrated %USERPROFILE%\.dsh -> <migrated> junction must NOT false-positive
   //       as STORAGE_REPARSE_POINT_DENIED in runStandaloneDoctorAsync / runStandaloneDoctor.
-  //     - Leaf .dsh\dsh-computer-use-win itself being a junction MUST be blocked as
+  //     - Leaf .dsh\dsh-control-windows itself being a junction MUST be blocked as
   //       STORAGE_REPARSE_POINT_DENIED with ruleHint { kind: 'reparse_point', target: 'root' }.
   if (process.platform === 'win32') {
     const { writeFileSync } = await import('node:fs');
     const migratedBase = path.join(scratch, 'migrated-dsh-junction-case');
     const migratedHome = path.join(migratedBase, 'user-profile');
     const migratedTarget = path.join(migratedBase, 'd-drive-dsh-data');
-    const migratedExtRoot = path.join(migratedTarget, 'dsh-computer-use-win');
+    const migratedExtRoot = path.join(migratedTarget, 'dsh-control-windows');
     const migratedHostDir = path.join(migratedExtRoot, 'browser-host');
     const migratedEmptyLocal = path.join(migratedBase, 'empty-local');
     mkdirSync(migratedHome, { recursive: true });
@@ -1750,7 +1750,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       ...process.env,
       USERPROFILE: migratedHome,
       LOCALAPPDATA: migratedEmptyLocal,
-      WCU_HARNESS_ID: 'antigravity',
+      DSHCW_HARNESS_ID: 'antigravity',
     };
     delete migratedEnv.DSH_HOME;
 
@@ -1779,13 +1779,13 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     mkdirSync(leafJuncEmptyLocal, { recursive: true });
     makePrivateTemp(leafJuncDshDir);
     makePrivateTemp(leafJuncTarget);
-    symlinkSync(leafJuncTarget, path.join(leafJuncDshDir, 'dsh-computer-use-win'), 'junction');
+    symlinkSync(leafJuncTarget, path.join(leafJuncDshDir, 'dsh-control-windows'), 'junction');
 
     const leafJuncEnv = {
       ...process.env,
       USERPROFILE: leafJuncHome,
       LOCALAPPDATA: leafJuncEmptyLocal,
-      WCU_HARNESS_ID: 'antigravity',
+      DSHCW_HARNESS_ID: 'antigravity',
     };
     delete leafJuncEnv.DSH_HOME;
 
@@ -1793,7 +1793,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       await runStandaloneDoctorAsync({ env: leafJuncEnv }),
       runStandaloneDoctor({ env: leafJuncEnv }),
     ]) {
-      assert.equal(leafDoc.ok, false, 'Leaf .dsh\\dsh-computer-use-win junction must fail standalone doctor');
+      assert.equal(leafDoc.ok, false, 'Leaf .dsh\\dsh-control-windows junction must fail standalone doctor');
       const leafExt = leafDoc.checks.find(c => c.id === 'shared_extension_host');
       assert.equal(leafExt?.ok, false);
       assert.equal(leafExt?.code, 'STORAGE_REPARSE_POINT_DENIED');
@@ -1822,13 +1822,13 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.ok(token);
     return {
       token,
-      getHeaders: { Host: srv.host, 'X-WCU-Token': token },
+      getHeaders: { Host: srv.host, 'X-DSHCW-Token': token },
       postHeaders: {
         Host: srv.host,
         Origin: srv.origin,
         'Sec-Fetch-Site': 'same-origin',
         'Content-Type': 'application/json',
-        'X-WCU-Token': token,
+        'X-DSHCW-Token': token,
       },
     };
   };
@@ -1839,7 +1839,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
   {
     const recLocal = path.join(scratch, 'LocalAppData-corrupt-recover');
     mkdirSync(recLocal, { recursive: true });
-    const recEnv = { ...process.env, LOCALAPPDATA: recLocal, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+    const recEnv = { ...process.env, LOCALAPPDATA: recLocal, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
     const recFile = standaloneSettingsPath(recEnv);
     const recDir = path.dirname(recFile);
     mkdirSync(recDir, { recursive: true });
@@ -2017,7 +2017,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
   {
     const repLocal = path.join(scratch, 'LocalAppData-corrupt-repaired');
     mkdirSync(repLocal, { recursive: true });
-    const repEnv = { ...process.env, LOCALAPPDATA: repLocal, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+    const repEnv = { ...process.env, LOCALAPPDATA: repLocal, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
     const repFile = standaloneSettingsPath(repEnv);
     const repDir = path.dirname(repFile);
     mkdirSync(repDir, { recursive: true });
@@ -2075,7 +2075,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
   {
     const unreadLocal = path.join(scratch, 'LocalAppData-unreadable');
     mkdirSync(unreadLocal, { recursive: true });
-    const unreadEnv = { ...process.env, LOCALAPPDATA: unreadLocal, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+    const unreadEnv = { ...process.env, LOCALAPPDATA: unreadLocal, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
     const unreadFile = standaloneSettingsPath(unreadEnv);
     const unreadDir = path.dirname(unreadFile);
     mkdirSync(unreadDir, { recursive: true });
@@ -2092,14 +2092,14 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       const setDenyRead = file => {
         execFileSync(psExe, [
           '-NoProfile', '-NonInteractive', '-Command',
-          '$ErrorActionPreference="Stop"; $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=[Security.AccessControl.FileSecurity]::new(); $acl.SetAccessRuleProtection($true,$false); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,"FullControl","Allow")); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,"ReadData","Deny")); [IO.File]::SetAccessControl($env:WCU_TEST_F,$acl)',
-        ], { windowsHide: true, env: { ...process.env, WCU_TEST_F: file } });
+          '$ErrorActionPreference="Stop"; $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=[Security.AccessControl.FileSecurity]::new(); $acl.SetAccessRuleProtection($true,$false); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,"FullControl","Allow")); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,"ReadData","Deny")); [IO.File]::SetAccessControl($env:DSHCW_TEST_F,$acl)',
+        ], { windowsHide: true, env: { ...process.env, DSHCW_TEST_F: file } });
       };
       const restoreFullControl = file => {
         execFileSync(psExe, [
           '-NoProfile', '-NonInteractive', '-Command',
-          '$ErrorActionPreference="Stop"; $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=[Security.AccessControl.FileSecurity]::new(); $acl.SetAccessRuleProtection($true,$false); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,"FullControl","Allow")); [IO.File]::SetAccessControl($env:WCU_TEST_F,$acl)',
-        ], { windowsHide: true, env: { ...process.env, WCU_TEST_F: file } });
+          '$ErrorActionPreference="Stop"; $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User; $acl=[Security.AccessControl.FileSecurity]::new(); $acl.SetAccessRuleProtection($true,$false); $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,"FullControl","Allow")); [IO.File]::SetAccessControl($env:DSHCW_TEST_F,$acl)',
+        ], { windowsHide: true, env: { ...process.env, DSHCW_TEST_F: file } });
       };
       const srvPerm = await startSettingsWebServer({ env: unreadEnv, idleSeconds: 60, checkAcl: false });
       try {
@@ -2193,7 +2193,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       await srvHuge.close();
     }
 
-    // (4) Junction on ancestor directory -> INVALID_WCU_DATA_DIR, never corrupt, recovery refuses without overwriting target
+    // (4) Junction on ancestor directory -> INVALID_DSHCW_DATA_DIR, never corrupt, recovery refuses without overwriting target
     if (process.platform === 'win32') {
       const juncTargetDir = path.join(scratch, 'recover-junc-target');
       const juncLinkDir = path.join(scratch, 'recover-junc-link');
@@ -2203,7 +2203,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
       symlinkSync(juncTargetDir, juncLinkDir, 'junction');
       await assert.rejects(
         () => recoverCorruptStandaloneSettings({ filePath: path.join(juncLinkDir, 'settings.json'), checkAcl: false }),
-        err => err.code === 'INVALID_WCU_DATA_DIR' || err.code === 'STANDALONE_SETTINGS_UNSAFE_PATH',
+        err => err.code === 'INVALID_DSHCW_DATA_DIR' || err.code === 'STANDALONE_SETTINGS_UNSAFE_PATH',
         'Junction ancestor must be rejected by recoverCorruptStandaloneSettings without touching target',
       );
       assert.equal(readFileSync(juncTargetFile, 'utf8'), '{corrupt', 'Junction target file must stay untouched');
@@ -2304,7 +2304,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
         location: { hash: `#pair=${srv.pairCode}` },
         history: { replaceState() {} },
         document: {
-          title: 'Computer Use Win — 设置',
+          title: 'dsh-control-windows — 设置',
           documentElement: {
             lang: 'zh-CN',
             setAttribute() {},
@@ -2353,7 +2353,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     {
       const uiUnreadLocal = path.join(scratch, 'LocalAppData-ui-unread');
       mkdirSync(uiUnreadLocal, { recursive: true });
-      const uiUnreadEnv = { ...process.env, LOCALAPPDATA: uiUnreadLocal, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+      const uiUnreadEnv = { ...process.env, LOCALAPPDATA: uiUnreadLocal, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
       const srvUiUnread = await startSettingsWebServer({ env: uiUnreadEnv, idleSeconds: 60, checkAcl: false });
       try {
         const { els } = await buildRichUiHarness(srvUiUnread, {
@@ -2390,7 +2390,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     {
       const uiRaceLocal = path.join(scratch, 'LocalAppData-ui-race');
       mkdirSync(uiRaceLocal, { recursive: true });
-      const uiRaceEnv = { ...process.env, LOCALAPPDATA: uiRaceLocal, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+      const uiRaceEnv = { ...process.env, LOCALAPPDATA: uiRaceLocal, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
       const uiRaceFile = standaloneSettingsPath(uiRaceEnv);
       mkdirSync(path.dirname(uiRaceFile), { recursive: true });
       writeFileSync(uiRaceFile, '{broken-before-race', 'utf8');
@@ -2429,7 +2429,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     {
       const uiFlowLocal = path.join(scratch, 'LocalAppData-ui-flow');
       mkdirSync(uiFlowLocal, { recursive: true });
-      const uiFlowEnv = { ...process.env, LOCALAPPDATA: uiFlowLocal, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+      const uiFlowEnv = { ...process.env, LOCALAPPDATA: uiFlowLocal, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
       const uiFlowFile = standaloneSettingsPath(uiFlowEnv);
       const uiFlowDir = path.dirname(uiFlowFile);
       mkdirSync(uiFlowDir, { recursive: true });
@@ -2588,10 +2588,10 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
           ],
         };
         await els.get('btn-doctor').click();
-        const allowResetBtn = findEl(els.get('doctor-list'), el => el.dataset.wcuAclReset === 'true');
+        const allowResetBtn = findEl(els.get('doctor-list'), el => el.dataset.dshcwAclReset === 'true');
         assert.ok(allowResetBtn, 'allow_rule STORAGE_ACL_DENIED must still render reset button');
         allowResetBtn.click();
-        assert.ok(findEl(els.get('doctor-list'), el => el.dataset.wcuAclConfirmBox === 'true'));
+        assert.ok(findEl(els.get('doctor-list'), el => el.dataset.dshcwAclConfirmBox === 'true'));
 
         // Now render owner mismatch STORAGE_ACL_DENIED -> button and confirm box MUST NOT render, manual icacls guidance preserved
         doctorOverrideRef.current = {
@@ -2612,15 +2612,15 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
           ],
         };
         await els.get('btn-doctor').click();
-        assert.equal(findEl(els.get('doctor-list'), el => el.dataset.wcuAclReset === 'true'), null, 'owner-mismatch STORAGE_ACL_DENIED must NOT render reset_storage_acl button');
-        assert.equal(findEl(els.get('doctor-list'), el => el.dataset.wcuAclConfirmBox === 'true'), null, 'owner-mismatch STORAGE_ACL_DENIED must NOT render ACL confirm box');
+        assert.equal(findEl(els.get('doctor-list'), el => el.dataset.dshcwAclReset === 'true'), null, 'owner-mismatch STORAGE_ACL_DENIED must NOT render reset_storage_acl button');
+        assert.equal(findEl(els.get('doctor-list'), el => el.dataset.dshcwAclConfirmBox === 'true'), null, 'owner-mismatch STORAGE_ACL_DENIED must NOT render ACL confirm box');
         const ownerCardEn = els.get('doctor-list').children[3];
         assert.match(ownerCardEn.children[1].textContent, /untrusted owner/i);
         assert.match(ownerCardEn.children[1].textContent, /icacls/i);
 
         // Verify ZH owner guidance also hides reset button & mentions icacls
         els.get('btn-lang').click();
-        assert.equal(findEl(els.get('doctor-list'), el => el.dataset.wcuAclReset === 'true'), null, 'ZH owner-mismatch STORAGE_ACL_DENIED must NOT render reset_storage_acl button');
+        assert.equal(findEl(els.get('doctor-list'), el => el.dataset.dshcwAclReset === 'true'), null, 'ZH owner-mismatch STORAGE_ACL_DENIED must NOT render reset_storage_acl button');
         const ownerCardZh = els.get('doctor-list').children[3];
         assert.match(ownerCardZh.children[1].textContent, /所有者不受信任/);
         assert.match(ownerCardZh.children[1].textContent, /icacls/);
@@ -2635,7 +2635,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     {
       const inflightLocal = path.join(scratch, 'LocalAppData-ui-inflight');
       mkdirSync(inflightLocal, { recursive: true });
-      const inflightEnv = { ...process.env, LOCALAPPDATA: inflightLocal, USERPROFILE: scratch, WCU_HARNESS_ID: 'antigravity' };
+      const inflightEnv = { ...process.env, LOCALAPPDATA: inflightLocal, USERPROFILE: scratch, DSHCW_HARNESS_ID: 'antigravity' };
       let hostToggle = false;
       let hostVer = 0;
       let forceHostFail = false;

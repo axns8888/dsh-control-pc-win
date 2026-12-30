@@ -30,7 +30,7 @@ const pwshExe = pwshProbe.status === 0
   : null;
 const psShells = [['winps51', winPsExe], ...(pwshExe ? [['pwsh7', pwshExe]] : [])];
 
-const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-acl-toctou-'));
+const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-acl-toctou-'));
 const cleanupDeniedPaths = [];
 
 function runPsScript(shellExe, scriptFile, targetRoot, extraEnv = {}, timeoutMs = 15000) {
@@ -76,7 +76,7 @@ function makeCleanStorageRoot(name) {
 }
 
 function makePipePath(tag) {
-  return `\\\\.\\pipe\\wcu-acl-toctou-${tag}-${process.pid}-${randomBytes(4).toString('hex')}`;
+  return `\\\\.\\pipe\\dshcw-acl-toctou-${tag}-${process.pid}-${randomBytes(4).toString('hex')}`;
 }
 
 async function waitUntil(fn, timeoutMs = 8000, intervalMs = 25) {
@@ -98,8 +98,8 @@ try {
     assert.deepEqual([...rawPs.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'check-extension-storage.ps1 must keep UTF-8 BOM');
     const parseCount = execFileSync(winPsExe, [
       '-NoProfile', '-NonInteractive', '-Command',
-      '$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:WCU_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count',
-    ], { windowsHide: true, encoding: 'utf8', env: { ...process.env, WCU_PS_FILE: checkScriptPath } }).trim();
+      '$e=$null; [Management.Automation.Language.Parser]::ParseFile($env:DSHCW_PS_FILE,[ref]$null,[ref]$e)|Out-Null; Write-Output $e.Count',
+    ], { windowsHide: true, encoding: 'utf8', env: { ...process.env, DSHCW_PS_FILE: checkScriptPath } }).trim();
     assert.equal(parseCount, '0', 'check-extension-storage.ps1 must have 0 PS 5.1 AST errors');
 
     for (const [shellTag, shellExe] of psShells) {
@@ -122,7 +122,7 @@ try {
       execFileSync('icacls.exe', [badFile, '/grant', '*S-1-1-0:(R)'], { windowsHide: true });
       const badAclRes = runPsScript(shellExe, checkScriptPath, badAclRoot);
       assert.equal(badAclRes.status, 1, `${shellTag}: malicious .tmp with Everyone:(R) must fail immediately`);
-      assert.match(badAclRes.stderr, /\[WCU-STORAGE-CHECK:ACL_ALLOW_RULE\]/, `${shellTag}: expected ACL_ALLOW_RULE tag, got ${badAclRes.stderr}`);
+      assert.match(badAclRes.stderr, /\[DSHCW-STORAGE-CHECK:ACL_ALLOW_RULE\]/, `${shellTag}: expected ACL_ALLOW_RULE tag, got ${badAclRes.stderr}`);
 
       // 1d. Real directory junction fails immediately with REPARSE_POINT tag
       const juncRoot = makeCleanStorageRoot(`junc-${shellTag}`);
@@ -130,7 +130,7 @@ try {
       symlinkSync(juncTarget, path.join(juncRoot, 'browser-extension', 'link.19900.deadbeef.tmp'), 'junction');
       const juncRes = runPsScript(shellExe, checkScriptPath, juncRoot);
       assert.equal(juncRes.status, 1, `${shellTag}: malicious .tmp junction must fail immediately`);
-      assert.match(juncRes.stderr, /\[WCU-STORAGE-CHECK:REPARSE_POINT\]/, `${shellTag}: expected REPARSE_POINT tag, got ${juncRes.stderr}`);
+      assert.match(juncRes.stderr, /\[DSHCW-STORAGE-CHECK:REPARSE_POINT\]/, `${shellTag}: expected REPARSE_POINT tag, got ${juncRes.stderr}`);
 
       // 1e. Expected directory is actually a file -> PATH_NOT_DIRECTORY (NOT ACL_ALLOW_RULE)
       const notDirRoot = path.join(tmpRoot, `not-dir-${shellTag}`);
@@ -139,10 +139,10 @@ try {
       writeFileSync(path.join(notDirRoot, 'browser-host'), 'not-a-directory');
       const notDirRes = runPsScript(shellExe, checkScriptPath, notDirRoot);
       assert.equal(notDirRes.status, 1, `${shellTag}: file at browser-host must fail`);
-      assert.match(notDirRes.stderr, /\[WCU-STORAGE-CHECK:PATH_NOT_DIRECTORY\]/, `${shellTag}: expected PATH_NOT_DIRECTORY, got ${notDirRes.stderr}`);
+      assert.match(notDirRes.stderr, /\[DSHCW-STORAGE-CHECK:PATH_NOT_DIRECTORY\]/, `${shellTag}: expected PATH_NOT_DIRECTORY, got ${notDirRes.stderr}`);
       const notDirClassified = classifyStorageSecurityError({ stderr: notDirRes.stderr });
       assert.equal(notDirClassified.kind, 'check_failed');
-      assert.equal(notDirClassified.errorCode, 'WCU_STORAGE_PATH_NOT_DIRECTORY');
+      assert.equal(notDirClassified.errorCode, 'DSHCW_STORAGE_PATH_NOT_DIRECTORY');
 
       // 1f. Unreadable directory listing (UnauthorizedAccessException) -> ACCESS_DENIED with zero raw path/SID
       //     (NTFS owners implicitly retain READ_CONTROL, so deny ListDirectory on a subdirectory to trigger true UnauthorizedAccessException.)
@@ -154,7 +154,7 @@ try {
       const deniedRes = runPsScript(shellExe, checkScriptPath, deniedRoot);
       execFileSync('icacls.exe', [deniedSubdir, '/remove:d', process.env.USERNAME], { windowsHide: true });
       assert.equal(deniedRes.status, 1, `${shellTag}: denied directory enumeration must fail closed`);
-      assert.match(deniedRes.stderr, /\[WCU-STORAGE-CHECK:ACCESS_DENIED\]/, `${shellTag}: expected ACCESS_DENIED, got ${deniedRes.stderr}`);
+      assert.match(deniedRes.stderr, /\[DSHCW-STORAGE-CHECK:ACCESS_DENIED\]/, `${shellTag}: expected ACCESS_DENIED, got ${deniedRes.stderr}`);
       assert.equal(deniedRes.stderr.includes('locked-secret-dir'), false, `${shellTag}: ACCESS_DENIED must not leak directory paths`);
       assert.equal(deniedRes.stderr.includes('S-1-5-21-'), false, `${shellTag}: ACCESS_DENIED must not leak raw SIDs`);
     }
@@ -168,8 +168,8 @@ try {
     const oneShotRenameScript = makeBarrierScript(
       path.join(tmpRoot, 'barrier-oneshot-rename.ps1'),
       `
-      if ($child.Name -like '*.tmp' -and $env:WCU_TEST_MARKER -and -not (Test-Path -LiteralPath $env:WCU_TEST_MARKER)) {
-        Set-Content -LiteralPath $env:WCU_TEST_MARKER -Value 'renamed'
+      if ($child.Name -like '*.tmp' -and $env:DSHCW_TEST_MARKER -and -not (Test-Path -LiteralPath $env:DSHCW_TEST_MARKER)) {
+        Set-Content -LiteralPath $env:DSHCW_TEST_MARKER -Value 'renamed'
         $finalPath = Join-Path (Split-Path -Parent $child.FullName) ($child.Name -replace '\\.\\d+\\.[0-9a-f]+\\.tmp$', '')
         if (Test-Path -LiteralPath $finalPath) { Remove-Item -LiteralPath $finalPath -Force }
         Move-Item -LiteralPath $child.FullName -Destination $finalPath -Force
@@ -186,7 +186,7 @@ try {
         const rootDir = makeCleanStorageRoot(`toctou-${shellTag}-${subDir}`);
         writeFileSync(path.join(rootDir, subDir, tmpName), 'fresh-payload');
         const marker = path.join(tmpRoot, `marker-${shellTag}-${subDir}.txt`);
-        const res = runPsScript(shellExe, oneShotRenameScript, rootDir, { WCU_TEST_MARKER: marker });
+        const res = runPsScript(shellExe, oneShotRenameScript, rootDir, { DSHCW_TEST_MARKER: marker });
         assert.equal(res.status, 0, `${shellTag}/${subDir}: deterministic post-enum rename must recover via full rescan, got stderr=${res.stderr}`);
         assert.equal(existsSync(marker), true, `${shellTag}/${subDir}: deterministic barrier must actually have fired`);
         assert.equal(existsSync(path.join(rootDir, subDir, finalName)), true, `${shellTag}/${subDir}: renamed final file must exist`);
@@ -207,7 +207,7 @@ try {
       writeFileSync(path.join(churnRoot, 'browser-extension', 'churn-initial.tmp'), 'x');
       const res = runPsScript(shellExe, persistentChurnScript, churnRoot);
       assert.equal(res.status, 1, `${shellTag}: persistent churn must fail closed after bounded retries`);
-      assert.match(res.stderr, /\[WCU-STORAGE-CHECK:CONCURRENT_MODIFICATION\]/, `${shellTag}: expected CONCURRENT_MODIFICATION, got ${res.stderr}`);
+      assert.match(res.stderr, /\[DSHCW-STORAGE-CHECK:CONCURRENT_MODIFICATION\]/, `${shellTag}: expected CONCURRENT_MODIFICATION, got ${res.stderr}`);
       assert.equal(res.stderr.includes('churn-'), false, `${shellTag}: CONCURRENT_MODIFICATION must not leak filenames`);
     }
 
@@ -215,8 +215,8 @@ try {
     const pass2AclAttackScript = makeBarrierScript(
       path.join(tmpRoot, 'barrier-pass2-acl-attack.ps1'),
       `
-      if ($child.Name -like '*.tmp' -and $env:WCU_TEST_MARKER -and -not (Test-Path -LiteralPath $env:WCU_TEST_MARKER)) {
-        Set-Content -LiteralPath $env:WCU_TEST_MARKER -Value 'attacked'
+      if ($child.Name -like '*.tmp' -and $env:DSHCW_TEST_MARKER -and -not (Test-Path -LiteralPath $env:DSHCW_TEST_MARKER)) {
+        Set-Content -LiteralPath $env:DSHCW_TEST_MARKER -Value 'attacked'
         Remove-Item -LiteralPath $child.FullName -Force
         $evil = Join-Path (Split-Path -Parent $child.FullName) 'injected-untrusted.js'
         Set-Content -LiteralPath $evil -Value 'evil'
@@ -227,21 +227,21 @@ try {
       const attackRoot = makeCleanStorageRoot('pass2-acl-attack');
       writeFileSync(path.join(attackRoot, 'browser-extension', 'race.19900.11112222.tmp'), 'ok');
       const marker = path.join(tmpRoot, 'marker-pass2-acl.txt');
-      const res = runPsScript(winPsExe, pass2AclAttackScript, attackRoot, { WCU_TEST_MARKER: marker });
+      const res = runPsScript(winPsExe, pass2AclAttackScript, attackRoot, { DSHCW_TEST_MARKER: marker });
       assert.equal(existsSync(marker), true);
       assert.equal(res.status, 1, 'Untrusted file planted during rescan MUST be rejected');
-      assert.match(res.stderr, /\[WCU-STORAGE-CHECK:ACL_ALLOW_RULE\]/);
+      assert.match(res.stderr, /\[DSHCW-STORAGE-CHECK:ACL_ALLOW_RULE\]/);
     }
 
     // 2d. Second-pass attack: directory junction planted when first-pass .tmp vanishes -> MUST catch on rescan!
     const pass2JuncAttackScript = makeBarrierScript(
       path.join(tmpRoot, 'barrier-pass2-junc-attack.ps1'),
       `
-      if ($child.Name -like '*.tmp' -and $env:WCU_TEST_MARKER -and -not (Test-Path -LiteralPath $env:WCU_TEST_MARKER)) {
-        Set-Content -LiteralPath $env:WCU_TEST_MARKER -Value 'attacked'
+      if ($child.Name -like '*.tmp' -and $env:DSHCW_TEST_MARKER -and -not (Test-Path -LiteralPath $env:DSHCW_TEST_MARKER)) {
+        Set-Content -LiteralPath $env:DSHCW_TEST_MARKER -Value 'attacked'
         Remove-Item -LiteralPath $child.FullName -Force
         $linkPath = Join-Path (Split-Path -Parent $child.FullName) 'evil-junc'
-        & cmd.exe /c "mklink /J \`"$linkPath\`" \`"$env:WCU_JUNC_TARGET\`"" | Out-Null
+        & cmd.exe /c "mklink /J \`"$linkPath\`" \`"$env:DSHCW_JUNC_TARGET\`"" | Out-Null
       }`,
     );
     {
@@ -250,20 +250,20 @@ try {
       writeFileSync(path.join(attackRoot, 'browser-extension', 'race.19900.33334444.tmp'), 'ok');
       const marker = path.join(tmpRoot, 'marker-pass2-junc.txt');
       const res = runPsScript(winPsExe, pass2JuncAttackScript, attackRoot, {
-        WCU_TEST_MARKER: marker,
-        WCU_JUNC_TARGET: targetDir,
+        DSHCW_TEST_MARKER: marker,
+        DSHCW_JUNC_TARGET: targetDir,
       });
       assert.equal(existsSync(marker), true);
       assert.equal(res.status, 1, 'Junction planted during rescan MUST be rejected');
-      assert.match(res.stderr, /\[WCU-STORAGE-CHECK:REPARSE_POINT\]/);
+      assert.match(res.stderr, /\[DSHCW-STORAGE-CHECK:REPARSE_POINT\]/);
     }
 
     // 2e. Observed root disappears before retry pass -> MUST fail with ROOT_VANISHED (NEVER initial-install exit 0!)
     const rootVanishScript = makeBarrierScript(
       path.join(tmpRoot, 'barrier-root-vanish.ps1'),
       `
-      if ($child.Name -like '*.tmp' -and $env:WCU_TEST_MARKER -and -not (Test-Path -LiteralPath $env:WCU_TEST_MARKER)) {
-        Set-Content -LiteralPath $env:WCU_TEST_MARKER -Value 'removed-root'
+      if ($child.Name -like '*.tmp' -and $env:DSHCW_TEST_MARKER -and -not (Test-Path -LiteralPath $env:DSHCW_TEST_MARKER)) {
+        Set-Content -LiteralPath $env:DSHCW_TEST_MARKER -Value 'removed-root'
         Remove-Item -LiteralPath $rootPath -Recurse -Force
       }`,
     );
@@ -271,10 +271,10 @@ try {
       const vanishRoot = makeCleanStorageRoot(`root-vanish-${shellTag}`);
       writeFileSync(path.join(vanishRoot, 'browser-extension', 'race.19900.55556666.tmp'), 'ok');
       const marker = path.join(tmpRoot, `marker-root-vanish-${shellTag}.txt`);
-      const res = runPsScript(shellExe, rootVanishScript, vanishRoot, { WCU_TEST_MARKER: marker });
+      const res = runPsScript(shellExe, rootVanishScript, vanishRoot, { DSHCW_TEST_MARKER: marker });
       assert.equal(existsSync(marker), true);
       assert.equal(res.status, 1, `${shellTag}: observed root disappearing mid-scan must NEVER fall back to exit 0`);
-      assert.match(res.stderr, /\[WCU-STORAGE-CHECK:ROOT_VANISHED\]/, `${shellTag}: expected ROOT_VANISHED, got ${res.stderr}`);
+      assert.match(res.stderr, /\[DSHCW-STORAGE-CHECK:ROOT_VANISHED\]/, `${shellTag}: expected ROOT_VANISHED, got ${res.stderr}`);
     }
 
     // 2f. Root disappears AFTER initial root check succeeds and BEFORE first subtree query
@@ -287,7 +287,7 @@ try {
       const rootVanishBeforeSubtreeScript = path.join(tmpRoot, 'barrier-root-vanish-before-subtree.ps1');
       const injected = orig.replace(
         afterRootNeedle,
-        () => `${afterRootNeedle}\n    if ($env:WCU_TEST_MARKER -and -not (Test-Path -LiteralPath $env:WCU_TEST_MARKER)) { Set-Content -LiteralPath $env:WCU_TEST_MARKER -Value 'removed-before-subtree'; Remove-Item -LiteralPath $rootPath -Recurse -Force }`,
+        () => `${afterRootNeedle}\n    if ($env:DSHCW_TEST_MARKER -and -not (Test-Path -LiteralPath $env:DSHCW_TEST_MARKER)) { Set-Content -LiteralPath $env:DSHCW_TEST_MARKER -Value 'removed-before-subtree'; Remove-Item -LiteralPath $rootPath -Recurse -Force }`,
       );
       writeFileSync(rootVanishBeforeSubtreeScript, injected.charCodeAt(0) === 0xFEFF ? injected : '\uFEFF' + injected, 'utf8');
 
@@ -304,10 +304,10 @@ try {
         mkdirSync(midVanish, { recursive: true });
         makePrivateTemp(midVanish);
         const marker = path.join(tmpRoot, `marker-mid-vanish-${shellTag}.txt`);
-        const vanishRes = runPsScript(shellExe, rootVanishBeforeSubtreeScript, midVanish, { WCU_TEST_MARKER: marker });
+        const vanishRes = runPsScript(shellExe, rootVanishBeforeSubtreeScript, midVanish, { DSHCW_TEST_MARKER: marker });
         assert.equal(existsSync(marker), true, `${shellTag}: pre-subtree root-vanish barrier must fire`);
         assert.equal(vanishRes.status, 1, `${shellTag}: observed root disappearing before subtree queries must NOT exit 0`);
-        assert.match(vanishRes.stderr, /\[WCU-STORAGE-CHECK:ROOT_VANISHED\]/, `${shellTag}: expected ROOT_VANISHED, got ${vanishRes.stderr}`);
+        assert.match(vanishRes.stderr, /\[DSHCW-STORAGE-CHECK:ROOT_VANISHED\]/, `${shellTag}: expected ROOT_VANISHED, got ${vanishRes.stderr}`);
       }
     }
 
@@ -322,14 +322,14 @@ try {
       writeFileSync(path.join(laneRoot, 'browser-extension', 'download-tracker.js.19900.aaaa1111.tmp'), 'payload');
       const marker = path.join(tmpRoot, 'marker-lane-toctou.txt');
       const pipe = makePipePath('lane-ok');
-      const prevTestMarker = process.env.WCU_TEST_MARKER;
-      process.env.WCU_TEST_MARKER = marker;
+      const prevTestMarker = process.env.DSHCW_TEST_MARKER;
+      process.env.DSHCW_TEST_MARKER = marker;
       const lane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_EXTENSION_PIPE: pipe,
-          WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-          WCU_BROWSER_EXTENSION_STORAGE_ROOT: laneRoot,
+          DSHCW_BROWSER_EXTENSION_PIPE: pipe,
+          DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+          DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: laneRoot,
         },
         storageCheckScript: oneShotRenameScript,
       });
@@ -346,8 +346,8 @@ try {
         });
         assert.equal(connected, true, 'Named pipe must accept real connections after rescan recovery');
       } finally {
-        if (prevTestMarker === undefined) delete process.env.WCU_TEST_MARKER;
-        else process.env.WCU_TEST_MARKER = prevTestMarker;
+        if (prevTestMarker === undefined) delete process.env.DSHCW_TEST_MARKER;
+        else process.env.DSHCW_TEST_MARKER = prevTestMarker;
         lane.close();
       }
     }
@@ -362,9 +362,9 @@ try {
       const lane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_EXTENSION_PIPE: pipe,
-          WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-          WCU_BROWSER_EXTENSION_STORAGE_ROOT: churnRoot,
+          DSHCW_BROWSER_EXTENSION_PIPE: pipe,
+          DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+          DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: churnRoot,
         },
         storageCheckScript: persistentChurnScript,
       });
@@ -372,7 +372,7 @@ try {
         await lane.extensionReady;
         assert.equal(lane.extensionListener?.state, 'error');
         assert.equal(lane.extensionListener?.reason, 'storage_check_failed');
-        assert.equal(lane.extensionListener?.errorCode, 'WCU_STORAGE_CHECK_CONCURRENT');
+        assert.equal(lane.extensionListener?.errorCode, 'DSHCW_STORAGE_CHECK_CONCURRENT');
         assert.equal(lane.extensionListener?.message, undefined, 'storage_check_failed must not persist raw stderr message');
         assert.equal(lane.extensionServer, undefined, 'Listener must NOT start on exhausted concurrent churn');
       } finally {
@@ -380,7 +380,7 @@ try {
       }
     }
 
-    // 3c. Real untrusted ACL via icacls -> BrowserLane reports storage_untrusted + WCU_STORAGE_ACL_DENIED
+    // 3c. Real untrusted ACL via icacls -> BrowserLane reports storage_untrusted + DSHCW_STORAGE_ACL_DENIED
     {
       const aclRoot = makeCleanStorageRoot('lane-real-acl');
       const secretFile = path.join(aclRoot, 'browser-host', 'secret');
@@ -389,16 +389,16 @@ try {
       const lane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_EXTENSION_PIPE: makePipePath('lane-acl'),
-          WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-          WCU_BROWSER_EXTENSION_STORAGE_ROOT: aclRoot,
+          DSHCW_BROWSER_EXTENSION_PIPE: makePipePath('lane-acl'),
+          DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+          DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: aclRoot,
         },
       });
       try {
         await lane.extensionReady;
         assert.equal(lane.extensionListener?.state, 'error');
         assert.equal(lane.extensionListener?.reason, 'storage_untrusted');
-        assert.equal(lane.extensionListener?.errorCode, 'WCU_STORAGE_ACL_DENIED');
+        assert.equal(lane.extensionListener?.errorCode, 'DSHCW_STORAGE_ACL_DENIED');
         assert.equal(lane.extensionListener?.aclRuleHint?.kind, 'allow_rule');
         assert.equal(lane.extensionServer, undefined);
       } finally {
@@ -406,7 +406,7 @@ try {
       }
     }
 
-    // 3d. Real junction -> BrowserLane reports storage_reparse_point + WCU_STORAGE_REPARSE_POINT
+    // 3d. Real junction -> BrowserLane reports storage_reparse_point + DSHCW_STORAGE_REPARSE_POINT
     {
       const juncRoot = makeCleanStorageRoot('lane-reparse');
       const juncTarget = makeCleanStorageRoot('lane-reparse-target');
@@ -416,16 +416,16 @@ try {
       const lane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_EXTENSION_PIPE: makePipePath('lane-reparse'),
-          WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-          WCU_BROWSER_EXTENSION_STORAGE_ROOT: juncRoot,
+          DSHCW_BROWSER_EXTENSION_PIPE: makePipePath('lane-reparse'),
+          DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+          DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: juncRoot,
         },
       });
       try {
         await lane.extensionReady;
         assert.equal(lane.extensionListener?.state, 'error');
         assert.equal(lane.extensionListener?.reason, 'storage_reparse_point');
-        assert.equal(lane.extensionListener?.errorCode, 'WCU_STORAGE_REPARSE_POINT');
+        assert.equal(lane.extensionListener?.errorCode, 'DSHCW_STORAGE_REPARSE_POINT');
         assert.equal(lane.extensionListener?.aclRuleHint?.kind, 'reparse_point');
         assert.equal(lane.extensionServer, undefined);
       } finally {
@@ -433,7 +433,7 @@ try {
       }
     }
 
-    // 3e. Check timeout -> BrowserLane fails closed with storage_check_failed + WCU_STORAGE_CHECK_TIMEOUT
+    // 3e. Check timeout -> BrowserLane fails closed with storage_check_failed + DSHCW_STORAGE_CHECK_TIMEOUT
     {
       const slowScript = path.join(tmpRoot, 'slow-check.ps1');
       writeFileSync(slowScript, '\uFEFFparam([string]$Root)\nStart-Sleep -Seconds 5\n', 'utf8');
@@ -443,9 +443,9 @@ try {
       const lane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_EXTENSION_PIPE: makePipePath('lane-timeout'),
-          WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-          WCU_BROWSER_EXTENSION_STORAGE_ROOT: timeoutRoot,
+          DSHCW_BROWSER_EXTENSION_PIPE: makePipePath('lane-timeout'),
+          DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+          DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: timeoutRoot,
         },
         storageCheckScript: slowScript,
         storageCheckTimeoutMs: 400,
@@ -454,7 +454,7 @@ try {
         await lane.extensionReady;
         assert.equal(lane.extensionListener?.state, 'error');
         assert.equal(lane.extensionListener?.reason, 'storage_check_failed');
-        assert.equal(lane.extensionListener?.errorCode, 'WCU_STORAGE_CHECK_TIMEOUT');
+        assert.equal(lane.extensionListener?.errorCode, 'DSHCW_STORAGE_CHECK_TIMEOUT');
         assert.equal(lane.extensionServer, undefined);
       } finally {
         lane.close();
@@ -467,22 +467,22 @@ try {
       const slowScript = path.join(tmpRoot, 'cancel-check.ps1');
       writeFileSync(
         slowScript,
-        `\uFEFFparam([string]$Root)\n$tmp = "$env:WCU_CANCEL_READY.tmp"\n[IO.File]::WriteAllText($tmp, "$PID")\n[IO.File]::Move($tmp, $env:WCU_CANCEL_READY)\nStart-Sleep -Seconds 5\nexit 0\n`,
+        `\uFEFFparam([string]$Root)\n$tmp = "$env:DSHCW_CANCEL_READY.tmp"\n[IO.File]::WriteAllText($tmp, "$PID")\n[IO.File]::Move($tmp, $env:DSHCW_CANCEL_READY)\nStart-Sleep -Seconds 5\nexit 0\n`,
         'utf8',
       );
       const cancelRoot = makeCleanStorageRoot('lane-cancel');
       const secretFile = path.join(cancelRoot, 'browser-host', 'secret');
       writeFileSync(secretFile, randomBytes(32));
-      const prevReady = process.env.WCU_CANCEL_READY;
-      process.env.WCU_CANCEL_READY = readyMarker;
+      const prevReady = process.env.DSHCW_CANCEL_READY;
+      process.env.DSHCW_CANCEL_READY = readyMarker;
       let lane;
       try {
         lane = new BrowserLane({
           env: {
             ...process.env,
-            WCU_BROWSER_EXTENSION_PIPE: makePipePath('lane-cancel'),
-            WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-            WCU_BROWSER_EXTENSION_STORAGE_ROOT: cancelRoot,
+            DSHCW_BROWSER_EXTENSION_PIPE: makePipePath('lane-cancel'),
+            DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+            DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: cancelRoot,
           },
           storageCheckScript: slowScript,
           storageCheckTimeoutMs: 10000,
@@ -519,8 +519,8 @@ try {
         assert.equal(lane.extensionServer, undefined, 'Closed BrowserLane must never resurrect extensionServer after in-flight check');
         assert.notEqual(lane.extensionListener?.state, 'listening', 'Closed BrowserLane must not transition to listening');
       } finally {
-        if (prevReady === undefined) delete process.env.WCU_CANCEL_READY;
-        else process.env.WCU_CANCEL_READY = prevReady;
+        if (prevReady === undefined) delete process.env.DSHCW_CANCEL_READY;
+        else process.env.DSHCW_CANCEL_READY = prevReady;
         lane?.close();
       }
     }
@@ -530,28 +530,28 @@ try {
   // 4. Classifier, Diagnostics Whitelist, Doctor L2/L3/L4, Standalone & Recovery
   // =========================================================================
   {
-    // 4a. classifyStorageSecurityError matrix (including legacy non-directory [WCU-ACL] & garbled stderr)
+    // 4a. classifyStorageSecurityError matrix (including legacy non-directory [DSHCW-ACL] & garbled stderr)
     assert.deepEqual(
-      classifyStorageSecurityError('Use a private NTFS folder for DSH data. Expected directory at browser-host. See README [WCU-ACL].'),
-      { kind: 'check_failed', category: 'path_not_directory', errorCode: 'WCU_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null },
+      classifyStorageSecurityError('Use a private NTFS folder for DSH data. Expected directory at browser-host. See README [DSHCW-ACL].'),
+      { kind: 'check_failed', category: 'path_not_directory', errorCode: 'DSHCW_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null },
     );
     assert.deepEqual(
-      classifyStorageSecurityError('Use a private NTFS folder for DSH data. Root path must be a directory. See README [WCU-ACL].'),
-      { kind: 'check_failed', category: 'path_not_directory', errorCode: 'WCU_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null },
+      classifyStorageSecurityError('Use a private NTFS folder for DSH data. Root path must be a directory. See README [DSHCW-ACL].'),
+      { kind: 'check_failed', category: 'path_not_directory', errorCode: 'DSHCW_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null },
     );
     assert.deepEqual(
-      classifyStorageSecurityError('C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\dsh-computer-use-win\\scripts\\check-extension-storage.ps1 : ʹ'),
-      { kind: 'check_failed', category: 'unknown', errorCode: 'WCU_STORAGE_CHECK_ERROR', ruleHint: null },
+      classifyStorageSecurityError('C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\dsh-control-windows\\scripts\\check-extension-storage.ps1 : ʹ'),
+      { kind: 'check_failed', category: 'unknown', errorCode: 'DSHCW_STORAGE_CHECK_ERROR', ruleHint: null },
     );
     assert.deepEqual(
       classifyStorageSecurityError('Exception calling "GetAccessControl" with "0" argument(s): FileNotFoundException'),
-      { kind: 'check_failed', category: 'unknown', errorCode: 'WCU_STORAGE_CHECK_ERROR', ruleHint: null },
+      { kind: 'check_failed', category: 'unknown', errorCode: 'DSHCW_STORAGE_CHECK_ERROR', ruleHint: null },
     );
     assert.deepEqual(
       classifyStorageSecurityError(''),
-      { kind: 'check_failed', category: 'unknown', errorCode: 'WCU_STORAGE_CHECK_ERROR', ruleHint: null },
+      { kind: 'check_failed', category: 'unknown', errorCode: 'DSHCW_STORAGE_CHECK_ERROR', ruleHint: null },
     );
-    assert.equal(STORAGE_CHECK_ERROR_CODES.includes('WCU_STORAGE_CHECK_CONCURRENT'), true);
+    assert.equal(STORAGE_CHECK_ERROR_CODES.includes('DSHCW_STORAGE_CHECK_CONCURRENT'), true);
 
     // 4b. sanitizeBrowserExtensionDiagnostics whitelist (zero raw stderr leak)
     const sanitizedCheckFail = sanitizeBrowserExtensionDiagnostics({
@@ -559,14 +559,14 @@ try {
       listener: {
         state: 'error',
         reason: 'storage_check_failed',
-        errorCode: 'WCU_STORAGE_CHECK_CONCURRENT',
+        errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT',
         message: 'C:\\Users\\SecretAlice\\should-never-leak.tmp',
         at: '2026-12-22T03:07:27.819Z',
       },
     });
     assert.equal(sanitizedCheckFail.nativeHostIssue, 'acl-check-failed');
     assert.equal(sanitizedCheckFail.listener?.reason, 'storage_check_failed');
-    assert.equal(sanitizedCheckFail.listener?.errorCode, 'WCU_STORAGE_CHECK_CONCURRENT');
+    assert.equal(sanitizedCheckFail.listener?.errorCode, 'DSHCW_STORAGE_CHECK_CONCURRENT');
     assert.equal(sanitizedCheckFail.listener?.message, undefined);
     assert.equal(JSON.stringify(sanitizedCheckFail).includes('SecretAlice'), false);
 
@@ -579,7 +579,7 @@ try {
         listener: {
           state: 'error',
           reason: 'storage_untrusted',
-          message: 'C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\dsh-computer-use-win\\scripts\\check-extension-storage.ps1 : ʹ',
+          message: 'C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\dsh-control-windows\\scripts\\check-extension-storage.ps1 : ʹ',
         },
       }],
       ['empty_legacy_storage_untrusted', {
@@ -590,25 +590,25 @@ try {
         enabled: true,
         listener: { state: 'error', reason: 'storage_untrusted', message: 'FileNotFoundException while calling GetAccessControl' },
       }],
-      ['path_not_directory_with_wcu_acl_suffix', {
+      ['path_not_directory_with_dshcw_acl_suffix', {
         enabled: true,
-        listener: { state: 'error', reason: 'storage_untrusted', message: 'Use a private NTFS folder for DSH data. Expected directory at browser-host. See README [WCU-ACL].' },
+        listener: { state: 'error', reason: 'storage_untrusted', message: 'Use a private NTFS folder for DSH data. Expected directory at browser-host. See README [DSHCW-ACL].' },
       }],
       ['new_storage_check_failed_concurrent', {
         enabled: true,
-        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_CONCURRENT' },
+        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT' },
       }],
       ['new_storage_check_failed_timeout', {
         enabled: true,
-        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_TIMEOUT' },
+        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_TIMEOUT' },
       }],
       ['new_storage_check_failed_root_vanished', {
         enabled: true,
-        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_ROOT_VANISHED' },
+        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_ROOT_VANISHED' },
       }],
       ['new_storage_check_failed_access_denied', {
         enabled: true,
-        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_ACCESS_DENIED' },
+        listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_ACCESS_DENIED' },
       }],
       ['native_host_acl_check_failed', {
         enabled: true,
@@ -645,7 +645,7 @@ try {
           enabled: true,
           nativeHostIssue: 'acl-failed',
           storageAcl: { ok: true, status: 'ok' },
-          listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_CONCURRENT' },
+          listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT' },
         },
         extensionConnection: { enabled: true, connected: false },
         targetProbe: { activeTabs: 0 },
@@ -659,7 +659,7 @@ try {
           enabled: true,
           nativeHostIssue: 'reparse-point',
           storageAcl: { ok: true, status: 'ok' },
-          listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_CONCURRENT' },
+          listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT' },
         },
         extensionConnection: { enabled: true, connected: false },
         targetProbe: { activeTabs: 0 },
@@ -668,19 +668,19 @@ try {
       assert.equal(realReparseWins.layers[1].secondaryFix, undefined);
     }
 
-    // 4e. Standalone Doctor classifies PATH_NOT_DIRECTORY with [WCU-ACL] suffix as STORAGE_ACL_CHECK_FAILED (not ACL_DENIED)
+    // 4e. Standalone Doctor classifies PATH_NOT_DIRECTORY with [DSHCW-ACL] suffix as STORAGE_ACL_CHECK_FAILED (not ACL_DENIED)
     {
       const standaloneEnv = {
         ...process.env,
         DSH_HOME: path.join(tmpRoot, 'standalone-dsh'),
         LOCALAPPDATA: path.join(tmpRoot, 'standalone-local'),
       };
-      mkdirSync(path.join(standaloneEnv.DSH_HOME, 'dsh-computer-use-win'), { recursive: true });
+      mkdirSync(path.join(standaloneEnv.DSH_HOME, 'dsh-control-windows'), { recursive: true });
       const doc = runStandaloneDoctor({
         env: standaloneEnv,
         checkStorageAcl: () => {
           const err = new Error('exit 1');
-          err.stderr = '[WCU-STORAGE-CHECK:PATH_NOT_DIRECTORY] Use a private NTFS folder for DSH data. Expected directory at browser-host. See README [WCU-ACL].';
+          err.stderr = '[DSHCW-STORAGE-CHECK:PATH_NOT_DIRECTORY] Use a private NTFS folder for DSH data. Expected directory at browser-host. See README [DSHCW-ACL].';
           throw err;
         },
       });
@@ -731,7 +731,7 @@ try {
       const doctorHttp = createDoctorHttpHandler({
         probes: {
           desktopBackend: () => okDesktop,
-          extensionPipe: () => ({ enabled: true, listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_CONCURRENT' } }),
+          extensionPipe: () => ({ enabled: true, listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT' } }),
           extensionConnection: () => ({ enabled: true, connected: false }),
           targetProbe: () => ({ activeTabs: 0 }),
         },
@@ -746,7 +746,7 @@ try {
       try {
         const badLayerRes = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ op: 'fix', action: 'restart_bridge', layer: 2 }),
         });
         assert.equal(badLayerRes.status, 400);
@@ -754,7 +754,7 @@ try {
 
         const repairRes = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
         });
         assert.equal(repairRes.status, 200);
@@ -797,7 +797,7 @@ try {
         const doctorHttp = createDoctorHttpHandler({
           probes: {
             desktopBackend: () => okDesktop,
-            extensionPipe: () => ({ enabled: true, listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_CONCURRENT' } }),
+            extensionPipe: () => ({ enabled: true, listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT' } }),
             extensionConnection: () => ({ enabled: true, connected: false }),
             targetProbe: () => ({ activeTabs: 0 }),
           },
@@ -809,7 +809,7 @@ try {
         try {
           const httpRes = await fetch(url, {
             method: 'POST',
-            headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+            headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
             body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
           });
           assert.equal(httpRes.status, 200);
@@ -897,7 +897,7 @@ try {
         targetProbe: { activeTabs: 0 },
       }, { locale: 'zh' });
       assert.equal(docFileRoot.layers[1].code, 'STORAGE_ACL_CHECK_FAILED');
-      assert.equal(docFileRoot.layers[1].facts.storageCheckErrorCode, 'WCU_STORAGE_PATH_NOT_DIRECTORY');
+      assert.equal(docFileRoot.layers[1].facts.storageCheckErrorCode, 'DSHCW_STORAGE_PATH_NOT_DIRECTORY');
       assert.equal(docFileRoot.layers[1].secondaryFix, undefined);
 
       const precheckUnreadable = inspectStorageRootAcl({
@@ -918,7 +918,7 @@ try {
         targetProbe: { activeTabs: 0 },
       }, { locale: 'en' });
       assert.equal(docUnreadable.layers[1].code, 'STORAGE_ACL_CHECK_FAILED');
-      assert.equal(docUnreadable.layers[1].facts.storageCheckErrorCode, 'WCU_STORAGE_CHECK_ACCESS_DENIED');
+      assert.equal(docUnreadable.layers[1].facts.storageCheckErrorCode, 'DSHCW_STORAGE_CHECK_ACCESS_DENIED');
       assert.equal(docUnreadable.layers[1].secondaryFix, undefined);
 
       // Reparse-point precedence: listener storage_reparse_point MUST NOT be overwritten by non-reparse explicit storageAcl!
@@ -930,7 +930,7 @@ try {
           listener: {
             state: 'error',
             reason: 'storage_reparse_point',
-            errorCode: 'WCU_STORAGE_REPARSE_POINT',
+            errorCode: 'DSHCW_STORAGE_REPARSE_POINT',
             aclRuleHint: { kind: 'reparse_point', target: 'browser-extension' },
           },
         },
@@ -947,7 +947,7 @@ try {
         LOCALAPPDATA: path.join(tmpRoot, 'standalone-file-local'),
       };
       mkdirSync(standaloneEnvFile.DSH_HOME, { recursive: true });
-      writeFileSync(path.join(standaloneEnvFile.DSH_HOME, 'dsh-computer-use-win'), 'file-not-dir');
+      writeFileSync(path.join(standaloneEnvFile.DSH_HOME, 'dsh-control-windows'), 'file-not-dir');
       const standaloneFileDoc = runStandaloneDoctor({ env: standaloneEnvFile });
       const standaloneFileCheck = standaloneFileDoc.checks.find(c => c.id === 'shared_extension_host');
       assert.equal(standaloneFileCheck.ok, false);
@@ -970,11 +970,11 @@ try {
       // and code-only STORAGE_REPARSE_POINT_DENIED must resolve to reparse (never reset_storage_acl).
       for (const [label, storageAcl, expectedCode, expectReset] of [
         ['etimedout_code', { ok: false, code: 'ETIMEDOUT' }, 'STORAGE_ACL_CHECK_FAILED', false],
-        ['check_access_denied_code', { ok: false, code: 'WCU_STORAGE_CHECK_ACCESS_DENIED' }, 'STORAGE_ACL_CHECK_FAILED', false],
-        ['check_concurrent_code', { ok: false, code: 'WCU_STORAGE_CHECK_CONCURRENT' }, 'STORAGE_ACL_CHECK_FAILED', false],
+        ['check_access_denied_code', { ok: false, code: 'DSHCW_STORAGE_CHECK_ACCESS_DENIED' }, 'STORAGE_ACL_CHECK_FAILED', false],
+        ['check_concurrent_code', { ok: false, code: 'DSHCW_STORAGE_CHECK_CONCURRENT' }, 'STORAGE_ACL_CHECK_FAILED', false],
         ['unknown_io_code', { ok: false, code: 'EIO' }, 'STORAGE_ACL_CHECK_FAILED', false],
         ['reparse_code_only', { ok: false, code: 'STORAGE_REPARSE_POINT_DENIED' }, 'STORAGE_REPARSE_POINT_DENIED', false],
-        ['reparse_wcu_code_only', { ok: false, code: 'WCU_STORAGE_REPARSE_POINT' }, 'STORAGE_REPARSE_POINT_DENIED', false],
+        ['reparse_dshcw_code_only', { ok: false, code: 'DSHCW_STORAGE_REPARSE_POINT' }, 'STORAGE_REPARSE_POINT_DENIED', false],
         ['confirmed_acl_code_only', { ok: false, code: 'STORAGE_ACL_DENIED' }, 'STORAGE_ACL_DENIED', true],
         ['acl_code_but_only_unreadable_issue', { ok: false, code: 'STORAGE_ACL_DENIED', issues: [{ target: 'root', reason: 'acl_unreadable' }] }, 'STORAGE_ACL_CHECK_FAILED', false],
       ]) {
@@ -983,7 +983,7 @@ try {
           storageAcl,
           extensionPipe: {
             enabled: true,
-            listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'WCU_STORAGE_CHECK_CONCURRENT' },
+            listener: { state: 'error', reason: 'storage_check_failed', errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT' },
           },
           extensionConnection: { enabled: true, connected: false },
           targetProbe: { activeTabs: 0 },
@@ -1005,8 +1005,8 @@ try {
         isExtensionSetupEnabled: () => true,
         resetStorageAcl: async () => {},
         setupExtensionHost: async () => {
-          const err = new Error('[WCU-STORAGE-CHECK:CONCURRENT_MODIFICATION] Storage security verification did not complete (WCU_STORAGE_CHECK_CONCURRENT).');
-          err.code = 'WCU_STORAGE_CHECK_CONCURRENT';
+          const err = new Error('[DSHCW-STORAGE-CHECK:CONCURRENT_MODIFICATION] Storage security verification did not complete (DSHCW_STORAGE_CHECK_CONCURRENT).');
+          err.code = 'DSHCW_STORAGE_CHECK_CONCURRENT';
           err.nativeHostIssue = 'acl-check-failed';
           throw err;
         },
@@ -1032,14 +1032,14 @@ try {
       assert.match(rRet.messageEn, /permissions were reset/i);
     }
 
-    // 4j. data-paths.mjs preserves external WCU_DATA_ROOT_ACL_FAILED contract
+    // 4j. data-paths.mjs preserves external DSHCW_DATA_ROOT_ACL_FAILED contract
     {
       const dpBad = makeCleanStorageRoot('data-paths-bad');
       execFileSync('icacls.exe', [dpBad, '/grant', '*S-1-1-0:(R)'], { windowsHide: true });
       assert.throws(
         () => assertPrivateDataRootAcl(dpBad),
-        (err) => err && err.code === 'WCU_DATA_ROOT_ACL_FAILED',
-        'data-paths.mjs must preserve WCU_DATA_ROOT_ACL_FAILED external contract',
+        (err) => err && err.code === 'DSHCW_DATA_ROOT_ACL_FAILED',
+        'data-paths.mjs must preserve DSHCW_DATA_ROOT_ACL_FAILED external contract',
       );
     }
 
@@ -1049,7 +1049,7 @@ try {
       const dirStat = () => ({ isDirectory: () => true, isSymbolicLink: () => false });
       const fileStat = () => ({ isDirectory: () => false, isSymbolicLink: () => false });
       const symlinkStat = () => ({ isDirectory: () => false, isSymbolicLink: () => true });
-      const fxManifestPath = path.join(fxVirtualRoot, 'browser-host', 'com.dsh.computer_use.firefox.json').toLowerCase();
+      const fxManifestPath = path.join(fxVirtualRoot, 'browser-host', 'com.dsh.control_windows.firefox.json').toLowerCase();
       const fxExtDirPath = path.join(fxVirtualRoot, 'browser-extension-firefox').toLowerCase();
       const rootPathLower = fxVirtualRoot.toLowerCase();
       const hostDirLower = path.join(fxVirtualRoot, 'browser-host').toLowerCase();
@@ -1069,7 +1069,7 @@ try {
       assert.equal(fxManifestReparse.ok, false);
       assert.equal(fxManifestReparse.code, 'STORAGE_REPARSE_POINT_DENIED');
       assert.equal(fxManifestReparse.reparsePoint, true);
-      assert.ok(fxManifestReparse.reparseTargets.includes('browser-host\\com.dsh.computer_use.firefox.json'));
+      assert.ok(fxManifestReparse.reparseTargets.includes('browser-host\\com.dsh.control_windows.firefox.json'));
 
       const fxExtDirReparse = inspectStorageRootAcl({
         root: fxVirtualRoot,

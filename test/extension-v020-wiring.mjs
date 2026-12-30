@@ -1321,7 +1321,7 @@ async function bootSwHarness({
       querySelectorAll: () => [inputEl],
       querySelector: () => null,
     },
-    __wcuRecordEvent: raw => emitted.push(JSON.parse(raw)),
+    __dshcwRecordEvent: raw => emitted.push(JSON.parse(raw)),
   };
   imeSandbox.window = imeSandbox;
   imeSandbox.window.top = imeSandbox;
@@ -1344,7 +1344,7 @@ async function bootSwHarness({
   assert.equal(emitted.length, 1);
   assert.equal(emitted[0].kind, 'keypress');
   assert.equal(emitted[0].key, 'Enter');
-  imeSandbox.__wcuRecorderCleanup();
+  imeSandbox.__dshcwRecorderCleanup();
 }
 
 // ============================================================================
@@ -1404,10 +1404,10 @@ async function bootSwHarness({
   });
 
   // Primary + Secondary serveExtension broker multiplexing with Per-Tab lock isolation
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-v020-wire-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v020-wire-'));
   try {
     const pipe = process.platform === 'win32'
-      ? `\\\\.\\pipe\\wcu-v020-wire-${randomBytes(6).toString('hex')}`
+      ? `\\\\.\\pipe\\dshcw-v020-wire-${randomBytes(6).toString('hex')}`
       : path.join(tmpDir, 'broker.sock');
     const secretFile = path.join(tmpDir, 'secret');
     await writeFile(secretFile, randomBytes(32));

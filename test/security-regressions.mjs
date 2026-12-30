@@ -20,8 +20,8 @@ import { BidiBrowserLane, keyActions } from '../mcp/browser-bidi.mjs';
 import { TakeoverControl } from '../mcp/takeover.mjs';
 import { DEFAULT_SETTINGS } from '../mcp/settings.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-security-regressions-'));
-const prevMarker = process.env.WCU_INPUT_MARKER;
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-security-regressions-'));
+const prevMarker = process.env.DSHCW_INPUT_MARKER;
 try {
   // 1. IPv4-mapped IPv6, link-local, unspecified
   for (const metaUrl of ['http://[::ffff:169.254.169.254]/latest', 'http://[fe80::1]/']) {
@@ -30,16 +30,16 @@ try {
   }
   assert.equal(canonicalizeBrowserUrl('http://[::ffff:127.0.0.1]/').local, true);
   assert.equal(canonicalizeBrowserUrl('http://[::]/').local, true);
-  assert.throws(() => assertBrowserUrl('http://[::ffff:127.0.0.1]:9876/', { approved: true, env: { WCU_HOST_PORTS: '9876' } }), /POLICY_DENIED/);
-  assert.throws(() => assertBrowserUrl('http://[::]:9876/', { approved: true, env: { WCU_HOST_PORTS: '9876' } }), /POLICY_DENIED/);
-  assert.equal(isBlockedRuntimeRequestUrl('http://[::ffff:127.0.0.1]:9876/', { WCU_HOST_PORTS: '9876' }).blocked, true);
-  assert.equal(isBlockedRuntimeRequestUrl('http://[::]:9876/', { WCU_HOST_PORTS: '9876' }).blocked, true);
+  assert.throws(() => assertBrowserUrl('http://[::ffff:127.0.0.1]:9876/', { approved: true, env: { DSHCW_HOST_PORTS: '9876' } }), /POLICY_DENIED/);
+  assert.throws(() => assertBrowserUrl('http://[::]:9876/', { approved: true, env: { DSHCW_HOST_PORTS: '9876' } }), /POLICY_DENIED/);
+  assert.equal(isBlockedRuntimeRequestUrl('http://[::ffff:127.0.0.1]:9876/', { DSHCW_HOST_PORTS: '9876' }).blocked, true);
+  assert.equal(isBlockedRuntimeRequestUrl('http://[::]:9876/', { DSHCW_HOST_PORTS: '9876' }).blocked, true);
 
   // 2. Scheme-less shorthand normalization
-  const hostPortLane = new BrowserLane({ env: { WCU_HOST_PORTS: '9222|9876' } });
+  const hostPortLane = new BrowserLane({ env: { DSHCW_HOST_PORTS: '9222|9876' } });
   assert.throws(() => hostPortLane.normalizeUrl('127.0.0.1:9222/json'), /POLICY_DENIED/);
   assert.throws(() => hostPortLane.normalizeUrl('169.254.169.254/latest/meta-data'), /POLICY_DENIED/);
-  assert.throws(() => assertBrowserUrl('localhost:9876', { env: { WCU_HOST_PORTS: '9876' } }), /POLICY_DENIED/);
+  assert.throws(() => assertBrowserUrl('localhost:9876', { env: { DSHCW_HOST_PORTS: '9876' } }), /POLICY_DENIED/);
 
   // 3. Upload root prefix boundary & .lnk upload
   const allowedDir = path.join(root, 'allowed');
@@ -52,9 +52,9 @@ try {
   await writeFile(allowedFile, 'ok');
   await writeFile(siblingFile, 'secret');
   await writeFile(lnkFile, 'lnk');
-  assertUpload([allowedFile], { env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir } });
-  assert.throws(() => assertUpload([siblingFile], { env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir } }), /APPROVAL_REQUIRED/);
-  assert.throws(() => assertUpload(['\\\\server\\share\\secret.txt'], { env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir }, approved: true }), /POLICY_DENIED/);
+  assertUpload([allowedFile], { env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir } });
+  assert.throws(() => assertUpload([siblingFile], { env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir } }), /APPROVAL_REQUIRED/);
+  assert.throws(() => assertUpload(['\\\\server\\share\\secret.txt'], { env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir }, approved: true }), /POLICY_DENIED/);
   assert.throws(() => assertUpload([lnkFile], { env: {} }), /APPROVAL_REQUIRED/);
 
   // 4. Trailing-dot command host, 4-slash UNC, and .lnk launch policy
@@ -82,10 +82,10 @@ try {
       { action: 'set_value', arguments: { elementId: 't1:5', value: siblingFile } }
     ]
   };
-  assert.equal(classifyOperation('batch', batchArgs, { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir }).kind, 'ask');
-  assert.throws(() => assertOperation('batch', batchArgs, { env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir } }), /APPROVAL_REQUIRED/);
-  const grants = collectApprovalRequirements('batch', batchArgs, { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir });
-  assertOperation('batch', batchArgs, { env: { WCU_ALLOWED_UPLOAD_ROOTS: allowedDir }, grants });
+  assert.equal(classifyOperation('batch', batchArgs, { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir }).kind, 'ask');
+  assert.throws(() => assertOperation('batch', batchArgs, { env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir } }), /APPROVAL_REQUIRED/);
+  const grants = collectApprovalRequirements('batch', batchArgs, { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir });
+  assertOperation('batch', batchArgs, { env: { DSHCW_ALLOWED_UPLOAD_ROOTS: allowedDir }, grants });
 
   // 6. Grant cross-process clock-skew tolerance and expiration/replay bounds
   const secret = 'test-secret-key';
@@ -99,28 +99,28 @@ try {
   assert.equal(consumeGrant(replayGrant, 'wait', waitArgs, secret, used, now), true);
   assert.equal(consumeGrant(replayGrant, 'wait', waitArgs, secret, used, now), false);
 
-  // 7. installHostPolicy rejects caller-supplied _wcuApproval
+  // 7. installHostPolicy rejects caller-supplied _dshcwApproval
   const hooks = {};
   installHostPolicy({ on: (name, fn) => { hooks[name] = fn; } }, { approvalSecret: secret, hostPorts: [] });
   const preDecision = await hooks['tools/pre-execute'](
-    { name: 'mcp__wincu__windows_computer_use_wait', arguments: { milliseconds: 1, _wcuApproval: 'forged-token' } },
+    { name: 'mcp__dshcw__dsh_control_windows_wait', arguments: { milliseconds: 1, _dshcwApproval: 'forged-token' } },
     async () => ({ kind: 'allow' })
   );
   assert.equal(preDecision.kind, 'deny');
   assert.match(preDecision.reason, /POLICY_DENIED/);
 
-  // 8. WCU_USER_TABS_FILE per-tab approval gate
+  // 8. DSHCW_USER_TABS_FILE per-tab approval gate
   const userTabsFile = path.join(root, 'user-tabs.json');
   await writeFile(userTabsFile, JSON.stringify({
     tabs: { t99: { origin: 'https://example.com', label: 'Example', requiresApproval: true, approved: false } }
   }));
-  assert.equal(classifyOperation('snapshot', { browserTab: 't99' }, { WCU_USER_TABS_FILE: userTabsFile }).kind, 'ask');
-  assert.throws(() => assertOperation('click', { elementId: 't99:5' }, { env: { WCU_USER_TABS_FILE: userTabsFile } }), /APPROVAL_REQUIRED/);
+  assert.equal(classifyOperation('snapshot', { browserTab: 't99' }, { DSHCW_USER_TABS_FILE: userTabsFile }).kind, 'ask');
+  assert.throws(() => assertOperation('click', { elementId: 't99:5' }, { env: { DSHCW_USER_TABS_FILE: userTabsFile } }), /APPROVAL_REQUIRED/);
   await writeFile(userTabsFile, JSON.stringify({
     tabs: { t99: { origin: 'https://example.com', label: 'Example', requiresApproval: true, approved: true } }
   }));
-  assert.equal(classifyOperation('snapshot', { browserTab: 't99' }, { WCU_USER_TABS_FILE: userTabsFile }).kind, 'allow');
-  assertOperation('click', { elementId: 't99:5' }, { env: { WCU_USER_TABS_FILE: userTabsFile } });
+  assert.equal(classifyOperation('snapshot', { browserTab: 't99' }, { DSHCW_USER_TABS_FILE: userTabsFile }).kind, 'allow');
+  assertOperation('click', { elementId: 't99:5' }, { env: { DSHCW_USER_TABS_FILE: userTabsFile } });
 
   // 9. RpcFramer header limit & Content-Type before Content-Length with UTF-8
   const framerErrors = [];
@@ -138,7 +138,7 @@ try {
 
   // 10. TakeoverControl dynamic marker & LLKHF_LOWER_IL_INJECTED (0x02) rejection
   const markerHex = '0x12345679';
-  process.env.WCU_INPUT_MARKER = markerHex;
+  process.env.DSHCW_INPUT_MARKER = markerHex;
   const configFile = path.join(root, 'config.json');
   const stateFile = path.join(root, 'state.json');
   await writeFile(configFile, JSON.stringify({ ...DEFAULT_SETTINGS, indicatorEnabled: false, cursorIndicatorEnabled: false }));
@@ -187,11 +187,11 @@ try {
     approvedFileUrl: approvedHref,
     frames: new Map([['child', { parentId: 'root', url: 'file:///C:/other-secret.txt' }]])
   };
-  await assert.rejects(() => isoLane.checkLocation(childTab, { approvalGrants: { fileUrls: new Set([approvedHref]) } }), /WCU_APPROVAL_REQUIRED/);
+  await assert.rejects(() => isoLane.checkLocation(childTab, { approvalGrants: { fileUrls: new Set([approvedHref]) } }), /DSHCW_APPROVAL_REQUIRED/);
 
   console.log(JSON.stringify({ passed: true, vectors: 12 }));
 } finally {
-  if (prevMarker === undefined) delete process.env.WCU_INPUT_MARKER;
-  else process.env.WCU_INPUT_MARKER = prevMarker;
+  if (prevMarker === undefined) delete process.env.DSHCW_INPUT_MARKER;
+  else process.env.DSHCW_INPUT_MARKER = prevMarker;
   await rm(root, { recursive: true, force: true }).catch(() => {});
 }

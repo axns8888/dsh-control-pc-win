@@ -35,17 +35,17 @@ import {
 } from '../mcp/experience-learner.mjs';
 import { sanitizeInvisibleText } from '../mcp/invisible-text-guard.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter6-w06-memfw-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter6-w06-memfw-'));
 const expDir = path.join(root, 'experience');
-const env = { ...process.env, WCU_EXPERIENCE_DIR: expDir };
-const prevExpDir = process.env.WCU_EXPERIENCE_DIR;
+const env = { ...process.env, DSHCW_EXPERIENCE_DIR: expDir };
+const prevExpDir = process.env.DSHCW_EXPERIENCE_DIR;
 const report = {};
 
 try {
   // -------------------------------------------------------------------------
   // 1. Exports & constants
   // -------------------------------------------------------------------------
-  assert.equal(MEMORY_WRITE_APPROVAL_CODE, 'WCU_MEMORY_WRITE_APPROVAL');
+  assert.equal(MEMORY_WRITE_APPROVAL_CODE, 'DSHCW_MEMORY_WRITE_APPROVAL');
   assert.deepEqual(MEMORY_PROVENANCE_TYPES, ['user_explicit', 'model_assisted', 'auto']);
   assert.equal(Object.isFrozen(MEMORY_PROVENANCE_TYPES), true);
   assert.equal(RECOVERY_NOTE_MAX_CHARS, 180);
@@ -413,7 +413,7 @@ try {
   // -------------------------------------------------------------------------
   {
     const m8Dir = path.join(root, 'm8-store');
-    const m8Env = { ...process.env, WCU_EXPERIENCE_DIR: m8Dir };
+    const m8Env = { ...process.env, DSHCW_EXPERIENCE_DIR: m8Dir };
     const portal = appForUrl('https://portal.example.test/app');
     const wpsParent = { key: 'win:wps', label: 'WPS', kind: 'window' };
     const wpsWriter = { key: 'win:wps#wpswriter', label: 'WPS 文字', kind: 'window' };
@@ -484,7 +484,7 @@ try {
         {
           text: 'Old modal retry that needs recheck.',
           source: 'auto',
-          errorCode: 'WCU_TARGET_MODAL_BLOCKED'
+          errorCode: 'DSHCW_TARGET_MODAL_BLOCKED'
         },
         m8Env
       )
@@ -495,7 +495,7 @@ try {
         {
           text: 'Press Escape to dismiss blocking WPS modal dialog before retrying.',
           source: 'user',
-          errorCode: 'WCU_TARGET_MODAL_BLOCKED'
+          errorCode: 'DSHCW_TARGET_MODAL_BLOCKED'
         },
         m8Env
       )
@@ -504,7 +504,7 @@ try {
     await recordOutcome(wpsParent.key, [goodParent.id], 'done', {}, m8Env);
 
     // Sub-app win:wps#wpswriter inherits parent win:wps recovery note
-    const inheritedRec = await findRecoveryNote(m8Dir, wpsWriter.key, 'WCU_TARGET_MODAL_BLOCKED');
+    const inheritedRec = await findRecoveryNote(m8Dir, wpsWriter.key, 'DSHCW_TARGET_MODAL_BLOCKED');
     assert.ok(inheritedRec, 'Sub-app should inherit parent desktop recovery note');
     assert.equal(inheritedRec.id, goodParent.id);
     assert.equal(inheritedRec.inherited, true);
@@ -517,12 +517,12 @@ try {
         {
           text: 'In WPS Writer press Escape twice to close nested font modal.',
           source: 'auto',
-          errorCode: 'WCU_TARGET_MODAL_BLOCKED'
+          errorCode: 'DSHCW_TARGET_MODAL_BLOCKED'
         },
         m8Env
       )
     ).note;
-    const directRec = await findRecoveryNote(m8Dir, wpsWriter.key, 'WCU_TARGET_MODAL_BLOCKED');
+    const directRec = await findRecoveryNote(m8Dir, wpsWriter.key, 'DSHCW_TARGET_MODAL_BLOCKED');
     assert.ok(directRec);
     assert.equal(directRec.id, directChild.id);
     assert.equal(directRec.inherited, false);
@@ -530,7 +530,7 @@ try {
 
     // Turning off direct child falls back to parent; missing errorCode returns null
     await setNoteOff(wpsWriter.key, directChild.id, true, m8Env);
-    const fallbackRec = await findRecoveryNote(m8Dir, wpsWriter.key, 'WCU_TARGET_MODAL_BLOCKED');
+    const fallbackRec = await findRecoveryNote(m8Dir, wpsWriter.key, 'DSHCW_TARGET_MODAL_BLOCKED');
     assert.equal(fallbackRec?.id, goodParent.id);
     assert.equal(await findRecoveryNote(m8Dir, wpsWriter.key, 'UNKNOWN_ERROR_CODE'), null);
     assert.equal(await findRecoveryNote(m8Dir, wpsWriter.key, ''), null);
@@ -538,7 +538,7 @@ try {
     // Supports parent dataDir (containing experience/) and lookupDiagnosticHint synergy
     const parentRootDir = path.join(root, 'm8-parent-root');
     const nestedExpDir = path.join(parentRootDir, 'experience');
-    const nestedEnv = { ...process.env, WCU_EXPERIENCE_DIR: nestedExpDir };
+    const nestedEnv = { ...process.env, DSHCW_EXPERIENCE_DIR: nestedExpDir };
     await saveNote(
       portal,
       { text: 'Scroll target element into viewport before clicking.', source: 'auto', errorCode: 'BROWSER_ELEMENT_NOT_VISIBLE' },
@@ -605,16 +605,16 @@ try {
       { app: 'web:portal.example.test', tool: 'scroll', ok: true },
       { app: 'web:portal.example.test', tool: 'click', ok: true },
 
-      // Verified pair 2: WCU_TARGET_MODAL_BLOCKED -> keypress Escape succeeded
-      { app: 'win:wps#wpswriter', tool: 'click', ok: false, errorCode: 'WCU_TARGET_MODAL_BLOCKED' },
+      // Verified pair 2: DSHCW_TARGET_MODAL_BLOCKED -> keypress Escape succeeded
+      { app: 'win:wps#wpswriter', tool: 'click', ok: false, errorCode: 'DSHCW_TARGET_MODAL_BLOCKED' },
       { app: 'win:wps#wpswriter', tool: 'keypress', key: 'Escape', ok: true },
 
-      // Verified pair 3: WCU_VISUAL_STALE -> click via uia_invoke succeeded
-      { app: 'win:notepad', tool: 'click', method: 'coords', ok: false, error: 'WCU_VISUAL_STALE' },
+      // Verified pair 3: DSHCW_VISUAL_STALE -> click via uia_invoke succeeded
+      { app: 'win:notepad', tool: 'click', method: 'coords', ok: false, error: 'DSHCW_VISUAL_STALE' },
       { app: 'win:notepad', tool: 'click', method: 'uia_invoke', ok: true },
 
       // MUST BE EXCLUDED: non-experience policy/approval error
-      { app: 'web:portal.example.test', tool: 'click', ok: false, error: 'WCU_APPROVAL_REQUIRED' },
+      { app: 'web:portal.example.test', tool: 'click', ok: false, error: 'DSHCW_APPROVAL_REQUIRED' },
       { app: 'web:portal.example.test', tool: 'click', ok: true },
 
       // MUST BE EXCLUDED: consecutive failure (next step failed)
@@ -652,13 +652,13 @@ try {
       true
     );
 
-    const pModal = pairs.find((p) => p.errorCode === 'WCU_TARGET_MODAL_BLOCKED');
+    const pModal = pairs.find((p) => p.errorCode === 'DSHCW_TARGET_MODAL_BLOCKED');
     assert.ok(pModal);
     assert.equal(pModal.appKey, 'win:wps#wpswriter');
     assert.equal(pModal.recoveryKey, 'Escape');
     assert.ok(pModal.text.includes('Escape'));
 
-    const pStale = pairs.find((p) => p.errorCode === 'WCU_VISUAL_STALE');
+    const pStale = pairs.find((p) => p.errorCode === 'DSHCW_VISUAL_STALE');
     assert.ok(pStale);
     assert.equal(pStale.appKey, 'win:notepad');
     assert.equal(pStale.recoveryMethod, 'uia_invoke');
@@ -666,7 +666,7 @@ try {
 
     // 6b. buildTrace() trace array extraction + storeErrorRecoveryPairs -> findRecoveryNote round-trip
     const traceStoreDir = path.join(root, 'm8-extract-store');
-    const traceStoreEnv = { ...process.env, WCU_EXPERIENCE_DIR: traceStoreDir };
+    const traceStoreEnv = { ...process.env, DSHCW_EXPERIENCE_DIR: traceStoreDir };
     const built = buildTrace({
       outcome: 'done',
       at: 5000,
@@ -690,7 +690,7 @@ try {
     // 6c. End-to-end installLearner in auto mode: stores recovery note with ZERO LLM calls!
     const learnerDir = path.join(root, 'm8-learner-zero-llm');
     await mkdir(learnerDir, { recursive: true });
-    process.env.WCU_EXPERIENCE_DIR = learnerDir;
+    process.env.DSHCW_EXPERIENCE_DIR = learnerDir;
 
     let llmReviewCalls = 0;
     const handlers = {};
@@ -713,7 +713,7 @@ try {
     );
 
     const exec = {
-      name: 'windows_computer_use_click',
+      name: 'dsh_control_windows_click',
       arguments: {},
       agent: { session: sess, phase: { kind: 'running', turn: 1 } }
     };
@@ -730,7 +730,7 @@ try {
         label: 'WPS 文字',
         tool: 'click',
         ok: false,
-        error: 'WCU_TARGET_MODAL_BLOCKED'
+        error: 'DSHCW_TARGET_MODAL_BLOCKED'
       },
       {
         id: 'z:2',
@@ -760,9 +760,9 @@ try {
     await learner.settled();
 
     assert.equal(llmReviewCalls, 0, 'Deterministic M8 extraction must make ZERO LLM calls');
-    const autoRec = await findRecoveryNote(learnerDir, 'win:wps#wpswriter', 'WCU_TARGET_MODAL_BLOCKED');
+    const autoRec = await findRecoveryNote(learnerDir, 'win:wps#wpswriter', 'DSHCW_TARGET_MODAL_BLOCKED');
     assert.ok(autoRec, 'installLearner must deterministically persist verified recovery note without LLM');
-    assert.equal(autoRec.errorCode, 'WCU_TARGET_MODAL_BLOCKED');
+    assert.equal(autoRec.errorCode, 'DSHCW_TARGET_MODAL_BLOCKED');
     assert.ok(autoRec.text.includes('Escape'));
     assert.ok(autoRec.text.length <= RECOVERY_NOTE_MAX_CHARS);
   }
@@ -770,7 +770,7 @@ try {
 
   console.log(JSON.stringify({ passed: true, ...report }));
 } finally {
-  if (prevExpDir === undefined) delete process.env.WCU_EXPERIENCE_DIR;
-  else process.env.WCU_EXPERIENCE_DIR = prevExpDir;
+  if (prevExpDir === undefined) delete process.env.DSHCW_EXPERIENCE_DIR;
+  else process.env.DSHCW_EXPERIENCE_DIR = prevExpDir;
   await rm(root, { recursive: true, force: true }).catch(() => {});
 }

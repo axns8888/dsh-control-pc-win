@@ -1,4 +1,4 @@
-# Computer Use Win 发布流程
+# dsh-control-windows 发布流程
 
 每版用一份[发版核对单](publish/release-checklist.md)。主包、浏览器扩展和商店各有版本与状态，分别记录。**只有 npm 发布由标签自动触发**，GitHub Release、官网、Wiki、三家商店和 Issue 都需要逐项核实。
 
@@ -43,8 +43,8 @@ npm pack --json
 
 ## 4. 同步准备公开材料
 
-- 对照上次正式版的 [CHANGELOG](CHANGELOG.md) 和 [GitHub Release](https://github.com/Yu-tao-Li/dsh-computer-use-win/releases)，保留中英文体例。标题写 `vX.Y.Z` 和英文重点，正文先中文后英文，写清用户能做什么、更新与限制、配套扩展、附件、升级命令、相关 PR、Issue 和致谢。核实贡献者账号。可选使用建议保留用户选择。
-- [中文 README](README.md)、[英文 README](README.en.md)、[使用指南](docs/)、[官网源码](https://github.com/Yu-tao-Li/computeruse-win-site)、[Wiki](https://github.com/Yu-tao-Li/dsh-computer-use-win/wiki) 逐项比对版本、支持范围、安装升级、排障、截图、隐私政策和下载链接。分别检查 `docs/wiki/` 与独立 Wiki 仓库。候选材料留在分支或草稿，正式包可用前保留线上稳定版入口。
+- 对照上次正式版的 [CHANGELOG](CHANGELOG.md) 和 [GitHub Release](https://github.com/axns8888/dsh-control-windows/releases)，保留中英文体例。标题写 `vX.Y.Z` 和英文重点，正文先中文后英文，写清用户能做什么、更新与限制、配套扩展、附件、升级命令、相关 PR、Issue 和致谢。核实贡献者账号。可选使用建议保留用户选择。
+- [中文 README](README.md)、[英文 README](README.en.md)、[使用指南](docs/)、[官网源码](https://github.com/Yu-tao-Li/computeruse-win-site)、[Wiki](https://github.com/axns8888/dsh-control-windows/wiki) 逐项比对版本、支持范围、安装升级、排障、截图、隐私政策和下载链接。分别检查 `docs/wiki/` 与独立 Wiki 仓库。候选材料留在分支或草稿，正式包可用前保留线上稳定版入口。
 - **三店分别核对。** 查 [Chrome](https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp)、[Edge](https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga)、[Firefox](https://addons.mozilla.org/firefox/addon/computer-use-win/) 的公开版本和后台状态。逐店核对产品 ID、清单、权限差异、[隐私说明](docs/browser-extension-privacy.md)、中英文标题、包内摘要、长描述、截图和宣传图。用操作场景描述功能，避免罗列客户端名称。README 顶部只放配套版本与入口，不写瞬时审核状态。
 - **扩展变更时**，按浏览器分别验包，Chrome、Edge 送审 ZIP 的根目录应有 `manifest.json`，去掉开发用 `key`。Firefox 核对扩展 ID、数据收集声明和签名渠道。经授权可先送审，逐语言保存后重新加载核对，确认自动或手动发布选项，保留回执。新扩展可能先上线，也要测旧主包配新扩展。
 - **审核不同步时**，逐店实测新主包配线上旧扩展。兼容且不影响本版承诺时，主包可独立发布，列明可用功能与最低版本。关键功能依赖未上线版本且无可用升级路径时暂停。商店拒审时按通知核对具体字段，包内摘要要从源文件修复。仅改详情时保留包体，重新核对后再送审。
@@ -53,7 +53,7 @@ npm pack --json
 
 两人核对最终 PR 的作者、目标、变更、提交和测试结果，确认核对单已记录 DSH 适配决定和 CI 耗时复核结果。换提交要重新审阅。PR 全部检查通过后合入，等 `main` 的同一提交完整 CI 通过。检查合并结果与验收包的来源一致，基线变动须复核。记录最终主干 SHA，禁止在有新提交时直接给移动中的分支打标。
 
-**试装到此为止。** 公开预发布需单独获准，使用带后缀的标签并勾选 Pre-release，核实正式版 `latest` 未变，测试后续升级。只有经批准的正式版才执行下列示例。先查 `npm view dsh-computer-use-win versions --json`确认目标版本未被占用，将变量换成已复核的值，每行成功后再继续。
+**试装到此为止。** 公开预发布需单独获准，使用带后缀的标签并勾选 Pre-release，核实正式版 `latest` 未变，测试后续升级。只有经批准的正式版才执行下列示例。先查 `npm view dsh-control-windows versions --json`确认目标版本未被占用，将变量换成已复核的值，每行成功后再继续。
 
 ```powershell
 $version = 'X.Y.Z'
@@ -77,17 +77,17 @@ if ($LASTEXITCODE -ne 0) { throw 'Check remote tag and Release run before retryi
 1. **npm**。确认 `verify` 与 `release` 成功。核实 `npm config get registry` 指向 `https://registry.npmjs.org/`。在同一 PowerShell 会话中切换到新的空目录查询并下载，避免覆盖本地候选包。核实 `latest`、`dist.integrity` 与下载结果，检查文件数、解包大小和内容差异。记录 SHA-256，隔离复测实际新装、升级和多任务，确认重启后加载的是该版。
 
    ```powershell
-   npm view dsh-computer-use-win dist-tags.latest
-   npm view "dsh-computer-use-win@$version" dist.integrity
-   npm pack "dsh-computer-use-win@$version" --json
-   Get-FileHash "dsh-computer-use-win-$version.tgz" -Algorithm SHA256
+   npm view dsh-control-windows dist-tags.latest
+   npm view "dsh-control-windows@$version" dist.integrity
+   npm pack "dsh-control-windows@$version" --json
+   Get-FileHash "dsh-control-windows-$version.tgz" -Algorithm SHA256
    ```
 
-2. **GitHub Release**。选择已核对的标签，上传 npm 原件 `dsh-computer-use-win-X.Y.Z.tgz`。按[上版实例](https://github.com/Yu-tao-Li/dsh-computer-use-win/releases/tag/v0.7.3)提供 Chromium 开发者模式包 `dsh-computer-use-win-extension-<版本>.zip`（保留 `key`）和 Firefox 调试包 `computer-use-win-<版本>-amo.zip`（仅临时加载）。同版同内容复用已核实的归档，沿用旧链接时直接写明出处，不重复打同名异包。Firefox 日常安装指向 AMO 或已验证的签名 XPI。发布后重新下载比对摘要，检查正文、附件及安装命令。
-3. **官网与 Wiki**。正式下载可用后再部署。实访[官网](https://computeruse.win/)中英文入口、安装页、下载按钮、[Wiki 首页](https://github.com/Yu-tao-Li/dsh-computer-use-win/wiki)、页脚、兼容性和排障页。核对 dshmarket 条目与独立 MCP 安装。逐店区分“已提交”“待审核”“已获批”和“公开可安装”，以实际下载版本为准。未上线的店单独留待办，不拖延已可用修复的通知。
+2. **GitHub Release**。选择已核对的标签，上传 npm 原件 `dsh-control-windows-X.Y.Z.tgz`。按[上版实例](https://github.com/axns8888/dsh-control-windows/releases/tag/v0.7.3)提供 Chromium 开发者模式包 `dsh-control-windows-extension-<版本>.zip`（保留 `key`）和 Firefox 调试包 `computer-use-win-<版本>-amo.zip`（仅临时加载）。同版同内容复用已核实的归档，沿用旧链接时直接写明出处，不重复打同名异包。Firefox 日常安装指向 AMO 或已验证的签名 XPI。发布后重新下载比对摘要，检查正文、附件及安装命令。
+3. **官网与 Wiki**。正式下载可用后再部署。实访[官网](https://computeruse.win/)中英文入口、安装页、下载按钮、[Wiki 首页](https://github.com/axns8888/dsh-control-windows/wiki)、页脚、兼容性和排障页。核对 dshmarket 条目与独立 MCP 安装。逐店区分“已提交”“待审核”“已获批”和“公开可安装”，以实际下载版本为准。未上线的店单独留待办，不拖延已可用修复的通知。
 4. **Issue 对账**。再次取并集，逐一核对上个标签至本版的合入 PR 及正文引用、CHANGELOG 与 Release 提及的编号、全部开放 Issue 及待发布提醒。新功能单即使没有待发布标记也要查。用 `git merge-base --is-ancestor <主干合入提交> <正式标签>` 核实包含关系，并检查后续回退和实际包行为。
-   - 修复合入且主干全绿后，告知验证范围和“随下一个版本发布”，附 `<!-- wcu:pending-release -->`。正式包已上线时直接发正式通知。
-   - 确认对应功能可用后，先重读原帖和最新评论。由唯一负责人按授权回复实际版本、升级方式、链接与生效边界，附 `<!-- wcu:released -->`。已通知的不重复，回读评论并记录永久链接。未公开的安全细节走私密渠道。
+   - 修复合入且主干全绿后，告知验证范围和“随下一个版本发布”，附 `<!-- dshcw:pending-release -->`。正式包已上线时直接发正式通知。
+   - 确认对应功能可用后，先重读原帖和最新评论。由唯一负责人按授权回复实际版本、升级方式、链接与生效边界，附 `<!-- dshcw:released -->`。已通知的不重复，回读评论并记录永久链接。未公开的安全细节走私密渠道。
    - **回复与关闭分开核验。** 已解决、评论可见、无新反例且获准关闭的逐项关闭并回读状态。待硬件验证、部分解决、功能建议未确认或未获关单授权的保留打开，写清原因和下一步。未纳入本版的事项不发结案通知。不得让空行代表“处理过了”。
 
 ## 7. 异常与交接
@@ -110,12 +110,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Check remote tag and Release run before retryi
 
 ### npm 受信任发布（首次配置时核对）
 
-按 [npm 官方指引](https://docs.npmjs.com/trusted-publishers/)核实当前要求。打开 npmjs.com 上 `dsh-computer-use-win` 的 Settings → Trusted Publisher，选 GitHub Actions：
+按 [npm 官方指引](https://docs.npmjs.com/trusted-publishers/)核实当前要求。打开 npmjs.com 上 `dsh-control-windows` 的 Settings → Trusted Publisher，选 GitHub Actions：
 
 | 字段 | 填写 |
 |---|---|
-| Organization or user | `Yu-tao-Li` |
-| Repository | `dsh-computer-use-win` |
+| Organization or user | `axns8888` |
+| Repository | `dsh-control-windows` |
 | Workflow filename | `release.yml`（只填文件名） |
 | Environment name | 留空 |
 | Allowed actions | 核对 `npm publish` 与工作流一致 |

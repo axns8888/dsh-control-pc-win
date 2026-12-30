@@ -8,7 +8,7 @@ import path from 'node:path';
 import { pluginDataRoot } from './data-paths.mjs';
 
 export const DRAFT_ID_RE = /^[A-Za-z0-9_-]{4,80}$/;
-export const WORKFLOW_REF_RE = /^wcu-ref-[a-f0-9]{32,64}$/;
+export const WORKFLOW_REF_RE = /^dshcw-ref-[a-f0-9]{32,64}$/;
 const MAX_REF_BYTES = 512 * 1024;
 
 export const stableWorkflowJson = (value) =>
@@ -37,7 +37,7 @@ export function computeDraftDigest(draft) {
 }
 
 export function testCasesRoot(env = process.env) {
-  return env.WCU_TEST_CASE_DIR || path.join(pluginDataRoot(env), 'test-cases');
+  return env.DSHCW_TEST_CASE_DIR || path.join(pluginDataRoot(env), 'test-cases');
 }
 
 export function draftsDir(env = process.env) {

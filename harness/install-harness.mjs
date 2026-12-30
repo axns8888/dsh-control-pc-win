@@ -1,11 +1,11 @@
 // Curated 22-harness MCP installer, detector, and doctor library for
-// `dsh-computer-use-win` (bin: wcu-install).
+// `dsh-control-windows` (bin: dshcw-install).
 //
 // Architecture & security invariants:
 //   - Strictly lazy / opt-in: NEVER imported during DSH plugin startup, MCP startup,
-//     or Settings UI rendering; runs ONLY when the user explicitly invokes `wcu-install`
-//     or opens standalone `wcu-settings web --harness <id>` outside DSH.
-//   - Resolves the bundled `dsh-computer-use-win` runtime (`./mcp/harness-runtime.mjs`)
+//     or Settings UI rendering; runs ONLY when the user explicitly invokes `dshcw-install`
+//     or opens standalone `dshcw-settings web --harness <id>` outside DSH.
+//   - Resolves the bundled `dsh-control-windows` runtime (`./mcp/harness-runtime.mjs`)
 //     from the global npm prefix (or source checkout during development).
 //     Refuses project-local node_modules, DSH pnpm profiles, NODE_PATH lookup, ancestor walks,
 //     symlink escapes, or API version mismatches with concrete remediation commands.
@@ -20,7 +20,7 @@
 //   - Corrupt manifest fails closed (INSTALLER_MANIFEST_CORRUPT) rather than resetting to empty.
 //   - NEVER writes autoApprove, hooks, permissions, or project SKILL.md files.
 //   - NEVER touches shared per-user Chrome/Edge HKCU Native Messaging Host registrations.
-//   - Always writes stable absolute node.exe + global `dsh-computer-use-win/mcp/server.mjs`
+//   - Always writes stable absolute node.exe + global `dsh-control-windows/mcp/server.mjs`
 //     (never temporary _npx/dlx cache paths or DSH Electron/pnpm profile paths).
 
 import { createHash, randomBytes } from 'node:crypto';
@@ -46,12 +46,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PACKAGE_ROOT = path.resolve(__dirname, '..');
 export const KIT_ROOT = PACKAGE_ROOT;
-export const RUNTIME_PACKAGE_NAME = 'dsh-computer-use-win';
+export const RUNTIME_PACKAGE_NAME = 'dsh-control-windows';
 export const KIT_PACKAGE_NAME = RUNTIME_PACKAGE_NAME;
-const LEGACY_KIT_PACKAGE_NAME = 'dsh-computer-use-win-harnesses';
+const LEGACY_KIT_PACKAGE_NAME = 'dsh-control-windows-harnesses';
 export const EXPECTED_RUNTIME_API_VERSION = 1;
 export const MIN_RUNTIME_VERSION = '0.7.0';
-export const DEFAULT_SERVER_NAME = 'windows-computer-use';
+export const DEFAULT_SERVER_NAME = 'dsh-control-windows';
 
 function isManagedByPackage(raw) {
   return raw === KIT_PACKAGE_NAME || raw === LEGACY_KIT_PACKAGE_NAME;
@@ -91,7 +91,7 @@ function makeError(code, message, extra = {}) {
 function validateHarnessIdLocal(raw) {
   if (raw === undefined || raw === null || raw === '') return '';
   if (typeof raw !== 'string') {
-    throw makeError('INVALID_HARNESS_ID', 'WCU_HARNESS_ID must be a string.');
+    throw makeError('INVALID_HARNESS_ID', 'DSHCW_HARNESS_ID must be a string.');
   }
   if (!HARNESS_ID_RE.test(raw) || WINDOWS_RESERVED_NAMES.has(raw)) {
     throw makeError('INVALID_HARNESS_ID', `"${raw.slice(0, 48)}" must match /^[a-z][a-z0-9-]{0,31}$/ and not be a reserved Windows device name.`);
@@ -115,7 +115,7 @@ export function detectEphemeralServerPath(filePath) {
         ephemeral: true,
         kind: pat.id,
         label: pat.label,
-        guidance: `Install globally first with "${GLOBAL_INSTALL_CMD}", then run "wcu-install install <harness-id>" so future "npm install -g ${RUNTIME_PACKAGE_NAME}@latest" upgrades all configured clients in place.`,
+        guidance: `Install globally first with "${GLOBAL_INSTALL_CMD}", then run "dshcw-install install <harness-id>" so future "npm install -g ${RUNTIME_PACKAGE_NAME}@latest" upgrades all configured clients in place.`,
       };
     }
   }
@@ -148,8 +148,8 @@ function hasDshProfileMarker(dirPath) {
   }
 }
 
-// Resolve the bundled `dsh-computer-use-win` runtime strictly from `kitRoot` (package root):
-//   1. Global npm prefix: `<prefix>/node_modules/dsh-computer-use-win`
+// Resolve the bundled `dsh-control-windows` runtime strictly from `kitRoot` (package root):
+//   1. Global npm prefix: `<prefix>/node_modules/dsh-control-windows`
 //      (refusing project-local dirs with package.json, DSH pnpm profiles, and symlink escapes).
 //   2. Local source checkout: `<repo>` outside `node_modules`.
 // Never walks ancestor directories, never reads NODE_PATH, never inspects process.cwd().
@@ -270,7 +270,7 @@ export async function resolveRuntime({ kitRoot = KIT_ROOT, useCache = true } = {
   if (api?.RUNTIME_API_VERSION !== EXPECTED_RUNTIME_API_VERSION) {
     throw makeError(
       'RUNTIME_API_MISMATCH',
-      `"${RUNTIME_PACKAGE_NAME}@${runtimeVersion}" exposes harness-runtime API v${api?.RUNTIME_API_VERSION ?? 'unknown'}, but wcu-install requires API v${EXPECTED_RUNTIME_API_VERSION}. Upgrade with: ${GLOBAL_UPGRADE_CMD}`,
+      `"${RUNTIME_PACKAGE_NAME}@${runtimeVersion}" exposes harness-runtime API v${api?.RUNTIME_API_VERSION ?? 'unknown'}, but dshcw-install requires API v${EXPECTED_RUNTIME_API_VERSION}. Upgrade with: ${GLOBAL_UPGRADE_CMD}`,
       { fixCommand: GLOBAL_UPGRADE_CMD, kitVersion, runtimeVersion, runtimeApiVersion: api?.RUNTIME_API_VERSION ?? null },
     );
   }
@@ -372,7 +372,7 @@ async function withSafeInstallerLock(runtime, env, fn, { checkAcl = true, waitMs
     return await withLock(manifestFile, fn, { waitMs });
   } catch (err) {
     if (String(err?.message || '').includes('EXPERIENCE_BUSY')) {
-      throw makeError('INSTALLER_LOCK_TIMEOUT', 'Timed out waiting for concurrent wcu-install lock.');
+      throw makeError('INSTALLER_LOCK_TIMEOUT', 'Timed out waiting for concurrent dshcw-install lock.');
     }
     throw err;
   }
@@ -395,13 +395,13 @@ export const HARNESS_REGISTRY = Object.freeze([
       path.join(resolveEnvPaths(env).home, '.gemini', 'antigravity'),
     ],
     recommendedEnv: Object.freeze({
-      WCU_STANDALONE_LINGER_MS: '30000',
+      DSHCW_STANDALONE_LINGER_MS: '30000',
     }),
     skillTemplate: Object.freeze({
-      relPath: 'templates/antigravity-wincu-skill.md',
-      targetPath: env => path.join(resolveEnvPaths(env).home, '.gemini', 'config', 'skills', 'wincu-windows-control', 'SKILL.md'),
+      relPath: 'templates/antigravity-dshcw-skill.md',
+      targetPath: env => path.join(resolveEnvPaths(env).home, '.gemini', 'config', 'skills', 'dshcw-windows-control', 'SKILL.md'),
     }),
-    notes: 'Emits exact `mcpServers` snippet for ~/.gemini/config/mcp_config.json (legacy builds used ~/.gemini/antigravity/mcp_config.json; `snippet_only`). Native Antigravity plugin & external-browser preference: `wcu-install plugin antigravity` / `wcu-install settings antigravity`.',
+    notes: 'Emits exact `mcpServers` snippet for ~/.gemini/config/mcp_config.json (legacy builds used ~/.gemini/antigravity/mcp_config.json; `snippet_only`). Native Antigravity plugin & external-browser preference: `dshcw-install plugin antigravity` / `dshcw-install settings antigravity`.',
   }),
   Object.freeze({
     id: 'openclaw',
@@ -611,7 +611,7 @@ export const HARNESS_REGISTRY = Object.freeze([
       path.join(resolveEnvPaths(env).appData, 'Block', 'goose'),
       path.join(resolveEnvPaths(env).home, '.config', 'goose'),
     ],
-    notes: 'Goose YAML config mixes unrelated settings and comments; wcu-install generates an exact YAML snippet (`snippet_only`) rather than rewriting YAML in place.',
+    notes: 'Goose YAML config mixes unrelated settings and comments; dshcw-install generates an exact YAML snippet (`snippet_only`) rather than rewriting YAML in place.',
   }),
   Object.freeze({
     id: 'copilot',
@@ -684,20 +684,20 @@ export function buildServerEnv(harnessId, { toolMode, dataDir, validateExplicitD
   const id = validateHarnessIdLocal(harnessId);
   const spec = HARNESS_BY_ID[id];
   const env = {
-    WCU_HARNESS_ID: id,
+    DSHCW_HARNESS_ID: id,
     ...(spec?.recommendedEnv ? { ...spec.recommendedEnv } : {}),
   };
   if (toolMode !== undefined && toolMode !== null && toolMode !== '') {
     if (!VALID_TOOL_MODES.has(toolMode)) {
       throw makeError('INVALID_TOOL_MODE', `toolMode must be one of: ${[...VALID_TOOL_MODES].join(', ')}.`);
     }
-    env.WCU_TOOL_MODE = toolMode;
+    env.DSHCW_TOOL_MODE = toolMode;
   }
   if (dataDir !== undefined && dataDir !== null && dataDir !== '') {
     if (typeof validateExplicitDataDir !== 'function') {
-      throw makeError('RUNTIME_REQUIRED', 'Runtime validator is required for explicit WCU_DATA_DIR.');
+      throw makeError('RUNTIME_REQUIRED', 'Runtime validator is required for explicit DSHCW_DATA_DIR.');
     }
-    env.WCU_DATA_DIR = validateExplicitDataDir(dataDir);
+    env.DSHCW_DATA_DIR = validateExplicitDataDir(dataDir);
   }
   return env;
 }
@@ -730,12 +730,12 @@ export function readHarnessSkillTemplate(harnessId, { env = process.env, kitRoot
   };
 }
 
-export const ANTIGRAVITY_PLUGIN_NAME = 'wincu-antigravity';
-const ANTIGRAVITY_PLUGIN_STATE_FILE = '.wcu-plugin-state.json';
+export const ANTIGRAVITY_PLUGIN_NAME = 'dshcw-antigravity';
+const ANTIGRAVITY_PLUGIN_STATE_FILE = '.dshcw-plugin-state.json';
 const ANTIGRAVITY_MANAGED_REL_FILES = Object.freeze([
   'plugin.json',
   'rules/AGENTS.md',
-  'skills/wincu-windows-control/SKILL.md',
+  'skills/dshcw-windows-control/SKILL.md',
 ]);
 
 export function antigravityPluginDir(env = process.env) {
@@ -743,7 +743,7 @@ export function antigravityPluginDir(env = process.env) {
 }
 
 export function antigravityLegacySkillPath(env = process.env) {
-  return path.join(resolveEnvPaths(env).home, '.gemini', 'config', 'skills', 'wincu-windows-control', 'SKILL.md');
+  return path.join(resolveEnvPaths(env).home, '.gemini', 'config', 'skills', 'dshcw-windows-control', 'SKILL.md');
 }
 
 function assertNoSymlinkOnPathChain(targetDir) {
@@ -771,12 +771,12 @@ function getAntigravityPluginPaths(pluginDir) {
       pluginDir,
       path.join(pluginDir, 'rules'),
       path.join(pluginDir, 'skills'),
-      path.join(pluginDir, 'skills', 'wincu-windows-control'),
+      path.join(pluginDir, 'skills', 'dshcw-windows-control'),
     ],
     files: [
       { rel: 'plugin.json', path: path.join(pluginDir, 'plugin.json') },
       { rel: 'rules/AGENTS.md', path: path.join(pluginDir, 'rules', 'AGENTS.md') },
-      { rel: 'skills/wincu-windows-control/SKILL.md', path: path.join(pluginDir, 'skills', 'wincu-windows-control', 'SKILL.md') },
+      { rel: 'skills/dshcw-windows-control/SKILL.md', path: path.join(pluginDir, 'skills', 'dshcw-windows-control', 'SKILL.md') },
       { rel: ANTIGRAVITY_PLUGIN_STATE_FILE, path: path.join(pluginDir, ANTIGRAVITY_PLUGIN_STATE_FILE) },
     ],
   };
@@ -802,7 +802,7 @@ export function readAntigravityPluginState({ env = process.env } = {}) {
   const pluginDir = antigravityPluginDir(env);
   const manifestPath = path.join(pluginDir, 'plugin.json');
   const rulesPath = path.join(pluginDir, 'rules', 'AGENTS.md');
-  const skillPath = path.join(pluginDir, 'skills', 'wincu-windows-control', 'SKILL.md');
+  const skillPath = path.join(pluginDir, 'skills', 'dshcw-windows-control', 'SKILL.md');
   const statePath = path.join(pluginDir, ANTIGRAVITY_PLUGIN_STATE_FILE);
   const legacySkill = antigravityLegacySkillPath(env);
   const legacyStandaloneSkillExists = Boolean(lstatSync(legacySkill, { throwIfNoEntry: false })?.isFile());
@@ -992,14 +992,14 @@ export async function installAntigravityPlugin({
   const preferExt = Boolean(preferExternalBrowser);
   const kitVersion = getKitVersion(kitRoot);
 
-  const skillContent = readKitTemplate('templates/antigravity-wincu-skill.md', kitRoot).replace(/\r\n?/g, '\n');
+  const skillContent = readKitTemplate('templates/antigravity-dshcw-skill.md', kitRoot).replace(/\r\n?/g, '\n');
   const rulesRel = preferExt
     ? 'templates/antigravity-plugin-rules-prefer-external.md'
     : 'templates/antigravity-plugin-rules-default.md';
   const rulesContent = readKitTemplate(rulesRel, kitRoot).replace(/\r\n?/g, '\n');
   const manifestObj = {
     name: ANTIGRAVITY_PLUGIN_NAME,
-    description: 'Windows Computer Use (wincu) routing & settings helper for Antigravity',
+    description: 'Windows Computer Use (dshcw) routing & settings helper for Antigravity',
     version: kitVersion,
     managedBy: KIT_PACKAGE_NAME,
   };
@@ -1010,7 +1010,7 @@ export async function installAntigravityPlugin({
     const contentFiles = [
       { rel: 'plugin.json', path: path.join(pluginDir, 'plugin.json'), buf: Buffer.from(manifestContent, 'utf8') },
       { rel: 'rules/AGENTS.md', path: path.join(pluginDir, 'rules', 'AGENTS.md'), buf: Buffer.from(rulesContent, 'utf8') },
-      { rel: 'skills/wincu-windows-control/SKILL.md', path: path.join(pluginDir, 'skills', 'wincu-windows-control', 'SKILL.md'), buf: Buffer.from(skillContent, 'utf8') },
+      { rel: 'skills/dshcw-windows-control/SKILL.md', path: path.join(pluginDir, 'skills', 'dshcw-windows-control', 'SKILL.md'), buf: Buffer.from(skillContent, 'utf8') },
     ];
     const fileHashes = Object.fromEntries(contentFiles.map(f => [f.rel, sha256Buffer(f.buf)]));
     const stateObj = {
@@ -1204,7 +1204,7 @@ export async function createHarnessSettingsExtension({
         applied: ['antigravityPreferExternalBrowser'],
         hostVersion: res.hostVersion,
         message: next
-          ? '已开启 Antigravity 优先使用外部本地浏览器（已同步到本地插件 wincu-antigravity，新对话或重载插件后生效）。'
+          ? '已开启 Antigravity 优先使用外部本地浏览器（已同步到本地插件 dshcw-antigravity，新对话或重载插件后生效）。'
           : '已关闭优先外部本地浏览器规则，Antigravity 将恢复默认内置浏览器行为。',
       };
     },
@@ -1829,7 +1829,7 @@ export async function installHarness(harnessId, options = {}) {
       if (!prevRecord) {
         const conflict = makeError(
           'FOREIGN_ENTRY_CONFLICT',
-          `Entry "${containerKey}.${serverName}" already exists and is not tracked by wcu-install; refusing to overwrite. Merge the snippet manually or choose a different --server-name.`,
+          `Entry "${containerKey}.${serverName}" already exists and is not tracked by dshcw-install; refusing to overwrite. Merge the snippet manually or choose a different --server-name.`,
         );
         conflict.snippet = snippet;
         throw conflict;
@@ -2091,7 +2091,7 @@ export async function runInstallerDoctor({ env = process.env, kitRoot = KIT_ROOT
     ...(ephemeralRun ? { warning: ephemeralRun.guidance } : {}),
   });
 
-  const expectedDlls = ['wcu-native-netfx.dll', 'wcu-ocr-netfx.dll', 'wcu-clipboard-netfx.dll', 'wcu-takeover-netfx.dll'];
+  const expectedDlls = ['dshcw-native-netfx.dll', 'dshcw-ocr-netfx.dll', 'dshcw-clipboard-netfx.dll', 'dshcw-takeover-netfx.dll'];
   const presentDlls = runtime
     ? expectedDlls.filter(name => existsSync(path.join(runtime.runtimeRoot, 'scripts', 'native', name)))
     : [];
@@ -2121,7 +2121,7 @@ export async function runInstallerDoctor({ env = process.env, kitRoot = KIT_ROOT
   if (runtime?.api?.sharedExtensionDataPath) {
     try {
       const extBase = runtime.api.sharedExtensionDataPath(env);
-      sharedExtOk = existsSync(path.join(extBase, 'browser-host', 'com.dsh.computer_use.json'))
+      sharedExtOk = existsSync(path.join(extBase, 'browser-host', 'com.dsh.control_windows.json'))
         || existsSync(path.join(extBase, 'browser-host', 'host-config.json'))
         || existsSync(path.join(extBase, 'browser-host', 'secret'))
         || existsSync(path.join(extBase, 'browser-extension', 'manifest.json'))
@@ -2189,21 +2189,21 @@ function parseOnOffFlag(raw, defaultValue = true) {
 
 function printUsage() {
   process.stdout.write([
-    `wcu-install (v${getKitVersion()}) — Opt-in multi-client MCP setup CLI bundled with ${RUNTIME_PACKAGE_NAME} (${HARNESS_REGISTRY.length} harnesses)`,
+    `dshcw-install (v${getKitVersion()}) — Opt-in multi-client MCP setup CLI bundled with ${RUNTIME_PACKAGE_NAME} (${HARNESS_REGISTRY.length} harnesses)`,
     '',
-    'Install globally once (Node 22+) for wcu-mcp, wcu-settings, and wcu-install:',
+    'Install globally once (Node 22+) for dshcw-mcp, dshcw-settings, and dshcw-install:',
     `  ${GLOBAL_INSTALL_CMD}`,
     '',
     'Usage:',
-    '  wcu-install list [--json]',
-    '  wcu-install detect [--json]',
-    '  wcu-install install <harness-id> [--dry-run] [--force] [--allow-ephemeral] [--tool-mode full|lite|lazy] [--config-path <path>] [--data-dir <path>] [--server-name <name>] [--use-cli] [--json]',
-    '  wcu-install uninstall <harness-id> [--dry-run] [--config-path <path>] [--server-name <name>] [--force] [--json]',
-    '  wcu-install plugin antigravity [--prefer-external-browser on|off] [--dry-run] [--force] [--json]',
-    '  wcu-install settings [harness-id] [--idle-seconds <n>] [--no-open] [--manual-pair]',
-    '  wcu-install skill <harness-id> [--json]',
-    '  wcu-install doctor [--json]',
-    '  wcu-install check-update [--json]',
+    '  dshcw-install list [--json]',
+    '  dshcw-install detect [--json]',
+    '  dshcw-install install <harness-id> [--dry-run] [--force] [--allow-ephemeral] [--tool-mode full|lite|lazy] [--config-path <path>] [--data-dir <path>] [--server-name <name>] [--use-cli] [--json]',
+    '  dshcw-install uninstall <harness-id> [--dry-run] [--config-path <path>] [--server-name <name>] [--force] [--json]',
+    '  dshcw-install plugin antigravity [--prefer-external-browser on|off] [--dry-run] [--force] [--json]',
+    '  dshcw-install settings [harness-id] [--idle-seconds <n>] [--no-open] [--manual-pair]',
+    '  dshcw-install skill <harness-id> [--json]',
+    '  dshcw-install doctor [--json]',
+    '  dshcw-install check-update [--json]',
     '',
     `Harnesses: ${HARNESS_REGISTRY.map(h => h.id).join(', ')}`,
     '',
@@ -2247,7 +2247,7 @@ export async function runCli(argv = process.argv.slice(2)) {
   }
   if (cmd === 'install') {
     const id = args[1];
-    if (!id) throw makeError('INVALID_ARGS', 'Usage: wcu-install install <harness-id>');
+    if (!id) throw makeError('INVALID_ARGS', 'Usage: dshcw-install install <harness-id>');
     const res = await installHarness(id, {
       dryRun: Boolean(flags['dry-run']),
       force: Boolean(flags.force),
@@ -2271,7 +2271,7 @@ export async function runCli(argv = process.argv.slice(2)) {
   }
   if (cmd === 'uninstall') {
     const id = args[1];
-    if (!id) throw makeError('INVALID_ARGS', 'Usage: wcu-install uninstall <harness-id>');
+    if (!id) throw makeError('INVALID_ARGS', 'Usage: dshcw-install uninstall <harness-id>');
     const res = await uninstallHarness(id, {
       dryRun: Boolean(flags['dry-run']),
       configPath: flags['config-path'],
@@ -2285,7 +2285,7 @@ export async function runCli(argv = process.argv.slice(2)) {
   if (cmd === 'plugin') {
     const id = String(args[1] || '').trim().toLowerCase();
     if (id !== 'antigravity') {
-      throw makeError('INVALID_ARGS', 'Usage: wcu-install plugin antigravity [--prefer-external-browser on|off] [--dry-run] [--force] [--json]');
+      throw makeError('INVALID_ARGS', 'Usage: dshcw-install plugin antigravity [--prefer-external-browser on|off] [--dry-run] [--force] [--json]');
     }
     const preferExternalBrowser = parseOnOffFlag(flags['prefer-external-browser'], true);
     const res = await installAntigravityPlugin({
@@ -2306,7 +2306,7 @@ export async function runCli(argv = process.argv.slice(2)) {
     return 0;
   }
   if (cmd === 'settings') {
-    const harnessId = flags.harness || args[1] || process.env.WCU_HARNESS_ID || 'wincu';
+    const harnessId = flags.harness || args[1] || process.env.DSHCW_HARNESS_ID || 'dshcw';
     const runtime = await resolveRuntime();
     if (typeof runtime.api?.runSettingsWebCli !== 'function') {
       throw makeError('RUNTIME_UPGRADE_REQUIRED', `Package "${RUNTIME_PACKAGE_NAME}" does not expose runSettingsWebCli. Upgrade with: ${GLOBAL_UPGRADE_CMD}`);
@@ -2322,7 +2322,7 @@ export async function runCli(argv = process.argv.slice(2)) {
   }
   if (cmd === 'skill') {
     const id = args[1];
-    if (!id) throw makeError('INVALID_ARGS', 'Usage: wcu-install skill <harness-id>');
+    if (!id) throw makeError('INVALID_ARGS', 'Usage: dshcw-install skill <harness-id>');
     const tpl = readHarnessSkillTemplate(id);
     if (flags.json) {
       process.stdout.write(JSON.stringify(tpl, null, 2) + '\n');
@@ -2362,7 +2362,7 @@ export async function runCli(argv = process.argv.slice(2)) {
     }
     return 0;
   }
-  throw makeError('INVALID_ARGS', `Unknown command "${cmd}". Run "wcu-install --help".`);
+  throw makeError('INVALID_ARGS', `Unknown command "${cmd}". Run "dshcw-install --help".`);
 }
 
 const isDirectRun = (() => {

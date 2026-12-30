@@ -48,29 +48,29 @@ export {
   serializeWorkingAnchorDeterministic,
 };
 
-const isWincuTool = name => /^(?:mcp__[^_]+__|web:)?windows_computer_use_[a-z_]+$/.test(name);
-const shortWincuName = name => String(name ?? '').replace(/^(?:mcp__[^_]+__|web:)?windows_computer_use_/, '');
+const isDshcwTool = name => /^(?:mcp__[^_]+__|web:)?dsh_control_windows_[a-z_]+$/.test(name);
+const shortDshcwName = name => String(name ?? '').replace(/^(?:mcp__[^_]+__|web:)?dsh_control_windows_/, '');
 
 // Route paths and lightweight constants for non-startup modules that are
 // lazily imported on demand (Tier 1/2 cold-start optimization).
-const EXPERIENCE_ROUTE = '/dsh-computer-use-win/api/experience';
-const BROWSER_EXTENSION_ROUTE = '/dsh-computer-use-win/api/browser-extension';
-const DIAGNOSTICS_ROUTE = '/dsh-computer-use-win/api/diagnostics';
-const HANDOFF_ROUTE = '/dsh-computer-use-win/api/handoff';
-const HANDOFF_STREAM_ROUTE = '/dsh-computer-use-win/api/handoff/stream';
-const HYPERV_ROUTE = '/dsh-computer-use-win/api/hyperv';
-const RESTART_ROUTE = '/dsh-computer-use-win/api/restart';
-const UPDATE_READY_ROUTE = '/dsh-computer-use-win/api/update-ready';
-const NPM_UPDATE_ROUTE = '/dsh-computer-use-win/api/npm-update';
-const VISION_CHECK_ROUTE = '/dsh-computer-use-win/api/vision-check';
-const BROWSER_CHECK_ROUTE = '/dsh-computer-use-win/api/browser-check';
-const BROWSER_SIGNIN_ROUTE = '/dsh-computer-use-win/api/browser-signin';
-const DOCTOR_ROUTE = '/dsh-computer-use-win/api/doctor';
-const TURN_REPORT_ROUTE = '/dsh-computer-use-win/api/turn-report';
-const WORKFLOWS_ROUTE = '/dsh-computer-use-win/api/workflows';
-const RECIPES_ROUTE = '/dsh-computer-use-win/api/recipes';
+const EXPERIENCE_ROUTE = '/dsh-control-windows/api/experience';
+const BROWSER_EXTENSION_ROUTE = '/dsh-control-windows/api/browser-extension';
+const DIAGNOSTICS_ROUTE = '/dsh-control-windows/api/diagnostics';
+const HANDOFF_ROUTE = '/dsh-control-windows/api/handoff';
+const HANDOFF_STREAM_ROUTE = '/dsh-control-windows/api/handoff/stream';
+const HYPERV_ROUTE = '/dsh-control-windows/api/hyperv';
+const RESTART_ROUTE = '/dsh-control-windows/api/restart';
+const UPDATE_READY_ROUTE = '/dsh-control-windows/api/update-ready';
+const NPM_UPDATE_ROUTE = '/dsh-control-windows/api/npm-update';
+const VISION_CHECK_ROUTE = '/dsh-control-windows/api/vision-check';
+const BROWSER_CHECK_ROUTE = '/dsh-control-windows/api/browser-check';
+const BROWSER_SIGNIN_ROUTE = '/dsh-control-windows/api/browser-signin';
+const DOCTOR_ROUTE = '/dsh-control-windows/api/doctor';
+const TURN_REPORT_ROUTE = '/dsh-control-windows/api/turn-report';
+const WORKFLOWS_ROUTE = '/dsh-control-windows/api/workflows';
+const RECIPES_ROUTE = '/dsh-control-windows/api/recipes';
 
-const HOST_NAME = 'com.dsh.computer_use';
+const HOST_NAME = 'com.dsh.control_windows';
 const DEFAULT_EXTENSION_IDS = Object.freeze([
   'pjibdllmlcihclpkkdagglpoghdnhdoi',
   'gkkafiaamdmjfffnegnineckhabkbmgp',
@@ -128,7 +128,7 @@ function defaultTrustedRequest(request) {
   const host = headers.host;
   if (host !== undefined && !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(String(host))) return false;
   if (headers['sec-fetch-site'] === 'cross-site') return false;
-  if (headers['x-wcu-request'] !== '1') return false;
+  if (headers['x-dshcw-request'] !== '1') return false;
   const origin = headers.origin;
   if (origin === undefined) return true;
   if (host === undefined) return false;
@@ -161,7 +161,7 @@ function extensionIdsLocal() {
 }
 
 function extensionPathsLocal(localAppData, env = process.env) {
-  const base = localAppData ? path.join(localAppData, 'dsh-computer-use-win') : sharedExtensionDataRoot(env);
+  const base = localAppData ? path.join(localAppData, 'dsh-control-windows') : sharedExtensionDataRoot(env);
   const installRoot = localAppData ? base : sharedExtensionDataPath(env);
   const installFolder = path.join(installRoot, 'browser-extension');
   const firefoxInstallFolder = path.join(installRoot, 'browser-extension-firefox');
@@ -535,7 +535,7 @@ export function createRegisterCustomBrowserHandler({
   };
 }
 
-export const name = 'windows-computer-use';
+export const name = 'dsh-control-windows';
 export const inject = ['tools'];
 export function createLiveReference(value){
   let current=Array.isArray(value)?Object.freeze([...value]):value;
@@ -557,7 +557,7 @@ export const Config = z.object({ ...Object.fromEntries(Object.entries(fields).ma
 // The same validator also accepts a saved choice this version no longer offers
 // (see repairStaleSettings): DSH would otherwise refuse the entry and every
 // tool would vanish. What was reset rides along on the value for apply().
-export const REPAIRED_SETTINGS=Symbol.for('dsh-computer-use-win.repairedSettings');
+export const REPAIRED_SETTINGS=Symbol.for('dsh-control-windows.repairedSettings');
 // Only convert profiles carrying an old override. Keep clean installs write-free.
 export function chatDefaultUpgrade(settings) {
   if (!settings || settings.chatDefaultMigrated === true) return null;
@@ -582,7 +582,7 @@ Object.defineProperty(Config,'~standard',{value:{...validation,validate(input){
 }}});
 // Two entries of this plugin in one profile (a bundle listed twice, or an old
 // manual entry beside the bundle) start two servers under one name, and DSH
-// keeps one set of mcp__wincu tools. Report it instead of leaving it silent.
+// keeps one set of mcp__dshcw tools. Report it instead of leaving it silent.
 const liveAdapters=new Set();
 // A failure seen by a 250 ms poll would otherwise fill the DSH log (#72): each
 // distinct message is logged at most once a minute, then with a repeat count.
@@ -594,13 +594,13 @@ export function limitedErrorLog(logger,windowMs=60000,now=Date.now){
     recent.delete(key);recent.set(key,{at:time,skipped:0});
     while(recent.size>16)recent.delete(recent.keys().next().value);
     logger.error(error);
-    if(seen?.skipped)logger.warn?.('dsh-computer-use-win: the error above occurred %d more times in the last %d s.',seen.skipped,Math.round((time-seen.at)/1000));
+    if(seen?.skipped)logger.warn?.('dsh-control-windows: the error above occurred %d more times in the last %d s.',seen.skipped,Math.round((time-seen.at)/1000));
   };
 }
 // Each adapter keeps its control files in a temp directory named after the
 // DSH process, so a later start can tell a directory left by a crash from one
 // in use (#71). Directories from versions before 0.5.5 carry no process id.
-const CONTROL_PREFIX='dsh-wcu-control-',CONTROL_MAX_AGE_MS=7*24*3600*1000;
+const CONTROL_PREFIX='dsh-dshcw-control-',CONTROL_MAX_AGE_MS=7*24*3600*1000;
 // How often the adapter checks that its control files still exist (#115).
 const CONTROL_CHECK_MS=2000;
 const processAlive=pid=>{try{process.kill(pid,0);return true;}catch(error){return error.code==='EPERM';}};
@@ -635,7 +635,7 @@ export async function sweepControlDirs({tmp=os.tmpdir(),keep,now=Date.now(),maxA
   for(const name of names){
     if(!name.startsWith(CONTROL_PREFIX))continue;
     const dir=path.join(tmp,name);if(dir===keep)continue;
-    const owner=/^dsh-wcu-control-(\d+)-[^-]+$/.exec(name);
+    const owner=/^dsh-dshcw-control-(\d+)-[^-]+$/.exec(name);
     let orphan=false;
     try{
       if(!lstatSync(dir).isDirectory())continue;
@@ -719,7 +719,7 @@ function classifyResumingVerifyCall(short, args) {
     let hasObserve = false;
     for (const step of args.steps) {
       if (!step || typeof step !== 'object') return { allowed: false, verifies: false };
-      const stepAction = shortWincuName(step.action ?? step.tool ?? '');
+      const stepAction = shortDshcwName(step.action ?? step.tool ?? '');
       if (!HANDOFF_BATCH_READ_ONLY_STEPS.has(stepAction)) {
         return { allowed: false, verifies: false };
       }
@@ -885,7 +885,7 @@ function collectBatchObservationIdentity(short, args, parsed) {
   if (short !== 'batch') return { tab, handle, hasDesktopStep };
   if (Array.isArray(args?.steps)) {
     for (const step of args.steps) {
-      const stepAction = shortWincuName(step?.action ?? step?.tool ?? '');
+      const stepAction = shortDshcwName(step?.action ?? step?.tool ?? '');
       if (step?.arguments?.browserTab === 'desktop') hasDesktopStep = true;
       if (HANDOFF_READ_ONLY_OBSERVE_TOOLS.has(stepAction) || stepAction === 'expect') {
         const sTab = extractExplicitBrowserTab(step?.arguments);
@@ -1005,7 +1005,7 @@ export function detectVerifyTargetGoneFailure(recordOrTarget, short, args, resul
         let sawConflict = false;
         let sawMatch = false;
         for (const step of args.steps) {
-          const stepAction = shortWincuName(step?.action ?? step?.tool ?? '');
+          const stepAction = shortDshcwName(step?.action ?? step?.tool ?? '');
           if (step?.arguments?.browserTab === 'desktop') { sawConflict = true; break; }
           const stepTab = extractExplicitBrowserTab(step?.arguments);
           if (stepTab && stepTab !== primaryTab) { sawConflict = true; break; }
@@ -1027,7 +1027,7 @@ export function detectVerifyTargetGoneFailure(recordOrTarget, short, args, resul
         let sawConflict = false;
         let sawMatch = false;
         for (const step of args.steps) {
-          const stepAction = shortWincuName(step?.action ?? step?.tool ?? '');
+          const stepAction = shortDshcwName(step?.action ?? step?.tool ?? '');
           const stepHandle = extractWindowHandle(step?.arguments);
           if (stepHandle && stepHandle !== primaryHandle) { sawConflict = true; break; }
           if ((HANDOFF_READ_ONLY_OBSERVE_TOOLS.has(stepAction) || stepAction === 'expect') && stepHandle === primaryHandle) {
@@ -1159,7 +1159,7 @@ function matchesSingleHandoffVerifyTarget(
     let batchConfirmedHandle = false;
     if (short === 'batch' && Array.isArray(args?.steps)) {
       for (const step of args.steps) {
-        const stepAction = shortWincuName(step?.action ?? step?.tool ?? '');
+        const stepAction = shortDshcwName(step?.action ?? step?.tool ?? '');
         const stepHandle = extractWindowHandle(step?.arguments);
         if (stepHandle && stepHandle !== targetHandle) return false;
         if (
@@ -1189,7 +1189,7 @@ function matchesSingleHandoffVerifyTarget(
       let batchHasDesktopStep = false;
       if (short === 'batch' && Array.isArray(args?.steps)) {
         for (const step of args.steps) {
-          const stepAction = shortWincuName(step?.action ?? step?.tool ?? '');
+          const stepAction = shortDshcwName(step?.action ?? step?.tool ?? '');
           if (step?.arguments?.browserTab === 'desktop') {
             batchHasDesktopStep = true;
             break;
@@ -1546,7 +1546,7 @@ export function extractTargetWindowFromTimeline(timeline, args = {}, options = {
     const winHandle = String(win?.handle || step?.nativeWindowHandle || '').trim();
     const winClass = String(win?.className || win?.windowClass || step?.windowClass || step?.className || '').trim();
     const nativeWinClass = String(win?.nativeWindowClass || step?.nativeWindowClass || '').trim();
-    const isLaunchStep = shortWincuName(step?.tool || step?.action || '') === 'launch_app';
+    const isLaunchStep = shortDshcwName(step?.tool || step?.action || '') === 'launch_app';
     const elName = !isLaunchStep && typeof step?.elementName === 'string' && step.elementName.trim() ? step.elementName.trim() : '';
     const stepElId = !isLaunchStep
       ? String(step?.elementId || step?.args?.elementId || '').trim()
@@ -1654,7 +1654,7 @@ export function extractTargetWindowFromTimeline(timeline, args = {}, options = {
     ...(className ? { className } : {}),
     ...(nativeWindowClass ? { nativeWindowClass } : {}),
     ...(elementName ? { elementName } : {}),
-    ...(trayEvidence ? { _wcuTrayIcon: trayEvidence } : {}),
+    ...(trayEvidence ? { _dshcwTrayIcon: trayEvidence } : {}),
   };
 }
 
@@ -1670,7 +1670,7 @@ function readStateFileSafe(stateFile) {
 
 function probeDirWritable(dir) {
   if (typeof dir !== 'string' || !dir || !existsSync(dir)) return false;
-  const probeFile = path.join(dir, `.wcu-doctor-write-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
+  const probeFile = path.join(dir, `.dshcw-doctor-write-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
   try {
     writeFileSync(probeFile, '1', { flag: 'wx' });
     rmSync(probeFile, { force: true });
@@ -1729,9 +1729,9 @@ export function buildTurnReportAllowedImageDirs({
   };
   pushDir(controlDir);
   if (typeof tmpDir === 'string' && tmpDir.trim()) {
-    pushDir(path.join(tmpDir, 'dsh-wcu-browser-screenshots'));
-    pushDir(path.join(tmpDir, 'dsh-wcu-isolated-screenshots'));
-    pushDir(path.join(tmpDir, 'dsh-wcu-desktop-screenshots'));
+    pushDir(path.join(tmpDir, 'dsh-dshcw-browser-screenshots'));
+    pushDir(path.join(tmpDir, 'dsh-dshcw-isolated-screenshots'));
+    pushDir(path.join(tmpDir, 'dsh-dshcw-desktop-screenshots'));
   }
   if (typeof dataRoot === 'string' && dataRoot.trim()) {
     pushDir(path.join(dataRoot, 'screenshots'));
@@ -2262,10 +2262,10 @@ export function createHostDoctorProbes({
         const vmConfigured = Boolean(vmProbe && vmProbe.ok !== false && vmProbe.vmConfigured === true && vmAvailable);
         const guestLocked = Boolean(
           vmProbe?.guestLocked === true ||
-          vmProbe?.guestLockCode === 'WCU_HYPERV_DESKTOP_LOCKED' ||
+          vmProbe?.guestLockCode === 'DSHCW_HYPERV_DESKTOP_LOCKED' ||
           stateInfo?.guestLocked === true ||
-          stateInfo?.lastErrorCode === 'WCU_HYPERV_DESKTOP_LOCKED' ||
-          stateLastError.includes('WCU_HYPERV_DESKTOP_LOCKED'),
+          stateInfo?.lastErrorCode === 'DSHCW_HYPERV_DESKTOP_LOCKED' ||
+          stateLastError.includes('DSHCW_HYPERV_DESKTOP_LOCKED'),
         );
         const vmReady = vmConfigured && vmAvailable && !guestLocked;
         return {
@@ -2571,7 +2571,7 @@ export function createHostDoctorProbes({
 //   next(), guaranteeing the prior write action is never replayed.
 export function createHandoffExecuteMiddleware({
   handoffStore,
-  isTargetTool = isWincuTool,
+  isTargetTool = isDshcwTool,
   canSuspendForHuman = () => true,
 } = {}) {
   const stoppedResult = () => ({
@@ -2593,7 +2593,7 @@ export function createHandoffExecuteMiddleware({
   const verifyRequiredResult = (record) => {
     const payload = {
       ok: false,
-      code: 'WCU_HANDOFF_VERIFY_REQUIRED',
+      code: 'DSHCW_HANDOFF_VERIFY_REQUIRED',
       handoffId: typeof record?.handoffId === 'string' ? record.handoffId : null,
       state: 'resuming_verify',
       readOnlyVerifyRequired: true,
@@ -2608,10 +2608,10 @@ export function createHandoffExecuteMiddleware({
     return {
       isError: true,
       ok: false,
-      code: 'WCU_HANDOFF_VERIFY_REQUIRED',
+      code: 'DSHCW_HANDOFF_VERIFY_REQUIRED',
       nextStepRule: USER_HANDOFF_COMPLETED_RULE,
       content: [{ type: 'text', text: JSON.stringify(payload) }],
-      error: { message: 'WCU_HANDOFF_VERIFY_REQUIRED', code: 'WCU_HANDOFF_VERIFY_REQUIRED' },
+      error: { message: 'DSHCW_HANDOFF_VERIFY_REQUIRED', code: 'DSHCW_HANDOFF_VERIFY_REQUIRED' },
     };
   };
   const noInteractiveSurfaceResult = (result, suspendPayload) => {
@@ -2674,7 +2674,7 @@ export function createHandoffExecuteMiddleware({
   };
   return async (exec, next) => {
     if (!handoffStore || !isTargetTool(exec?.name)) return next();
-    const short = shortWincuName(exec.name);
+    const short = shortDshcwName(exec.name);
     if (short === 'health' || short === 'tools') return next();
     const sessionId = exec?.agent?.session?.id ?? exec?.agent?.id ?? '';
     const turn = exec?.agent?.phase?.kind === 'running' ? exec.agent.phase.turn : undefined;
@@ -2784,7 +2784,7 @@ export function createHandoffExecuteMiddleware({
   };
 }
 
-const WORKING_ANCHOR_SOURCE_KIND = 'plugin:windows-computer-use';
+const WORKING_ANCHOR_SOURCE_KIND = 'plugin:dsh-control-windows';
 const WORKING_ANCHOR_SOURCE_FORM = 'working-anchor';
 
 function stripQuotedAnchorValues(summary) {
@@ -2798,7 +2798,7 @@ function hasExactHandoffTag(summary, handoffState) {
   return new RegExp(`(?:^|\\s)handoff=${escaped}(?=$|\\s|\\|)`).test(unquoted);
 }
 
-function isWcuWorkingAnchorMessage(msg) {
+function isDshcwWorkingAnchorMessage(msg) {
   return Boolean(
     msg &&
     typeof msg === 'object' &&
@@ -2811,7 +2811,7 @@ function isWcuWorkingAnchorMessage(msg) {
 }
 
 function parseVisibleWorkingAnchorMessage(msg) {
-  if (!isWcuWorkingAnchorMessage(msg)) return null;
+  if (!isDshcwWorkingAnchorMessage(msg)) return null;
   let rawText = '';
   if (typeof msg.content === 'string') {
     rawText = msg.content.trim();
@@ -2875,14 +2875,14 @@ function foldSurfaceMessagesFromEvents(events) {
 function findLatestVisibleWorkingAnchor({ session = null, pendingMessages = [], existingMessages = null } = {}) {
   if (Array.isArray(pendingMessages)) {
     for (let i = pendingMessages.length - 1; i >= 0; i--) {
-      if (isWcuWorkingAnchorMessage(pendingMessages[i])) {
+      if (isDshcwWorkingAnchorMessage(pendingMessages[i])) {
         return { msg: pendingMessages[i], fromPending: true };
       }
     }
   }
   if (Array.isArray(existingMessages)) {
     for (let i = existingMessages.length - 1; i >= 0; i--) {
-      if (isWcuWorkingAnchorMessage(existingMessages[i])) {
+      if (isDshcwWorkingAnchorMessage(existingMessages[i])) {
         return { msg: existingMessages[i], fromPending: false };
       }
     }
@@ -2900,7 +2900,7 @@ function findLatestVisibleWorkingAnchor({ session = null, pendingMessages = [], 
         const ev = session.eventAt(surfaceNodes[i]);
         if (!ev || ev.type !== 'user/message') continue;
         const msg = session.deriveEventMessage(ev);
-        if (isWcuWorkingAnchorMessage(msg)) {
+        if (isDshcwWorkingAnchorMessage(msg)) {
           return { msg, fromPending: false };
         }
       }
@@ -2912,7 +2912,7 @@ function findLatestVisibleWorkingAnchor({ session = null, pendingMessages = [], 
       const derived = session.deriveMessages();
       if (Array.isArray(derived)) {
         for (let i = derived.length - 1; i >= 0; i--) {
-          if (isWcuWorkingAnchorMessage(derived[i])) {
+          if (isDshcwWorkingAnchorMessage(derived[i])) {
             return { msg: derived[i], fromPending: false };
           }
         }
@@ -2927,7 +2927,7 @@ function findLatestVisibleWorkingAnchor({ session = null, pendingMessages = [], 
     if (Array.isArray(rawEvents)) {
       const folded = foldSurfaceMessagesFromEvents(rawEvents);
       for (let i = folded.length - 1; i >= 0; i--) {
-        if (isWcuWorkingAnchorMessage(folded[i])) {
+        if (isDshcwWorkingAnchorMessage(folded[i])) {
           return { msg: folded[i], fromPending: false };
         }
       }
@@ -3044,22 +3044,22 @@ const COMPACTABLE_ACTION_OUTLINE_MAP = new Map([
   ['batch', 'batch'],
 ]);
 
-function normalizeCompactableWincuTool(rawName) {
+function normalizeCompactableDshcwTool(rawName) {
   if (typeof rawName !== 'string' || !rawName.trim()) return '';
   const trimmed = rawName.trim();
-  if (!isWincuTool(trimmed) && !/^windows_computer_use_/.test(trimmed)) return '';
-  const short = shortWincuName(trimmed);
+  if (!isDshcwTool(trimmed) && !/^dsh_control_windows_/.test(trimmed)) return '';
+  const short = shortDshcwName(trimmed);
   if (COMPACTABLE_OBSERVATION_TOOLS.has(short) || COMPACTABLE_ACTION_OUTLINE_TOOLS.has(short)) {
     return short;
   }
   return '';
 }
 
-function resolveAnyWincuShortTool(rawName) {
+function resolveAnyDshcwShortTool(rawName) {
   if (typeof rawName !== 'string' || !rawName.trim()) return '';
   const trimmed = rawName.trim();
-  if (!isWincuTool(trimmed) && !/^windows_computer_use_/.test(trimmed)) return '';
-  return shortWincuName(trimmed);
+  if (!isDshcwTool(trimmed) && !/^dsh_control_windows_/.test(trimmed)) return '';
+  return shortDshcwName(trimmed);
 }
 
 function isInlineImageBlock(part) {
@@ -3075,13 +3075,13 @@ function isInlineImageBlock(part) {
 function isHostReadImageTool(rawName) {
   if (typeof rawName !== 'string') return false;
   const trimmed = rawName.trim();
-  if (!trimmed || /windows_computer_use_/i.test(trimmed)) return false;
+  if (!trimmed || /dsh_control_windows_/i.test(trimmed)) return false;
   return /^(?:[a-z0-9_.-]+__)?read[_-]?image$/i.test(trimmed);
 }
 
-const WINCU_SHOT_NAME_RE = /^(?:windows-computer-use-|wcu-shot-)[a-z0-9._-]+\.(?:png|jpe?g|webp)$/i;
-const WINCU_UUID_SHOT_NAME_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(?:png|jpe?g|webp)$/i;
-const WINCU_SHOT_DIR_RE = /(?:^|\/)(?:dsh-wcu-(?:browser|isolated|desktop)-screenshots|dsh-computer-use-win\/screenshots|wcu-screenshots)(?:\/|$)/i;
+const DSHCW_SHOT_NAME_RE = /^(?:dsh-control-windows-|dshcw-shot-)[a-z0-9._-]+\.(?:png|jpe?g|webp)$/i;
+const DSHCW_UUID_SHOT_NAME_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(?:png|jpe?g|webp)$/i;
+const DSHCW_SHOT_DIR_RE = /(?:^|\/)(?:dsh-dshcw-(?:browser|isolated|desktop)-screenshots|dsh-control-windows\/screenshots|dshcw-screenshots)(?:\/|$)/i;
 const GENERIC_TEMP_DIR_RE = /(?:^|\/)(?:temp|tmp)(?:\/|$)/i;
 
 function normalizePosixLikePath(rawPath) {
@@ -3102,7 +3102,7 @@ function normalizePosixLikePath(rawPath) {
   return drivePrefix ? `${drivePrefix}${normalizedBody.startsWith('/') ? '' : '/'}${normalizedBody}` : normalizedBody;
 }
 
-function matchWincuScreenshotPath(rawPath) {
+function matchDshcwScreenshotPath(rawPath) {
   if (typeof rawPath !== 'string' || !rawPath.trim()) return null;
   const raw = rawPath.trim();
   const hasDir = /[\\/]/.test(raw);
@@ -3115,12 +3115,12 @@ function matchWincuScreenshotPath(rawPath) {
 
   if (!hasDir) {
     if (raw.includes('..')) return null;
-    return WINCU_SHOT_NAME_RE.test(base) ? { basename: base } : null;
+    return DSHCW_SHOT_NAME_RE.test(base) ? { basename: base } : null;
   }
 
   const lowerDir = dir.toLowerCase();
-  if (WINCU_SHOT_DIR_RE.test(lowerDir)) {
-    if (WINCU_SHOT_NAME_RE.test(base) || WINCU_UUID_SHOT_NAME_RE.test(base)) {
+  if (DSHCW_SHOT_DIR_RE.test(lowerDir)) {
+    if (DSHCW_SHOT_NAME_RE.test(base) || DSHCW_UUID_SHOT_NAME_RE.test(base)) {
       return { basename: base };
     }
     return null;
@@ -3129,7 +3129,7 @@ function matchWincuScreenshotPath(rawPath) {
   const normTmp = normalizePosixLikePath(os.tmpdir()).replace(/\/+$/, '').toLowerCase();
   const underOsTmp = Boolean(normTmp && (lowerDir === normTmp || lowerDir.startsWith(`${normTmp}/`)));
   const isTempDir = underOsTmp || GENERIC_TEMP_DIR_RE.test(lowerDir);
-  if (isTempDir && WINCU_SHOT_NAME_RE.test(base)) {
+  if (isTempDir && DSHCW_SHOT_NAME_RE.test(base)) {
     return { basename: base };
   }
   return null;
@@ -3159,11 +3159,11 @@ function extractReadImagePathFromArgs(args) {
   return '';
 }
 
-function formatCompactedWincuScreenshotPlaceholder(basename, maxSummaryChars, imageCount = 1) {
+function formatCompactedDshcwScreenshotPlaceholder(basename, maxSummaryChars, imageCount = 1) {
   const cap = Math.max(40, Math.min(1000, Number.isInteger(maxSummaryChars) ? maxSummaryChars : 220));
   const safeBase = collapseInlineText(basename || 'screenshot.png', 96);
   const suffix = imageCount > 1 ? ` (images=${imageCount})` : '';
-  const text = `[compacted wincu screenshot: ${safeBase}]${suffix}`;
+  const text = `[compacted dshcw screenshot: ${safeBase}]${suffix}`;
   return text.length <= cap ? text : text.slice(0, cap);
 }
 
@@ -3287,7 +3287,7 @@ function classifyCompactionStepStatus(parsed, { isError = false } = {}) {
     verification === 'rejected' ||
     verification === 'failed' ||
     Boolean(nonConfirmedOutcome) ||
-    (errorCode && /^(?:WCU_|ERR_|HANDOFF_|POLICY_|BLOCKED_|ELEMENT_|TIMEOUT)/i.test(errorCode)),
+    (errorCode && /^(?:DSHCW_|ERR_|HANDOFF_|POLICY_|BLOCKED_|ELEMENT_|TIMEOUT)/i.test(errorCode)),
   );
   const confirmed = !failed && !explicitlyUnconfirmed && (
     v7Outcome === 'confirmed' ||
@@ -3709,7 +3709,7 @@ function inferCompactableToolFromPayload(parsed) {
   const actionKey = String(parsed.action ?? '').trim().toLowerCase();
   const mappedObs = COMPACTABLE_ACTION_MAP.get(actionKey);
   if (mappedObs) {
-    const looksLikeWincu = Boolean(
+    const looksLikeDshcw = Boolean(
       parsed.v7 ||
       parsed.windowObservation ||
       parsed.pageContentBoundary ||
@@ -3725,11 +3725,11 @@ function inferCompactableToolFromPayload(parsed) {
       parsed.ocrScale !== undefined ||
       parsed.imageScale !== undefined,
     );
-    return looksLikeWincu ? mappedObs : '';
+    return looksLikeDshcw ? mappedObs : '';
   }
   const mappedAction = COMPACTABLE_ACTION_OUTLINE_MAP.get(actionKey);
   if (mappedAction) {
-    const hasWincuPayload = Boolean(
+    const hasDshcwPayload = Boolean(
       parsed.v7 ||
       parsed.pageContentBoundary ||
       parsed.finalObservation ||
@@ -3741,7 +3741,7 @@ function inferCompactableToolFromPayload(parsed) {
       parsed.roiDiffRatio !== undefined ||
       parsed.roi,
     );
-    return hasWincuPayload ? mappedAction : '';
+    return hasDshcwPayload ? mappedAction : '';
   }
   return '';
 }
@@ -4006,9 +4006,9 @@ function computeQuantizedBoundary(total, keep, stride) {
 //     when folded beyond `keepEvidence` or caps, folds via `formatEvidenceCompactedDigest`
 //     (`<= 560 chars`, strictly redacting sensitive steps & stripping URL secrets).
 // - Increments per-session `compactionEpoch` only when a stride-6 fold advances.
-// - Includes both inline wincu tool images AND host `read_image` tool results
-//   referencing wincu's temporary screenshots (`windows-computer-use-*.png`,
-//   `wcu-shot-*.png`, or plugin screenshot dir) in the exact same quantized
+// - Includes both inline dshcw tool images AND host `read_image` tool results
+//   referencing dshcw's temporary screenshots (`dsh-control-windows-*.png`,
+//   `dshcw-shot-*.png`, or plugin screenshot dir) in the exact same quantized
 //   `stride = 6` folding schedule (never touching user/project images).
 // - Honest stride-6 image retention tradeoff: `keepRecentImages = 1` converges
 //   history to 1 full-resolution image AT each quantized `stride = 6` boundary
@@ -4056,10 +4056,10 @@ export function compactHistoricalObservationsWithAnchor(
   const quantStride = Math.max(1, Number.isInteger(stride) ? stride : 6);
   const cap = Math.max(40, Number.isInteger(maxSummaryChars) ? maxSummaryChars : 220);
 
-  // Map toolCallId / tool_use_id -> wincu short tool name, call args, and
+  // Map toolCallId / tool_use_id -> dshcw short tool name, call args, and
   // host `read_image` target file paths from assistant tool calls.
   const callIdToTool = new Map();
-  const callIdToAnyWincu = new Map();
+  const callIdToAnyDshcw = new Map();
   const callIdToCallArgs = new Map();
   const callIdToReadImagePath = new Map();
   const recordToolCall = (id, rawName, rawArgs) => {
@@ -4072,9 +4072,9 @@ export function compactHistoricalObservationsWithAnchor(
       if (imgPath) callIdToReadImagePath.set(key, imgPath);
       return;
     }
-    const anyShort = resolveAnyWincuShortTool(rawName);
-    if (anyShort) callIdToAnyWincu.set(key, anyShort);
-    const short = normalizeCompactableWincuTool(rawName);
+    const anyShort = resolveAnyDshcwShortTool(rawName);
+    if (anyShort) callIdToAnyDshcw.set(key, anyShort);
+    const short = normalizeCompactableDshcwTool(rawName);
     if (short) callIdToTool.set(key, short);
   };
 
@@ -4104,7 +4104,7 @@ export function compactHistoricalObservationsWithAnchor(
   }
 
   // Locate primary observation slots, heavy action-outline slots, and inline image slots
-  // (including host `read_image` tool results pointing to wincu temp screenshots).
+  // (including host `read_image` tool results pointing to dshcw temp screenshots).
   const obsSlots = [];
   const actionOutlineSlots = [];
   const imageSlots = [];
@@ -4133,7 +4133,7 @@ export function compactHistoricalObservationsWithAnchor(
       callIdToReadImagePath.get(callKey) ||
       extractReadImagePathFromArgs(inlineArgs) ||
       extractReadImagePathFromArgs(parsed);
-    return matchWincuScreenshotPath(candidatePath);
+    return matchDshcwScreenshotPath(candidatePath);
   };
 
   for (let mi = 0; mi < messages.length; mi++) {
@@ -4155,14 +4155,14 @@ export function compactHistoricalObservationsWithAnchor(
         const rawBlockName = block.toolName ?? block.name ?? block.tool ?? '';
         const isError = block.isError === true || block.is_error === true || msg.isError === true;
         const explicitTool =
-          normalizeCompactableWincuTool(rawBlockName) ||
+          normalizeCompactableDshcwTool(rawBlockName) ||
           callIdToTool.get(callKey) ||
           '';
         const resolvedTool =
           explicitTool ||
           (!block.toolName && !block.name ? inferCompactableToolFromPayload(parsed) : '') ||
-          resolveAnyWincuShortTool(rawBlockName) ||
-          callIdToAnyWincu.get(callKey) ||
+          resolveAnyDshcwShortTool(rawBlockName) ||
+          callIdToAnyDshcw.get(callKey) ||
           '';
         const imageCount = countInlineImageBlocks(rawBlockContent);
         if (!resolvedTool) {
@@ -4200,14 +4200,14 @@ export function compactHistoricalObservationsWithAnchor(
       const rawMsgName = msg.toolName ?? msg.name ?? msg.tool ?? '';
       const isError = msg.isError === true || msg.is_error === true;
       const explicitTool =
-        normalizeCompactableWincuTool(rawMsgName) ||
+        normalizeCompactableDshcwTool(rawMsgName) ||
         callIdToTool.get(callKey) ||
         '';
       const resolvedTool =
         explicitTool ||
         (!msg.toolName && !msg.name ? inferCompactableToolFromPayload(parsed) : '') ||
-        resolveAnyWincuShortTool(rawMsgName) ||
-        callIdToAnyWincu.get(callKey) ||
+        resolveAnyDshcwShortTool(rawMsgName) ||
+        callIdToAnyDshcw.get(callKey) ||
         '';
       const imageCount = countInlineImageBlocks(msg.content);
       if (!resolvedTool) {
@@ -4278,8 +4278,8 @@ export function compactHistoricalObservationsWithAnchor(
   const compactActionCount = computeMonotonicAnchoredCount(actionOutlineSlots, keepAction);
   const actionsToCompact = actionOutlineSlots.slice(0, compactActionCount);
 
-  // Quantized `stride = 6` image folding (covers both inline wincu tool images
-  // and matched host `read_image` wincu temporary screenshots):
+  // Quantized `stride = 6` image folding (covers both inline dshcw tool images
+  // and matched host `read_image` dshcw temporary screenshots):
   // `keepRecentImages = 1` folds images AT quantized `stride = 6` boundaries
   // (converging to `keepRecentImages` full-res images at each boundary, e.g.,
   // step 6 / 12 / 18). Between boundaries (e.g., steps 6–11), newly arriving
@@ -4417,7 +4417,7 @@ export function compactHistoricalObservationsWithAnchor(
     if (fullCompactedKeys.has(slotKey(slot))) continue;
     compactedSlotsForAnchor.push({ ...slot, compactionKind: 'image_only' });
     const placeholder = slot.hostReadImage
-      ? formatCompactedWincuScreenshotPlaceholder(slot.screenshotBasename, cap, slot.imageCount)
+      ? formatCompactedDshcwScreenshotPlaceholder(slot.screenshotBasename, cap, slot.imageCount)
       : formatCompactedImagePlaceholder(slot.tool, slot.parsed, cap, slot.imageCount, {
           callArgs: slot.callArgs,
           isError: slot.isError,
@@ -4626,7 +4626,7 @@ export function recordDirtyLedgerToolResult(
   if (!dirtyLedger || typeof dirtyLedger !== 'object') return null;
   const sid = typeof sessionId === 'string' ? sessionId.trim() : '';
   if (!sid) return null;
-  const short = shortWincuName(tool);
+  const short = shortDshcwName(tool);
   if (!short) return null;
   const safeArgs = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   const parsed = unwrapToolPayloadForDirtyLedger(result, explicitParsed);
@@ -4650,7 +4650,7 @@ export function recordDirtyLedgerToolResult(
 
   const recordSingle = (actionName, stepArgs, stepParsed, inherited = {}) => {
     if (stepParsed && isFailedOrRejectedToolPayload({ isError: false }, stepParsed)) return;
-    const act = shortWincuName(actionName);
+    const act = shortDshcwName(actionName);
     if (!act) return;
     if (act === 'list_windows' && Array.isArray(stepParsed?.windows) && typeof dirtyLedger.observeWindowState === 'function') {
       for (const win of stepParsed.windows) {
@@ -5006,7 +5006,7 @@ export async function installExtensionHostWithStampCache({
   ...rest
 } = {}) {
   const reqBrowsers = [...new Set((Array.isArray(browsers) ? browsers : []).filter(Boolean))].sort();
-  const cacheEnabled = !force && process.env.WCU_EXTENSION_HOST_STAMP_CACHE !== '0';
+  const cacheEnabled = !force && process.env.DSHCW_EXTENSION_HOST_STAMP_CACHE !== '0';
   const paths = extensionPathsLocal(localAppData);
   const stampFile = path.join(paths.host, EXTENSION_HOST_STAMP_FILE);
 
@@ -5179,7 +5179,7 @@ function classifyExtensionSetupError(error) {
     };
   }
   if (
-    /\[WCU-STORAGE-CHECK:/i.test(msg) ||
+    /\[DSHCW-STORAGE-CHECK:/i.test(msg) ||
     classified.category === 'path_not_directory' ||
     classified.category === 'concurrent_modification' ||
     classified.category === 'root_vanished'
@@ -5347,8 +5347,8 @@ export function createRepairNativeHostHandler({
           error: 'STORAGE_REPARSE_POINT_DENIED',
           nativeHostIssue: 'reparse-point',
           ...(classified.aclRuleHint ? { aclRuleHint: classified.aclRuleHint } : {}),
-          message: '扩展存储路径包含符号链接或目录联接，已拒绝安装；请按 README [WCU-ACL] 使用非重解析点的私有 NTFS 目录。',
-          messageEn: 'Extension storage path contains a symlink or junction; move DSH data to a private non-reparse NTFS folder per README [WCU-ACL].',
+          message: '扩展存储路径包含符号链接或目录联接，已拒绝安装；请按 README [DSHCW-ACL] 使用非重解析点的私有 NTFS 目录。',
+          messageEn: 'Extension storage path contains a symlink or junction; move DSH data to a private non-reparse NTFS folder per README [DSHCW-ACL].',
           result: null,
         };
       }
@@ -5361,8 +5361,8 @@ export function createRepairNativeHostHandler({
           error: 'STORAGE_ACL_DENIED',
           nativeHostIssue: 'acl-failed',
           ...(classified.aclRuleHint ? { aclRuleHint: classified.aclRuleHint } : {}),
-          message: hintZh || '扩展存储目录未通过私有 NTFS ACL 校验，已拒绝安装；可点击「重设数据目录权限」按提示确认仅收紧 CUWin 自身数据目录权限，或按 README [WCU-ACL] 核对权限/迁至用户私有 NTFS 目录（插件未经确认不会自动修改已有目录权限）。',
-          messageEn: hintEn || 'Extension storage failed private NTFS ACL verification; click "Reset folder permissions" and confirm to tighten only the CUWin data folder, or inspect permissions / move DSH data per README [WCU-ACL] (existing folder ACLs are never auto-modified without confirmation).',
+          message: hintZh || '扩展存储目录未通过私有 NTFS ACL 校验，已拒绝安装；可点击「重设数据目录权限」按提示确认仅收紧 DshControlPcWin 自身数据目录权限，或按 README [DSHCW-ACL] 核对权限/迁至用户私有 NTFS 目录（插件未经确认不会自动修改已有目录权限）。',
+          messageEn: hintEn || 'Extension storage failed private NTFS ACL verification; click "Reset folder permissions" and confirm to tighten only the DshControlPcWin data folder, or inspect permissions / move DSH data per README [DSHCW-ACL] (existing folder ACLs are never auto-modified without confirmation).',
           result: null,
         };
       }
@@ -5422,24 +5422,24 @@ export function createRepairNativeHostHandler({
 function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
   const code = typeof error?.code === 'string' ? error.code : '';
   const classified = classifyExtensionSetupError(error);
-  if (code === 'WCU_ACL_RESET_CONFIRMATION_REQUIRED' || code === 'CONFIRMATION_REQUIRED') {
+  if (code === 'DSHCW_ACL_RESET_CONFIRMATION_REQUIRED' || code === 'CONFIRMATION_REQUIRED') {
     return {
       ok: false,
       fixed: false,
       action: 'reset_storage_acl',
       error: 'CONFIRMATION_REQUIRED',
-      message: '请先明确确认后，再重设 CUWin 数据目录权限。',
-      messageEn: 'Explicit confirmation is required before resetting CUWin data folder permissions.',
+      message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
+      messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
     };
   }
-  if (code === 'WCU_ACL_RESET_OWNER_DENIED') {
+  if (code === 'DSHCW_ACL_RESET_OWNER_DENIED') {
     return {
       ok: false,
       fixed: false,
       action: 'reset_storage_acl',
-      error: 'WCU_ACL_RESET_OWNER_DENIED',
-      message: '数据目录所有者不是当前账户或本机管理员，出于安全限制已拒绝重设权限；请先核对目录归属或改用私有 NTFS 目录，详见 README [WCU-ACL]。',
-      messageEn: 'Refused to reset permissions because the data folder is not owned by your account or local Administrators; verify folder ownership or use a private NTFS folder per README [WCU-ACL].',
+      error: 'DSHCW_ACL_RESET_OWNER_DENIED',
+      message: '数据目录所有者不是当前账户或本机管理员，出于安全限制已拒绝重设权限；请先核对目录归属或改用私有 NTFS 目录，详见 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the data folder is not owned by your account or local Administrators; verify folder ownership or use a private NTFS folder per README [DSHCW-ACL].',
     };
   }
   if (code === 'ELOOP' || classified?.nativeHostIssue === 'reparse-point') {
@@ -5448,13 +5448,13 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       fixed: false,
       action: 'reset_storage_acl',
       error: code === 'ELOOP' ? 'ELOOP' : 'STORAGE_REPARSE_POINT_DENIED',
-      message: '检测到数据目录或其子项包含符号链接、目录联接或硬链接，出于安全限制已拒绝重设权限；请改用真实私有 NTFS 目录，详见 README [WCU-ACL]。',
-      messageEn: 'Refused to reset permissions because the data folder or a child entry is a symlink, junction, or hard link; use a real private NTFS folder per README [WCU-ACL].',
+      message: '检测到数据目录或其子项包含符号链接、目录联接或硬链接，出于安全限制已拒绝重设权限；请改用真实私有 NTFS 目录，详见 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the data folder or a child entry is a symlink, junction, or hard link; use a real private NTFS folder per README [DSHCW-ACL].',
     };
   }
   if (
     classified?.nativeHostIssue === 'acl-check-failed' ||
-    (STORAGE_CHECK_ERROR_CODES.includes(code) && code !== 'WCU_STORAGE_ACL_DENIED' && code !== 'WCU_STORAGE_REPARSE_POINT')
+    (STORAGE_CHECK_ERROR_CODES.includes(code) && code !== 'DSHCW_STORAGE_ACL_DENIED' && code !== 'DSHCW_STORAGE_REPARSE_POINT')
   ) {
     return {
       ok: false,
@@ -5462,10 +5462,10 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       action: 'reset_storage_acl',
       error: 'STORAGE_ACL_CHECK_FAILED',
       message: resetCompleted
-        ? 'CUWin 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。'
+        ? 'DshControlPcWin 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。'
         : '数据目录安全校验未完成，暂未完成权限重设；请稍后重试或检查数据目录状态。',
       messageEn: resetCompleted
-        ? 'CUWin data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.'
+        ? 'DshControlPcWin data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.'
         : 'Data folder security verification did not complete, so permissions were not reset; retry later or inspect the folder.',
     };
   }
@@ -5474,19 +5474,19 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       ok: false,
       fixed: false,
       action: 'reset_storage_acl',
-      error: 'WCU_ACL_RESET_TIMEOUT',
-      message: '重设 CUWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
-      messageEn: 'Resetting CUWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
+      error: 'DSHCW_ACL_RESET_TIMEOUT',
+      message: '重设 DshControlPcWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
+      messageEn: 'Resetting DshControlPcWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
     };
   }
-  if (code === 'WCU_ACL_RESET_UNSAFE_PATH') {
+  if (code === 'DSHCW_ACL_RESET_UNSAFE_PATH') {
     return {
       ok: false,
       fixed: false,
       action: 'reset_storage_acl',
-      error: 'WCU_ACL_RESET_UNSAFE_PATH',
-      message: '目标目录不符合 CUWin 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [WCU-ACL]。',
-      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed CUWin private data directory boundary (parent and system folders are never modified); see README [WCU-ACL].',
+      error: 'DSHCW_ACL_RESET_UNSAFE_PATH',
+      message: '目标目录不符合 DshControlPcWin 自身私有数据目录安全边界，已拒绝重设权限（绝不修改父目录或系统目录）；请检查安装环境与 README [DSHCW-ACL]。',
+      messageEn: 'Refused to reset permissions because the resolved folder is outside the allowed DshControlPcWin private data directory boundary (parent and system folders are never modified); see README [DSHCW-ACL].',
     };
   }
   if (code === 'STORAGE_ACL_DENIED' || classified?.nativeHostIssue === 'acl-failed') {
@@ -5500,8 +5500,8 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
       action: 'reset_storage_acl',
       error: 'STORAGE_ACL_DENIED',
       ...(aclRuleHint && aclRuleHint.kind !== 'reparse_point' ? { aclRuleHint } : {}),
-      message: hintZh || '重设数据目录权限后仍未通过私有 NTFS ACL 校验，请按 README [WCU-ACL] 使用 icacls 核对权限或改用私有 NTFS 目录。',
-      messageEn: hintEn || 'Data folder still failed private NTFS ACL verification after reset; inspect with icacls or use a private NTFS folder per README [WCU-ACL].',
+      message: hintZh || '重设数据目录权限后仍未通过私有 NTFS ACL 校验，请按 README [DSHCW-ACL] 使用 icacls 核对权限或改用私有 NTFS 目录。',
+      messageEn: hintEn || 'Data folder still failed private NTFS ACL verification after reset; inspect with icacls or use a private NTFS folder per README [DSHCW-ACL].',
     };
   }
   return {
@@ -5511,10 +5511,10 @@ function formatResetStorageAclFailure(error, { resetCompleted = false } = {}) {
     error: resetCompleted ? 'NATIVE_HOST_REPAIR_FAILED' : 'ACL_RESET_FAILED',
     message: resetCompleted
       ? '数据目录权限已重设，但重新注册浏览器桥接宿主失败；请重试「修复本地连接配置」或查看诊断详情。'
-      : '重设 CUWin 数据目录权限失败，未完成桥接注册；请确认当前账户具备权限后按 README [WCU-ACL] 手动核对目录权限。',
+      : '重设 DshControlPcWin 数据目录权限失败，未完成桥接注册；请确认当前账户具备权限后按 README [DSHCW-ACL] 手动核对目录权限。',
     messageEn: resetCompleted
       ? 'Data folder permissions were reset, but re-registering the browser bridge host failed; retry "Repair local connection config" or inspect diagnostics.'
-      : 'Failed to reset CUWin data folder permissions and register the bridge host; verify account permissions and inspect folder ACLs per README [WCU-ACL].',
+      : 'Failed to reset DshControlPcWin data folder permissions and register the bridge host; verify account permissions and inspect folder ACLs per README [DSHCW-ACL].',
   };
 }
 
@@ -5533,8 +5533,8 @@ export function createResetStorageAclHandler({
         fixed: false,
         action: 'reset_storage_acl',
         error: 'CONFIRMATION_REQUIRED',
-        message: '请先明确确认后，再重设 CUWin 数据目录权限。',
-        messageEn: 'Explicit confirmation is required before resetting CUWin data folder permissions.',
+        message: '请先明确确认后，再重设 DshControlPcWin 数据目录权限。',
+        messageEn: 'Explicit confirmation is required before resetting DshControlPcWin data folder permissions.',
       };
     }
     if (typeof isExtensionSetupEnabled === 'function' && !isExtensionSetupEnabled()) {
@@ -5553,8 +5553,8 @@ export function createResetStorageAclHandler({
         fixed: false,
         action: 'reset_storage_acl',
         error: 'ACL_RESET_UNAVAILABLE',
-        message: '当前宿主未注册数据目录权限重设处理函数，请按 README [WCU-ACL] 手动处理。',
-        messageEn: 'Storage ACL reset handler is unavailable in this host; see README [WCU-ACL].',
+        message: '当前宿主未注册数据目录权限重设处理函数，请按 README [DSHCW-ACL] 手动处理。',
+        messageEn: 'Storage ACL reset handler is unavailable in this host; see README [DSHCW-ACL].',
       };
     }
     const latest = typeof getLatestSettings === 'function' ? getLatestSettings() : {};
@@ -5578,8 +5578,8 @@ export function createResetStorageAclHandler({
           fixed: false,
           action: 'reset_storage_acl',
           error: 'STORAGE_REPARSE_POINT_DENIED',
-          message: '检测到数据目录或其子项为符号链接/目录联接（重解析点），出于安全限制已拒绝重设权限与注册；请改用真实私有 NTFS 目录，详见 README [WCU-ACL]。',
-          messageEn: 'Refused permission reset and registration because the data folder or a child entry is a symlink or junction (reparse point); use a real private NTFS folder per README [WCU-ACL].',
+          message: '检测到数据目录或其子项为符号链接/目录联接（重解析点），出于安全限制已拒绝重设权限与注册；请改用真实私有 NTFS 目录，详见 README [DSHCW-ACL]。',
+          messageEn: 'Refused permission reset and registration because the data folder or a child entry is a symlink or junction (reparse point); use a real private NTFS folder per README [DSHCW-ACL].',
         };
       }
       if (setupRes.nativeHostIssue === 'acl-failed') {
@@ -5591,8 +5591,8 @@ export function createResetStorageAclHandler({
           action: 'reset_storage_acl',
           error: 'STORAGE_ACL_DENIED',
           ...(setupRes.aclRuleHint ? { aclRuleHint: setupRes.aclRuleHint } : {}),
-          message: hintZh || '重设数据目录权限后仍未通过私有 NTFS ACL 校验，请按 README [WCU-ACL] 使用 icacls 核对权限或改用私有 NTFS 目录。',
-          messageEn: hintEn || 'Data folder still failed private NTFS ACL verification after reset; inspect with icacls or use a private NTFS folder per README [WCU-ACL].',
+          message: hintZh || '重设数据目录权限后仍未通过私有 NTFS ACL 校验，请按 README [DSHCW-ACL] 使用 icacls 核对权限或改用私有 NTFS 目录。',
+          messageEn: hintEn || 'Data folder still failed private NTFS ACL verification after reset; inspect with icacls or use a private NTFS folder per README [DSHCW-ACL].',
         };
       }
       if (setupRes.nativeHostIssue === 'acl-check-failed') {
@@ -5601,8 +5601,8 @@ export function createResetStorageAclHandler({
           fixed: false,
           action: 'reset_storage_acl',
           error: 'STORAGE_ACL_CHECK_FAILED',
-          message: 'CUWin 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。',
-          messageEn: 'CUWin data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.',
+          message: 'DshControlPcWin 数据目录权限已重设，但随后的安全复检未完成（可能受到并发文件写入或校验中断影响）；请稍后点击「修复本地连接配置」或点「刷新」确认第 2 项状态。',
+          messageEn: 'DshControlPcWin data folder permissions were reset, but the follow-up security verification did not complete (possibly interrupted by concurrent file writes); retry "Repair local connection config" or refresh to verify Step 2.',
         };
       }
       return {
@@ -5680,7 +5680,7 @@ export function createSerializedExtensionHostController({
     if (!allowedNow()) {
       if (force) {
         return {
-          job: Promise.reject(new Error('WCU_EXTENSION_SETUP_ABORTED: browser extension setup is disabled or stopped.')),
+          job: Promise.reject(new Error('DSHCW_EXTENSION_SETUP_ABORTED: browser extension setup is disabled or stopped.')),
           gen: generation,
           aborted: true,
         };
@@ -5733,7 +5733,7 @@ export function createSerializedExtensionHostController({
         if (epoch === invalidationEpoch && latestForceJob && latestForceJob !== job && allowedNow()) {
           return await latestForceJob;
         }
-        throw new Error('WCU_EXTENSION_SETUP_ABORTED: browser extension setup was superseded or disabled.');
+        throw new Error('DSHCW_EXTENSION_SETUP_ABORTED: browser extension setup was superseded or disabled.');
       }
       return (epoch === invalidationEpoch && activeJob && activeJob !== job && allowedNow())
         ? await activeJob.catch(() => null)
@@ -5759,7 +5759,7 @@ export function createSerializedExtensionHostController({
             skippedInstall = true;
             return null;
           }
-          logger?.warn?.('dsh-computer-use-win: browser extension native host policy-blocked; retrying with Node native host fallback');
+          logger?.warn?.('dsh-control-windows: browser extension native host policy-blocked; retrying with Node native host fallback');
           const nodeFallback = await Promise.resolve()
             .then(() => install(merged, { force: true, native: false }))
             .catch(() => null);
@@ -5800,9 +5800,9 @@ export function createSerializedExtensionHostController({
       lastFailure = null;
       lastIssueTransient = Boolean(result?.nativeHostIssue);
       if (result?.nativeHostIssue) {
-        logger?.warn?.('dsh-computer-use-win: browser extension host %s', result.nativeHostIssue);
+        logger?.warn?.('dsh-control-windows: browser extension host %s', result.nativeHostIssue);
       } else {
-        logger?.info?.('dsh-computer-use-win: browser extension host %o', result?.registrations);
+        logger?.info?.('dsh-control-windows: browser extension host %o', result?.registrations);
         for (const browser of merged) {
           const status = result?.registrations?.[browser];
           if (status === 'added' || status === 'kept') attemptedBrowsers.add(browser);
@@ -5865,7 +5865,7 @@ export function createSerializedExtensionHostController({
       if (aborted || deferred) return job;
       if (reused && latest) return latest;
       return trackJob(job, gen, (error) => {
-        logger?.warn?.('dsh-computer-use-win: browser extension host setup failed: %s', error?.message ?? error);
+        logger?.warn?.('dsh-control-windows: browser extension host setup failed: %s', error?.message ?? error);
       });
     },
     forceSetup(settings, opts = {}) {
@@ -6205,7 +6205,7 @@ export function createHostTaintBridge({
   };
 
   const recordToolResult = (exec, args, result) => {
-    if (!isWincuTool(exec?.name) || !result || result.isError) return;
+    if (!isDshcwTool(exec?.name) || !result || result.isError) return;
     const sidRaw = exec?.agent?.session?.id ?? exec?.agent?.id ?? '';
     const sid = typeof sidRaw === 'string' ? sidRaw.trim() : '';
     if (!sid) return;
@@ -6214,7 +6214,7 @@ export function createHostTaintBridge({
       : sessionTurns.get(sid);
     const parsed = parseToolResultJson(result);
     if (!parsed) return;
-    const short = shortWincuName(exec.name);
+    const short = shortDshcwName(exec.name);
 
     // 1. Track tab -> origin mappings without prematurely tainting on list_windows.
     if (Array.isArray(parsed.tabs)) {
@@ -6306,7 +6306,7 @@ export function createHostTaintBridge({
     const turnId = exec?.agent?.phase?.kind === 'running' && Number.isInteger(exec.agent.phase.turn) && exec.agent.phase.turn >= 1
       ? exec.agent.phase.turn
       : (sid ? sessionTurns.get(sid) : undefined);
-    const short = shortWincuName(exec?.name ?? '');
+    const short = shortDshcwName(exec?.name ?? '');
     const isNavSetValue = short === 'set_value' && TAINT_NAV_ELEMENT_RE.test(String(args?.elementId ?? ''));
 
     let targetOrigin = '';
@@ -6679,41 +6679,41 @@ export function bridgeConfig(config = {}, runtime = {}) {
   const entry = fileURLToPath(new URL(isolated ? './hyperv-relay.mjs' : './server.mjs', import.meta.url));
   const toolMode = settings.toolPreset === 'lazy' ? 'lazy' : settings.mode === 'lite' ? 'lite' : 'full';
   return {
-    serverName: 'wincu', transport: 'stdio', command: process.execPath, args: [entry],
-    env: { ELECTRON_RUN_AS_NODE: '1', WCU_DSH_HOST: '1', ...(runtime.controlDir ? { WCU_CONTROL_DIR: runtime.controlDir } : {}), WCU_IMAGE_MODE: 'file', WCU_COMPUTER_USE_ENABLED: settings.computerUseEnabled?'1':'0', WCU_BROWSER_ENABLED: settings.browserEnabled?'1':'0', WCU_PRIVACY_CURTAIN_ENABLED: settings.privacyCurtainEnabled===false?'0':'1', WCU_ALLOW_DSH_HOST_CONTROL: settings.allowDshHostControl===true?'1':'0', WCU_BROWSER_ATTACH_USER: settings.browserAttachUser?'1':'0', WCU_BROWSER_ATTACH_APP: settings.browserAttachApp, WCU_BROWSER_HEADLESS: settings.browserVisible?'0':'1', WCU_BROWSER_APP: settings.browserApp, ...(settings.browserApp === 'custom' && settings.browserPath ? { WCU_BROWSER_EXE: settings.browserPath } : {}), WCU_BROWSER_SIGNIN: settings.browserSignIn?'1':'0', WCU_BROWSER_SIGNIN_MODE: settings.browserSignInMode, WCU_BROWSER_SIGNIN_MATCH: settings.browserSignInMatch, WCU_BROWSER_SIGNIN_ISOLATION: settings.browserSignInIsolation, WCU_BROWSER_SIGNIN_SITES: JSON.stringify(settings.browserSignInSites), WCU_TOOL_MODE: toolMode, WCU_ENABLED_TOOLS: JSON.stringify(enabledToolsForSettings(settings)), WCU_SETTINGS_JSON: JSON.stringify(settings),
-      ...(runtime.backgroundFile && !isolated ? {WCU_BACKGROUND_FILE:runtime.backgroundFile} : {}),
+    serverName: 'dshcw', transport: 'stdio', command: process.execPath, args: [entry],
+    env: { ELECTRON_RUN_AS_NODE: '1', DSHCW_DSH_HOST: '1', ...(runtime.controlDir ? { DSHCW_CONTROL_DIR: runtime.controlDir } : {}), DSHCW_IMAGE_MODE: 'file', DSHCW_COMPUTER_USE_ENABLED: settings.computerUseEnabled?'1':'0', DSHCW_BROWSER_ENABLED: settings.browserEnabled?'1':'0', DSHCW_PRIVACY_CURTAIN_ENABLED: settings.privacyCurtainEnabled===false?'0':'1', DSHCW_ALLOW_DSH_HOST_CONTROL: settings.allowDshHostControl===true?'1':'0', DSHCW_BROWSER_ATTACH_USER: settings.browserAttachUser?'1':'0', DSHCW_BROWSER_ATTACH_APP: settings.browserAttachApp, DSHCW_BROWSER_HEADLESS: settings.browserVisible?'0':'1', DSHCW_BROWSER_APP: settings.browserApp, ...(settings.browserApp === 'custom' && settings.browserPath ? { DSHCW_BROWSER_EXE: settings.browserPath } : {}), DSHCW_BROWSER_SIGNIN: settings.browserSignIn?'1':'0', DSHCW_BROWSER_SIGNIN_MODE: settings.browserSignInMode, DSHCW_BROWSER_SIGNIN_MATCH: settings.browserSignInMatch, DSHCW_BROWSER_SIGNIN_ISOLATION: settings.browserSignInIsolation, DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(settings.browserSignInSites), DSHCW_TOOL_MODE: toolMode, DSHCW_ENABLED_TOOLS: JSON.stringify(enabledToolsForSettings(settings)), DSHCW_SETTINGS_JSON: JSON.stringify(settings),
+      ...(runtime.backgroundFile && !isolated ? {DSHCW_BACKGROUND_FILE:runtime.backgroundFile} : {}),
       ...(process.env.DSH_HOME ? { DSH_HOME: process.env.DSH_HOME } : {}),
-      ...(runtime.approvalSecret ? {WCU_APPROVAL_SECRET: runtime.approvalSecret,WCU_APPROVAL_LEDGER:runtime.approvalLedger, WCU_HOST_PID: String(process.pid),WCU_HOST_EXECUTABLE:process.execPath, WCU_HOST_PORTS: (runtime.hostPorts ?? []).join('|'), WCU_HOST_PORT_FILE:runtime.hostPortFile, WCU_USER_TABS_FILE:runtime.userTabsFile} : {}),
-      ...(runtime.configFile ? { WCU_CONFIG_FILE: runtime.configFile, WCU_STATE_FILE: runtime.stateFile } : {}),
-      ...(runtime.evictBrowserFile ? { WCU_EVICT_BROWSER_FILE: runtime.evictBrowserFile } : {}),
-      ...(runtime.taintScopeFile ? { WCU_TAINT_SCOPE_FILE: runtime.taintScopeFile } : {}),
-      ...(runtime.compactionEpochFile ? { WCU_COMPACTION_EPOCH_FILE: runtime.compactionEpochFile } : {}),
+      ...(runtime.approvalSecret ? {DSHCW_APPROVAL_SECRET: runtime.approvalSecret,DSHCW_APPROVAL_LEDGER:runtime.approvalLedger, DSHCW_HOST_PID: String(process.pid),DSHCW_HOST_EXECUTABLE:process.execPath, DSHCW_HOST_PORTS: (runtime.hostPorts ?? []).join('|'), DSHCW_HOST_PORT_FILE:runtime.hostPortFile, DSHCW_USER_TABS_FILE:runtime.userTabsFile} : {}),
+      ...(runtime.configFile ? { DSHCW_CONFIG_FILE: runtime.configFile, DSHCW_STATE_FILE: runtime.stateFile } : {}),
+      ...(runtime.evictBrowserFile ? { DSHCW_EVICT_BROWSER_FILE: runtime.evictBrowserFile } : {}),
+      ...(runtime.taintScopeFile ? { DSHCW_TAINT_SCOPE_FILE: runtime.taintScopeFile } : {}),
+      ...(runtime.compactionEpochFile ? { DSHCW_COMPACTION_EPOCH_FILE: runtime.compactionEpochFile } : {}),
       ...(!isolated && settings.visualControlsEnabled ? Object.fromEntries(
-        ['WCU_VISION_PYTHON','WCU_VISION_MODELS','WCU_VISION_DEVICE','WCU_VISION_FALLBACK_MODE'].filter(key=>process.env[key]).map(key=>[key,process.env[key]])
+        ['DSHCW_VISION_PYTHON','DSHCW_VISION_MODELS','DSHCW_VISION_DEVICE','DSHCW_VISION_FALLBACK_MODE'].filter(key=>process.env[key]).map(key=>[key,process.env[key]])
       ) : {}),
-      ...(runtime.activityFile ? {WCU_ACTIVITY_FILE:runtime.activityFile}: {}),
+      ...(runtime.activityFile ? {DSHCW_ACTIVITY_FILE:runtime.activityFile}: {}),
       // DSH Desktop's window belongs to the process that started this host,
       // which runs the same executable; the overlay checks both before it
       // makes that window small while DSH controls the computer.
-      ...(process.platform === 'win32' && process.versions.electron && !isolated ? { WCU_HOST_UI_PID: String(process.ppid), WCU_HOST_UI_EXE: process.execPath } : {}),
-      ...(runtime.layoutFile ? {WCU_LAYOUT_FILE:runtime.layoutFile}: {}),
-      ...(isolated ? { WCU_VM_BACKEND: settings.vmBackend, ...(settings.vmBackend === 'winrm' ? { WCU_REMOTE_HOST: settings.remoteHost } : settings.vmBackend === 'virtualbox' ? { WCU_VBOX_VM: settings.virtualboxVm } : settings.vmBackend === 'hyperv' ? { WCU_HYPERV_VM: settings.hypervVm } : {}) } : {}),
-      ...(runtime.notices ? {WCU_ADAPTER_NOTICES:JSON.stringify(runtime.notices)}: {}),
+      ...(process.platform === 'win32' && process.versions.electron && !isolated ? { DSHCW_HOST_UI_PID: String(process.ppid), DSHCW_HOST_UI_EXE: process.execPath } : {}),
+      ...(runtime.layoutFile ? {DSHCW_LAYOUT_FILE:runtime.layoutFile}: {}),
+      ...(isolated ? { DSHCW_VM_BACKEND: settings.vmBackend, ...(settings.vmBackend === 'winrm' ? { DSHCW_REMOTE_HOST: settings.remoteHost } : settings.vmBackend === 'virtualbox' ? { DSHCW_VBOX_VM: settings.virtualboxVm } : settings.vmBackend === 'hyperv' ? { DSHCW_HYPERV_VM: settings.hypervVm } : {}) } : {}),
+      ...(runtime.notices ? {DSHCW_ADAPTER_NOTICES:JSON.stringify(runtime.notices)}: {}),
       // #112: the server accepts the DSH browser extension on this user's pipe.
       // Not in a VM work mode, whose browser runs in the VM. The user's own
       // browser is independent of which browser DSH starts (Firefox too).
       ...(runtime.browserExtension && settings.browserEnabled && settings.browserExtension && !isolated
-        ? { WCU_BROWSER_EXTENSION_PIPE: runtime.browserExtension.pipe, WCU_BROWSER_EXTENSION_SECRET_FILE: runtime.browserExtension.secretFile,
-          ...(runtime.browserExtension.storageRoot ? { WCU_BROWSER_EXTENSION_STORAGE_ROOT: runtime.browserExtension.storageRoot } : {}),
-          ...(runtime.browserExtension.stateFile ? { WCU_BROWSER_EXTENSION_STATE_FILE: runtime.browserExtension.stateFile } : {}),
-          ...(runtime.browserExtension.seenFile ? { WCU_BROWSER_EXTENSION_SEEN_FILE: runtime.browserExtension.seenFile } : {}) } : {}) },
+        ? { DSHCW_BROWSER_EXTENSION_PIPE: runtime.browserExtension.pipe, DSHCW_BROWSER_EXTENSION_SECRET_FILE: runtime.browserExtension.secretFile,
+          ...(runtime.browserExtension.storageRoot ? { DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: runtime.browserExtension.storageRoot } : {}),
+          ...(runtime.browserExtension.stateFile ? { DSHCW_BROWSER_EXTENSION_STATE_FILE: runtime.browserExtension.stateFile } : {}),
+          ...(runtime.browserExtension.seenFile ? { DSHCW_BROWSER_EXTENSION_SEEN_FILE: runtime.browserExtension.seenFile } : {}) } : {}) },
     toolCallTimeoutMs: config.toolCallTimeoutMs ?? 90000,
     failOnStartupError: config.failOnStartupError ?? false
   };
 }
 export async function apply(ctx, config) {
   if (process.platform !== 'win32' && !IN_WSL) {
-    ctx.logger?.warn?.('dsh-computer-use-win: only Windows and WSL2 are supported; plugin tools are disabled on %s.', process.platform);
+    ctx.logger?.warn?.('dsh-control-windows: only Windows and WSL2 are supported; plugin tools are disabled on %s.', process.platform);
     return;
   }
   const bridgeRef = resolveHostBridge(ctx);
@@ -6724,7 +6724,7 @@ export async function apply(ctx, config) {
   const root = mkdtempSync(path.join(os.tmpdir(), `${CONTROL_PREFIX}${process.pid}-`));
   // Without the pipe the directory falls back to the PID rule; never block loading.
   let pipeHeld=false;
-  const releaseControlDir=await holdControlDir(root).then(release=>{pipeHeld=true;return release;},error=>{ctx.logger.warn('dsh-computer-use-win: control directory pipe unavailable: %s',error?.message??error);return ()=>{};});
+  const releaseControlDir=await holdControlDir(root).then(release=>{pipeHeld=true;return release;},error=>{ctx.logger.warn('dsh-control-windows: control directory pipe unavailable: %s',error?.message??error);return ()=>{};});
   ctx.effect(()=>releaseControlDir);
   const runtime = { controlDir: root, configFile: path.join(root,'settings.json'), stateFile: path.join(root,'state.json'), handoffFile: path.join(root,'handoff.json'), handoffFocusFile: path.join(root,'handoff-focus.json'), evictBrowserFile: path.join(root,'evict-dead-browser.json'), backgroundFile: path.join(root,'background-desktop.json'), activityFile:path.join(root,'activity.json'), layoutFile:path.join(root,'overlay-layout.json'), userTabsFile:path.join(root,'user-tabs.json'), getLocale: () => getLocale() };
   runtime.approvalSecret = randomBytes(32).toString('base64url');
@@ -6772,7 +6772,7 @@ export async function apply(ctx, config) {
     loadSessionToolsModule(),
     loadUsageHistoryModule(),
   ]);
-  const { detectPriorCuwinUsage, recordCuwinToolUse } = usageHistoryMod;
+  const { detectPriorDshControlPcWinUsage, recordDshControlPcWinToolUse } = usageHistoryMod;
   const taintBridge = createHostTaintBridge({
     taintLedger: camelTaintMod.createTaintLedger(),
     taintScopeFile: runtime.taintScopeFile,
@@ -6793,15 +6793,15 @@ export async function apply(ctx, config) {
     readChatChoiceState,
     writeChatChoiceState,
     clearLastChatChoice,
-    parseWincuCommandArgs,
-    parseWincuOpsSubcommand,
-    formatWincuCommandBlock,
-    foldWincuSessionEvents,
+    parseDshcwCommandArgs,
+    parseDshcwOpsSubcommand,
+    formatDshcwCommandBlock,
+    foldDshcwSessionEvents,
     createSessionToolsProjectionUnit,
     filterAssemblyForSession,
     sessionToolDefinitions,
     formatSessionToolsStatus,
-    wincuUsageText,
+    dshcwUsageText,
     chatControlsDisabledText,
     sessionChoicesActive,
     effectiveSessionView,
@@ -6834,7 +6834,7 @@ export async function apply(ctx, config) {
     }
   };
   const confirmCommittedAnchor = (sessionObj, msg) => {
-    if (!sessionObj || !isWcuWorkingAnchorMessage(msg)) return;
+    if (!sessionObj || !isDshcwWorkingAnchorMessage(msg)) return;
     const delivery = getSessionAnchorDelivery(sessionObj);
     const msgId = typeof msg.id === 'string' ? msg.id : '';
     const proposal = delivery && msgId ? delivery.pendingProposals.get(msgId) : null;
@@ -6898,7 +6898,7 @@ export async function apply(ctx, config) {
       try {
         const payload = writeHandoffFocusRequest(root, record, meta);
         runtime.lastHandoffFocus = payload;
-        try { ctx.emit?.('wincu/handoff-focus', payload); } catch {}
+        try { ctx.emit?.('dshcw/handoff-focus', payload); } catch {}
       } catch (error) {
         logError(error);
       }
@@ -6912,7 +6912,7 @@ export async function apply(ctx, config) {
       for (const listener of [...handoffStateListeners]) {
         try { listener(snapshot); } catch {}
       }
-      try { ctx.emit?.('wincu/handoff-state', snapshot); } catch {}
+      try { ctx.emit?.('dshcw/handoff-state', snapshot); } catch {}
     },
     onStopTurn: (record) => {
       try {
@@ -6932,7 +6932,7 @@ export async function apply(ctx, config) {
   let lastToolFinishedAt = -Infinity;
   let replacingBridge = false;
   let hibernateRequestedAt = null;
-  const rawIdleHibernateMs = process.env.WCU_IDLE_HIBERNATE_MS;
+  const rawIdleHibernateMs = process.env.DSHCW_IDLE_HIBERNATE_MS;
   const idleHibernateMs = rawIdleHibernateMs !== undefined && rawIdleHibernateMs !== ''
     ? (Number.isFinite(Number(rawIdleHibernateMs)) && Number(rawIdleHibernateMs) >= 0 ? Number(rawIdleHibernateMs) : 15 * 60 * 1000)
     : 15 * 60 * 1000;
@@ -7001,8 +7001,8 @@ export async function apply(ctx, config) {
       if (stopped) return;
       try { learningIntents.clear(); } catch {}
       // Default soft hibernation NEVER unregisters the 26 MCP tools or closes any tabs.
-      // Only opt-in WCU_BRIDGE_HIBERNATE=1 disposes the stdio bridge AFTER real server ack.
-      if (process.env.WCU_BRIDGE_HIBERNATE === '1' && connection) {
+      // Only opt-in DSHCW_BRIDGE_HIBERNATE=1 disposes the stdio bridge AFTER real server ack.
+      if (process.env.DSHCW_BRIDGE_HIBERNATE === '1' && connection) {
         const pending = updates.then(async () => {
           const latestFlags = readServerGateFlags();
           if (
@@ -7031,7 +7031,7 @@ export async function apply(ctx, config) {
     },
     onWake: () => {
       clearHibernateRequest();
-      if (process.env.WCU_BRIDGE_HIBERNATE === '1' && !connection) {
+      if (process.env.DSHCW_BRIDGE_HIBERNATE === '1' && !connection) {
         void applySettings(desired, desiredJson).catch(logError);
       }
     },
@@ -7045,11 +7045,11 @@ export async function apply(ctx, config) {
   );
   try {
     ctx.on?.('tools/execute', async (exec, next) => {
-      if (!isWincuTool(exec?.name)) return next();
+      if (!isDshcwTool(exec?.name)) return next();
       activeToolCalls += 1;
       idleController.noteActivity();
       const phase = exec.agent?.phase;
-      const listing = /^(?:mcp__wincu__)?windows_computer_use_list_windows$/.test(exec.name)
+      const listing = /^(?:mcp__dshcw__)?dsh_control_windows_list_windows$/.test(exec.name)
         && phase?.kind === 'running' && Number.isInteger(phase.turn) && !runtime.usesGuestLoopback?.()
         ? {sid:exec.agent.session?.id ?? exec.agent.id, turn:phase.turn, connection, at:Date.now(), name:exec.name}
         : undefined;
@@ -7064,7 +7064,7 @@ export async function apply(ctx, config) {
           }
           if (dirtyLedger) {
             const sid = exec?.agent?.session?.id ?? exec?.agent?.id ?? '';
-            const short = shortWincuName(exec.name);
+            const short = shortDshcwName(exec.name);
             recordDirtyLedgerToolResult(dirtyLedger, {
               sessionId: sid,
               tool: short,
@@ -7083,14 +7083,14 @@ export async function apply(ctx, config) {
     }, { global: true });
     ctx.on?.('tools/execute', createHandoffExecuteMiddleware({
       handoffStore,
-      isTargetTool: isWincuTool,
+      isTargetTool: isDshcwTool,
       canSuspendForHuman: hasInteractiveHandoffSurface,
     }), { global: true });
     ctx.on?.('session/event', (session, event) => {
       if (
         event?.type === 'user/message' &&
         (event.surfaceOp === undefined || event.surfaceOp === 'append') &&
-        isWcuWorkingAnchorMessage(event.data)
+        isDshcwWorkingAnchorMessage(event.data)
       ) {
         confirmCommittedAnchor(session, event.data);
         return;
@@ -7121,9 +7121,9 @@ export async function apply(ctx, config) {
           if (typeof dirtyLedger.clearTurn === 'function') {
             dirtyLedger.clearTurn(session.id, endedTurn);
           } else if (endedTurn !== undefined && (!endedTl || !Array.isArray(endedTl.steps) || endedTl.steps.length === 0)) {
-            // Unresolved dirty edits survive the immediate WCU turn so a compacted follow-up
+            // Unresolved dirty edits survive the immediate DSHCW turn so a compacted follow-up
             // turn or return to the same document can still recover the reminder once; once
-            // a full non-WCU turn finishes without touching desktop/browser, drop stale debt.
+            // a full non-DSHCW turn finishes without touching desktop/browser, drop stale debt.
             dirtyLedger.clearSession?.(session.id);
           } else {
             dirtyLedger.pruneExpired?.();
@@ -7295,7 +7295,7 @@ export async function apply(ctx, config) {
     return run;
   };
   const sessionEvents = session => session?.snapshotEvents?.() ?? session?.events ?? [];
-  const findOpenWincuCommandId = (session, rawInput) => {
+  const findOpenDshcwCommandId = (session, rawInput) => {
     const events = sessionEvents(session);
     if (!Array.isArray(events) || events.length === 0) return undefined;
     const doneIds = new Set();
@@ -7305,9 +7305,9 @@ export async function apply(ctx, config) {
         doneIds.add(ev.data.commandId);
         continue;
       }
-      if (ev?.type === 'command/run' && ev?.data?.name === 'wincu') {
+      if (ev?.type === 'command/run' && ev?.data?.name === 'dshcw') {
         const cid = ev?.data?.commandId;
-        if (!cid || doneIds.has(cid) || String(cid).startsWith('wcu-http-')) continue;
+        if (!cid || doneIds.has(cid) || String(cid).startsWith('dshcw-http-')) continue;
         if (String(ev.data.args ?? '') === String(rawInput ?? '')) {
           return cid;
         }
@@ -7323,14 +7323,14 @@ export async function apply(ctx, config) {
     catch { return resolved; }
   };
   const lastChoiceOptions = () => {
-    if (process.env.WCU_DATA_DIR) return { env: process.env };
+    if (process.env.DSHCW_DATA_DIR) return { env: process.env };
     if (typeof profileHome === 'string' && path.isAbsolute(profileHome)) {
       const normalizedHome = canonicalFsPath(profileHome);
       const defaultDshHome = canonicalFsPath(process.env.DSH_HOME && path.isAbsolute(process.env.DSH_HOME)
         ? process.env.DSH_HOME
         : path.join(process.env.USERPROFILE || os.homedir(), '.dsh'));
       if (normalizedHome.toLowerCase() !== defaultDshHome.toLowerCase()) {
-        return { dataRoot: path.join(normalizedHome, 'dsh-computer-use-win'), env: process.env };
+        return { dataRoot: path.join(normalizedHome, 'dsh-control-windows'), env: process.env };
       }
     }
     return { env: process.env };
@@ -7347,7 +7347,7 @@ export async function apply(ctx, config) {
       out[sid] = {
         computerUse: Boolean(entry.computerUse),
         browser: Boolean(entry.browser),
-        desktopEngine: normalizeDesktopEngine(entry.desktopEngine) ?? 'wincu',
+        desktopEngine: normalizeDesktopEngine(entry.desktopEngine) ?? 'dshcw',
         controlEnabled: Boolean(entry.controlEnabled),
         pinnedAt: Number.isSafeInteger(entry.pinnedAt) && entry.pinnedAt > 0 ? entry.pinnedAt : Date.now(),
       };
@@ -7364,7 +7364,7 @@ export async function apply(ctx, config) {
     return writeChatChoiceState({ lastChoice: lastChatChoice, sessionBaselines: baselinesObj }, opts);
   };
   const computeTopLevelFallback = header => {
-    const globalEngine = normalizeDesktopEngine(desired.desktopEngine) ?? 'wincu';
+    const globalEngine = normalizeDesktopEngine(desired.desktopEngine) ?? 'dshcw';
     if (!chatStartsOn(desired)) {
       const since = desired.chatDefaultSince, createdAt = header?.createdAt;
       const on = since > 0 && Number.isFinite(createdAt) && createdAt < since;
@@ -7429,9 +7429,9 @@ export async function apply(ctx, config) {
     const now = Date.now();
     const nextChoice = {
       schemaVersion: 1,
-      computerUse: Boolean(view.savedWincuDesktop),
-      browser: Boolean(view.savedWincuBrowser),
-      desktopEngine: normalizeDesktopEngine(view.desktopEngine) ?? (normalizeDesktopEngine(desired.desktopEngine) ?? 'wincu'),
+      computerUse: Boolean(view.savedDshcwDesktop),
+      browser: Boolean(view.savedDshcwBrowser),
+      desktopEngine: normalizeDesktopEngine(view.desktopEngine) ?? (normalizeDesktopEngine(desired.desktopEngine) ?? 'dshcw'),
       controlEnabled: Boolean(view.enabled),
       updatedAt: now,
     };
@@ -7441,7 +7441,7 @@ export async function apply(ctx, config) {
   };
   const materializeRememberedOverride = (override, fallback, { preservesMaster = false } = {}) => {
     if (!override || !fallback?.fromRemembered) return { override, materialized: false };
-    const globalEngine = normalizeDesktopEngine(desired.desktopEngine) ?? 'wincu';
+    const globalEngine = normalizeDesktopEngine(desired.desktopEngine) ?? 'dshcw';
     let materialized = false;
     let computerUse = override.computerUse ?? null;
     let browser = override.browser ?? null;
@@ -7490,17 +7490,17 @@ export async function apply(ctx, config) {
     sessionStore.trackAgent(agent);
     if (agent?.session) ensureSessionBaseline(agent.session);
   };
-  // Detect verifiable prior CUWin usage once at startup; record first real tool use for future sessions.
-  const priorCuwinUsageAtBoot = detectPriorCuwinUsage({ env: process.env }).hasEvidence;
-  const getPriorCuwinUsage = () => priorCuwinUsageAtBoot;
+  // Detect verifiable prior DshControlPcWin usage once at startup; record first real tool use for future sessions.
+  const priorDshControlPcWinUsageAtBoot = detectPriorDshControlPcWinUsage({ env: process.env }).hasEvidence;
+  const getPriorDshControlPcWinUsage = () => priorDshControlPcWinUsageAtBoot;
   let recordedToolUseThisBoot = false;
   try {
     ctx.on?.('tools/result', (exec, result) => {
       if (recordedToolUseThisBoot || result?.isError) return;
-      const short = isWincuTool(exec?.name) ? shortWincuName(exec.name) : '';
+      const short = isDshcwTool(exec?.name) ? shortDshcwName(exec.name) : '';
       if (!short || short === 'health' || short === 'tools') return;
       recordedToolUseThisBoot = true;
-      recordCuwinToolUse({ env: process.env });
+      recordDshControlPcWinToolUse({ env: process.env });
     }, { global: true });
   } catch {}
   // Detect DSH 0.3+ built-in Computer Use (cuaEnabled service or registered cua tools).
@@ -7526,7 +7526,7 @@ export async function apply(ctx, config) {
   // chat switch is on in settings (effectiveSessionView).
   const viewForOverride = (override, fallback) => effectiveSessionView(override, desired, fallback, {
     officialCuaAvailable: isOfficialCuaAvailable(),
-    priorCuwinUsage: getPriorCuwinUsage(),
+    priorDshControlPcWinUsage: getPriorDshControlPcWinUsage(),
   });
   // Command rows read in DSH's language. getLocale is declared further down;
   // a call that comes before it exists reads the system language.
@@ -7537,9 +7537,9 @@ export async function apply(ctx, config) {
     let override = resolvedId ? sessionStore.getOverride(resolvedId) : undefined;
     if (override === undefined && resolvedSession) {
       const projected = !excludeCommandId && !excludeOpenSlashCommands
-        ? ctx.get?.('sessionProjections')?.stateOf?.(resolvedSession, 'wincu')
+        ? ctx.get?.('sessionProjections')?.stateOf?.(resolvedSession, 'dshcw')
         : undefined;
-      const folded = projected ?? foldWincuSessionEvents(sessionEvents(resolvedSession), desired, { excludeCommandId, excludeOpenSlashCommands, fallback });
+      const folded = projected ?? foldDshcwSessionEvents(sessionEvents(resolvedSession), desired, { excludeCommandId, excludeOpenSlashCommands, fallback });
       if (folded.computerUse !== null || folded.browser !== null
         || normalizeDesktopEngine(folded.desktopEngine) !== null
         || typeof folded.controlEnabled === 'boolean') {
@@ -7614,18 +7614,18 @@ export async function apply(ctx, config) {
     if (!canInject && typeof agent.ctx.tools?.restrict !== 'function') return unchanged();
     syncingAgents.add(agent);
     try {
-      const { wincuDesktop, browser, officialDesktop } = resolveSessionState({ agent, session: agent.session, sessionId: agent.session?.id ?? agent.id });
+      const { dshcwDesktop, browser, officialDesktop } = resolveSessionState({ agent, session: agent.session, sessionId: agent.session?.id ?? agent.id });
       // DSH 0.3 permits denying names before registration. Its PTC root only
       // lists run_code, so enumerating getAll() would miss program bindings.
       const hasLegacySchemas = typeof ctx.tools.schemas === 'function';
-      const registeredWincu = hasLegacySchemas
-        ? ctx.tools.schemas().map(t => t.name).filter(isWincuTool)
-        : TOOL_NAMES.map(name => 'mcp__wincu__windows_computer_use_' + name);
+      const registeredDshcw = hasLegacySchemas
+        ? ctx.tools.schemas().map(t => t.name).filter(isDshcwTool)
+        : TOOL_NAMES.map(name => 'mcp__dshcw__dsh_control_windows_' + name);
       let denyList = [];
-      if (!wincuDesktop && !browser) {
-        denyList = [...registeredWincu];
-      } else if (!wincuDesktop && browser) {
-        denyList = registeredWincu.filter(name => DESKTOP_ONLY_TOOLS.has(shortWincuName(name)));
+      if (!dshcwDesktop && !browser) {
+        denyList = [...registeredDshcw];
+      } else if (!dshcwDesktop && browser) {
+        denyList = registeredDshcw.filter(name => DESKTOP_ONLY_TOOLS.has(shortDshcwName(name)));
       }
       if (!officialDesktop) {
         if (hasLegacySchemas) {
@@ -7666,7 +7666,7 @@ export async function apply(ctx, config) {
           }
         } catch (error) {
           agentRestrictions.delete(agent);
-          ctx.logger?.warn?.('dsh-computer-use-win: failed to restrict session tools: %s', error?.message ?? error);
+          ctx.logger?.warn?.('dsh-control-windows: failed to restrict session tools: %s', error?.message ?? error);
           return { changed: false, ready: undefined };
         }
         return { changed: true, ready: entry.ready };
@@ -7698,9 +7698,9 @@ export async function apply(ctx, config) {
     });
   } catch {}
   const appendSessionChoice = async (session, choice, text) => {
-    const commandId = `wcu-http-${randomUUID()}`;
+    const commandId = `dshcw-http-${randomUUID()}`;
     await session.append('command/run', {
-      commandId, name: 'wincu', args: ' ' + JSON.stringify(choice), source: { kind: 'user' },
+      commandId, name: 'dshcw', args: ' ' + JSON.stringify(choice), source: { kind: 'user' },
     });
     await session.append('command/done', { commandId, kind: 'success', text });
   };
@@ -7730,7 +7730,7 @@ export async function apply(ctx, config) {
     const session = findSession(sessionId);
     const nextView = viewForOverride(nextOverride, fallback);
     if (session && typeof session.append === 'function') {
-      const folded = foldWincuSessionEvents(sessionEvents(session), desired, { excludeOpenSlashCommands: true, fallback });
+      const folded = foldDshcwSessionEvents(sessionEvents(session), desired, { excludeOpenSlashCommands: true, fallback });
       const foldedControlEnabled = typeof folded.controlEnabled === 'boolean' ? folded.controlEnabled : null;
       if (folded.computerUse !== nextOverride.computerUse
         || folded.browser !== nextOverride.browser
@@ -7739,7 +7739,7 @@ export async function apply(ctx, config) {
         try {
           await appendSessionChoice(session, nextOverride, statusFor(nextView));
         } catch (error) {
-          ctx.logger?.warn?.('dsh-computer-use-win: failed to append session toggle event: %s', error?.message ?? error);
+          ctx.logger?.warn?.('dsh-control-windows: failed to append session toggle event: %s', error?.message ?? error);
         }
       }
     }
@@ -7794,29 +7794,29 @@ export async function apply(ctx, config) {
     const checkEngine = exec => {
       const name = String(exec?.name ?? '');
       const official = isOfficialCuaTool(name);
-      if (!official && !isWincuTool(name)) return;
+      if (!official && !isDshcwTool(name)) return;
       const agent = exec.agent;
       const id = agent?.session?.id ?? agent?.id;
-      if (agent && disposedAgents.has(agent)) return 'WCU_CONTROL_DISABLED_IN_SESSION: This session ended.';
+      if (agent && disposedAgents.has(agent)) return 'DSHCW_CONTROL_DISABLED_IN_SESSION: This session ended.';
       const state = resolveSessionState({ agent, session: agent?.session, sessionId: id });
       if (official && !state.officialDesktop) {
-        return state.wincuDesktop || state.browser
-          ? 'WCU_ENGINE_WINCU_ACTIVE: This conversation uses the CUWin plugin.'
-          : 'WCU_DESKTOP_DISABLED_IN_SESSION: DSH Official is off in this conversation.';
+        return state.dshcwDesktop || state.browser
+          ? 'DSHCW_ENGINE_DSHCW_ACTIVE: This conversation uses the DshControlPcWin plugin.'
+          : 'DSHCW_DESKTOP_DISABLED_IN_SESSION: DSH Official is off in this conversation.';
       }
-      if (!official && !state.wincuDesktop && !state.browser) {
+      if (!official && !state.dshcwDesktop && !state.browser) {
         return state.officialDesktop
-          ? 'WCU_ENGINE_OFFICIAL_ACTIVE: This conversation uses DSH Official. CUWin is paused.'
-          : 'WCU_CONTROL_DISABLED_IN_SESSION: CUWin is off in this conversation.';
+          ? 'DSHCW_ENGINE_OFFICIAL_ACTIVE: This conversation uses DSH Official. DshControlPcWin is paused.'
+          : 'DSHCW_CONTROL_DISABLED_IN_SESSION: DshControlPcWin is off in this conversation.';
       }
       const active = running.get(id);
       if (active && active.official !== official) {
-        return 'WCU_ENGINE_BUSY: The previous engine is still finishing a call. Wait for it to finish before retrying.';
+        return 'DSHCW_ENGINE_BUSY: The previous engine is still finishing a call. Wait for it to finish before retrying.';
       }
     };
     owner.on('tools/execute', async (exec, next) => {
       const official = isOfficialCuaTool(exec.name);
-      if (!official && !isWincuTool(exec.name)) return next();
+      if (!official && !isDshcwTool(exec.name)) return next();
       const denial = checkEngine(exec);
       if (denial) throw Error(denial);
       const id = exec.agent?.session?.id ?? exec.agent?.id;
@@ -7866,7 +7866,7 @@ export async function apply(ctx, config) {
         const override = ownOverride({ resolvedSession: session, resolvedId: sessionId, fallback });
         const view = effectiveSessionView(override, desired, fallback, {
           officialCuaAvailable: true,
-          priorCuwinUsage: getPriorCuwinUsage(),
+          priorDshControlPcWinUsage: getPriorDshControlPcWinUsage(),
         });
         return !view.officialDesktop;
       } catch {
@@ -7982,7 +7982,7 @@ export async function apply(ctx, config) {
       const restored = restoreControlFiles({ throwOnError: true });
       invalidateAllDoctorCaches();
       if (!probeDirWritable(root)) {
-        throw new Error('WCU_CONTROL_DIR_UNWRITABLE: control directory is not writable');
+        throw new Error('DSHCW_CONTROL_DIR_UNWRITABLE: control directory is not writable');
       }
       return { ok: true, action: 'restore_control_dir', restored };
     },
@@ -8086,7 +8086,7 @@ export async function apply(ctx, config) {
             if (response.destroyed || response.writableEnded) return;
             if (response.headersSent) return response.end();
             response.writeHead(500, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-            response.end('{"ok":false,"error":"WCU_HOST_REQUEST_FAILED"}');
+            response.end('{"ok":false,"error":"DSHCW_HOST_REQUEST_FAILED"}');
           }
         } });
       } catch (error) {
@@ -8105,7 +8105,7 @@ export async function apply(ctx, config) {
           }),
         });
       }
-      catch (error) { owner.logger.warn('dsh-computer-use-win: the problem-report route is unavailable: %s', error?.message ?? error); return () => {}; }
+      catch (error) { owner.logger.warn('dsh-control-windows: the problem-report route is unavailable: %s', error?.message ?? error); return () => {}; }
     });
     if (typeof owner.webServer.register === 'function') {
       registerRoute(HYPERV_ROUTE, createHostHypervRoute({ settings: () => desired, reconnect: (target, backend) => applySettings(desired, desiredJson, { target, backend }) }));
@@ -8152,7 +8152,7 @@ export async function apply(ctx, config) {
         }
         return false;
       };
-      if (process.platform === 'win32') registerRoute('/dsh-computer-use-win/api/build-trust', createLazyRouteHandler(async () => {
+      if (process.platform === 'win32') registerRoute('/dsh-control-windows/api/build-trust', createLazyRouteHandler(async () => {
         const {createBuildTrust} = await import('./build-trust.mjs');
         runtime.buildTrust ??= createBuildTrust({
           available: () => desired.computerUseEnabled && desired.desktopTarget !== 'hyperv' && !runtime.desktopRoutePending?.(),
@@ -8233,7 +8233,7 @@ export async function apply(ctx, config) {
           }),
         });
       }
-      catch (error) { owner.logger.warn('dsh-computer-use-win: the self-learning route is unavailable: %s', error?.message ?? error); return () => {}; }
+      catch (error) { owner.logger.warn('dsh-control-windows: the self-learning route is unavailable: %s', error?.message ?? error); return () => {}; }
     });
     // #112 / #159: the settings page's browser extension card.
     if (typeof owner.webServer.register === 'function') {
@@ -8275,11 +8275,11 @@ export async function apply(ctx, config) {
             getDefaultFallback: () => computeTopLevelFallback(undefined),
             getGlobalDefaults: () => desired,
             isOfficialCuaAvailable,
-            getPriorCuwinUsage,
+            getPriorDshControlPcWinUsage,
           }),
         });
       } catch (error) {
-        owner.logger.warn('dsh-computer-use-win: the session-tools route is unavailable: %s', error?.message ?? error);
+        owner.logger.warn('dsh-control-windows: the session-tools route is unavailable: %s', error?.message ?? error);
         return () => {};
       }
     });
@@ -8308,7 +8308,7 @@ export async function apply(ctx, config) {
                 await saveOverlayPatch({ privacyCurtainEnabled: previousEnabled });
                 await applySettings(normalizeSettings({ ...prev, privacyCurtainEnabled: previousEnabled }));
               } catch (rollbackError) {
-                owner.logger?.warn?.('dsh-computer-use-win: privacyCurtainEnabled rollback after applySettings failure failed: %s', rollbackError?.message ?? rollbackError);
+                owner.logger?.warn?.('dsh-control-windows: privacyCurtainEnabled rollback after applySettings failure failed: %s', rollbackError?.message ?? rollbackError);
               }
             }
             throw error;
@@ -8326,7 +8326,7 @@ export async function apply(ctx, config) {
             await saveOverlayPatch({ privacyCurtainEnabled: restoreVal });
             await applySettings(normalizeSettings({ ...desired, privacyCurtainEnabled: restoreVal }));
           } catch (rollbackError) {
-            owner.logger?.warn?.('dsh-computer-use-win: privacyCurtainEnabled rollback failed: %s', rollbackError?.message ?? rollbackError);
+            owner.logger?.warn?.('dsh-control-windows: privacyCurtainEnabled rollback failed: %s', rollbackError?.message ?? rollbackError);
           } finally {
             suppressingCurtainAutoLift = false;
           }
@@ -8393,42 +8393,42 @@ export async function apply(ctx, config) {
   });
   ctx.inject(['sessionProjections'], owner => {
     if (typeof owner.sessionProjections?.register === 'function') owner.effect(() => {
-      try { return owner.sessionProjections.register(createSessionToolsProjectionUnit(() => desired, { isOfficialCuaAvailable, getPriorCuwinUsage })); }
-      catch (error) { owner.logger.warn('dsh-computer-use-win: session projection registration unavailable: %s', error?.message ?? error); return () => {}; }
+      try { return owner.sessionProjections.register(createSessionToolsProjectionUnit(() => desired, { isOfficialCuaAvailable, getPriorDshControlPcWinUsage })); }
+      catch (error) { owner.logger.warn('dsh-control-windows: session projection registration unavailable: %s', error?.message ?? error); return () => {}; }
     });
   });
-  // /wincu is permanently registered for zero-model-token operational commands
+  // /dshcw is permanently registered for zero-model-token operational commands
   // (doctor, pause, resume, workflows/wf). Per-chat capability toggles remain
   // gated on desired.showChatControls === true and never pollute overrides when off.
-  let wincuCommandsOwner, wincuCommandDispose;
-  const syncWincuCommand = () => {
-    const owner = wincuCommandsOwner;
+  let dshcwCommandsOwner, dshcwCommandDispose;
+  const syncDshcwCommand = () => {
+    const owner = dshcwCommandsOwner;
     const wanted = Boolean(owner);
-    if (wanted === Boolean(wincuCommandDispose)) return;
+    if (wanted === Boolean(dshcwCommandDispose)) return;
     if (!wanted) {
-      const dispose = wincuCommandDispose;
-      wincuCommandDispose = undefined;
-      try { dispose?.(); } catch (error) { ctx.logger?.warn?.('dsh-computer-use-win: /wincu command removal failed: %s', error?.message ?? error); }
+      const dispose = dshcwCommandDispose;
+      dshcwCommandDispose = undefined;
+      try { dispose?.(); } catch (error) { ctx.logger?.warn?.('dsh-control-windows: /dshcw command removal failed: %s', error?.message ?? error); }
       return;
     }
     try {
-      wincuCommandDispose = owner.effect(() => {
-        try { return owner.commands.register(wincuCommand); }
-        catch (error) { owner.logger.warn('dsh-computer-use-win: /wincu command registration unavailable: %s', error?.message ?? error); return () => {}; }
+      dshcwCommandDispose = owner.effect(() => {
+        try { return owner.commands.register(dshcwCommand); }
+        catch (error) { owner.logger.warn('dsh-control-windows: /dshcw command registration unavailable: %s', error?.message ?? error); return () => {}; }
       });
     } catch (error) {
-      wincuCommandDispose = undefined;
-      ctx.logger?.warn?.('dsh-computer-use-win: /wincu command registration unavailable: %s', error?.message ?? error);
+      dshcwCommandDispose = undefined;
+      ctx.logger?.warn?.('dsh-control-windows: /dshcw command registration unavailable: %s', error?.message ?? error);
     }
   };
-  const wincuCommand = {
-          name: 'wincu',
-          description: 'Manage Computer Use Win (doctor, pause, resume, workflows, save-workflow, and session toggles)',
-          input: { hint: '[doctor|pause|resume|workflows|save-workflow|on|off|toggle|desktop on|off|wincu|official|browser on|off|engine wincu|official]' },
+  const dshcwCommand = {
+          name: 'dshcw',
+          description: 'Manage dsh-control-windows (doctor, pause, resume, workflows, save-workflow, and session toggles)',
+          input: { hint: '[doctor|pause|resume|workflows|save-workflow|on|off|toggle|desktop on|off|dshcw|official|browser on|off|engine dshcw|official]' },
           handler: ({ commandId, agent, rawInput, sessionId: ctxSessionId }) => {
             const session = agent?.session;
             const sessionId = session?.id ?? ctxSessionId ?? agent?.id;
-            const ops = parseWincuOpsSubcommand(rawInput);
+            const ops = parseDshcwOpsSubcommand(rawInput);
             if (ops) {
               return (async () => {
                 const isZh = /^zh/i.test(String(statusLocale() ?? ''));
@@ -8438,7 +8438,7 @@ export async function apply(ctx, config) {
                   const headline = isZh
                     ? `自检结果：${report.overall.toUpperCase()}（${layerSummary}）`
                     : `Doctor: ${report.overall.toUpperCase()} (${layerSummary})`;
-                  const block = formatWincuCommandBlock({
+                  const block = formatDshcwCommandBlock({
                     cmd: 'doctor',
                     overall: report.overall,
                     layers: report.layers,
@@ -8459,9 +8459,9 @@ export async function apply(ctx, config) {
                   const rec = paused?.handoff ?? handoffStore.getSnapshot()?.current;
                   const sameOwner = !rec?.sessionId || !sessionId || rec.sessionId === sessionId;
                   const headline = isZh
-                    ? '已暂停当前电脑/浏览器操控；完成手动操作后运行 /wincu resume 或在卡片点击「我已完成，继续」。'
-                    : 'Paused desktop/browser automation; run /wincu resume or click "Done, continue" when ready.';
-                  const block = formatWincuCommandBlock({
+                    ? '已暂停当前电脑/浏览器操控；完成手动操作后运行 /dshcw resume 或在卡片点击「我已完成，继续」。'
+                    : 'Paused desktop/browser automation; run /dshcw resume or click "Done, continue" when ready.';
+                  const block = formatDshcwCommandBlock({
                     cmd: 'pause',
                     state: rec?.state ?? handoffStore.getSnapshot().state,
                     handoffId: sameOwner ? (rec?.handoffId ?? null) : null,
@@ -8511,9 +8511,9 @@ export async function apply(ctx, config) {
                   if (errorCode) {
                     const isMismatch = errorCode === 'HANDOFF_SESSION_MISMATCH';
                     const headline = isMismatch
-                      ? (isZh ? '拒绝恢复：当前暂停或人工交接属于其他会话，请在原会话中运行 /wincu resume。' : 'Resume refused: the active pause or human handoff belongs to another session.')
+                      ? (isZh ? '拒绝恢复：当前暂停或人工交接属于其他会话，请在原会话中运行 /dshcw resume。' : 'Resume refused: the active pause or human handoff belongs to another session.')
                       : (isZh ? `拒绝恢复（${errorCode}）。` : `Resume refused (${errorCode}).`);
-                    const block = formatWincuCommandBlock({
+                    const block = formatDshcwCommandBlock({
                       cmd: 'resume',
                       resumed: false,
                       error: errorCode,
@@ -8529,7 +8529,7 @@ export async function apply(ctx, config) {
                         : `Manual action confirmed, but the previous turn already ended so automatic resume cannot continue on its own. Send this message in chat to resume (read-only verification first, no re-submit):\n${manualResumePrompt}`)
                       : (isZh ? '已恢复执行，系统将先只读核对当前页面/窗口状态后再继续写入操作。' : 'Resumed automation; a read-only state verification is required before continuing.'))
                     : (isZh ? '当前没有等待恢复的暂停或人工交接任务。' : 'No active pause or human handoff to resume.');
-                  const block = formatWincuCommandBlock({
+                  const block = formatDshcwCommandBlock({
                     cmd: 'resume',
                     resumed,
                     handoffId,
@@ -8550,7 +8550,7 @@ export async function apply(ctx, config) {
                     const headline = isZh
                       ? '本会话暂无可编译为工作流的成功浏览器或桌面操作步骤。'
                       : 'No recordable browser or desktop steps found in this session.';
-                    const block = formatWincuCommandBlock({
+                    const block = formatDshcwCommandBlock({
                       cmd: 'save-workflow',
                       ok: false,
                       error: 'NO_RECORDABLE_STEPS',
@@ -8578,7 +8578,7 @@ export async function apply(ctx, config) {
                     const headline = isZh
                       ? `已将本会话存为${draftMeta.labelZh}「${draft.title}」（${stepCount} 步，其中 ${riskCount} 步需确认），可在「设置 → 已学到的内容 → 待审草稿」审阅并转正。`
                       : `Saved session as ${draftMeta.labelEn} "${draft.title}" (${stepCount} steps, ${riskCount} risky). Review and promote it in Settings → Learned → Pending drafts.`;
-                    const block = formatWincuCommandBlock({
+                    const block = formatDshcwCommandBlock({
                       cmd: 'save-workflow',
                       ok: true,
                       kind: draftMeta.kind,
@@ -8603,7 +8603,7 @@ export async function apply(ctx, config) {
                     const headline = code === 'NO_RECORDABLE_STEPS'
                       ? (isZh ? '本会话暂无可编译为工作流的成功浏览器或桌面操作步骤。' : 'No recordable browser or desktop steps found in this session.')
                       : (isZh ? `保存工作流草稿失败（${code}）。` : `Could not save workflow draft (${code}).`);
-                    const block = formatWincuCommandBlock({
+                    const block = formatDshcwCommandBlock({
                       cmd: 'save-workflow',
                       ok: false,
                       error: code,
@@ -8627,7 +8627,7 @@ export async function apply(ctx, config) {
                       ? `已保存 ${items.length} 条本地工作流：${items.slice(0, 8).map(w => w.name + (w.needsRecheck ? '（待复核）' : w.disabled ? '（已停用）' : '')).join('、')}`
                       : `Saved workflows (${items.length}): ${items.slice(0, 8).map(w => w.name + (w.needsRecheck ? ' [needs recheck]' : w.disabled ? ' [disabled]' : '')).join(', ')}`)
                   : (isZh ? '当前暂无已保存的本地工作流。' : 'No saved local workflows yet.');
-                const block = formatWincuCommandBlock({
+                const block = formatDshcwCommandBlock({
                   cmd: 'workflows',
                   count: items.length,
                   workflows: items,
@@ -8638,7 +8638,7 @@ export async function apply(ctx, config) {
             return enqueueSessionMutation(sessionId, async () => {
               if (agent) trackAgent(agent);
               if (session) trackSession(session);
-              const activeCommandId = commandId ?? findOpenWincuCommandId(session, rawInput);
+              const activeCommandId = commandId ?? findOpenDshcwCommandId(session, rawInput);
               const current = resolveSessionState({ sessionId, session, agent, excludeCommandId: activeCommandId, excludeOpenSlashCommands: true });
               const trimmed = String(rawInput ?? '').trim();
               if (!trimmed || trimmed === 'status' || trimmed === '?') {
@@ -8661,9 +8661,9 @@ export async function apply(ctx, config) {
                 ...(typeof current.fallback?.controlEnabled === 'boolean' ? { defaultControlEnabled: current.fallback.controlEnabled } : {}),
                 officialCuaAvailable: isOfficialCuaAvailable(),
               };
-              const rawNext = parseWincuCommandArgs(rawInput, { ...base, defaultComputerUse: current.fallback.computerUse, defaultBrowser: current.fallback.browser, defaultDesktopEngine: current.fallback.desktopEngine }, desired);
+              const rawNext = parseDshcwCommandArgs(rawInput, { ...base, defaultComputerUse: current.fallback.computerUse, defaultBrowser: current.fallback.browser, defaultDesktopEngine: current.fallback.desktopEngine }, desired);
               if (!rawNext) {
-                return { kind: 'error', text: wincuUsageText(statusLocale()) };
+                return { kind: 'error', text: dshcwUsageText(statusLocale()) };
               }
               const baseInheritsMaster = base.computerUse === null
                 && base.browser === null
@@ -8688,7 +8688,7 @@ export async function apply(ctx, config) {
                 const activeIdx = events.findIndex(ev => ev?.type === 'command/run' && ev?.data?.commandId === activeCommandId);
                 if (activeIdx >= 0) {
                   hasHttpAfterActive = events.slice(activeIdx + 1).some(
-                    ev => ev?.type === 'command/run' && ev?.data?.name === 'wincu' && String(ev?.data?.commandId ?? '').startsWith('wcu-http-'),
+                    ev => ev?.type === 'command/run' && ev?.data?.name === 'dshcw' && String(ev?.data?.commandId ?? '').startsWith('dshcw-http-'),
                   );
                 }
               }
@@ -8698,10 +8698,10 @@ export async function apply(ctx, config) {
               const fallbackDiffersFromDefault = current.fallback.computerUse !== true
                 || current.fallback.browser !== true
                 || current.fallback.controlEnabled !== true
-                || current.fallback.desktopEngine !== (normalizeDesktopEngine(desired.desktopEngine) ?? 'wincu');
+                || current.fallback.desktopEngine !== (normalizeDesktopEngine(desired.desktopEngine) ?? 'dshcw');
               const usesChatDefault = relative && (base.computerUse === null || base.browser === null)
                 && (!chatStartsOn(desired) || !!session?.header?.parentSession || fallbackDiffersFromDefault);
-              const folded = hasHttpAfterActive && foldWincuSessionEvents(events, desired, { fallback: current.fallback });
+              const folded = hasHttpAfterActive && foldDshcwSessionEvents(events, desired, { fallback: current.fallback });
               if (typeof session?.append === 'function' && (usesChatDefault || materialized ||
                   (folded && (folded.computerUse !== next.computerUse
                     || folded.browser !== next.browser
@@ -8709,7 +8709,7 @@ export async function apply(ctx, config) {
                     || (typeof folded.controlEnabled === 'boolean' ? folded.controlEnabled : null) !== (typeof next.controlEnabled === 'boolean' ? next.controlEnabled : null))))) {
                 try { await appendSessionChoice(session, next, statusText); }
                 catch (error) {
-                  ctx.logger?.warn?.('dsh-computer-use-win: failed to reconcile session toggle event: %s', error?.message ?? error);
+                  ctx.logger?.warn?.('dsh-control-windows: failed to reconcile session toggle event: %s', error?.message ?? error);
                   throw error;
                 }
               }
@@ -8719,10 +8719,10 @@ export async function apply(ctx, config) {
   };
   ctx.inject(['commands'], owner => {
     if (typeof owner.commands?.register !== 'function') return;
-    wincuCommandsOwner = owner;
-    syncWincuCommand();
+    dshcwCommandsOwner = owner;
+    syncDshcwCommand();
     // The owner's disposal removes a registration it holds.
-    return () => { if (wincuCommandsOwner === owner) { wincuCommandsOwner = undefined; wincuCommandDispose = undefined; } };
+    return () => { if (dshcwCommandsOwner === owner) { dshcwCommandsOwner = undefined; dshcwCommandDispose = undefined; } };
   });
   ctx.inject(['agents'], owner => {
     try {
@@ -8749,7 +8749,7 @@ export async function apply(ctx, config) {
         sessionStore.untrackAgent(agent);
       }, { global: true });
     } catch (error) {
-      owner.logger.warn('dsh-computer-use-win: agent tracking unavailable: %s', error?.message ?? error);
+      owner.logger.warn('dsh-control-windows: agent tracking unavailable: %s', error?.message ?? error);
     }
   });
   try {
@@ -8773,7 +8773,7 @@ export async function apply(ctx, config) {
       const sessionState = resolveSessionState({ sessionId, session, agent });
       let sdkSectionText;
       const hasSdkSection = Array.isArray(assembled?.sections) && assembled.sections.some(sec => sec?.name === 'tools:sdk');
-      if (hasSdkSection && agent && (restrictionChanged || !sessionState.wincuDesktop || !sessionState.browser)) {
+      if (hasSdkSection && agent && (restrictionChanged || !sessionState.dshcwDesktop || !sessionState.browser)) {
         const sdkSecDef = typeof ctx.tools?.sdkSection === 'function' ? ctx.tools.sdkSection() : undefined;
         if (typeof sdkSecDef?.text === 'function') {
           try {
@@ -8865,16 +8865,16 @@ export async function apply(ctx, config) {
         turn: stepTurn ?? 0,
         activeAppHint,
       });
-      if (!sessionState.wincuDesktop && !sessionState.browser) return withRecall;
+      if (!sessionState.dshcwDesktop && !sessionState.browser) return withRecall;
       const handoffSnap = handoffStore.getSnapshot(sessionId);
       const ownedHandoffState = handoffSnap?.state && handoffSnap.state !== 'idle' ? handoffSnap.state : 'idle';
-      // Only treat the current turn's WCU timeline (or an explicitly running timeline on hosts
+      // Only treat the current turn's DSHCW timeline (or an explicitly running timeline on hosts
       // without turn ids) as active for routine Working Anchor emission; completed/stopped/failed
-      // prior turns must never re-inject or resurrect on unrelated non-WCU turns (cross-turn WCU
-      // continuity is already carried via activity.mjs priorContext on the next WCU tool call).
+      // prior turns must never re-inject or resurrect on unrelated non-DSHCW turns (cross-turn DSHCW
+      // continuity is already carried via activity.mjs priorContext on the next DSHCW tool call).
       const activeTl = currentTurnTl ?? (stepTurn === undefined && latestTl?.status === 'running' ? latestTl : null);
-      // Only surface another session's privacyCurtain on an already-active WCU turn; never inject
-      // another session's handoff/pause state into an unrelated non-WCU session.
+      // Only surface another session's privacyCurtain on an already-active DSHCW turn; never inject
+      // another session's handoff/pause state into an unrelated non-DSHCW session.
       const activeHandoffState = ownedHandoffState !== 'idle'
         ? ownedHandoffState
         : (activeTl && handoffSnap?.privacyCurtain ? 'privacy_curtain' : 'idle');
@@ -8989,7 +8989,7 @@ export async function apply(ctx, config) {
       }
       if (delivery && attached !== compactedDecision && Array.isArray(attached?.messages)) {
         const proposedMsg = attached.messages.at(-1);
-        if (proposedMsg && typeof proposedMsg.id === 'string' && isWcuWorkingAnchorMessage(proposedMsg)) {
+        if (proposedMsg && typeof proposedMsg.id === 'string' && isDshcwWorkingAnchorMessage(proposedMsg)) {
           const proposedParsed = parseVisibleWorkingAnchorMessage(proposedMsg);
           delivery.pendingProposals.set(proposedMsg.id, {
             turn: stepTurn,
@@ -9052,18 +9052,18 @@ export async function apply(ctx, config) {
   ctx.effect(() => () => clearTimeout(sweepTimer));
   // A new version alone is not a compatibility failure. Keep actionable
   // diagnostics for mismatched dependencies and known approval limitations.
-  if(support.peerMismatches.length)ctx.logger.warn('dsh-computer-use-win: bridge %s resolved DSH peer versions outside its declared requirements: %s. Use the bridge supplied with this DSH Host.',support.version,support.peerMismatches.map(({name,expected,actual})=>name+' '+actual+' (expected '+expected+')').join(', '));
-  if(support.legacyApprovalUiUnverified){runtime.notices={...runtime.notices,legacyApprovalUiUnverified:support.version};ctx.logger.warn('dsh-computer-use-win: legacy bridge %s does not support interactive web approval prompts; actions requiring approval will be blocked.',support.version);}
+  if(support.peerMismatches.length)ctx.logger.warn('dsh-control-windows: bridge %s resolved DSH peer versions outside its declared requirements: %s. Use the bridge supplied with this DSH Host.',support.version,support.peerMismatches.map(({name,expected,actual})=>name+' '+actual+' (expected '+expected+')').join(', '));
+  if(support.legacyApprovalUiUnverified){runtime.notices={...runtime.notices,legacyApprovalUiUnverified:support.version};ctx.logger.warn('dsh-control-windows: legacy bridge %s does not support interactive web approval prompts; actions requiring approval will be blocked.',support.version);}
   // Reset settings go to the DSH log and, through the server, into the health
   // and tools results the agent reads. Which duplicate's tools DSH keeps is
   // up to the host, so a duplicate entry is reported in the log only.
   const self = {};
   if (config?.[REPAIRED_SETTINGS]?.length) {
     runtime.notices = {...runtime.notices, settingsRepaired: [...config[REPAIRED_SETTINGS]] };
-    ctx.logger.warn('dsh-computer-use-win: saved settings this version does not offer were reset to their defaults: %s', runtime.notices.settingsRepaired.join('; '));
+    ctx.logger.warn('dsh-control-windows: saved settings this version does not offer were reset to their defaults: %s', runtime.notices.settingsRepaired.join('; '));
   }
   liveAdapters.add(self); ctx.effect(() => () => { liveAdapters.delete(self); });
-  if (liveAdapters.size > 1) ctx.logger.warn('dsh-computer-use-win: %d entries of this plugin run in one profile, and DSH keeps only one set of mcp__wincu tools. Remove the extra entry from dsh.profile.bundles in the profile package.json or from its cordis.patch.yml.', liveAdapters.size);
+  if (liveAdapters.size > 1) ctx.logger.warn('dsh-control-windows: %d entries of this plugin run in one profile, and DSH keeps only one set of mcp__dshcw tools. Remove the extra entry from dsh.profile.bundles in the profile package.json or from its cordis.patch.yml.', liveAdapters.size);
   const desktopRoute = settings => JSON.stringify(!settings.computerUseEnabled ? ['disabled', ''] : settings.desktopTarget === 'hyperv' ? ['hyperv', settings.vmBackend, vmTargetOf(settings)] : ['local', '']);
   const signInRoute = effectiveSignInPolicyKey;
   runtime.desktopRoutePending = () => replacingBridge || runningDesktop !== desktopRoute(desired);
@@ -9244,7 +9244,7 @@ export async function apply(ctx, config) {
           lastChatChoice = null;
           persistChatChoiceState();
         } else if (prevDesired.desktopEngine !== desired.desktopEngine && lastChatChoice) {
-          const nextEngine = normalizeDesktopEngine(desired.desktopEngine) ?? 'wincu';
+          const nextEngine = normalizeDesktopEngine(desired.desktopEngine) ?? 'dshcw';
           const now = Date.now();
           lastChatChoice = { ...lastChatChoice, desktopEngine: nextEngine, updatedAt: now };
           const written = persistChatChoiceState({ at: now });
@@ -9265,7 +9265,7 @@ export async function apply(ctx, config) {
       ensureExtensionHost(desired);
       invalidateAllDoctorCaches({ preserveWritable: true });
       syncAllAgents();
-      syncWincuCommand();
+      syncDshcwCommand();
     }
     selectionPending++;
     const pending = updates.then(async () => {try{
@@ -9362,7 +9362,7 @@ export async function apply(ctx, config) {
     }
     if (!restored.length) return restored;
     if (Date.now() - restoreWarnedAt < 60000) { restoresSinceWarning++; return restored; }
-    ctx.logger.warn('dsh-computer-use-win: files in %s were deleted while DSH was running (a temp-file cleanup?) and were written again: %s%s', root, restored.join(', '),
+    ctx.logger.warn('dsh-control-windows: files in %s were deleted while DSH was running (a temp-file cleanup?) and were written again: %s%s', root, restored.join(', '),
       restoresSinceWarning ? ` (${restoresSinceWarning} more times in the last minute)` : '');
     restoreWarnedAt = Date.now(); restoresSinceWarning = 0;
     return restored;
@@ -9477,7 +9477,7 @@ export async function apply(ctx, config) {
       if (settingsContext.settings.configure) settingsContext.effect(()=>settingsContext.settings.configure({auto:false},ctx.fiber));
       return;
     }
-    const scope = settingsContext.settings.register('windows-computer-use', SettingsConfig, {
+    const scope = settingsContext.settings.register('dsh-control-windows', SettingsConfig, {
       base: normalizeSettings(config), applies: 'live', validate: normalizeSettings
     });
     settingsSource = 'namespace';
@@ -9486,7 +9486,7 @@ export async function apply(ctx, config) {
     settingsContext.effect(() => () => { settingsSource = 'entry';namespaceScope=undefined;saveOverlayPatch=undefined;settingsPollGuard.markDirty(); });
     saveOverlayPatch=patch=>scope.update(patch);
     desired = normalizeSettings(scope.get()); desiredJson = JSON.stringify(desired); desiredKey = toolSelectionKey(desired); writeConfigIfChanged(desired, desiredJson);
-    syncAllAgents(); syncWincuCommand();
+    syncAllAgents(); syncDshcwCommand();
     settingsContext.effect(() => scope.watch(next => {
       try { return applySettings(next).catch(logError); }
       catch (error) { logError(error); }

@@ -31,7 +31,7 @@ import { createHostDoctorProbes } from '../mcp/dsh-plugin.mjs';
 import { normalizeSettings } from '../mcp/settings.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-issue159-chrome-plus-'));
+const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-issue159-chrome-plus-'));
 
 // Build a minimal valid PE32 (is64=false) or PE32+ (is64=true) DLL buffer with
 // one .edata section exporting the given ASCII symbol names.
@@ -369,10 +369,10 @@ try {
   if (process.platform === 'win32') {
     const ini = path.join(portableAppDir, 'chrome++.ini');
     const original = readFileSync(ini);
-    for (const value of ['\\\\wcu-test.invalid\\share\\Data', '//wcu-test.invalid/share/Data', '\\\\?\\UNC\\wcu-test.invalid\\share\\Data', '\\\\.\\pipe\\fixture', '%FIXTURE%\\Data']) {
+    for (const value of ['\\\\dshcw-test.invalid\\share\\Data', '//dshcw-test.invalid/share/Data', '\\\\?\\UNC\\dshcw-test.invalid\\share\\Data', '\\\\.\\pipe\\fixture', '%FIXTURE%\\Data']) {
       writeFileSync(ini, '[general]\ndata_dir=' + value);
       assert.deepEqual(portableProfileDirsFor('chrome', {
-        settings: customSettings, includeStandard: false, env: { FIXTURE: '\\\\wcu-test.invalid\\share' },
+        settings: customSettings, includeStandard: false, env: { FIXTURE: '\\\\dshcw-test.invalid\\share' },
       }), []);
     }
     writeFileSync(ini, '[general]\ndata_dir=\\\\?\\D:\\Local\\Data');
@@ -406,7 +406,7 @@ try {
   });
   let routeBody = null;
   await extHandler(
-    { method: 'GET', url: BROWSER_EXTENSION_ROUTE, headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' } },
+    { method: 'GET', url: BROWSER_EXTENSION_ROUTE, headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' } },
     { writeHead() {}, end(body) { routeBody = JSON.parse(body); } },
   );
   const chromeCard = routeBody.browsers.find(b => b.id === 'chrome');
@@ -453,10 +453,10 @@ try {
   const lane = new BrowserLane({
     env: {
       LOCALAPPDATA: emptyLocalAppData,
-      WCU_BROWSER_ATTACH_USER: '1',
-      WCU_BROWSER_ATTACH_APP: 'chrome',
-      WCU_BROWSER_EXE: portableExe,
-      WCU_BROWSER_EXTENSION_PIPE: '\\\\.\\pipe\\dsh-test-pipe',
+      DSHCW_BROWSER_ATTACH_USER: '1',
+      DSHCW_BROWSER_ATTACH_APP: 'chrome',
+      DSHCW_BROWSER_EXE: portableExe,
+      DSHCW_BROWSER_EXTENSION_PIPE: '\\\\.\\pipe\\dsh-test-pipe',
     },
   });
   try {

@@ -18,8 +18,8 @@ import {
   createTurnReportHttpHandler,
 } from '../mcp/turn-report.mjs';
 
-assert.equal(DOCTOR_ROUTE, '/dsh-computer-use-win/api/doctor');
-assert.equal(TURN_REPORT_ROUTE, '/dsh-computer-use-win/api/turn-report');
+assert.equal(DOCTOR_ROUTE, '/dsh-control-windows/api/doctor');
+assert.equal(TURN_REPORT_ROUTE, '/dsh-control-windows/api/turn-report');
 
 const EXPECTED_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
@@ -36,7 +36,7 @@ const TINY_WEBP = Buffer.concat([
   Buffer.from([0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
 ]);
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-doctor-report-test-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-doctor-report-test-'));
 
 try {
   // =========================================================================
@@ -187,12 +187,12 @@ try {
   await new Promise((resolve) => doctorServer.listen(0, '127.0.0.1', resolve));
   const doctorUrl = `http://127.0.0.1:${doctorServer.address().port}${DOCTOR_ROUTE}`;
   try {
-    // Untrusted request (missing x-wcu-request) must return 403.
+    // Untrusted request (missing x-dshcw-request) must return 403.
     assert.equal((await fetch(doctorUrl)).status, 403);
-    assert.equal((await fetch(doctorUrl, { headers: { 'x-wcu-request': '1', 'x-forwarded-for': '127.0.0.1' } })).status, 403);
+    assert.equal((await fetch(doctorUrl, { headers: { 'x-dshcw-request': '1', 'x-forwarded-for': '127.0.0.1' } })).status, 403);
 
     // GET /api/doctor must be strictly read-only (zero fix calls).
-    const g1 = await fetch(doctorUrl, { headers: { 'x-wcu-request': '1' } });
+    const g1 = await fetch(doctorUrl, { headers: { 'x-dshcw-request': '1' } });
     assert.equal(g1.status, 200);
     assert.equal(g1.headers.get('cache-control'), 'no-store');
     const g1Json = await g1.json();
@@ -201,26 +201,26 @@ try {
     assert.equal(fixCalls, 0);
 
     // Second GET hits short cache; ?fresh=1 bypasses cache.
-    const g2Json = await (await fetch(doctorUrl, { headers: { 'x-wcu-request': '1' } })).json();
+    const g2Json = await (await fetch(doctorUrl, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.equal(g2Json.cached, true);
-    const g3Json = await (await fetch(`${doctorUrl}?fresh=1`, { headers: { 'x-wcu-request': '1' } })).json();
+    const g3Json = await (await fetch(`${doctorUrl}?fresh=1`, { headers: { 'x-dshcw-request': '1' } })).json();
     assert.equal(g3Json.cached, false);
     assert.equal(fixCalls, 0);
 
     // POST without op:'fix' or non-whitelisted action or extra keys must be rejected with 400 and zero side effects.
     assert.equal((await fetch(doctorUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'run', action: 'repair_native_host' }),
     })).status, 400);
     assert.equal((await fetch(doctorUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'fix', action: 'arbitrary_shell_exec' }),
     })).status, 400);
     assert.equal((await fetch(doctorUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'fix', action: 'repair_native_host', evil: 1 }),
     })).status, 400);
     assert.equal(fixCalls, 0);
@@ -228,7 +228,7 @@ try {
     // Valid whitelisted POST op:'fix' runs fixHandler once and returns refreshed healthy report!
     const fixRes = await fetch(doctorUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
     });
     assert.equal(fixRes.status, 200);
@@ -500,7 +500,7 @@ try {
     calls: [
       {
         id: 'c1',
-        name: 'mcp__wincu__windows_computer_use_click',
+        name: 'mcp__dshcw__dsh_control_windows_click',
         args: { browserTab: 't1', elementId: 't1:42', password: 'Hunter2Password!', text: 'secret text' },
         receipt: {
           verification: 'observed',
@@ -518,7 +518,7 @@ try {
       },
       {
         id: 'c2',
-        name: 'windows_computer_use_type_text',
+        name: 'dsh_control_windows_type_text',
         args: { browserTab: 't1', text: 'api_key=sk-live-secret-0123456789abcdef' },
         receipt: {
           verification: 'sent',
@@ -529,7 +529,7 @@ try {
       },
       {
         id: 'c3',
-        name: 'windows_computer_use_snapshot',
+        name: 'dsh_control_windows_snapshot',
         args: { browserTab: 't1' },
         receipt: {
           verification: 'unconfirmed',
@@ -540,39 +540,39 @@ try {
       },
       {
         id: 'c4',
-        name: 'windows_computer_use_click',
+        name: 'dsh_control_windows_click',
         privacyCurtain: true,
         receipt: {
           verification: 'blocked',
           durationMs: 15,
           screenshot: { path: validPng }, // MUST NOT embed during privacy curtain!
-          error: 'WCU_PRIVACY_CURTAIN_ACTIVE',
+          error: 'DSHCW_PRIVACY_CURTAIN_ACTIVE',
         },
       },
       // Adversarial image path steps (must NEVER be embedded!):
       {
         id: 'c5',
-        name: 'windows_computer_use_screenshot',
+        name: 'dsh_control_windows_screenshot',
         receipt: { verification: 'blocked', durationMs: 10, screenshot: { path: path.join(allowedDir, '..', 'outside-secret', 'leak.png') } },
       },
       {
         id: 'c6',
-        name: 'windows_computer_use_screenshot',
+        name: 'dsh_control_windows_screenshot',
         receipt: { verification: 'blocked', durationMs: 10, screenshot: { path: 'C:\\Windows\\win.ini' } },
       },
       {
         id: 'c7',
-        name: 'windows_computer_use_screenshot',
+        name: 'dsh_control_windows_screenshot',
         receipt: { verification: 'blocked', durationMs: 10, screenshot: { path: fakePng } },
       },
       {
         id: 'c8',
-        name: 'windows_computer_use_screenshot',
+        name: 'dsh_control_windows_screenshot',
         receipt: { verification: 'blocked', durationMs: 10, screenshot: { path: svgFile } },
       },
       ...(symlinkCreated ? [{
         id: 'c9',
-        name: 'windows_computer_use_screenshot',
+        name: 'dsh_control_windows_screenshot',
         receipt: { verification: 'blocked', durationMs: 10, screenshot: { path: symlinkPng } },
       }] : []),
     ],
@@ -648,21 +648,21 @@ try {
   const reportUrl = `http://127.0.0.1:${reportServer.address().port}${TURN_REPORT_ROUTE}`;
   try {
     assert.equal((await fetch(reportUrl, { method: 'POST' })).status, 403, 'Untrusted request rejected');
-    assert.equal((await fetch(reportUrl, { method: 'GET', headers: { 'x-wcu-request': '1' } })).status, 405, 'GET rejected');
+    assert.equal((await fetch(reportUrl, { method: 'GET', headers: { 'x-dshcw-request': '1' } })).status, 405, 'GET rejected');
     assert.equal((await fetch(reportUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: 's1', format: 'pdf', calls: [] }),
     })).status, 400, 'Non-html format rejected');
     assert.equal((await fetch(reportUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: 's1', format: 'html', calls: [], unexpectedKey: true }),
     })).status, 400, 'Unexpected keys rejected');
 
     const postRep = await fetch(reportUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: 'sess_report_1', turnId: 'turn_42', format: 'html', calls: turnData.calls.slice(0, 2) }),
     });
     assert.equal(postRep.status, 200);
@@ -680,14 +680,14 @@ try {
     // Without openReport configured, op:'open' returns 501.
     assert.equal((await fetch(reportUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'open', fileName: repJson.fileName }),
     })).status, 501, 'op:open without openReport must return 501');
 
     // Invalid/traversal filenames are rejected with 400.
     assert.equal((await fetch(reportUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'open', fileName: '../secret.html' }),
     })).status, 400, 'Path traversal fileName must be rejected with 400');
   } finally {
@@ -710,7 +710,7 @@ try {
   try {
     const expRes = await fetch(openableUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ sessionId: 'sess_open_1', turnId: 'turn_99', format: 'html', calls: turnData.calls.slice(0, 1) }),
     });
     assert.equal(expRes.status, 200);
@@ -719,7 +719,7 @@ try {
 
     const openOk = await fetch(openableUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'open', fileName: expJson.fileName }),
     });
     assert.equal(openOk.status, 200);
@@ -731,8 +731,8 @@ try {
 
     const openMissing = await fetch(openableUrl, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
-      body: JSON.stringify({ op: 'open', fileName: 'wincu-report-20990101-000000.html' }),
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
+      body: JSON.stringify({ op: 'open', fileName: 'dshcw-report-20990101-000000.html' }),
     });
     assert.equal(openMissing.status, 404);
   } finally {
@@ -813,11 +813,11 @@ try {
   // legacy verification:'observed' preserved as Observed, decoupled <title> vs <h1>, and double-conjunction normalization.
   {
     assert.ok(
-      localMetaReport.html.includes('<label for="wcu-f-observed">已确认 (4)</label>'),
+      localMetaReport.html.includes('<label for="dshcw-f-observed">已确认 (4)</label>'),
       'Top filter button for observed must display 已确认 (N) aligned with step cards',
     );
     assert.ok(
-      localMetaReport.html.includes('<label for="wcu-f-blocked">已阻断 (0)</label>'),
+      localMetaReport.html.includes('<label for="dshcw-f-blocked">已阻断 (0)</label>'),
       'Top filter button for blocked must remain 已阻断 (N)',
     );
     for (const stepNo of [1, 2, 3, 4]) {
@@ -849,8 +849,8 @@ try {
     };
 
     const zhMix = buildOfflineTurnReport(mixedBadgeTurn, { locale: 'zh' });
-    assert.ok(zhMix.html.includes('<label for="wcu-f-observed">已确认 (2)</label>'));
-    assert.ok(zhMix.html.includes('<label for="wcu-f-blocked">已阻断 (0)</label>'));
+    assert.ok(zhMix.html.includes('<label for="dshcw-f-observed">已确认 (2)</label>'));
+    assert.ok(zhMix.html.includes('<label for="dshcw-f-blocked">已阻断 (0)</label>'));
     const zhStep1 = /<article id="step-1"[\s\S]*?<\/article>/.exec(zhMix.html)?.[0] ?? '';
     const zhStep2 = /<article id="step-2"[\s\S]*?<\/article>/.exec(zhMix.html)?.[0] ?? '';
     assert.ok(zhStep1.includes('>已确认<'), 'wait without verification:"observed" must render 已确认');
@@ -883,8 +883,8 @@ try {
       title: 'Checked the result, then Read interface controls, then Viewed the screen',
       calls: mixedBadgeTurn.calls,
     }, { locale: 'en' });
-    assert.ok(enMix.html.includes('<label for="wcu-f-observed">Confirmed (2)</label>'));
-    assert.ok(enMix.html.includes('<label for="wcu-f-blocked">Blocked (0)</label>'));
+    assert.ok(enMix.html.includes('<label for="dshcw-f-observed">Confirmed (2)</label>'));
+    assert.ok(enMix.html.includes('<label for="dshcw-f-blocked">Blocked (0)</label>'));
     const enStep1 = /<article id="step-1"[\s\S]*?<\/article>/.exec(enMix.html)?.[0] ?? '';
     const enStep2 = /<article id="step-2"[\s\S]*?<\/article>/.exec(enMix.html)?.[0] ?? '';
     assert.ok(enStep1.includes('>Confirmed<'), 'EN wait without explicit verification:"observed" must render Confirmed');
@@ -925,9 +925,9 @@ try {
         ],
       }, { locale });
       assert.equal(
-        turnCurtainRep.html.includes('data-wcu-batch-continuation-strip'),
+        turnCurtainRep.html.includes('data-dshcw-batch-continuation-strip'),
         false,
-        `${locale}: turnData.privacyCurtain=true must suppress data-wcu-batch-continuation-strip`,
+        `${locale}: turnData.privacyCurtain=true must suppress data-dshcw-batch-continuation-strip`,
       );
       assert.equal(
         turnCurtainRep.html.includes('SECRET_TURN_CURTAIN_CONTINUATION_SHOULD_NOT_LEAK'),
@@ -969,9 +969,9 @@ try {
         ],
       }, { locale });
       assert.equal(
-        allStepsCurtainRep.html.includes('data-wcu-batch-continuation-strip'),
+        allStepsCurtainRep.html.includes('data-dshcw-batch-continuation-strip'),
         false,
-        `${locale}: all-privacyCurtain steps must suppress data-wcu-batch-continuation-strip`,
+        `${locale}: all-privacyCurtain steps must suppress data-dshcw-batch-continuation-strip`,
       );
       assert.equal(allStepsCurtainRep.html.includes('SECRET_ALL_STEPS_CURTAIN_CONT'), false);
       assert.equal(allStepsCurtainRep.html.includes('SECRET_STEP_CURTAIN_CONT'), false);
@@ -992,7 +992,7 @@ try {
           { index: 2, tool: 'type_text', lane: 'browser', privacyCurtain: true },
         ],
       }, { locale });
-      assert.equal(mixedCurtainRep.html.includes('data-wcu-batch-continuation-strip="true"'), true);
+      assert.equal(mixedCurtainRep.html.includes('data-dshcw-batch-continuation-strip="true"'), true);
       assert.equal(mixedCurtainRep.batchContinuationCount, 1);
 
       // 4. Empty calls array: without turnData.privacyCurtain it renders; with turnData.privacyCurtain=true it suppresses
@@ -1003,7 +1003,7 @@ try {
         batchContinuation: { resumeFromStep: 1, remainingCount: 3 },
         calls: [],
       }, { locale });
-      assert.equal(emptyNormalRep.html.includes('data-wcu-batch-continuation-strip="true"'), true);
+      assert.equal(emptyNormalRep.html.includes('data-dshcw-batch-continuation-strip="true"'), true);
       assert.equal(emptyNormalRep.batchContinuationCount, 1);
 
       const emptyCurtainRep = buildOfflineTurnReport({
@@ -1014,7 +1014,7 @@ try {
         batchContinuation: { resumeFromStep: 1, remainingCount: 3, reason: 'SECRET_EMPTY_CURTAIN' },
         calls: [],
       }, { locale });
-      assert.equal(emptyCurtainRep.html.includes('data-wcu-batch-continuation-strip'), false);
+      assert.equal(emptyCurtainRep.html.includes('data-dshcw-batch-continuation-strip'), false);
       assert.equal(emptyCurtainRep.html.includes('SECRET_EMPTY_CURTAIN'), false);
       assert.equal(emptyCurtainRep.batchContinuationCount, undefined);
     }

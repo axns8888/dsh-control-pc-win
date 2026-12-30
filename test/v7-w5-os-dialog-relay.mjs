@@ -27,7 +27,7 @@ import {
   ]);
   assert.ok(Object.isFrozen(OS_DIALOG_KINDS));
   assert.equal(BROWSER_OS_DIALOG_OPEN_CODE, 'BROWSER_OS_DIALOG_OPEN');
-  assert.equal(NATIVE_DIALOG_PATH_DENIED_CODE, 'WCU_NATIVE_DIALOG_PATH_DENIED');
+  assert.equal(NATIVE_DIALOG_PATH_DENIED_CODE, 'DSHCW_NATIVE_DIALOG_PATH_DENIED');
   assert.equal(DEFAULT_MODAL_RELAY_TTL_MS, 120000);
   assert.ok(Object.isFrozen(NATIVE_DIALOG_EXECUTABLE_EXTENSIONS));
   assert.ok(Object.isFrozen(DEFAULT_BLOCKED_SYSTEM_DIRS));
@@ -827,7 +827,7 @@ import {
 
   // 3j. Real Windows filesystem test: regular file succeeds in os.tmpdir(), while real
   //     directory junctions (both outside-escaping and inside-root) are blocked!
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wcu-os-dialog-relay-'));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dshcw-os-dialog-relay-'));
   try {
     const allowedDir = path.join(tmpRoot, 'allowed');
     const outsideDir = path.join(tmpRoot, 'outside');

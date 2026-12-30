@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import zlib, { deflateSync, inflateSync } from 'node:zlib';
 
 const workerFile = fileURLToPath(new URL('../scripts/visual-controls.py', import.meta.url));
-const stale = () => new Error('WCU_VISUAL_STALE: observe the window again; its image, position or controls changed.');
+const stale = () => new Error('DSHCW_VISUAL_STALE: observe the window again; its image, position or controls changed.');
 const maxPng = 24 * 1024 * 1024;
 const visualMargin = 6;
 const MIN_CLIP_PIXELS = 4;
@@ -923,11 +923,11 @@ function drawClippedHLine(pixels, iy, r, g, b, a, excludedRects) {
 export function annotatePngBuffer(pngBuffer, options = {}) {
   const bytes = Buffer.isBuffer(pngBuffer) ? pngBuffer : (pngBuffer instanceof Uint8Array ? Buffer.from(pngBuffer) : null);
   if (!bytes || bytes.length < 33) {
-    throw new Error('WCU_PNG_INVALID: annotatePngBuffer requires a valid PNG Buffer.');
+    throw new Error('DSHCW_PNG_INVALID: annotatePngBuffer requires a valid PNG Buffer.');
   }
   const pixels = windowPixels(bytes);
   if (!pixels) {
-    throw new Error('WCU_PNG_UNSUPPORTED: annotatePngBuffer supports non-interlaced 8-bit RGB/RGBA PNG buffers.');
+    throw new Error('DSHCW_PNG_UNSUPPORTED: annotatePngBuffer supports non-interlaced 8-bit RGB/RGBA PNG buffers.');
   }
 
   const origin = resolveOrigin(options);
@@ -2179,15 +2179,15 @@ export function visionPaths(env = process.env) {
     worker: workerFile,
   };
 }
-// The Python a blank setting uses: WCU_VISION_PYTHON, then the guide's
+// The Python a blank setting uses: DSHCW_VISION_PYTHON, then the guide's
 // environment, then python on PATH.
 export function visionPython(configured, env = process.env) {
   const prepared = visionPaths(env).python;
-  return configured || env.WCU_VISION_PYTHON || (prepared && existsSync(prepared) ? prepared : 'python');
+  return configured || env.DSHCW_VISION_PYTHON || (prepared && existsSync(prepared) ? prepared : 'python');
 }
-// WCU_VISION_MODELS wins; otherwise the guide's prepared folder once it holds the detector.
+// DSHCW_VISION_MODELS wins; otherwise the guide's prepared folder once it holds the detector.
 export function visionModels(env = process.env) {
-  if (env.WCU_VISION_MODELS) return env.WCU_VISION_MODELS;
+  if (env.DSHCW_VISION_MODELS) return env.DSHCW_VISION_MODELS;
   const prepared = visionPaths(env).models;
   return prepared && existsSync(path.join(prepared, 'detector.pt')) ? prepared : undefined;
 }
@@ -2196,14 +2196,14 @@ export function visionModels(env = process.env) {
 // weights; only its explicit "Check environment" runs Python, to read versions.
 export class LocalVisualParser {
   constructor(python) {
-    this.python = visionPython(python, { ...process.env, WCU_VISION_PYTHON: '' });
+    this.python = visionPython(python, { ...process.env, DSHCW_VISION_PYTHON: '' });
   }
   ensureWorker() {
     clearTimeout(this.idle);
     if (this.child) return this.child;
     const models = visionModels();
     const child = spawn(this.python, ['-u', workerFile], { windowsHide: true, cwd: process.env.TEMP,
-      stdio: ['pipe','pipe','ignore'], env: {...process.env, ...(models ? {WCU_VISION_MODELS: models} : {}), HF_HUB_DISABLE_IMPLICIT_TOKEN:'1',PYTHONDONTWRITEBYTECODE:'1',PYTHONUTF8:'1'} });
+      stdio: ['pipe','pipe','ignore'], env: {...process.env, ...(models ? {DSHCW_VISION_MODELS: models} : {}), HF_HUB_DISABLE_IMPLICIT_TOKEN:'1',PYTHONDONTWRITEBYTECODE:'1',PYTHONUTF8:'1'} });
     this.child = child;
     let buffer = '';
     child.stdout.setEncoding('utf8');
@@ -2728,9 +2728,9 @@ export class VisualControls {
     }
   }
   async resolve(action,args,request) {
-    if (!['click','double_click','element_info'].includes(action)) throw new Error('WCU_VISUAL_ACTION: visual controls support element_info, click and double_click.');
+    if (!['click','double_click','element_info'].includes(action)) throw new Error('DSHCW_VISUAL_ACTION: visual controls support element_info, click and double_click.');
     if (args.x!==undefined || args.y!==undefined || args.windowTitle!==undefined || args.observationToken!==undefined ||
-        args.activate) throw new Error('WCU_VISUAL_TARGET: use the visual ID with its original window.');
+        args.activate) throw new Error('DSHCW_VISUAL_TARGET: use the visual ID with its original window.');
     for (const entry of this.frames.values()) {
       const index = entry.controls.findIndex(c => c.id === args.elementId);
       if (index < 0 || Date.now() > entry.expires) continue;

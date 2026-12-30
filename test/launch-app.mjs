@@ -10,7 +10,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {McpTestClient} from './mcp-test-client.mjs';
 const server=path.resolve(import.meta.dirname,'../mcp/server.mjs');
 const powershell=process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
-const prefix='windows_computer_use_';
+const prefix='dsh_control_windows_';
 const text=r=>r.content?.filter(p=>p.type==='text').map(p=>p.text).join('\n') || '';
 const data=r=>{assert.notEqual(r.isError,true,text(r));return JSON.parse(text(r));};
 const alive=pid=>{try{process.kill(pid,0);return true;}catch{return false;}};
@@ -21,7 +21,7 @@ async function stopFixture(file){
   for(let i=0;i<30&&alive(info.pid);i++)await delay(100);
   assert.equal(alive(info.pid),false,'Own fixture did not exit after stop marker');
 }
-const env={...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'1',WCU_INDICATOR:'0',WCU_BROWSER_HEADLESS:'1',ELECTRON_RUN_AS_NODE:'1',WCU_LAUNCH_TEST_POISON:'wcu-parent-only',WCU_ALLOW_LAUNCH_ARGUMENTS:'1'};
+const env={...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'1',DSHCW_INDICATOR:'0',DSHCW_BROWSER_HEADLESS:'1',ELECTRON_RUN_AS_NODE:'1',DSHCW_LAUNCH_TEST_POISON:'dshcw-parent-only',DSHCW_ALLOW_LAUNCH_ARGUMENTS:'1'};
 const makeClient=extra=>new McpTestClient(process.execPath,[server],{env:{...env,...extra}});
 const quote=v=>'"'+v.replace(/(\\*)"/g,'$1$1\\"').replace(/(\\+)$/,'$1$1')+'"';
 
@@ -38,7 +38,7 @@ if(process.argv[2]==='--job-child'){
     setInterval(()=>{},1000);
   }catch(error){await writeFile(ready,JSON.stringify({error:error.stack,stderr:client.stderr}));process.exitCode=1;client.close();}
 }else{
-  const base=process.env.WCU_TEST_OUTPUT || os.tmpdir(); await mkdir(base,{recursive:true});
+  const base=process.env.DSHCW_TEST_OUTPUT || os.tmpdir(); await mkdir(base,{recursive:true});
   const root=await mkdtemp(path.join(base,'launch-app-')), exe=path.join(root,'fixture with spaces.exe');
   const results=[],fixtures=[];
   const compiler=path.join(process.env.WINDIR || 'C:/Windows','Microsoft.NET/Framework64/v4.0.30319/csc.exe');
@@ -58,7 +58,7 @@ if(process.argv[2]==='--job-child'){
   let client;
   try{
     for(const mode of ['full','lite','lazy']){
-      client=makeClient({WCU_TOOL_MODE:mode});await client.init();
+      client=makeClient({DSHCW_TOOL_MODE:mode});await client.init();
       if(mode==='lazy')data(await client.call(prefix+'tools',{operation:'enable',names:['launch_app']}));
       assert.ok((await client.request('tools/list')).tools.some(t=>t.name===prefix+'launch_app'));
       client.close();client=null;
@@ -87,7 +87,7 @@ if(process.argv[2]==='--job-child'){
     };
     const embeddedCommand=await createLink('embedded-command',process.env.ComSpec,'/c echo refused','');
     assert.match(text(await client.call(prefix+'launch_app',{target:embeddedCommand,waitMs:0})),/LAUNCH_COMMAND_REFUSED/);
-    const networkDirectory=await createLink('network-directory',exe,'','\\\\127.0.0.1\\wcu-fixture-never-created');
+    const networkDirectory=await createLink('network-directory',exe,'','\\\\127.0.0.1\\dshcw-fixture-never-created');
     assert.match(text(await client.call(prefix+'launch_app',{target:networkDirectory,waitMs:0})),/network shortcut working directories/);
     const embeddedReady=path.join(root,'embedded-ready.json');fixtures.push(embeddedReady);
     const embedded=await createLink('embedded-arguments',exe,[embeddedReady,'embedded value'].map(quote).join(' '),root);
@@ -95,14 +95,14 @@ if(process.argv[2]==='--job-child'){
     assert.deepEqual((await readReady(embeddedReady)).args.slice(1),['embedded value']);await stopFixture(embeddedReady);
     results.push({name:'shortcut-embedded-arguments-and-UNC-working-directory',passed:true});
     const pathKey=Object.keys(process.env).find(key=>key.toLowerCase()==='path') || 'PATH';
-    for(const [name,target,extra] of [['absolute',exe,{}],['shortcut',shortcut,{}],['PATH',path.basename(exe),{[pathKey]:root+path.delimiter+process.env[pathKey]}],['environment','%WCU_LAUNCH_FIXTURE_EXE%',{WCU_LAUNCH_FIXTURE_EXE:exe}]]){
+    for(const [name,target,extra] of [['absolute',exe,{}],['shortcut',shortcut,{}],['PATH',path.basename(exe),{[pathKey]:root+path.delimiter+process.env[pathKey]}],['environment','%DSHCW_LAUNCH_FIXTURE_EXE%',{DSHCW_LAUNCH_FIXTURE_EXE:exe}]]){
       client.close();client=makeClient(extra);await client.init();
       const ready=path.join(root,name+'.json');fixtures.push(ready);
       const result=data(await client.call(prefix+'launch_app',{target,arguments:[ready,'空格 中文','a&b|c;literal','quote"inside','trailing\\'].map(quote).join(' '),workingDirectory:root,waitMs:0}));
       assert.equal(result.verification,'dispatched');assert.equal(result.launchMethod,'explorer-shell');
       const info=await readReady(ready); assert.deepEqual(info.args.slice(1),['空格 中文','a&b|c;literal','quote"inside','trailing\\']);
       // TEMP can be an 8.3 short path (C:\Users\RUNNER~1 on CI); the app reports the long one.
-      assert.equal(info.cwd.toLowerCase(),realpathSync.native(root).toLowerCase());assert.equal(info.parentName.toLowerCase(),'explorer');assert.notEqual(info.poison,'wcu-parent-only');assert.notEqual(info.electronRunAsNode,'1');
+      assert.equal(info.cwd.toLowerCase(),realpathSync.native(root).toLowerCase());assert.equal(info.parentName.toLowerCase(),'explorer');assert.notEqual(info.poison,'dshcw-parent-only');assert.notEqual(info.electronRunAsNode,'1');
       client.close();client=null; await delay(400);assert.ok(alive(info.pid),'Fixture must survive MCP exit');
       results.push({name:'launch-and-MCP-exit',targetKind:name,passed:true,result,info});await stopFixture(ready);
       client=makeClient();await client.init();
@@ -122,7 +122,7 @@ if(process.argv[2]==='--job-child'){
     assert.equal(alive(proof.nodePid),false);assert.equal(alive(proof.mcpPid),false);
     assert.equal(alive(proof.shell.pid),true,'Shell-launched fixture must survive closing Job');
     assert.equal(proof.shell.parentName.toLowerCase(),'explorer');
-    assert.notEqual(proof.shell.poison,'wcu-parent-only');assert.notEqual(proof.shell.electronRunAsNode,'1');
+    assert.notEqual(proof.shell.poison,'dshcw-parent-only');assert.notEqual(proof.shell.electronRunAsNode,'1');
     const heart=path.join(jobRoot,'shell.json.heartbeat'), before=(await stat(heart)).size;
     await delay(600);assert.ok((await stat(heart)).size>before,'Survivor must continue doing work after Job closes');
     results.push({name:'kill-on-close-job',passed:true,proof,heartbeatContinues:true});

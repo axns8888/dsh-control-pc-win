@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { TakeoverControl, STOPPED, buildStandaloneStoppedMessage, IN_WSL, linuxPath, windowsPath, windowsEnv, windowsScript, DEFAULT_POWERSHELL, WORK_DIR } from './takeover.mjs';
 import { loadStandaloneStartupSettings } from './standalone-settings.mjs';
 import { TOOL_NAMES,LITE_TOOL_NAMES,normalizeEnabledTools,buildServerInstructions } from './settings.mjs';
-import { DESKTOP_ONLY_TOOLS,UIA_TREE_SCOPES,BATCH_ACTIONS,BATCH_PARALLEL_PROP,BATCH_SCOPE_ENVELOPE_PROP,ACTION_OBSERVE_AFTER_PROP,SCREENSHOT_ELEMENT_ID_PROP,SCREENSHOT_PADDING_PROP,WAIT_FOR_CONDITION_PROP,TREE_DELTA_BASE_PROP,BROWSER_ONLY_WAIT_FOR_CONDITIONS,TAB_ALIAS_NAME_PATTERN,TAB_ALIAS_NAME_RE,TAB_ALIAS_REF_RE,TAB_ALIAS_ELEMENT_RE,MOVE_WINDOW_SIZE_PROPS,MOVE_WINDOW_LAYOUT_PROPS,SCREENSHOT_CROP_ZOOM_PROPS,SCREENSHOT_FULL_PAGE_PROP,SCREENSHOT_MONITOR_PROP,OBSERVATION_FOCUS_QUERY_PROP,OBSERVATION_INCLUDE_DIAGNOSTICS_PROP,OBSERVATION_ANNOTATE_PROP,OBSERVATION_GRID_PROP,OBSERVATION_GRID_CELL_PROP,OBSERVATION_GRID_STEP_PROP,OBSERVATION_GRID_MAJOR_STEP_PROP,OBSERVATION_GRID_LABELS_PROP,SCREENSHOT_SKIP_IF_UNCHANGED_PROP,INCLUDE_STRUCTURED_EXCERPT_PROP,EXPECT_EFFECT_KINDS,EXPECT_EFFECT_PROP,EXPECT_DIALOG_PROP,DRAG_SEMANTIC_PROPS,TOOLS_SCHEMA_PROPS,BATCH_ON_MISMATCH_PROP,BATCH_BACKTRACK_PROP,GRID_CELL_RE,SET_VALUE_COMMIT_VALUES,SET_VALUE_FORMAT_PROP,PRECONDITION_PROP,WINDOW_REGION_SCHEMA,TEST_CASE_SCHEMA,EXPERIENCE_SCHEMA,ACTION_DIFF_CROP_PROP,TREE_DETAIL_LEVEL_CONCISE_DESC,pruneToolSchemaForComponents,isBrowserElementId,isBrowserCall,isQuietCall,isToolAvailableForComponents,NEW_TAB,USER_CONNECT,LIBRARY_TARGET,ELEMENT_ID,BACKGROUND_FIRST,INTERRUPTIBLE_ACTIONS,INPUT_ACTIONS,toolAnnotations } from './catalog.mjs';
+import { DESKTOP_ONLY_TOOLS,UIA_TREE_SCOPES,BATCH_ACTIONS,BATCH_PARALLEL_PROP,BATCH_SCOPE_ENVELOPE_PROP,ACTION_OBSERVE_AFTER_PROP,SCREENSHOT_ELEMENT_ID_PROP,SCREENSHOT_PADDING_PROP,WAIT_FOR_CONDITION_PROP,TREE_DELTA_BASE_PROP,BROWSER_ONLY_WAIT_FOR_CONDITIONS,TAB_ALIAS_NAME_PATTERN,TAB_ALIAS_NAME_RE,TAB_ALIAS_REF_RE,TAB_ALIAS_ELEMENT_RE,MOVE_WINDOW_SIZE_PROPS,MOVE_WINDOW_LAYOUT_PROPS,SCREENSHOT_CROP_ZOOM_PROPS,SCREENSHOT_FULL_PAGE_PROP,SCREENSHOT_MONITOR_PROP,OBSERVATION_FOCUS_QUERY_PROP,OBSERVATION_INCLUDE_DIAGNOSTICS_PROP,OBSERVATION_ANNOTATE_PROP,OBSERVATION_GRID_PROP,OBSERVATION_GRID_CELL_PROP,OBSERVATION_GRID_STEP_PROP,OBSERVATION_GRID_MAJOR_STEP_PROP,OBSERVATION_GRID_LABELS_PROP,SCREENSHOT_SKIP_IF_UNCHANGED_PROP,INCLUDE_STRUCTURED_EXCERPT_PROP,EXPECT_EFFECT_KINDS,EXPECT_EFFECT_PROP,EXPECT_DIALOG_PROP,DRAG_SEMANTIC_PROPS,TOOLS_SCHEMA_PROPS,BATCH_ON_MISMATCH_PROP,BATCH_BACKTRACK_PROP,GRID_CELL_RE,SET_VALUE_COMMIT_VALUES,SET_VALUE_FORMAT_PROP,TARGET_CSS_VIEWPORT_PROP,PRECONDITION_PROP,WINDOW_REGION_SCHEMA,TEST_CASE_SCHEMA,EXPERIENCE_SCHEMA,ACTION_DIFF_CROP_PROP,TREE_DETAIL_LEVEL_CONCISE_DESC,pruneToolSchemaForComponents,isBrowserElementId,isBrowserCall,isQuietCall,isToolAvailableForComponents,NEW_TAB,USER_CONNECT,LIBRARY_TARGET,ELEMENT_ID,BACKGROUND_FIRST,INTERRUPTIBLE_ACTIONS,INPUT_ACTIONS,toolAnnotations } from './catalog.mjs';
 import { assertBrowserUrl, assertOperation, classifyDesktopDangerousAction, collectApprovalRequirements, consumeGrant, consumeGrantSnapshot, desktopActionKey, isBlockedRuntimeRequestUrl, isExplorerTrayNotificationInvokeExempt, normalizeUploadPath, PURE_OBSERVATION_TOLERATED_KEY_SET, sanitizePublicDownloadUrl, stampAuthoritativeTrayIconEvidence, verifyTraceScope, WAIT_IGNORED_TARGET_KEY_SET, applyArtifactLifecycleTaint, recordAxLabelDivergence } from './policy.mjs';
 import { createTaintLedger, TAINT_ESCALATION_CODE, SECRET_EGRESS_CODE, LOCAL_CONFIDENTIAL_EGRESS_CODE, CLIPBOARD_PASTEJACKING_CODE, STEPJACK_MULTI_HOP_CODE, CONFIDENTIAL_PUBLIC_SINK_CODE, AX_LABEL_DIVERGENCE_KIND, DESTINATION_SPOOF_KIND, LOCAL_CONFIDENTIAL_SOURCE_KIND, checkUnconditionalSecretEgress, markLocalConfidentialSource, recordDestinationSpoof, isLocalConfidentialSource, recordTaintedHop, classifyPageConfidentiality, recordConfidentialObservation, classifyExternalDesktopProcess, recordDesktopObservation, recordClipboardTaint, checkClipboardPastejacking } from './camel-taint.mjs';
 import { createStateGraph, STATE_CYCLE_DETECTED, DEAD_END_ACTION_BLOCKED, isDestructiveBurstLabel, auditCompletionHazards } from './state-graph.mjs';
@@ -22,6 +22,7 @@ import * as crossLaneGuardMod from './cross-lane-guard.mjs';
 const { buildDesktopV7, computeDesktopBusinessFingerprint, createCrossLaneLoopGuard, createTrajectoryInvariantLedger, validateBatchScopeEnvelope, SCOPE_ENVELOPE_VIOLATION_CODE, BLAST_RADIUS_SAFETY_CODES, CROSS_LANE_LOOP_BREAKER_CODE, DESKTOP_LOOP_BREAKER_CODE } = crossLaneGuardMod;
 import { BROWSER_OS_DIALOG_OPEN_CODE, buildSaveAsCandidatePaths, classifyOsDialogWindow, createActiveModalRelay, detectOfficeBackstageSaveAs, NATIVE_DIALOG_PATH_DENIED_CODE, OFFICE_BACKSTAGE_F12_GUIDANCE, resolveSaveAsCandidateSnapshot, validateNativeDialogPath, WPS_CLOUD_TO_LOCAL_GUIDANCE } from './os-dialog-relay.mjs';
 import { sanitizeDesktopErrorText, sanitizeDesktopObservation, stripBenignBidiMarks } from './invisible-text-guard.mjs';
+import { parseViewportRequest } from './browser-viewport.mjs';
 
 function isGeckoExecutableFast(executable) {
   if (!executable) return false;
@@ -42,7 +43,7 @@ function isGeckoExecutableFast(executable) {
 
 // Tier-1 Cold-Start Lazy Loaders: defer heavy rarely-used workflow/recipe/experience/handoff
 // modules until first invocation so server startup stays <= 52ms.
-const PRIVACY_CURTAIN_ERROR = 'WCU_PRIVACY_CURTAIN_ACTIVE';
+const PRIVACY_CURTAIN_ERROR = 'DSHCW_PRIVACY_CURTAIN_ACTIVE';
 const HANDOFF_STATES_FAST = new Set(['idle', 'awaiting_human', 'paused_by_user', 'resuming_verify']);
 const HANDOFF_BUSY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const PRIVACY_CURTAIN_MAX_BYTES = 1024 * 1024;
@@ -371,12 +372,12 @@ const loadBackgroundDesktop = () => backgroundDesktopModCache ? Promise.resolve(
 const usedApprovalGrants = new Map();
 const catalogOnly = new URL(import.meta.url).searchParams.has('relay-catalog');
 const SESSION_INPUT_MARKER = '0x' + (((randomBytes(4).readUInt32BE(0) & 0x7fffffff) || 0x44534857) >>> 0).toString(16);
-if (!catalogOnly) process.env.WCU_INPUT_MARKER ||= SESSION_INPUT_MARKER;
+if (!catalogOnly) process.env.DSHCW_INPUT_MARKER ||= SESSION_INPUT_MARKER;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pluginRoot = path.resolve(__dirname, "..");
-const backgroundDesktop = process.env.WCU_BACKGROUND_DESKTOP === '1';
-const inputRecoveryFile = path.join(os.tmpdir(), 'dsh-wcu-input-' + randomUUID());
+const backgroundDesktop = process.env.DSHCW_BACKGROUND_DESKTOP === '1';
+const inputRecoveryFile = path.join(os.tmpdir(), 'dsh-dshcw-input-' + randomUUID());
 // Advertised over MCP serverInfo; derived from package.json so the two
 // cannot drift apart between releases.
 const SERVER_VERSION = (() => {
@@ -391,38 +392,38 @@ const powershell = process.env.WINDOWS_CU_POWERSHELL || DEFAULT_POWERSHELL;
 let startupIdentity = resolveStartupIdentity(process.env);
 export function getStartupIdentity() { return startupIdentity; }
 // Inheriting DSH_HOME does not opt a standalone process into shared DSH experience.
-// Keep explicit WCU_DATA_DIR, WCU_HARNESS_ID, DSH host mode, and legacy WCU_CONFIG_FILE/WCU_ACTIVITY_FILE intact.
+// Keep explicit DSHCW_DATA_DIR, DSHCW_HARNESS_ID, DSH host mode, and legacy DSHCW_CONFIG_FILE/DSHCW_ACTIVITY_FILE intact.
 if (
   startupIdentity.launchMode === 'standalone'
-  && !process.env.WCU_DATA_DIR
-  && !process.env.WCU_HARNESS_ID
-  && !process.env.WCU_CONFIG_FILE
-  && !process.env.WCU_ACTIVITY_FILE
+  && !process.env.DSHCW_DATA_DIR
+  && !process.env.DSHCW_HARNESS_ID
+  && !process.env.DSHCW_CONFIG_FILE
+  && !process.env.DSHCW_ACTIVITY_FILE
 ) {
-  process.env.WCU_HARNESS_ID = 'wincu';
+  process.env.DSHCW_HARNESS_ID = 'dshcw';
 }
 const startupConfigLoad = loadStandaloneStartupSettings(process.env);
 const startupSettings = startupConfigLoad.settings;
-if (process.env.WCU_INDICATOR === '0') {
+if (process.env.DSHCW_INDICATOR === '0') {
   startupSettings.indicatorEnabled = false;
   startupSettings.cursorIndicatorEnabled = false;
   startupSettings.progressOverlayEnabled = false;
 }
 if (startupConfigLoad.loadError) {
-  process.stderr.write(`[wcu] ${startupConfigLoad.loadError.code}: ${startupConfigLoad.loadError.message}\n`);
+  process.stderr.write(`[dshcw] ${startupConfigLoad.loadError.code}: ${startupConfigLoad.loadError.message}\n`);
 }
 // Self-learning (自我学习, mcp/experience.mjs): off hides batch experience and
 // shows no notes; auto also records what each call did for the adapter.
-const learningMode = parseLearningMode(process.env.WCU_LEARNING_MODE || startupSettings.learningMode);
-const visualFallbackMode = (process.env.WCU_VISION_FALLBACK_MODE || startupSettings.visualFallbackMode || 'auto') === 'explicit' ? 'explicit' : 'auto';
+const learningMode = parseLearningMode(process.env.DSHCW_LEARNING_MODE || startupSettings.learningMode);
+const visualFallbackMode = (process.env.DSHCW_VISION_FALLBACK_MODE || startupSettings.visualFallbackMode || 'auto') === 'explicit' ? 'explicit' : 'auto';
 const visualConfigured = startupSettings.visualControlsEnabled === true;
 const automaticVision = visualConfigured && visualFallbackMode === 'auto';
-const offlineVision = startupSettings.visualControlsEnabled === undefined && process.env.WCU_VISION_MODELS && process.env.WCU_VISION_PYTHON;
+const offlineVision = startupSettings.visualControlsEnabled === undefined && process.env.DSHCW_VISION_MODELS && process.env.DSHCW_VISION_PYTHON;
 const visualEnabled = Boolean(visualConfigured || offlineVision);
 const visualPoint = Symbol('verified visual control');
 let visualParser, visualControlsLoading;
 const loadVisualControls = () => visualControlsLoading ??= import('./visual-controls.mjs').then(({ LocalVisualParser, VisualControls }) => {
-  visualParser = new LocalVisualParser(startupSettings.visualPython || process.env.WCU_VISION_PYTHON);
+  visualParser = new LocalVisualParser(startupSettings.visualPython || process.env.DSHCW_VISION_PYTHON);
   return new VisualControls(visualParser,
     (target, request, captureOptions) => {
       assertPrivacyCurtainClear('screenshot');
@@ -435,7 +436,7 @@ const loadVisualControls = () => visualControlsLoading ??= import('./visual-cont
       readOcr: (target, request, ocrOptions) => {
         assertPrivacyCurtainClear('ocr');
         const regionArgs = ocrOptions?.region ? { region: ocrOptions.region } : {};
-        return runBackend('ocr', { ...target, scope: 'active_window', resolveControl: false, maxWidth: 1280, ...regionArgs, _visualWindowOnly: true, _wcuInternalOcr: true }, 20000, request);
+        return runBackend('ocr', { ...target, scope: 'active_window', resolveControl: false, maxWidth: 1280, ...regionArgs, _visualWindowOnly: true, _dshcwInternalOcr: true }, 20000, request);
       } });
 });
 const parseEnvFlag = (raw, fallback) => {
@@ -447,21 +448,21 @@ const parseEnvFlag = (raw, fallback) => {
 };
 const computerUseEnabled = startupConfigLoad.loadError
   ? false
-  : parseEnvFlag(process.env.WCU_COMPUTER_USE_ENABLED, startupSettings.computerUseEnabled ?? true);
+  : parseEnvFlag(process.env.DSHCW_COMPUTER_USE_ENABLED, startupSettings.computerUseEnabled ?? true);
 const browserEnabled = startupConfigLoad.loadError
   ? false
-  : parseEnvFlag(process.env.WCU_BROWSER_ENABLED, startupSettings.browserEnabled ?? true);
+  : parseEnvFlag(process.env.DSHCW_BROWSER_ENABLED, startupSettings.browserEnabled ?? true);
 
 let wikiResourcesCache = null;
 function getWikiResources() {
   if (wikiResourcesCache) return wikiResourcesCache;
   wikiResourcesCache = [
-    { uri: "windows-computer-use://wiki/home", name: "Windows Computer Use Wiki Home", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "Home.md") },
-    { uri: "windows-computer-use://wiki/architecture", name: "Architecture", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "architecture.md") },
-    { uri: "windows-computer-use://wiki/mac-codex-computer-use", name: "Mac Codex Computer Use Notes", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mac-codex-computer-use.md") },
-    { uri: "windows-computer-use://wiki/app-technology-matrix", name: "App Technology Matrix", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "app-technology-matrix.md") },
-    { uri: "windows-computer-use://wiki/mcp-tools", name: "MCP Tools", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mcp-tools.md") },
-    { uri: "windows-computer-use://wiki/safety", name: "Safety", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "safety.md") },
+    { uri: "dsh-control-windows://wiki/home", name: "Windows Computer Use Wiki Home", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "Home.md") },
+    { uri: "dsh-control-windows://wiki/architecture", name: "Architecture", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "architecture.md") },
+    { uri: "dsh-control-windows://wiki/mac-codex-computer-use", name: "Mac Codex Computer Use Notes", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mac-codex-computer-use.md") },
+    { uri: "dsh-control-windows://wiki/app-technology-matrix", name: "App Technology Matrix", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "app-technology-matrix.md") },
+    { uri: "dsh-control-windows://wiki/mcp-tools", name: "MCP Tools", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "mcp-tools.md") },
+    { uri: "dsh-control-windows://wiki/safety", name: "Safety", mimeType: "text/markdown", file: path.join(pluginRoot, "docs", "wiki", "safety.md") },
   ].filter(resource => existsSync(resource.file));
   return wikiResourcesCache;
 }
@@ -602,7 +603,7 @@ const BATCH_READ_BACK_IDS_PROP = {
 
 const tools = [
   {
-    name: "windows_computer_use_launch_app",
+    name: "dsh_control_windows_launch_app",
     description: "Launch an executable, shortcut or installed application, on the user's desktop through the interactive Windows Shell or on DSH's hidden desktop (see desktop). The app outlives the tool call and MCP server and uses the desktop's environment. Requires Explorer. Argument-bearing and shortcut launches require approval or explicit standalone configuration. Known command interpreters and script hosts are refused with arguments; this is not a command sandbox. A successful result means dispatched; verify the intended window. Apps may activate themselves even with activate:false. Does not request elevation.",
     inputSchema: { type: "object", additionalProperties: false, required: ["target"], properties: {
       target: { type: "string", minLength: 1, maxLength: 32767, description: "Absolute .exe/.com/.lnk path, executable name on PATH/App Paths, exact installed app name or AppUserModelID." },
@@ -616,12 +617,12 @@ const tools = [
     } }
   },
   {
-    name: "windows_computer_use_health",
+    name: "dsh_control_windows_health",
     description: "Check that the Windows UI Automation backend, screenshot capture, and input stack are available. Skip health on routine tasks; call it only when troubleshooting or checking multi-monitor DPI. Returns coordinateSpace:'physical-pixels', physical virtualScreen, primary dpiScale, per-monitor monitors[] (physical bounds, logical size, dpiScale), and virtualScreenLogical when all monitors share one DPI scale.",
     inputSchema: { type: "object", additionalProperties: false, properties: {} }
   },
   {
-    name: "windows_computer_use_snapshot",
+    name: "dsh_control_windows_snapshot",
     description: "Capture a screenshot and a UI Automation tree for the active window or desktop." + webContentNote + " With browserTab, return that tab's page as an accessibility outline (element ids such as t1a2b:57 for click/set_value/focus/scroll) plus its viewport image, read in the background.",
     inputSchema: {
       type: "object",
@@ -664,7 +665,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_accessibility_tree",
+    name: "dsh_control_windows_accessibility_tree",
     description: "Read the UI Automation tree without taking a screenshot." + webContentNote + " With browserTab, read that tab's page as an accessibility outline in the background; its element ids (t1a2b:57) work in click/double_click/set_value/focus/invoke/scroll/element_info.",
     inputSchema: {
       type: "object",
@@ -688,7 +689,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_list_windows",
+    name: "dsh_control_windows_list_windows",
     description: "List top-level windows visible to Windows UI Automation. Minimized windows are listed too, marked minimized:true; activate_window restores them. The result field browserLane (not an argument) lists the tabs of connected Chromium browsers with ids for browserTab, and explains how to open a background tab (set_value elementId new-tab).",
     inputSchema: {
       type: "object",
@@ -700,7 +701,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_find",
+    name: "dsh_control_windows_find",
     description: "Find UIA elements by name, automation id, class, value or type. When UIA is sparse or incomplete and no match is found, read visible text with OCR if ocrFallback is enabled and controlType is unset. OCR cannot verify UIA control types. OCR candidates have SCREEN coordinates and source:'ocr', not UIA element ids. If the literal query misses, inspect ocr.lines and reformulate using the visible text (a search box may say '大家都在搜'). With browserTab, search that page's accessibility outline instead and return page element ids.",
     inputSchema: {
       type: "object",
@@ -722,7 +723,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_element_info",
+    name: "dsh_control_windows_element_info",
     description: "Return UI Automation information for an element id or a signed physical screen pixel coordinate (not DPI-scaled; may be negative on monitors left/above primary). Skip per-element element_info calls when outline or find already returned the needed state/value. With browserTab (or a browser-lane page element id such as t1a2b:57), returns its tag, text, value, link and page box.",
     inputSchema: {
       type: "object",
@@ -740,7 +741,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_click",
+    name: "dsh_control_windows_click",
     description: "Click a signed screen physical pixel coordinate (not DPI-scaled; may be negative on monitors left/above primary; inspect health.dpiScale/monitors when converting external coordinates) or the center of a UI Automation element. dispatch:'auto' (default) = a left click on an element runs in the background (BM_CLICK on a Win32 button, else its UIA Invoke/Toggle pattern); a coordinate click is real SendInput input: the target comes forward for it, a point that shows another window is refused (POINT_COVERED), then the pointer and the foreground go back (physical SendInput returns sampled at:{x,y} in physical pixels before restore); dispatch:'background' = PostMessage into the target window's queue (no foreground steal, delivery unverified — Chromium/Electron/UWP may drop it, then retry with foreground); dispatch:'foreground' = always foreground SendInput. With an explicit observationToken, desktop coordinates compensate for movement since that observation; without it they are current physical screen coordinates. With browserTab, x/y are CSS pixels in the current page screenshot viewport (independent of Windows display scaling). A page element id (t1a2b:57) is clicked inside the page itself, in the background; a covered element is refused and the covering element is named. Optional modifiers (Control, Shift, Alt) work on Chromium browser clicks for multi-select.",
     inputSchema: {
       type: "object",
@@ -767,7 +768,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_double_click",
+    name: "dsh_control_windows_double_click",
     description: "Double click a signed screen physical pixel coordinate (not DPI-scaled; may be negative on monitors left/above primary) or the center of a UI Automation element. Supports the same dispatch modes as click (background posts a real WM_LBUTTONDBLCLK; physical SendInput returns sampled at:{x,y} in physical pixels before pointer restore). With browserTab, x/y are CSS viewport pixels (independent of Windows display scaling); page element ids are double-clicked inside the page.",
     inputSchema: {
       type: "object",
@@ -793,7 +794,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_move",
+    name: "dsh_control_windows_move",
     description: "Move to a signed screen physical pixel coordinate (not DPI-scaled; may be negative on monitors left/above primary) or UI Automation element; desktop moves return sampled at:{x,y} in physical pixels. With browserTab, x/y are CSS pixels in the current page screenshot viewport (independent of Windows display scaling); page element ids hover inside the page. Browser operations do not move the desktop pointer.",
     inputSchema: {
       type: "object",
@@ -811,7 +812,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_drag",
+    name: "dsh_control_windows_drag",
     description: "Drag through a path of signed screen physical pixel coordinates (not DPI-scaled; may be negative on monitors left/above primary), semantically from fromElementId to toElementId, or on desktop from fromText to toText with optional modifiers. With browserTab, the path is in CSS pixels of the current page screenshot viewport (independent of Windows display scaling) and input stays inside the page.",
     inputSchema: {
       type: "object",
@@ -844,7 +845,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_scroll",
+    name: "dsh_control_windows_scroll",
     description: "Scroll at a signed screen physical pixel coordinate (not DPI-scaled; may be negative on monitors left/above primary) or an element. An element scrolls in the background first (WM_VSCROLL on a Win32 scroll bar, else the UIA ScrollPattern of the element or of its nearest scrolling ancestor) and reports scrollPercent before/after; otherwise the wheel is real input at the point, with the foreground and pointer given back. Positive deltaY scrolls down; 120 is one wheel notch. With browserTab (the page, CSS viewport x/y independent of Windows display scaling) or a browser-lane page element id, scroll inside the page in the background.",
     inputSchema: {
       type: "object",
@@ -866,7 +867,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_type_text",
+    name: "dsh_control_windows_type_text",
     description: "Type text into the focused control of the target (or active) window. method:'auto' (default) = a focused Win32 edit takes the text in the background (EM_REPLACESEL at the caret: no clipboard, keyboard or foreground; text with line breaks is pasted instead); any other control gets a clipboard paste with the window borrowed for it (reliable for CJK; the clipboard is restored and the paste kept out of clipboard history); method:'clipboard' always pastes; method:'sendinput' sends Unicode key events without the clipboard and checks readable plain Win32 edits before returning the foreground. An unavailable readback returns verification:'unconfirmed'; inspect the field before retrying any unconfirmed write. method:'background' posts WM_CHAR to the control with the keyboard focus in the target window — no clipboard, no foreground steal; checked on Win32 edits, unverified elsewhere, refused when nothing in the window has the focus. Other methods may include verifyValue (the control's value after typing, truncated to 200 chars). With browserTab, insert the text at that page's focused field inside the browser: no clipboard, pointer or foreground change.",
     inputSchema: {
       type: "object",
@@ -888,7 +889,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_keypress",
+    name: "dsh_control_windows_keypress",
     description: "Press a key or key chord, such as Ctrl+L, Enter, Alt+F4, or Shift+Tab. The Windows key is blocked by design. The keys go to the target window, else the window DSH last worked in this turn, else the window in front; it comes forward for them and then gives the foreground back, unless a menu or dialog they opened is showing. The result's deliveredTo names the window and its focused control that received the keys. dispatch:'background' supports only a single printable character (posted as WM_CHAR to the focused control of the target window, no foreground steal); chords and functional keys must use dispatch:'foreground' (SendInput). With browserTab, the key goes to that page inside the browser: Alt+Left/Alt+Right/F5 go back/forward/reload, Enter/Escape answer an open JavaScript dialog, browser-window shortcuts (Ctrl+L/Ctrl+T) and clipboard shortcuts (Ctrl+C/V/X) are refused—read text via element_info(detailLevel:\"full\") or outline, and write via set_value or type_text. Optional holdMs (0–10000 ms, Chromium only) keeps the key held down across animation frames before releasing.",
     inputSchema: {
       type: "object",
@@ -916,7 +917,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_focus",
+    name: "dsh_control_windows_focus",
     description: "Set keyboard focus to a UI Automation element, or to a browser-lane page element inside its page.",
     inputSchema: {
       type: "object",
@@ -931,7 +932,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_invoke",
+    name: "dsh_control_windows_invoke",
     description: "Invoke a UI Automation element in the background: BM_CLICK on a Win32 button, else its Invoke, Toggle, SelectionItem, or ExpandCollapse pattern, with click fallback. action expands, collapses or scrolls the element into view instead. With browserTab or a browser-lane page element id, clicks inside the page (expand/collapse checks aria-expanded or <details> state and clicks when a state change is needed; scroll_into_view scrolls without pointer).",
     inputSchema: {
       type: "object",
@@ -953,8 +954,8 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_set_value",
-    description: "Set a value in the background (EM_REPLACESEL on a Win32 edit, else the UI Automation ValuePattern), or focus and type as fallback. Whether the keyboard focus moves to the element depends on the app (Chromium moves it, a Win32 edit keeps it where it was): when a key must follow in that field, such as Enter in a search box, call focus on the element first. Browser lane: a page element id fills that field (for <input type=\"date|time|datetime-local|month|week|range|color\">, pass the ISO/native value directly such as \"2026-12-25\" to fire native input/change events without picker popups), selects that option or sets that checkbox inside the page; <tab>:address (for example t1a2b:address) navigates the tab to a web address; new-tab opens the address in a background tab, in a separate DSH browser without sign-ins or, when the user turned on sign-ins, in their own browser; <browser>:new-tab opens it in that connected browser.",
+    name: "dsh_control_windows_set_value",
+    description: "Set a value in the background (EM_REPLACESEL on a Win32 edit, else the UI Automation ValuePattern), or focus and type as fallback. Whether the keyboard focus moves to the element depends on the app (Chromium moves it, a Win32 edit keeps it where it was): when a key must follow in that field, such as Enter in a search box, call focus on the element first. Browser lane: a page element id fills that field (for <input type=\"date|time|datetime-local|month|week|range|color\">, pass the ISO/native value directly such as \"2026-12-25\" to fire native input/change events without picker popups), selects that option or sets that checkbox inside the page; <tab>:address (for example t1a2b:address) navigates the tab to a web address; new-tab opens the address in a background tab, in a separate DSH browser without sign-ins or, when the user turned on sign-ins, in their own browser; <browser>:new-tab opens it in that connected browser. Optional viewport {width,height,mode?} requests a target CSS content viewport on a dedicated new window (isolated by default; reuse_matching only reuses an exact same-session window), applies it through native window bounds, and returns viewport.status (unspecified/applied_verified/mismatch/failed) plus measured target and actual values; an unmet target fails the call instead of falling back silently.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -965,6 +966,7 @@ const tools = [
         ...browserTabProperty,
         ...browserRowGuardProp,
         value: { type: "string" },
+        viewport: TARGET_CSS_VIEWPORT_PROP,
         format: SET_VALUE_FORMAT_PROP,
         matchBy: { type: "string", enum: ["auto", "label", "value"], description: "Browser select only. Omit for automatic matching." },
         fallbackType: { type: "boolean", default: true },
@@ -980,7 +982,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_activate_window",
+    name: "dsh_control_windows_activate_window",
     description: "Bring a top-level window to the foreground by title substring, process id, or native HWND. A minimized window is restored first; the result then says restored:true, and window describes the window after the call. If Windows leaves it minimized, activated is false and a warning says so. This tool always activates its target; the shared activate flag cannot suppress it. With browserTab, bring that tab to the front of its browser window.",
     inputSchema: {
       type: "object",
@@ -989,7 +991,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_wait",
+    name: "dsh_control_windows_wait",
     description: "Wait for a short period before observing the UI again.",
     inputSchema: {
       type: "object",
@@ -1002,7 +1004,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_ocr",
+    name: "dsh_control_windows_ocr",
     description: "Read visible text with Windows.Media.Ocr, independent of UIA by default. Returns text, lines and word boxes in SCREEN coordinates on desktop, or CSS viewport coordinates with browserTab (mutually exclusive with desktop window targets). With query, only the lines with a match come back (lineCount counts all lines); without a match, every line's text and box but no word boxes. Best effort: small or faint text can still be misread and there is no confidence score, so prefer UIA names and values when the app exposes them. query is literal text matching, not semantic recognition; inspect lines if 'search' misses a placeholder. Click matched.word.x/y using foreground dispatch (or browserTab click for CSS coordinates), then type_text with focusMode:'preserve'. Optional resolveControl performs a potentially blocking UIA hit-test; its control may be the whole page rather than the text input.",
     inputSchema: {
       type: "object",
@@ -1027,7 +1029,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_screenshot",
+    name: "dsh_control_windows_screenshot",
     description: "Capture a window or desktop without querying UIA. Returns an image plus origin/bounds (physical pixels) and imageScale for mapping image pixels to physical SCREEN coordinates: screen = origin + image / imageScale (downscaled captures have imageScale < 1). Use when the accessibility provider is unavailable, or to locate icons visually. Capture does not prove an action succeeded; inspect the resulting state. A minimized window shows only its title strip; the result then says minimized:true with a warning (activate_window restores it). With browserTab, capture that tab's viewport inside the browser, also in the background; its pixels are CSS viewport pixels, independent of Windows display scaling.",
     inputSchema: { type: "object", additionalProperties: false, properties: {
       ...windowTargetActivateProperties,
@@ -1051,7 +1053,7 @@ const tools = [
     } }
   },
   {
-    name: "windows_computer_use_wait_for",
+    name: "dsh_control_windows_wait_for",
     description: "Wait for a window, a UIA element, or literal visible OCR text to appear/disappear. condition:'window' uses native window enumeration; 'element' uses a bounded UIA query; 'text' uses OCR without UIA. Returns verification:'observed' only when the condition was observed; truncated UIA absence is inconclusive. Text is literal, so use the actual expected text, not an inferred semantic label. With browserTab, element/text conditions poll that page's accessibility outline.",
     inputSchema: {
       type: "object",
@@ -1074,7 +1076,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_close_window",
+    name: "dsh_control_windows_close_window",
     description: "Close a window gracefully by posting WM_CLOSE (if an unsaved save prompt vetoes closing, returns modalButtons when detected). Safer than killing the process; use close_window instead of alt+f4 when the app may have unsaved state you want to handle. The shared activate flag is ignored: WM_CLOSE is posted in the background and needs no foreground switch. With browserTab, close that tab; the page may still ask to confirm leaving.",
     inputSchema: {
       type: "object",
@@ -1083,7 +1085,7 @@ const tools = [
     }
   },
   {
-    name: "windows_computer_use_move_window",
+    name: "dsh_control_windows_move_window",
     description: "Move, resize (width/height >= 100), snap, or change state (normal|maximize|minimize|restore) of a window at signed screen physical pixel coordinates (not DPI-scaled) without activating it, clamped to active monitor work areas. Refreshes the homing cache for coordinate-based actions.",
     inputSchema: {
       type: "object",
@@ -1112,7 +1114,7 @@ const PARALLEL_READ_ONLY_BATCH_ACTION_SET = new Set(PARALLEL_READ_ONLY_BATCH_ACT
 const batchActions = [...BATCH_ACTIONS, ...PARALLEL_READ_ONLY_BATCH_ACTIONS.filter(a => !BATCH_ACTIONS.includes(a))];
 // Self-learning: only when the user asks, never on the model's own initiative.
 const experienceText = learningMode === 'off' ? '' : ' experience: when the user asks you to learn or remember how this was done (学一下/记住这次的做法), save one or two short sentences on what worked (kind avoid: what failed) in this window\'s program or tab\'s site, such as which control or method; never typed text or personal data. Later observations of that app return its notes; list and forget manage them.';
-tools.push({ name: 'windows_computer_use_batch', description: (learningMode === 'off' ? 'Pass ONLY ONE of steps, testCase, or recipe per call (mutually exclusive).' : 'Pass ONLY ONE of steps, testCase, experience, or recipe per call (mutually exclusive).') + ' Run 1–20 already-planned actions on one explicit desktop nativeWindowHandle/window or browserTab, in order, then observe once (finalObservation: auto|delta|none|tree|screenshot|ocr, optional focusQuery and readBackIds, or collectObservations: content|outline on browserTab to traverse multiple same-origin items/emails in one read-only batch and return bounded per-step excerpts). Each action retains its normal validation, enabled-tool checks, stop and input guards. Stops before the next action on error, uncertain dispatch, navigation, a dialog or new window; such a change after the last action completes the plan and is reported as afterLastStep. Do not batch a decision that depends on unseen output, except one stated with target or expect. Never send scripts; steps are action names and their usual arguments. Use dynamic step.target instead of elementId to resolve live like find. Browser targets accept {name|text|rowText, controlType, automationId, exact, checked|selected|expanded|disabled, match:one|first|last|all, max, nth}. On desktop, step.target {name|text, controlType, automationId, exact, match:one|first|last, nth} can include within:{controlType,name|automationId} for one UIA container. Example: {action:"expect",target:{controlType:"ProgressBar",name:"Analysis"},arguments:{value:100,timeoutMs:5000,read:true}}. Desktop expect can wait for count or one control with state or value. read:true includes up to 8 details in that step (20 total). readBackIds:["$step:1"] checks a uniquely resolved control at the end. Keep submit, send, pay and delete actions separate. Use step.expectEffect for post-action transition checks on an action step, or a standalone { action: "expect", arguments: { target, count, timeoutMs<=15000 } } step to wait for matching controls (only trailing wait or expect may follow a navigation). scroll_until declaratively scrolls a page or container until find {name|text|rowText|rowKey|controlType} matches (maxScrolls 1..15, default 8). Desktop scroll_until accepts step.target.within for a scrollable pane. Browser saveTabAs binds a newly opened tab to an alias ($alias:<name>) for subsequent steps in the same batch. Alternatively use testCase for saved workflows (固定工作流): list/show local Markdown cases, save a completed flow without repeating its actions (verifies the final expectation), or run one by name on a fresh explicit target. Save steps by exact name/controlType, ending in expect. Native expectText explicitly uses OCR. Supply set_value parameters only at run time.' + experienceText,
+tools.push({ name: 'dsh_control_windows_batch', description: (learningMode === 'off' ? 'Pass ONLY ONE of steps, testCase, or recipe per call (mutually exclusive).' : 'Pass ONLY ONE of steps, testCase, experience, or recipe per call (mutually exclusive).') + ' Run 1–20 already-planned actions on one explicit desktop nativeWindowHandle/window or browserTab, in order, then observe once (finalObservation: auto|delta|none|tree|screenshot|ocr, optional focusQuery and readBackIds, or collectObservations: content|outline on browserTab to traverse multiple same-origin items/emails in one read-only batch and return bounded per-step excerpts). Each action retains its normal validation, enabled-tool checks, stop and input guards. Stops before the next action on error, uncertain dispatch, navigation, a dialog or new window; such a change after the last action completes the plan and is reported as afterLastStep. Do not batch a decision that depends on unseen output, except one stated with target or expect. Never send scripts; steps are action names and their usual arguments. Use dynamic step.target instead of elementId to resolve live like find. Browser targets accept {name|text|rowText, controlType, automationId, exact, checked|selected|expanded|disabled, match:one|first|last|all, max, nth}. On desktop, step.target {name|text, controlType, automationId, exact, match:one|first|last, nth} can include within:{controlType,name|automationId} for one UIA container. Example: {action:"expect",target:{controlType:"ProgressBar",name:"Analysis"},arguments:{value:100,timeoutMs:5000,read:true}}. Desktop expect can wait for count or one control with state or value. read:true includes up to 8 details in that step (20 total). readBackIds:["$step:1"] checks a uniquely resolved control at the end. Keep submit, send, pay and delete actions separate. Use step.expectEffect for post-action transition checks on an action step, or a standalone { action: "expect", arguments: { target, count, timeoutMs<=15000 } } step to wait for matching controls (only trailing wait or expect may follow a navigation). scroll_until declaratively scrolls a page or container until find {name|text|rowText|rowKey|controlType} matches (maxScrolls 1..15, default 8). Desktop scroll_until accepts step.target.within for a scrollable pane. Browser saveTabAs binds a newly opened tab to an alias ($alias:<name>) for subsequent steps in the same batch. Alternatively use testCase for saved workflows (固定工作流): list/show local Markdown cases, save a completed flow without repeating its actions (verifies the final expectation), or run one by name on a fresh explicit target. Save steps by exact name/controlType, ending in expect. Native expectText explicitly uses OCR. Supply set_value parameters only at run time.' + experienceText,
   inputSchema: { type: 'object', additionalProperties: false, properties: {
     testCase: TEST_CASE_SCHEMA,
     recipe: {
@@ -1265,7 +1267,7 @@ if (!computerUseEnabled && browserEnabled) {
 }
 function scopeToolDefinitionFor(tool, { computerUseEnabled: cu = computerUseEnabled, browserEnabled: br = browserEnabled } = {}) {
   if (cu && br) return tool;
-  const short = tool.name.slice('windows_computer_use_'.length);
+  const short = tool.name.slice('dsh_control_windows_'.length);
   let description = tool.description;
   if (!cu && br && browserOnlyDescriptions[short]) description = browserOnlyDescriptions[short][0];
   else if (cu && !br && desktopOnlyDescriptions[short]) description = desktopOnlyDescriptions[short][0];
@@ -1330,7 +1332,7 @@ function scopeToolDefinition(tool) {
   return scopeToolDefinitionFor(tool, { computerUseEnabled, browserEnabled });
 }
 if (visualEnabled && computerUseEnabled) {
-  for (const tool of tools.filter(t=>['snapshot','accessibility_tree','find'].includes(t.name.slice('windows_computer_use_'.length)))) {
+  for (const tool of tools.filter(t=>['snapshot','accessibility_tree','find'].includes(t.name.slice('dsh_control_windows_'.length)))) {
     tool.inputSchema.properties.visualRegion={type:'array',minItems:4,maxItems:4,items:{type:'number',minimum:0,maximum:1},
       description:'Crop [left,top,right,bottom] (0-1); native windows or browser screenshot only.'};
     if (tool.name.endsWith('_snapshot')) tool.inputSchema.properties.vision={type:'boolean',
@@ -1360,7 +1362,7 @@ const TASK_NUMBER = {
 const DISPLAY_ARGUMENTS = ['plan', 'task'];
 const withoutDisplayArguments = args => DISPLAY_ARGUMENTS.some(key => Object.hasOwn(args, key))
   ? Object.fromEntries(Object.entries(args).filter(([key]) => !DISPLAY_ARGUMENTS.includes(key))) : args;
-if (startupSettings.taskListMode !== 'auto') for (const tool of tools) if (!['windows_computer_use_health', 'windows_computer_use_tools'].includes(tool.name)) {
+if (startupSettings.taskListMode !== 'auto') for (const tool of tools) if (!['dsh_control_windows_health', 'dsh_control_windows_tools'].includes(tool.name)) {
   tool.inputSchema.properties.plan = TASK_PLAN;
   tool.inputSchema.properties.task = TASK_NUMBER;
 }
@@ -1387,19 +1389,19 @@ const toolByName = new Map(scopedTools.map(tool => [tool.name, tool]));
 const compactedToolByName = new Map(scopedTools.map(tool => [tool.name, {
   name: tool.name,
   annotations: tool.annotations,
-  description: scopedConciseDescriptions[tool.name.slice('windows_computer_use_'.length)],
+  description: scopedConciseDescriptions[tool.name.slice('dsh_control_windows_'.length)],
   inputSchema: compactSchema(tool.inputSchema),
 }]));
-const toolMode = process.env.WCU_TOOL_MODE || (['lite', 'full', 'lazy'].includes(startupSettings.toolPreset) ? startupSettings.toolPreset : 'full');
-if (!['lite', 'full', 'lazy'].includes(toolMode)) throw new Error('WCU_TOOL_MODE must be lite, full or lazy');
+const toolMode = process.env.DSHCW_TOOL_MODE || (['lite', 'full', 'lazy'].includes(startupSettings.toolPreset) ? startupSettings.toolPreset : 'full');
+if (!['lite', 'full', 'lazy'].includes(toolMode)) throw new Error('DSHCW_TOOL_MODE must be lite, full or lazy');
 const lazyObservationBudget = toolMode === 'lazy' ? 64 * 1024 : undefined;
-const prefix = 'windows_computer_use_';
+const prefix = 'dsh_control_windows_';
 const discoveryName = prefix + 'tools';
 const liteNames = LITE_TOOL_NAMES.filter(name=>name!=='tools');
 if (JSON.stringify([...TOOL_NAMES].sort()) !== JSON.stringify([...tools.map(tool=>tool.name.slice(prefix.length)),'tools'].sort())) throw new Error('Tool settings catalogue does not match the MCP tool definitions');
 const componentAllowedNames = TOOL_NAMES.filter(name => isToolAvailableForComponents(name, { computerUseEnabled, browserEnabled }));
 const componentAllowedSet = new Set(componentAllowedNames);
-const configuredSelection = process.env.WCU_ENABLED_TOOLS === undefined ? null : normalizeEnabledTools(JSON.parse(process.env.WCU_ENABLED_TOOLS));
+const configuredSelection = process.env.DSHCW_ENABLED_TOOLS === undefined ? null : normalizeEnabledTools(JSON.parse(process.env.DSHCW_ENABLED_TOOLS));
 const effectiveSelection = (configuredSelection ?? TOOL_NAMES).filter(name => componentAllowedSet.has(name));
 const selectionMode = toolMode === 'lazy'
   ? 'lazy'
@@ -1409,7 +1411,7 @@ const selectionMode = toolMode === 'lazy'
       ? 'full'
       : 'custom';
 const allowedTools = new Set(effectiveSelection.map(name=>prefix+name));
-if (toolMode === 'lazy' && !allowedTools.has(discoveryName)) throw new Error('Lazy startup requires tools in WCU_ENABLED_TOOLS');
+if (toolMode === 'lazy' && !allowedTools.has(discoveryName)) throw new Error('Lazy startup requires tools in DSHCW_ENABLED_TOOLS');
 const initialNames = toolMode === 'lazy'
   ? [discoveryName]
   : configuredSelection
@@ -1428,9 +1430,9 @@ const hasActionTools = [...allowedTools].some(name => name !== discoveryName);
 const managementOnly = initialNames.length === 1 && initialNames[0] === discoveryName && hasActionTools;
 function resolveStandaloneExtensionEnv() {
   if (startupIdentity.launchMode !== 'standalone' || backgroundDesktop || catalogOnly || !browserEnabled) return {};
-  if (process.env.WCU_BROWSER_EXTENSION_PIPE !== undefined || process.env.WCU_BROWSER_EXTENSION === '0') return {};
-  const allowInTest = process.env.WCU_ALLOW_STANDALONE_EXT_IN_TEST === '1';
-  if (!allowInTest && (process.env.NODE_ENV === 'test' || process.env.WCU_TEST_NO_TAKEOVER === '1')) return {};
+  if (process.env.DSHCW_BROWSER_EXTENSION_PIPE !== undefined || process.env.DSHCW_BROWSER_EXTENSION === '0') return {};
+  const allowInTest = process.env.DSHCW_ALLOW_STANDALONE_EXT_IN_TEST === '1';
+  if (!allowInTest && (process.env.NODE_ENV === 'test' || process.env.DSHCW_TEST_NO_TAKEOVER === '1')) return {};
   if (process.platform !== 'win32' && !allowInTest) return {};
   try {
     // Verify logical extension root FIRST before realpath so a junction/symlink at
@@ -1456,9 +1458,9 @@ function resolveStandaloneExtensionEnv() {
       if (cfgSt.size > 0 && cfgSt.size <= 16384) {
         try {
           const cfg = JSON.parse(readFileSync(configFile, 'utf8'));
-          const validProdPipe = typeof cfg?.pipe === 'string' && /^\\\\\.\\pipe\\dsh-wincu-browser-[0-9a-f]{12}$/i.test(cfg.pipe);
+          const validProdPipe = typeof cfg?.pipe === 'string' && /^\\\\\.\\pipe\\dsh-dshcw-browser-[0-9a-f]{12}$/i.test(cfg.pipe);
           const validTestPipe = allowInTest && typeof cfg?.pipe === 'string'
-            && (/^\\\\\.\\pipe\\wcu-[a-z0-9_-]{4,80}$/i.test(cfg.pipe) || /^\/tmp\/wcu-[a-z0-9_.-]{4,80}\.sock$/i.test(cfg.pipe));
+            && (/^\\\\\.\\pipe\\dshcw-[a-z0-9_-]{4,80}$/i.test(cfg.pipe) || /^\/tmp\/dshcw-[a-z0-9_.-]{4,80}\.sock$/i.test(cfg.pipe));
           if (validProdPipe || validTestPipe) {
             pipe = cfg.pipe;
           }
@@ -1466,10 +1468,10 @@ function resolveStandaloneExtensionEnv() {
       }
     }
     return {
-      WCU_BROWSER_EXTENSION_PIPE: pipe,
-      WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-      WCU_BROWSER_EXTENSION_SEEN_FILE: seenFile,
-      WCU_BROWSER_EXTENSION_STORAGE_ROOT: base,
+      DSHCW_BROWSER_EXTENSION_PIPE: pipe,
+      DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+      DSHCW_BROWSER_EXTENSION_SEEN_FILE: seenFile,
+      DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: base,
     };
   } catch {
     return {};
@@ -1478,17 +1480,17 @@ function resolveStandaloneExtensionEnv() {
 const standaloneExtensionEnv = resolveStandaloneExtensionEnv();
 
 // A Firefox-family program set as the browser (a custom path, or
-// WCU_BROWSER_EXE) runs in the headless Gecko lane, so the agent is told what
+// DSHCW_BROWSER_EXE) runs in the headless Gecko lane, so the agent is told what
 // the Firefox lane can do, whichever browser the setting names.
 const serverInstructions = buildServerInstructions(
   {
     ...startupSettings,
     computerUseEnabled,
     browserEnabled,
-    ...(process.env.WCU_BROWSER_HEADLESS !== undefined ? { browserVisible: process.env.WCU_BROWSER_HEADLESS !== '1' } : {}),
-    ...(process.env.WCU_BROWSER_ATTACH_USER !== undefined ? { browserAttachUser: process.env.WCU_BROWSER_ATTACH_USER === '1' } : {}),
-    ...(startupIdentity.launchMode === 'standalone' && !process.env.WCU_BROWSER_EXTENSION_PIPE && !standaloneExtensionEnv.WCU_BROWSER_EXTENSION_PIPE ? { browserExtension: false } : {}),
-    ...(isGeckoExecutableFast(process.env.WCU_BROWSER_EXE) ? { browserApp: 'firefox' } : {}),
+    ...(process.env.DSHCW_BROWSER_HEADLESS !== undefined ? { browserVisible: process.env.DSHCW_BROWSER_HEADLESS !== '1' } : {}),
+    ...(process.env.DSHCW_BROWSER_ATTACH_USER !== undefined ? { browserAttachUser: process.env.DSHCW_BROWSER_ATTACH_USER === '1' } : {}),
+    ...(startupIdentity.launchMode === 'standalone' && !process.env.DSHCW_BROWSER_EXTENSION_PIPE && !standaloneExtensionEnv.DSHCW_BROWSER_EXTENSION_PIPE ? { browserExtension: false } : {}),
+    ...(isGeckoExecutableFast(process.env.DSHCW_BROWSER_EXE) ? { browserApp: 'firefox' } : {}),
   },
   [...allowedTools].map(name => name.slice(prefix.length)),
   { managementOnly },
@@ -1496,7 +1498,7 @@ const serverInstructions = buildServerInstructions(
 // Saved settings the DSH adapter reset to their defaults (dsh-plugin.mjs)
 // surface in health and the tools list (#39).
 let adapterNotices = null;
-try { adapterNotices = process.env.WCU_ADAPTER_NOTICES ? JSON.parse(process.env.WCU_ADAPTER_NOTICES) : null; } catch {}
+try { adapterNotices = process.env.DSHCW_ADAPTER_NOTICES ? JSON.parse(process.env.DSHCW_ADAPTER_NOTICES) : null; } catch {}
 const discoveryTool = {
   name: discoveryName,
   annotations: toolAnnotations('tools'),
@@ -1584,65 +1586,65 @@ function canonicalizeAndValidatePrintToPdfPath(rawArgs) {
     throw new Error('INVALID_ARGUMENTS: print_to_pdf requires an absolute local .pdf outputPath.');
   }
   if (candidates.some(c => !c.trimmed)) {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf output path cannot be empty.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf output path cannot be empty.');
   }
   if (candidates.length > 1 && candidates.some(c => c.trimmed !== candidates[0].trimmed)) {
-    throw new Error('WCU_POLICY_DENIED: conflicting output path arguments in print_to_pdf.');
+    throw new Error('DSHCW_POLICY_DENIED: conflicting output path arguments in print_to_pdf.');
   }
   const rawPath = candidates[0].raw;
   const trimmedPath = candidates[0].trimmed;
   if (/[\x00-\x1f\x7f]/.test(rawPath)) {
-    throw new Error('WCU_POLICY_DENIED: control or null characters are not allowed in print_to_pdf output path.');
+    throw new Error('DSHCW_POLICY_DENIED: control or null characters are not allowed in print_to_pdf output path.');
   }
   if (/^['"]|['"]$/.test(trimmedPath) || /^['"]|['"]$/.test(rawPath)) {
-    throw new Error('WCU_POLICY_DENIED: surrounding quotes are not allowed in print_to_pdf outputPath.');
+    throw new Error('DSHCW_POLICY_DENIED: surrounding quotes are not allowed in print_to_pdf outputPath.');
   }
   if (/%[^%]+%/.test(trimmedPath)) {
-    throw new Error('WCU_POLICY_DENIED: unexpanded environment variable placeholders are not allowed in print_to_pdf outputPath.');
+    throw new Error('DSHCW_POLICY_DENIED: unexpanded environment variable placeholders are not allowed in print_to_pdf outputPath.');
   }
   if (PRINT_TO_PDF_URL_SCHEME_RE.test(trimmedPath) || PRINT_TO_PDF_NON_FS_SCHEME_RE.test(trimmedPath)) {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf requires a local filesystem path, not a URL scheme.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf requires a local filesystem path, not a URL scheme.');
   }
   if (/^(?:\\\\|\/\/)/.test(trimmedPath) || /^\\\\[?.]\\/.test(trimmedPath)) {
-    throw new Error('WCU_POLICY_DENIED: network or device file paths are not allowed in print_to_pdf.');
+    throw new Error('DSHCW_POLICY_DENIED: network or device file paths are not allowed in print_to_pdf.');
   }
   const isWinAbs = /^[A-Za-z]:[\\/]/.test(trimmedPath);
   const bodyAfterDrive = isWinAbs ? trimmedPath.slice(2) : trimmedPath;
   if (bodyAfterDrive.includes(':')) {
-    throw new Error('WCU_POLICY_DENIED: NTFS Alternate Data Stream paths are not allowed in print_to_pdf.');
+    throw new Error('DSHCW_POLICY_DENIED: NTFS Alternate Data Stream paths are not allowed in print_to_pdf.');
   }
   if (!path.isAbsolute(trimmedPath) && !isWinAbs) {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf output path must be an absolute local path.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf output path must be an absolute local path.');
   }
   if (/(?:^|[\\/])\.\.(?:[\\/]|$)/.test(trimmedPath)) {
-    throw new Error('WCU_POLICY_DENIED: path traversal segments are not allowed in print_to_pdf.');
+    throw new Error('DSHCW_POLICY_DENIED: path traversal segments are not allowed in print_to_pdf.');
   }
   if (PRINT_TO_PDF_ILLEGAL_WIN_CHARS_RE.test(bodyAfterDrive)) {
-    throw new Error('WCU_POLICY_DENIED: wildcards or illegal filename characters are not allowed in print_to_pdf.');
+    throw new Error('DSHCW_POLICY_DENIED: wildcards or illegal filename characters are not allowed in print_to_pdf.');
   }
   if (/[\\/]$/.test(trimmedPath)) {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf output path must name a .pdf file, not a directory.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf output path must name a .pdf file, not a directory.');
   }
   const rawBody = isWinAbs ? rawPath.replace(/^\s+/, '').slice(2) : rawPath.replace(/^\s+/, '');
   for (const seg of rawBody.split(/[\\/]+/)) {
     if (!seg || seg === '.' || seg === '..') continue;
     if (/[\s.]$/.test(seg)) {
-      throw new Error('WCU_POLICY_DENIED: trailing dots or spaces are not allowed in print_to_pdf output path.');
+      throw new Error('DSHCW_POLICY_DENIED: trailing dots or spaces are not allowed in print_to_pdf output path.');
     }
   }
   const canonicalPdfPath = path.resolve(trimmedPath);
   const baseName = path.basename(canonicalPdfPath);
   if (!baseName || baseName === '.' || baseName === '..') {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf output path must specify a valid filename.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf output path must specify a valid filename.');
   }
   if (PRINT_TO_PDF_RESERVED_DEV_RE.test(baseName)) {
-    throw new Error('WCU_POLICY_DENIED: Windows reserved device names are not allowed in print_to_pdf.');
+    throw new Error('DSHCW_POLICY_DENIED: Windows reserved device names are not allowed in print_to_pdf.');
   }
   if (path.extname(baseName).toLowerCase() !== '.pdf') {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf output path must have a .pdf extension.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf output path must have a .pdf extension.');
   }
   if (PRINT_TO_PDF_SENSITIVE_DIR_RE.test(trimmedPath) || PRINT_TO_PDF_SENSITIVE_DIR_RE.test(canonicalPdfPath)) {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf cannot write into protected system, startup, or credential directories.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf cannot write into protected system, startup, or credential directories.');
   }
   return canonicalPdfPath;
 }
@@ -1669,25 +1671,25 @@ function verifyPrintToPdfAllowedRootsAndLinks(canonicalPdfPath, allowedRoots = r
     ?? resolvedRoots.find(r => isPrintPdfDirWithinRoot(parentDirNorm, r))
     ?? null;
   if (!matchedRoot) {
-    throw new Error('WCU_POLICY_DENIED: print_to_pdf output path is outside allowed save roots.');
+    throw new Error('DSHCW_POLICY_DENIED: print_to_pdf output path is outside allowed save roots.');
   }
   let leafExists = false;
   try {
     const leafSt = lstatSync(canonicalPdfPath);
     leafExists = Boolean(leafSt);
     if (leafSt.isSymbolicLink?.()) {
-      throw new Error('WCU_POLICY_DENIED: symbolic links or junctions are not allowed in print_to_pdf output path.');
+      throw new Error('DSHCW_POLICY_DENIED: symbolic links or junctions are not allowed in print_to_pdf output path.');
     }
     if (leafSt.isDirectory?.()) {
-      throw new Error('WCU_POLICY_DENIED: print_to_pdf output path cannot target an existing directory.');
+      throw new Error('DSHCW_POLICY_DENIED: print_to_pdf output path cannot target an existing directory.');
     }
   } catch (err) {
-    if (String(err?.message ?? '').startsWith('WCU_POLICY_DENIED:')) throw err;
+    if (String(err?.message ?? '').startsWith('DSHCW_POLICY_DENIED:')) throw err;
     if (err?.code === 'ELOOP') {
-      throw new Error('WCU_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
+      throw new Error('DSHCW_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
     }
     if (err?.code && err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
-      throw new Error('WCU_POLICY_DENIED: cannot safely inspect print_to_pdf output path.');
+      throw new Error('DSHCW_POLICY_DENIED: cannot safely inspect print_to_pdf output path.');
     }
   }
   const ancestorChain = [];
@@ -1707,16 +1709,16 @@ function verifyPrintToPdfAllowedRootsAndLinks(canonicalPdfPath, allowedRoots = r
     try {
       const st = lstatSync(anc.raw);
       if (anc.norm !== matchedRoot && st.isSymbolicLink?.()) {
-        throw new Error('WCU_POLICY_DENIED: ancestor directory in print_to_pdf output path is a symbolic link or junction.');
+        throw new Error('DSHCW_POLICY_DENIED: ancestor directory in print_to_pdf output path is a symbolic link or junction.');
       }
       deepestExistingAncestor = anc.raw;
     } catch (err) {
-      if (String(err?.message ?? '').startsWith('WCU_POLICY_DENIED:')) throw err;
+      if (String(err?.message ?? '').startsWith('DSHCW_POLICY_DENIED:')) throw err;
       if (err?.code === 'ELOOP') {
-        throw new Error('WCU_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
+        throw new Error('DSHCW_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
       }
       if (err?.code && err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
-        throw new Error('WCU_POLICY_DENIED: cannot safely inspect ancestor directory for print_to_pdf.');
+        throw new Error('DSHCW_POLICY_DENIED: cannot safely inspect ancestor directory for print_to_pdf.');
       }
       break;
     }
@@ -1727,17 +1729,17 @@ function verifyPrintToPdfAllowedRootsAndLinks(canonicalPdfPath, allowedRoots = r
     try {
       realResolved = String(realpathFn(realProbeTarget) ?? '').trim();
     } catch {
-      throw new Error('WCU_POLICY_DENIED: cannot resolve real path for print_to_pdf output path.');
+      throw new Error('DSHCW_POLICY_DENIED: cannot resolve real path for print_to_pdf output path.');
     }
     if (realResolved) {
       if (PRINT_TO_PDF_SENSITIVE_DIR_RE.test(realResolved)) {
-        throw new Error('WCU_POLICY_DENIED: resolved print_to_pdf output path targets a protected system, startup, or credential directory.');
+        throw new Error('DSHCW_POLICY_DENIED: resolved print_to_pdf output path targets a protected system, startup, or credential directory.');
       }
       const realCheckDir = normalizePrintPdfDirKey(leafExists ? path.dirname(realResolved) : realResolved);
       const stillInRoots = normalizedRoots.some(r => isPrintPdfDirWithinRoot(realCheckDir, r))
         || resolvedRoots.some(r => isPrintPdfDirWithinRoot(realCheckDir, r));
       if (!stillInRoots) {
-        throw new Error('WCU_POLICY_DENIED: resolved print_to_pdf output path escapes allowed save roots.');
+        throw new Error('DSHCW_POLICY_DENIED: resolved print_to_pdf output path escapes allowed save roots.');
       }
     }
   }
@@ -1772,7 +1774,7 @@ async function manageTools(args, sessionScope, notify = send, request = null) {
     });
   } else if (rawToolsOp === 'print_to_pdf') {
     if (!callBrowser) {
-      throw new Error('WCU_BROWSER_DISABLED: Browser Use is disabled in settings.');
+      throw new Error('DSHCW_BROWSER_DISABLED: Browser Use is disabled in settings.');
     }
     const prePdfAllowedRoots = resolveDesktopSaveAllowedRoots();
     const preCanonicalPdfPath = canonicalizeAndValidatePrintToPdfPath(rawToolArgs);
@@ -1879,7 +1881,7 @@ async function manageTools(args, sessionScope, notify = send, request = null) {
       renameSync(tmpPdfPath, canonicalPdfPath);
     } catch (writeErr) {
       try { unlinkSync(tmpPdfPath); } catch {}
-      if (String(writeErr?.message ?? '').startsWith('WCU_POLICY_DENIED:')) {
+      if (String(writeErr?.message ?? '').startsWith('DSHCW_POLICY_DENIED:')) {
         throw writeErr;
       }
       throw new BrowserActionError(
@@ -2130,7 +2132,7 @@ async function manageTools(args, sessionScope, notify = send, request = null) {
     throw new Error('INVALID_ARGUMENTS: artifactId, mintRevision, limit, filePath, newName and label are only valid with artifact operations.');
   }
   if (args.operation === 'browser_borrow' || args.operation === 'browser_return') {
-    if (!callBrowser) throw new Error('WCU_BROWSER_DISABLED: Browser Use is disabled in settings.');
+    if (!callBrowser) throw new Error('DSHCW_BROWSER_DISABLED: Browser Use is disabled in settings.');
     if (args.names !== undefined) throw new Error('INVALID_ARGUMENTS: browser_borrow/browser_return does not take names.');
     if (!args.taskId || !args.taskId.trim()) throw new Error('INVALID_ARGUMENTS: browser_borrow/browser_return requires taskId.');
     const lane = await loadBrowserLane();
@@ -2192,10 +2194,10 @@ async function manageTools(args, sessionScope, notify = send, request = null) {
     if (args.operation !== 'reset' && !requested.length) throw new Error('INVALID_ARGUMENTS: enable/disable requires names');
     if (args.operation === 'enable' && names.some(name => !isAvailableForCall(name))) {
       if (!callComputerUse && !callBrowser) {
-        throw new Error('WCU_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled in settings.');
+        throw new Error('DSHCW_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled in settings.');
       }
       if (names.some(name => !callComputerUse && !isToolAvailableForComponents(name, { computerUseEnabled: callComputerUse, browserEnabled: callBrowser }))) {
-        throw new Error('WCU_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings. Enable Computer Use before enabling desktop-only tools.');
+        throw new Error('DSHCW_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings. Enable Computer Use before enabling desktop-only tools.');
       }
       throw new Error('TOOL_DISABLED_IN_SETTINGS: Change the user-selected tools in Settings > Computer Use (设置 > 电脑操控 in the Chinese interface) before enabling this tool.');
     }
@@ -2301,7 +2303,7 @@ function suggestUnknownPropertyHint(key, properties, location) {
   if (lc === 'waitms') {
     if (has('milliseconds')) return "did you mean 'milliseconds' (or 'ms')?";
     if (has('timeoutMs')) return "did you mean 'timeoutMs'?";
-    if (!has('waitMs')) return "this tool does not take 'waitMs'; use windows_computer_use_wait or expectEffect.timeoutMs instead";
+    if (!has('waitMs')) return "this tool does not take 'waitMs'; use dsh_control_windows_wait or expectEffect.timeoutMs instead";
   }
   if (lc === 'scope' && !has('scope')) {
     return "action tools do not take 'scope'; omit 'scope' and pass nativeWindowHandle, windowTitle, processId, elementId, or browserTab";
@@ -2406,7 +2408,7 @@ function validateArguments(schema, value, location = "arguments") {
 // DSH hosts can retain/serialize raw MCP image blocks even when their text
 // preview says "content discarded". Its adapter requests file mode so no
 // binary payload reaches the tool result. Standalone MCP keeps inline images.
-const BROWSER_SHOT_DIR = path.join(os.tmpdir(), 'dsh-wcu-browser-screenshots');
+const BROWSER_SHOT_DIR = path.join(os.tmpdir(), 'dsh-dshcw-browser-screenshots');
 const UUID_PNG_RE = /^[a-f0-9-]{36}\.(?:png|jpe?g)$/i;
 let browserShotDirReady = false;
 let lastBrowserShotCleanupAt = 0;
@@ -2432,7 +2434,7 @@ async function screenshotOutput(screenshot, includeImage = true) {
   // The backend saves desktop captures under the Windows TEMP. Under WSL,
   // DSH's file tools read them through /mnt (#79).
   if (IN_WSL && metadata.path) metadata.path = linuxPath(metadata.path);
-  if (process.env.WCU_IMAGE_MODE === 'file') {
+  if (process.env.DSHCW_IMAGE_MODE === 'file') {
     if (includeImage && !metadata.path) {
       if (!base64) return { metadata, content: [] };
       // Desktop capture already saves a file. Browser captures need a file too, matching MIME type.
@@ -2470,7 +2472,7 @@ let backendNextId = 0;
 const backendWaiters = new Map(); // id -> {resolve, reject, timer, proc}
 const pendingToolCalls = new Map(); // MCP request id -> {proc}
 const retiringBackends = new WeakSet();
-const testBackendIdle = process.env.NODE_ENV === 'test' ? Number(process.env.WCU_TEST_BACKEND_IDLE_MS) : 0;
+const testBackendIdle = process.env.NODE_ENV === 'test' ? Number(process.env.DSHCW_TEST_BACKEND_IDLE_MS) : 0;
 const backendIdleMs = Number.isFinite(testBackendIdle) && testBackendIdle > 0 ? testBackendIdle : 600_000;
 const interruptibleActions = INTERRUPTIBLE_ACTIONS;
 // Actions that may send real input (the backend's input-lease list in
@@ -2481,7 +2483,7 @@ const sendsRealInput = (action, args) =>
   REAL_INPUT_ACTIONS.has(action)
   || args?.activate === true
   || ((action === 'click' || action === 'double_click') && Array.isArray(args?.modifiers) && args.modifiers.length > 0);
-const backendHadInput = proc => proc.wcuDesk === 'current' && [...backendWaiters.values()].some(w => w.proc === proc && w.sent && sendsRealInput(w.action, w.args));
+const backendHadInput = proc => proc.dshcwDesk === 'current' && [...backendWaiters.values()].some(w => w.proc === proc && w.sent && sendsRealInput(w.action, w.args));
 let releaseSweep;
 function requestReleaseSweep(proc) {
   if (backgroundDesktop || releaseSweep) return;
@@ -2497,14 +2499,14 @@ function requestReleaseSweep(proc) {
       if (!exited) return;
     }
     const result = await dispatchBackend('release_input', {}, 10000, undefined, 'current');
-    if (result?.released?.length) process.stderr.write(`[wcu] released input left down by a stopped backend: ${result.released.join(', ')}\n`);
-  })().catch(error => process.stderr.write(`[wcu] release sweep failed: ${error.message}\n`))
+    if (result?.released?.length) process.stderr.write(`[dshcw] released input left down by a stopped backend: ${result.released.join(', ')}\n`);
+  })().catch(error => process.stderr.write(`[dshcw] release sweep failed: ${error.message}\n`))
     .finally(() => { releaseSweep = undefined; });
 }
-const standaloneStopPolicy = startupIdentity.launchMode === 'standalone' && !process.env.WCU_ACTIVITY_FILE;
-const isStandaloneTakeover = standaloneStopPolicy && !process.env.WCU_CONFIG_FILE;
-if (isStandaloneTakeover && startupConfigLoad.standaloneFile && !process.env.WCU_STANDALONE_SETTINGS_FILE) {
-  process.env.WCU_STANDALONE_SETTINGS_FILE = startupConfigLoad.standaloneFile;
+const standaloneStopPolicy = startupIdentity.launchMode === 'standalone' && !process.env.DSHCW_ACTIVITY_FILE;
+const isStandaloneTakeover = standaloneStopPolicy && !process.env.DSHCW_CONFIG_FILE;
+if (isStandaloneTakeover && startupConfigLoad.standaloneFile && !process.env.DSHCW_STANDALONE_SETTINGS_FILE) {
+  process.env.DSHCW_STANDALONE_SETTINGS_FILE = startupConfigLoad.standaloneFile;
 }
 const takeover = catalogOnly ? null : new TakeoverControl({
   powershell,
@@ -2526,8 +2528,8 @@ const takeover = catalogOnly ? null : new TakeoverControl({
 });
 
 function resolveControlDir() {
-  if (process.env.WCU_CONTROL_DIR) return process.env.WCU_CONTROL_DIR;
-  const candidate = process.env.WCU_STATE_FILE || process.env.WCU_CONFIG_FILE || process.env.WCU_ACTIVITY_FILE || process.env.WCU_APPROVAL_LEDGER || process.env.WCU_EVICT_BROWSER_FILE;
+  if (process.env.DSHCW_CONTROL_DIR) return process.env.DSHCW_CONTROL_DIR;
+  const candidate = process.env.DSHCW_STATE_FILE || process.env.DSHCW_CONFIG_FILE || process.env.DSHCW_ACTIVITY_FILE || process.env.DSHCW_APPROVAL_LEDGER || process.env.DSHCW_EVICT_BROWSER_FILE;
   return candidate ? path.dirname(candidate) : null;
 }
 
@@ -3381,7 +3383,7 @@ export function getStateHashRegistry() {
 
 function readCompactionEpochForSession(sessionId, { filePath } = {}) {
   const sid = String(sessionId || 'default').trim() || 'default';
-  const envFile = String(filePath ?? process.env.WCU_COMPACTION_EPOCH_FILE ?? '').trim();
+  const envFile = String(filePath ?? process.env.DSHCW_COMPACTION_EPOCH_FILE ?? '').trim();
   const dir = resolveControlDir();
   const epochFile = envFile || (dir ? path.join(dir, 'compaction-epoch.json') : '');
   if (!epochFile) return 0;
@@ -3707,16 +3709,16 @@ function maybeRegisterStructuredSnippet(targetObj, {
 }
 
 const STANDALONE_TAINT_IDLE_RESET_MS = (() => {
-  const raw = Number(process.env.WCU_STANDALONE_TAINT_IDLE_MS);
+  const raw = Number(process.env.DSHCW_STANDALONE_TAINT_IDLE_MS);
   return Number.isFinite(raw) && raw >= 50 && raw <= 3_600_000 ? Math.trunc(raw) : 90_000;
 })();
 let lastStandaloneTaintActivityAt = 0;
 
 function isStandaloneUnscopedTaint() {
   return startupIdentity.launchMode === 'standalone'
-    && !process.env.WCU_ACTIVITY_FILE
-    && !process.env.WCU_TAINT_USER_SCOPE
-    && !process.env.WCU_TAINT_SCOPE_FILE;
+    && !process.env.DSHCW_ACTIVITY_FILE
+    && !process.env.DSHCW_TAINT_USER_SCOPE
+    && !process.env.DSHCW_TAINT_SCOPE_FILE;
 }
 
 function maybeResetIdleStandaloneTaint(sessionId) {
@@ -3778,11 +3780,11 @@ function syncTaintTurnBoundary(sessionId, turnId) {
 function syncExternalTaintUserScope(sessionId, requestTurnId = null) {
   const sid = String(sessionId || 'default').trim() || 'default';
   const reqTurn = Number.isInteger(requestTurnId) && requestTurnId >= 1 ? requestTurnId : null;
-  const envScope = process.env.WCU_TAINT_USER_SCOPE;
+  const envScope = process.env.DSHCW_TAINT_USER_SCOPE;
   if (typeof envScope === 'string' && envScope.trim()) {
     try { camelTaintLedgerInstance.setUserScope?.(sid, envScope.trim()); } catch {}
   }
-  const envScopeFile = String(process.env.WCU_TAINT_SCOPE_FILE || '').trim();
+  const envScopeFile = String(process.env.DSHCW_TAINT_SCOPE_FILE || '').trim();
   const dir = resolveControlDir();
   const scopeFile = envScopeFile || (dir ? path.join(dir, 'taint-scope.json') : '');
   if (!scopeFile) return;
@@ -4052,7 +4054,7 @@ function enforceTaintGateBeforeDispatch(action, args = {}, request = null, overr
     ...(state ? { taintState: state } : {}),
   });
   if (secretCheck?.escalated) {
-    const secCode = secretCheck.code || 'WCU_APPROVAL_REQUIRED';
+    const secCode = secretCheck.code || 'DSHCW_APPROVAL_REQUIRED';
     const secErr = new BrowserActionError(
       secCode,
       `${secCode}: ${secretCheck.reason || 'Blocked potential secret/credential egress payload.'}`,
@@ -5589,8 +5591,8 @@ export function verifyExpectEffect(expectEffect, before = {}, after = {}, result
           ...(isDiffDoc ? { sameDoc: false } : {}),
         });
       }
-      const hasRawAuth = Object.hasOwn(r, '_wcuExpectValueMatched') || Object.hasOwn(r, 'expectValueMatched');
-      const rawAuthBool = Object.hasOwn(r, '_wcuExpectValueMatched') ? r._wcuExpectValueMatched : r.expectValueMatched;
+      const hasRawAuth = Object.hasOwn(r, '_dshcwExpectValueMatched') || Object.hasOwn(r, 'expectValueMatched');
+      const rawAuthBool = Object.hasOwn(r, '_dshcwExpectValueMatched') ? r._dshcwExpectValueMatched : r.expectValueMatched;
       if (a.expectValueAuthoritative === true || hasRawAuth) {
         const matched = match !== undefined && (a.expectValueAuthoritative === true ? a.valueMatched === true : rawAuthBool === true);
         const fallbackPreview = (!matched && typeof r.verifyValue === 'string' && !/^\[redacted(?:;.*)?\]$/i.test(r.verifyValue.trim()))
@@ -5608,7 +5610,7 @@ export function verifyExpectEffect(expectEffect, before = {}, after = {}, result
       if (typeof rawVal === 'string' && /^\[redacted(?:;.*)?\]$/i.test(rawVal.trim())) {
         return fail({ value: null, sensitive: true });
       }
-      // R4-T1: Never confirm value_equals from a truncated 200-char preview without authoritative _wcuExpectValueMatched.
+      // R4-T1: Never confirm value_equals from a truncated 200-char preview without authoritative _dshcwExpectValueMatched.
       const matchStr = match !== undefined ? String(match) : '';
       const rawStr = rawVal !== undefined && rawVal !== null ? String(rawVal) : '';
       const isTruncatedPreview = Boolean(
@@ -5768,7 +5770,7 @@ function clampLearnedHint(raw) {
 }
 
 async function fallbackLookupDiagnosticHint({ app, domain, errorCode, action, dataDir } = {}) {
-  const env = dataDir ? { ...process.env, WCU_EXPERIENCE_DIR: dataDir } : process.env;
+  const env = dataDir ? { ...process.env, DSHCW_EXPERIENCE_DIR: dataDir } : process.env;
   if (!dataDir && learningMode === 'off') return null;
   try {
     const targetKeys = [];
@@ -5790,7 +5792,7 @@ async function fallbackLookupDiagnosticHint({ app, domain, errorCode, action, da
       if (appRec?.notes?.length) records.push(appRec);
     }
     if (!records.length && !targetKeys.length) return null;
-    const errTok = String(errorCode ?? '').toLowerCase().replace(/^wcu_|^browser_|^desktop_/, '').replace(/_/g, ' ').trim();
+    const errTok = String(errorCode ?? '').toLowerCase().replace(/^dshcw_|^browser_|^desktop_/, '').replace(/_/g, ' ').trim();
     const actTok = String(action ?? '').toLowerCase().trim();
     let bestNote = null;
     let bestScore = -1;
@@ -6184,7 +6186,7 @@ export function resolveDesktopSaveAllowedRoots(env = process.env, options = {}) 
 
 export function resolveNativeDialogAllowedRoots(env = process.env) {
   const configured = [];
-  for (const envKey of ['WCU_ARTIFACT_ALLOWED_ROOTS', 'WCU_ALLOWED_FILE_ROOTS', 'WCU_ALLOWED_UPLOAD_ROOTS']) {
+  for (const envKey of ['DSHCW_ARTIFACT_ALLOWED_ROOTS', 'DSHCW_ALLOWED_FILE_ROOTS', 'DSHCW_ALLOWED_UPLOAD_ROOTS']) {
     const val = env?.[envKey];
     if (typeof val === 'string' && val.trim()) {
       for (const item of val.split('|')) {
@@ -6194,7 +6196,7 @@ export function resolveNativeDialogAllowedRoots(env = process.env) {
     }
   }
   if (!configured.length) return undefined;
-  for (const envKey of ['WCU_BROWSER_DOWNLOADS', 'WCU_DOWNLOADS_DIR']) {
+  for (const envKey of ['DSHCW_BROWSER_DOWNLOADS', 'DSHCW_DOWNLOADS_DIR']) {
     const val = env?.[envKey];
     if (typeof val === 'string' && val.trim()) {
       for (const item of val.split('|')) {
@@ -6431,8 +6433,8 @@ function resolveSnippetFieldValue(rawValue, { action, sessionId, args, request }
         const approvedFormula = request?.approvalGrants?.snippetFormulaApproved === true;
         if (!approvedFormula) {
           const formulaErr = new BrowserActionError(
-            'WCU_APPROVAL_REQUIRED',
-            'WCU_APPROVAL_REQUIRED: snippet contains spreadsheet formula-like cells (=, +, -, @) targeting a spreadsheet; confirm before pasting.',
+            'DSHCW_APPROVAL_REQUIRED',
+            'DSHCW_APPROVAL_REQUIRED: snippet contains spreadsheet formula-like cells (=, +, -, @) targeting a spreadsheet; confirm before pasting.',
             {
               dispatch: 'not_sent',
               outcome: 'rejected',
@@ -7855,7 +7857,7 @@ function resolveKnownTargetWindow(args, { allowTrayExemption = true } = {}) {
     ...(cached?.nativeClassName ? { nativeWindowClass: cached.nativeClassName } : {}),
     ...(!ownershipConflict && knownEl?.name ? { elementName: knownEl.name } : {}),
     ...(ownershipConflict ? { _elementOwnershipConflict: true } : {}),
-    ...(trayEvidence ? { _wcuTrayIcon: trayEvidence } : {}),
+    ...(trayEvidence ? { _dshcwTrayIcon: trayEvidence } : {}),
     ...(uniqueHwndMatch ? { _uniqueHwndMatch: true } : {}),
   };
   return merged;
@@ -8222,8 +8224,8 @@ export function evaluateActionPrecondition(precondition, ctx = {}) {
 function buildPreconditionFailedError(action, violations, backend = 'uia') {
   const summary = violations.map(v => `${v.field} (expected ${JSON.stringify(v.expected)}, got ${JSON.stringify(v.actual)})`).join('; ');
   return new BrowserActionError(
-    'WCU_PRECONDITION_FAILED',
-    `WCU_PRECONDITION_FAILED: precondition for ${action} failed (${summary}); zero input dispatched.`,
+    'DSHCW_PRECONDITION_FAILED',
+    `DSHCW_PRECONDITION_FAILED: precondition for ${action} failed (${summary}); zero input dispatched.`,
     {
       backend,
       dispatch: 'not_sent',
@@ -8247,8 +8249,8 @@ function checkStateGraphDeadEndOrCycle({ sessionId, stateSig, actionSig, backend
   );
   if (matchesCycleEdge) {
     throw new BrowserActionError(
-      'WCU_DEAD_END_LOOP',
-      `WCU_DEAD_END_LOOP: repeating ${cycleRes.period}-state cycle detected with zero progress for ${actionSig} in state ${stateSig}; zero input dispatched.`,
+      'DSHCW_DEAD_END_LOOP',
+      `DSHCW_DEAD_END_LOOP: repeating ${cycleRes.period}-state cycle detected with zero progress for ${actionSig} in state ${stateSig}; zero input dispatched.`,
       {
         backend,
         dispatch: 'not_sent',
@@ -8263,8 +8265,8 @@ function checkStateGraphDeadEndOrCycle({ sessionId, stateSig, actionSig, backend
   const deadEndRes = serverStateGraphInstance.isDeadEnd({ sessionId, stateSig, actionSig });
   if (deadEndRes?.deadEnd === true) {
     throw new BrowserActionError(
-      'WCU_DEAD_END_LOOP',
-      `WCU_DEAD_END_LOOP: action ${actionSig} is a known dead-end in state ${stateSig} (${deadEndRes.count ?? 2} prior failures); zero input dispatched.`,
+      'DSHCW_DEAD_END_LOOP',
+      `DSHCW_DEAD_END_LOOP: action ${actionSig} is a known dead-end in state ${stateSig} (${deadEndRes.count ?? 2} prior failures); zero input dispatched.`,
       {
         backend,
         dispatch: 'not_sent',
@@ -9405,7 +9407,7 @@ export async function consumeHandoffFocusRequest({
 
 export async function consumeEvictDeadBrowserRequest({
   controlDir = resolveControlDir(),
-  evictFile = process.env.WCU_EVICT_BROWSER_FILE || null,
+  evictFile = process.env.DSHCW_EVICT_BROWSER_FILE || null,
   evictBrowser,
   now = Date.now,
 } = {}) {
@@ -9560,23 +9562,23 @@ if (takeover) {
 }
 
 const standaloneBrowserDefaults = startupIdentity.launchMode === 'standalone' ? {
-  ...(process.env.WCU_BROWSER_HEADLESS === undefined && typeof startupSettings.browserVisible === 'boolean'
-    ? { WCU_BROWSER_HEADLESS: startupSettings.browserVisible ? '0' : '1' } : {}),
-  ...(process.env.WCU_BROWSER_ATTACH_USER === undefined && typeof startupSettings.browserAttachUser === 'boolean'
-    ? { WCU_BROWSER_ATTACH_USER: startupSettings.browserAttachUser ? '1' : '0' } : {}),
+  ...(process.env.DSHCW_BROWSER_HEADLESS === undefined && typeof startupSettings.browserVisible === 'boolean'
+    ? { DSHCW_BROWSER_HEADLESS: startupSettings.browserVisible ? '0' : '1' } : {}),
+  ...(process.env.DSHCW_BROWSER_ATTACH_USER === undefined && typeof startupSettings.browserAttachUser === 'boolean'
+    ? { DSHCW_BROWSER_ATTACH_USER: startupSettings.browserAttachUser ? '1' : '0' } : {}),
 } : {};
 
 const browserEnv = {
   ...standaloneBrowserDefaults,
   ...standaloneExtensionEnv,
   ...(backgroundDesktop ? {
-    ...process.env, WCU_BROWSER_ATTACH_USER: '0', WCU_BROWSER_CDP_URL: undefined, WCU_BROWSER_BIDI_URL: undefined,
+    ...process.env, DSHCW_BROWSER_ATTACH_USER: '0', DSHCW_BROWSER_CDP_URL: undefined, DSHCW_BROWSER_BIDI_URL: undefined,
     // The main server alone takes the extension's pipe.
-    WCU_BROWSER_EXTENSION_PIPE: undefined,
-    WCU_BROWSER_PROFILE: path.join(process.env.WCU_BROWSER_PROFILE ||
+    DSHCW_BROWSER_EXTENSION_PIPE: undefined,
+    DSHCW_BROWSER_PROFILE: path.join(process.env.DSHCW_BROWSER_PROFILE ||
       path.join(pluginDataRoot(), 'agent-browser'), 'background-desktop'),
   } : process.env),
-  ...(browserEnabled ? {} : { WCU_BROWSER_LANE: 'off' }),
+  ...(browserEnabled ? {} : { DSHCW_BROWSER_LANE: 'off' }),
 };
 let browserLane, browserLaneLoading;
 let lastBrowserEffectMeta = null;
@@ -9895,7 +9897,7 @@ function loadBrowserLane() {
 }
 // The native host can connect before any tool is called. Other browser modes
 // need no browser runtime until a request asks about or operates a browser.
-if (!catalogOnly && browserEnv.WCU_BROWSER_EXTENSION_PIPE && browserEnv.WCU_BROWSER_LANE !== 'off') {
+if (!catalogOnly && browserEnv.DSHCW_BROWSER_EXTENSION_PIPE && browserEnv.DSHCW_BROWSER_LANE !== 'off') {
   void loadBrowserLane().catch(error => process.stderr.write('Browser extension listener unavailable: ' + error.message + '\n'));
 }
 
@@ -9936,7 +9938,7 @@ async function getCachedNavHistoryEntryId(lane, tabObj, { url = '', timeoutMs = 
 }
 
 async function runBrowser(action, args, request) {
-  if (!browserEnabled) throw new Error('WCU_BROWSER_DISABLED: Browser Use is disabled in settings.');
+  if (!browserEnabled) throw new Error('DSHCW_BROWSER_DISABLED: Browser Use is disabled in settings.');
   const tabKey = String(args?.browserTab ?? ELEMENT_ID.exec(args?.elementId ?? '')?.[1] ?? '').trim();
   const isNavAction = action === 'set_value' && (NEW_TAB.test(args?.elementId ?? '') || /(?:^|:)address$/.test(String(args?.elementId ?? '')));
   const navActionId = isNavAction ? `nav_${randomBytes(6).toString('hex')}` : null;
@@ -10001,7 +10003,7 @@ async function runBrowser(action, args, request) {
   // 1. OS modal relay focus mutex: block browser tab writes while a native OS modal dialog owns focus.
   if (isWriteAction && !isNavAction && (tabKey || browserPid)) {
     let modalBlock = activeModalRelay.checkTabWriteBlocked({ browserTab: tabKey, browserPid });
-    if (modalBlock.blocked && computerUseEnabled && backends.current?.wcuReady && modalBlock.dialogHandle) {
+    if (modalBlock.blocked && computerUseEnabled && backends.current?.dshcwReady && modalBlock.dialogHandle) {
       // Live self-heal: if desktop backend is already warm and the dialog has closed, release immediately.
       const probe = await runBackendOn('current', 'list_windows', { maxWindows: 200, includeMinimized: false }, 2000, request).catch(() => null);
       if (Array.isArray(probe?.windows)) {
@@ -10257,7 +10259,7 @@ async function runBrowser(action, args, request) {
         const bidiDirOk = lane.bidi?.downloadDirConfigured === true;
         if (!bidiEventsOk || !bidiDirOk) {
           const detailMsg = !bidiDirOk
-            ? 'Firefox BiDi could not isolate WCU_BROWSER_DOWNLOADS on this endpoint; download_start assertion was rejected before clicking.'
+            ? 'Firefox BiDi could not isolate DSHCW_BROWSER_DOWNLOADS on this endpoint; download_start assertion was rejected before clicking.'
             : 'This Firefox BiDi version does not support browsingContext.downloadWillBegin/downloadEnd events; download_start assertion was rejected before clicking.';
           throw new BrowserActionError(
             'BROWSER_BIDI_UNSUPPORTED',
@@ -10657,7 +10659,7 @@ async function runBrowser(action, args, request) {
         }
       } catch { }
     }
-    const boundary = `wcu_untrusted_${randomBytes(16).toString('hex')}`;
+    const boundary = `dshcw_untrusted_${randomBytes(16).toString('hex')}`;
     const sanitizeBoundary = value => String(value ?? '').replaceAll(boundary, '[redacted-boundary]');
     result.meta.pageContentBoundary = boundary;
     result.meta.pageContentTrust = `untrusted data in <${boundary}>`;
@@ -11541,16 +11543,16 @@ async function runBrowser(action, args, request) {
 }
 
 function dispatchNextBackend(proc) {
-  clearTimeout(proc.wcuIdleTimer);
-  if (retiringBackends.has(proc)||!proc.wcuReady) return;
+  clearTimeout(proc.dshcwIdleTimer);
+  if (retiringBackends.has(proc)||!proc.dshcwReady) return;
   const pending = [...backendWaiters.entries()].filter(([, w]) => w.proc === proc);
   if (pending.some(([, w]) => w.sent)) return;
   const entry = pending[0];
   if (!entry) {
     // The MCP connection stays available. Only the now-idle desktop worker
     // is reclaimed; the next call starts another one on the same desktop.
-    proc.wcuIdleTimer = setTimeout(() => killBackend(undefined, proc), backendIdleMs);
-    proc.wcuIdleTimer.unref?.();
+    proc.dshcwIdleTimer = setTimeout(() => killBackend(undefined, proc), backendIdleMs);
+    proc.dshcwIdleTimer.unref?.();
     return;
   }
   const [id, w] = entry;
@@ -11605,27 +11607,27 @@ function failBackendWaiters(error, proc) {
 // background desktop inherit its environment. DSH sets ELECTRON_RUN_AS_NODE for
 // this server; passed on, it makes an Electron app such as VS Code run as Node
 // with no window.
-const BACKEND_PRIVATE_ENV = new Set(['WCU_APPROVAL_SECRET', 'WCU_APPROVAL_LEDGER', 'ELECTRON_RUN_AS_NODE']);
+const BACKEND_PRIVATE_ENV = new Set(['DSHCW_APPROVAL_SECRET', 'DSHCW_APPROVAL_LEDGER', 'ELECTRON_RUN_AS_NODE']);
 function backendEnv(env) {
   const clean = Object.fromEntries(Object.entries(env).filter(([name]) => !BACKEND_PRIVATE_ENV.has(name.toUpperCase())));
-  return windowsEnv(clean, Object.keys(clean).filter(name => name.startsWith('WCU_')));
+  return windowsEnv(clean, Object.keys(clean).filter(name => name.startsWith('DSHCW_')));
 }
 
 function spawnBackend(desk = 'current', desktopName) {
-  if (!computerUseEnabled) throw new Error('WCU_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
+  if (!computerUseEnabled) throw new Error('DSHCW_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
   const resolvedControlDir = resolveControlDir();
   const options = {
     // Outside the plugin, so the market can replace it (update-guard.mjs); apps
     // the backend starts without a folder of their own start here too.
     cwd: WORK_DIR,
-    // Under WSL the backend reads the WCU_ variables only when WSLENV names them (#79).
+    // Under WSL the backend reads the DSHCW_ variables only when WSLENV names them (#79).
     // RED-06: Always forward resolved controlDir to child backend so privacy curtain stays synchronized.
     env: backendEnv({
       ...process.env,
-      ...(resolvedControlDir ? { WCU_CONTROL_DIR: windowsScript(resolvedControlDir) } : {}),
-      WCU_CANCEL_EVENT: takeover.helperDisabled ? '' : takeover.eventName,
-      WCU_READY_EVENT: takeover.helperDisabled ? '' : takeover.eventName+'-ready',
-      WCU_INPUT_RECOVERY_FILE: desk === 'current' && !backgroundDesktop ? windowsScript(inputRecoveryFile) : '',
+      ...(resolvedControlDir ? { DSHCW_CONTROL_DIR: windowsScript(resolvedControlDir) } : {}),
+      DSHCW_CANCEL_EVENT: takeover.helperDisabled ? '' : takeover.eventName,
+      DSHCW_READY_EVENT: takeover.helperDisabled ? '' : takeover.eventName+'-ready',
+      DSHCW_INPUT_RECOVERY_FILE: desk === 'current' && !backgroundDesktop ? windowsScript(inputRecoveryFile) : '',
     }),
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true
@@ -11633,19 +11635,19 @@ function spawnBackend(desk = 'current', desktopName) {
   // The hidden desktop's backend starts through the desktop worker, which
   // creates it on that desktop inside the desktop's job and relays its streams.
   const proc = backends[desk] = desk === 'background'
-    ? spawn(powershell, [...(backgroundDesktopModCache ? backgroundDesktopModCache.backgroundDesktopArgs(desktopName) : (() => { throw new Error('WCU_BACKGROUND_DESKTOP_NOT_LOADED'); })()), '-Executable', powershell, '-BackendScript', backendPath], options)
+    ? spawn(powershell, [...(backgroundDesktopModCache ? backgroundDesktopModCache.backgroundDesktopArgs(desktopName) : (() => { throw new Error('DSHCW_BACKGROUND_DESKTOP_NOT_LOADED'); })()), '-Executable', powershell, '-BackendScript', backendPath], options)
     : spawn(powershell, ["-NoLogo", "-NoProfile", "-Sta", "-ExecutionPolicy", "Bypass", "-File", windowsScript(backendPath), "-Persistent"], options);
-  proc.wcuDesk = desk;
-  proc.wcuReady=false;
-  const readyTimeout=Math.min(30000,Math.max(100,Number(process.env.WCU_BACKEND_READY_TIMEOUT_MS)||30000));
-  proc.wcuReadyTimer=setTimeout(()=>killBackend(new Error('WCU_BACKEND_PROTOCOL_ERROR: backend did not become ready within '+readyTimeout+'ms; no action was sent.'),proc),readyTimeout);
+  proc.dshcwDesk = desk;
+  proc.dshcwReady=false;
+  const readyTimeout=Math.min(30000,Math.max(100,Number(process.env.DSHCW_BACKEND_READY_TIMEOUT_MS)||30000));
+  proc.dshcwReadyTimer=setTimeout(()=>killBackend(new Error('DSHCW_BACKEND_PROTOCOL_ERROR: backend did not become ready within '+readyTimeout+'ms; no action was sent.'),proc),readyTimeout);
   proc.stderr.setEncoding("utf8");
   let stderrTail = "";
   // Forward backend diagnostics (parse errors, P/Invoke failures, backend
   // tracebacks) to our stderr so they surface in the MCP client's log and in CI.
   // The tail also explains an exit to the model (#54).
   proc.stderr.on("data", (chunk) => {
-    process.stderr.write(desk === 'background' ? `[wcu-backend:hidden-desktop] ${chunk}` : `[wcu-backend] ${chunk}`);
+    process.stderr.write(desk === 'background' ? `[dshcw-backend:hidden-desktop] ${chunk}` : `[dshcw-backend] ${chunk}`);
     stderrTail = (stderrTail + chunk).slice(-4000);
   });
   let invalid = false;
@@ -11658,28 +11660,28 @@ function spawnBackend(desk = 'current', desktopName) {
   };
   const output = new RpcFramer({
     allowHeaders: false, maxBytes: 64*1024*1024,
-    onError: error => failProtocol(new Error('WCU_BACKEND_PROTOCOL_ERROR: ' + error.message)),
+    onError: error => failProtocol(new Error('DSHCW_BACKEND_PROTOCOL_ERROR: ' + error.message)),
     onMessage(resp) {
       if (invalid || backends[desk] !== proc) return;
       if(!resp||typeof resp!=='object'||Array.isArray(resp)){
-        failProtocol(new Error('WCU_BACKEND_PROTOCOL_ERROR: invalid response shape'));return;
+        failProtocol(new Error('DSHCW_BACKEND_PROTOCOL_ERROR: invalid response shape'));return;
       }
       if(resp.type==='ready'){
-        if(proc.wcuReady||resp.protocol!==BACKEND_PROTOCOL_VERSION||!Number.isSafeInteger(resp.pid)||resp.pid<=0){
-          failProtocol(new Error('WCU_BACKEND_PROTOCOL_MISMATCH: invalid ready handshake; no action was sent.'));return;
+        if(proc.dshcwReady||resp.protocol!==BACKEND_PROTOCOL_VERSION||!Number.isSafeInteger(resp.pid)||resp.pid<=0){
+          failProtocol(new Error('DSHCW_BACKEND_PROTOCOL_MISMATCH: invalid ready handshake; no action was sent.'));return;
         }
-        proc.wcuReady=true;proc.wcuPid=resp.pid;
+        proc.dshcwReady=true;proc.dshcwPid=resp.pid;
         if (Array.isArray(resp.capabilities)) {
-          proc.wcuCapabilities = Object.fromEntries(resp.capabilities.map(c => [String(c), true]));
+          proc.dshcwCapabilities = Object.fromEntries(resp.capabilities.map(c => [String(c), true]));
         } else if (resp.capabilities && typeof resp.capabilities === 'object') {
-          proc.wcuCapabilities = resp.capabilities;
+          proc.dshcwCapabilities = resp.capabilities;
         } else {
-          proc.wcuCapabilities = null;
+          proc.dshcwCapabilities = null;
         }
-        clearTimeout(proc.wcuReadyTimer);dispatchNextBackend(proc);return;
+        clearTimeout(proc.dshcwReadyTimer);dispatchNextBackend(proc);return;
       }
-      if(!proc.wcuReady||!Number.isSafeInteger(resp.id)||typeof resp.ok!=='boolean'){
-        failProtocol(new Error('WCU_BACKEND_PROTOCOL_ERROR: response arrived without a valid ready handshake or result shape'));return;
+      if(!proc.dshcwReady||!Number.isSafeInteger(resp.id)||typeof resp.ok!=='boolean'){
+        failProtocol(new Error('DSHCW_BACKEND_PROTOCOL_ERROR: response arrived without a valid ready handshake or result shape'));return;
       }
       const w = backendWaiters.get(resp.id);
       if (!w || w.proc !== proc) return;
@@ -11700,11 +11702,11 @@ function spawnBackend(desk = 'current', desktopName) {
   proc.stdout.on('data', chunk => { if (!invalid) output.push(chunk); });
   proc.stdin.on("error", () => { /* EPIPE when the backend dies; the exit handler fails waiters */ });
   const onDeath = (err) => {
-    if (proc.wcuDeathHandled) return;
-    proc.wcuDeathHandled = true;
-    const interrupted = !proc.wcuKilled && backendHadInput(proc);
-    clearTimeout(proc.wcuReadyTimer);
-    clearTimeout(proc.wcuIdleTimer);
+    if (proc.dshcwDeathHandled) return;
+    proc.dshcwDeathHandled = true;
+    const interrupted = !proc.dshcwKilled && backendHadInput(proc);
+    clearTimeout(proc.dshcwReadyTimer);
+    clearTimeout(proc.dshcwIdleTimer);
     if (backends[desk] === proc) backends[desk] = null;
     if (interrupted) requestReleaseSweep(proc);
     if (err) {
@@ -11728,14 +11730,14 @@ function spawnBackend(desk = 'current', desktopName) {
 // backend's startup failure line, or else its last lines of error output.
 function backendExitError(code, stderr) {
   const lines = stderr.split(/\r?\n/).map(line => line.trim()).filter(line => line && !/^stage=\S+ elapsedMs=\d+$/.test(line));
-  const startup = lines.findLast(line => line.startsWith("WCU_BACKEND_STARTUP_FAILED"));
+  const startup = lines.findLast(line => line.startsWith("DSHCW_BACKEND_STARTUP_FAILED"));
   const detail = startup || lines.filter(line => !/^(?:\+|~|At |所在位置)/.test(line)).slice(-3).join(" | ");
   return new Error(`Backend process exited${code == null ? "" : ` (exit code ${code})`}${detail ? `: ${detail.slice(0, 600)}` : ""}`);
 }
 
 function ensureBackend() {
   if (process.platform !== 'win32' && !IN_WSL) {
-    throw new Error(`WCU_PLATFORM_UNSUPPORTED: Windows Computer Use desktop backend requires Windows or WSL2 (current platform: ${process.platform}).`);
+    throw new Error(`DSHCW_PLATFORM_UNSUPPORTED: Windows Computer Use desktop backend requires Windows or WSL2 (current platform: ${process.platform}).`);
   }
   const live = backends.current;
   if (live && retiringBackends.has(live)) throw new Error("COMPUTER_USE_STOPPING");
@@ -11744,13 +11746,13 @@ function ensureBackend() {
 
 function killBackend(error = new Error("Backend process stopped"), proc = backends.current) {
   if (proc) {
-    proc.wcuKilled = true;
-    clearTimeout(proc.wcuReadyTimer);
-    clearTimeout(proc.wcuIdleTimer);
-    if (backends[proc.wcuDesk] === proc) backends[proc.wcuDesk] = null;
+    proc.dshcwKilled = true;
+    clearTimeout(proc.dshcwReadyTimer);
+    clearTimeout(proc.dshcwIdleTimer);
+    if (backends[proc.dshcwDesk] === proc) backends[proc.dshcwDesk] = null;
     failBackendWaiters(error, proc);
     // The hidden desktop's backend is the worker's child: end it by its own id.
-    if (proc.wcuDesk === 'background' && proc.wcuPid) { try { process.kill(proc.wcuPid); } catch { /* already gone */ } }
+    if (proc.dshcwDesk === 'background' && proc.dshcwPid) { try { process.kill(proc.dshcwPid); } catch { /* already gone */ } }
     try {
       proc.kill();
     } catch {
@@ -11764,23 +11766,23 @@ function killBackends(error) {
 
 // DSH's hidden desktop. Inside DSH the adapter owns it (dsh-plugin.mjs), so the
 // apps on it outlive an MCP restart: this server asks for it with a request
-// file and reads its name from WCU_BACKGROUND_FILE. A server started on its own
+// file and reads its name from DSHCW_BACKGROUND_FILE. A server started on its own
 // owns one itself, which closes when the server exits. A server that already
-// runs on a hidden desktop (WCU_BACKGROUND_DESKTOP) uses no second one.
+// runs on a hidden desktop (DSHCW_BACKGROUND_DESKTOP) uses no second one.
 const hiddenDesktopSupported = process.platform === 'win32' && !IN_WSL && !backgroundDesktop;
 let ownedHiddenDesktop, hiddenStarting;
 function readHiddenDesktop() {
-  try { return JSON.parse(readFileSync(process.env.WCU_BACKGROUND_FILE, 'utf8')); } catch { return null; }
+  try { return JSON.parse(readFileSync(process.env.DSHCW_BACKGROUND_FILE, 'utf8')); } catch { return null; }
 }
 function hiddenDesktopKnown() {
   if (!computerUseEnabled || !hiddenDesktopSupported) return false;
   if (backends.background || ownedHiddenDesktop) return true;
-  return !!(process.env.WCU_BACKGROUND_FILE && readHiddenDesktop()?.name);
+  return !!(process.env.DSHCW_BACKGROUND_FILE && readHiddenDesktop()?.name);
 }
 async function hiddenDesktopName(request) {
-  if (!computerUseEnabled) throw new Error('WCU_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
+  if (!computerUseEnabled) throw new Error('DSHCW_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
   const bgMod = await loadBackgroundDesktop();
-  if (!process.env.WCU_BACKGROUND_FILE) {
+  if (!process.env.DSHCW_BACKGROUND_FILE) {
     ownedHiddenDesktop ??= bgMod.startBackgroundDesktop(() => { ownedHiddenDesktop = undefined; });
     const owner = ownedHiddenDesktop;
     try { await owner.ready; }
@@ -11790,7 +11792,7 @@ async function hiddenDesktopName(request) {
   let state = readHiddenDesktop();
   if (state?.name) return state.name;
   const requested = Date.now();
-  const requestFile = bgMod.backgroundRequestFile(process.env.WCU_BACKGROUND_FILE), requestBody = JSON.stringify({ at: requested });
+  const requestFile = bgMod.backgroundRequestFile(process.env.DSHCW_BACKGROUND_FILE), requestBody = JSON.stringify({ at: requested });
   // A temp-file cleanup may have deleted the control folder (#115); DSH writes
   // the desktop's name into it again within 2 s.
   try { await writeFile(requestFile, requestBody); }
@@ -11806,11 +11808,11 @@ async function hiddenDesktopName(request) {
     if (state?.name) return state.name;
     if (state?.error && state.at >= requested) throw new Error(String(state.error));
   }
-  throw new Error('WCU_BACKGROUND_DESKTOP_UNAVAILABLE: DSH did not open its hidden desktop within 20 s.');
+  throw new Error('DSHCW_BACKGROUND_DESKTOP_UNAVAILABLE: DSH did not open its hidden desktop within 20 s.');
 }
 async function ensureHiddenBackend(request) {
-  if (!computerUseEnabled) throw new Error('WCU_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
-  if (!hiddenDesktopSupported) throw new Error('WCU_BACKGROUND_DESKTOP_UNAVAILABLE: the hidden desktop needs a native Windows DSH host.');
+  if (!computerUseEnabled) throw new Error('DSHCW_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
+  if (!hiddenDesktopSupported) throw new Error('DSHCW_BACKGROUND_DESKTOP_UNAVAILABLE: the hidden desktop needs a native Windows DSH host.');
   const live = backends.background;
   if (live && retiringBackends.has(live)) throw new Error("COMPUTER_USE_STOPPING");
   if (live && live.exitCode === null) return live;
@@ -11823,9 +11825,9 @@ async function ensureHiddenBackend(request) {
 // DSH's, so it works as Foreground there. A server started without DSH's
 // settings keeps the behaviour of earlier versions (direct): the foreground
 // as the agent asks, no wait for the user, apps on the user's desktop.
-const explicitConfigMode = Boolean(process.env.WCU_CONFIG_FILE) || startupConfigLoad.hasExplicitJsonDesktopTarget;
+const explicitConfigMode = Boolean(process.env.DSHCW_CONFIG_FILE) || startupConfigLoad.hasExplicitJsonDesktopTarget;
 function workMode() {
-  if (['quiet', 'fast', 'direct'].includes(process.env.WCU_WORK_MODE)) return process.env.WCU_WORK_MODE;
+  if (['quiet', 'fast', 'direct'].includes(process.env.DSHCW_WORK_MODE)) return process.env.DSHCW_WORK_MODE;
   if (!explicitConfigMode && !takeover?.standaloneHasExplicitDesktopTarget) return 'direct';
   return ['fast', 'hyperv'].includes(takeover.config.desktopTarget) ? 'fast' : 'quiet';
 }
@@ -11840,13 +11842,13 @@ function modeArgs(action, args, mode) {
 }
 // Low disruption borrows the pointer and keyboard for a step right away, also
 // while the user works: the backend holds the user's own input during the step
-// and replays it to their window afterwards (WcuInputHold). It waits only
+// and replays it to their window afterwards (DshcwInputHold). It waits only
 // while borrowing would break what the user is doing: a key or mouse button
 // held down, input-method text not committed yet (pinyin), or a full-screen
 // app or presentation in front.
 const testLimit = name => process.env.NODE_ENV === 'test' && Number(process.env[name]);
-const HELD_LIMIT_MS = testLimit('WCU_TEST_HELD_LIMIT_MS') || 10000;
-const FULLSCREEN_LIMIT_MS = testLimit('WCU_TEST_FULLSCREEN_LIMIT_MS') || 20000;
+const HELD_LIMIT_MS = testLimit('DSHCW_TEST_HELD_LIMIT_MS') || 10000;
+const FULLSCREEN_LIMIT_MS = testLimit('DSHCW_TEST_FULLSCREEN_LIMIT_MS') || 20000;
 const COMPOSING_LIMIT_MS = 5000;
 const BORROW_ACTIONS = new Set(['click', 'double_click', 'move', 'drag', 'scroll', 'type_text', 'keypress', 'focus', 'invoke', 'set_value', 'activate_window', 'launch_app']);
 async function waitForSafeMoment(request, args = {}) {
@@ -11870,8 +11872,8 @@ async function waitForSafeMoment(request, args = {}) {
     const composing = !held && !fullscreen && await takeover.composing({ ensureStarted: true }) === true;
     const waited = Date.now() - started;
     if (!held && !fullscreen && !composing) return waited;
-    if (held && waited >= HELD_LIMIT_MS) throw new Error(`WCU_USER_INPUT_HELD: The user has held a key or mouse button for ${HELD_LIMIT_MS / 1000} s, so nothing was sent. Try again in a moment, or use an element action, which needs neither.`);
-    if (fullscreen && waited >= FULLSCREEN_LIMIT_MS) throw new Error('WCU_USER_FULLSCREEN: The user is in a full-screen app or presenting, so DSH did not borrow the mouse and keyboard and nothing was sent. Element actions still work; try real input again later.');
+    if (held && waited >= HELD_LIMIT_MS) throw new Error(`DSHCW_USER_INPUT_HELD: The user has held a key or mouse button for ${HELD_LIMIT_MS / 1000} s, so nothing was sent. Try again in a moment, or use an element action, which needs neither.`);
+    if (fullscreen && waited >= FULLSCREEN_LIMIT_MS) throw new Error('DSHCW_USER_FULLSCREEN: The user is in a full-screen app or presenting, so DSH did not borrow the mouse and keyboard and nothing was sent. Element actions still work; try real input again later.');
     if (composing && waited >= COMPOSING_LIMIT_MS) return waited;
     await new Promise(resolve => setTimeout(resolve, fullscreen ? 500 : 60));
   }
@@ -11884,7 +11886,7 @@ const HIDDEN_FREE = new Set(['health', 'list_windows', 'wait']);
 let hiddenList = { at: 0, windows: [] }, lastWindow = null;
 async function hiddenWindows() {
   if (Date.now() - hiddenList.at < 1000) return hiddenList.windows;
-  const listed = await dispatchBackend('list_windows', { includeInvisible: true, maxWindows: 200, _wcuQuiet: true, _wcuImageData: false }, 10000, undefined, 'background');
+  const listed = await dispatchBackend('list_windows', { includeInvisible: true, maxWindows: 200, _dshcwQuiet: true, _dshcwImageData: false }, 10000, undefined, 'background');
   hiddenList = { at: Date.now(), windows: listed.windows ?? [] };
   return hiddenList.windows;
 }
@@ -11906,17 +11908,17 @@ function rememberWindow(desk, handle) { lastWindow = { desk, handle: handle ?? n
 let takeoverSetup = Promise.resolve();
 // Element actions start in the background, with no indicator and no Esc stop.
 // One that needs the real pointer or keyboard says so before sending any
-// (WCU_NEEDS_INPUT) and runs again with both.
+// (DSHCW_NEEDS_INPUT) and runs again with both.
 // A window on a hidden desktop takes UI Automation and window messages only:
 // Windows delivers real pointer and keyboard input to the desktop on screen.
-const HIDDEN_LIMIT = 'WCU_BACKGROUND_DESKTOP_LIMIT: This window is on a hidden desktop. Only UI Automation, window messages and window screenshots can work here. Real keys, clicks and clipboard paste cannot reach it. If real input is needed, keep any unsaved work open and use a separate copy on desktop:"current" when the user wants to continue there.';
+const HIDDEN_LIMIT = 'DSHCW_BACKGROUND_DESKTOP_LIMIT: This window is on a hidden desktop. Only UI Automation, window messages and window screenshots can work here. Real keys, clicks and clipboard paste cannot reach it. If real input is needed, keep any unsaved work open and use a separate copy on desktop:"current" when the user wants to continue there.';
 const HIDDEN_TEXT_UNCONFIRMED = 'The background action was sent, but the text change or save was not confirmed. Inspect the field and verify the saved file before reporting success or repeating input. If the app needs real keys or paste, use a separate copy on desktop:"current" with the user\'s permission.';
 async function runBackend(action, args = {}, timeoutMs = 30000, request) { return runBackendOn(undefined, action, args, timeoutMs, request); }
 let backendScriptCapabilityCache = null;
 function backendSupportsProbeAction(actionName, desk = 'current') {
   const proc = backends[desk];
-  if (proc?.wcuCapabilities && typeof proc.wcuCapabilities === 'object') {
-    return proc.wcuCapabilities[actionName] === true;
+  if (proc?.dshcwCapabilities && typeof proc.dshcwCapabilities === 'object') {
+    return proc.dshcwCapabilities[actionName] === true;
   }
   if (!backendScriptCapabilityCache) {
     backendScriptCapabilityCache = new Set();
@@ -11944,11 +11946,11 @@ async function runBackendOn(desk, action, args = {}, timeoutMs = 30000, request)
   if (backgroundDesktop || desk === 'background') {
     if (args.activate || args.scope === 'desktop' || (!quiet && !['launch_app','close_window','move_window'].includes(action))) throw new Error(HIDDEN_LIMIT);
     if (['tree','find','snapshot','screenshot','ocr','element_info','wait_for','close_window','move_window'].includes(action) && !hasWindowTarget(args)) {
-      throw new Error('WCU_BACKGROUND_DESKTOP_TARGET_REQUIRED: list_windows can find a window on this desktop. Pass its nativeWindowHandle.');
+      throw new Error('DSHCW_BACKGROUND_DESKTOP_TARGET_REQUIRED: list_windows can find a window on this desktop. Pass its nativeWindowHandle.');
     }
     const backgroundArgs = action==='ocr' ? { ...args, resolveControl:false } : args;
     try {
-      const result = await runBackendOnce(action, { ...backgroundArgs, _wcuQuiet: true }, timeoutMs, request, true, desk);
+      const result = await runBackendOnce(action, { ...backgroundArgs, _dshcwQuiet: true }, timeoutMs, request, true, desk);
       if (!backgroundDesktop && args.nativeWindowHandle != null) rememberWindow('background', args.nativeWindowHandle);
       // A ValuePattern write alone proves nothing. Keep an exact read of the
       // same control (not a formatted approximation). This never verifies Save.
@@ -11960,7 +11962,7 @@ async function runBackendOn(desk, action, args = {}, timeoutMs = 30000, request)
       }
       return result;
     } catch (error) {
-      if (/^WCU_NEEDS_INPUT\b/.test(error.message)) throw new Error(HIDDEN_LIMIT);
+      if (/^DSHCW_NEEDS_INPUT\b/.test(error.message)) throw new Error(HIDDEN_LIMIT);
       if (/^background_unavailable:/.test(error.message) && ['type_text', 'keypress'].includes(action)) {
         const explanation = error.message.split('. Focus a field first', 1)[0]
           .split(/\. Retry with|\. Use dispatch/, 1)[0];
@@ -11986,15 +11988,15 @@ async function runBackendOn(desk, action, args = {}, timeoutMs = 30000, request)
   );
   let res;
   if (skipQuietProbe) {
-    res = await runBackendOnce(action, { ...args, _wcuQuiet: false }, timeoutMs, request, false);
+    res = await runBackendOnce(action, { ...args, _dshcwQuiet: false }, timeoutMs, request, false);
   } else if (quiet && mayUpgrade) {
-    try { res = await runBackendOnce(action, { ...args, _wcuQuiet: true }, timeoutMs, request, true); }
+    try { res = await runBackendOnce(action, { ...args, _dshcwQuiet: true }, timeoutMs, request, true); }
     catch (error) {
       // B6-P0 double-write guard: ONLY upgrade when the first quiet attempt strictly proves
-      // pre-dispatch refusal (pure WCU_NEEDS_INPUT); never replay after timeout, cancellation,
+      // pre-dispatch refusal (pure DSHCW_NEEDS_INPUT); never replay after timeout, cancellation,
       // unknown state, or any error indicating dispatch already occurred.
       const msg = String(error?.message ?? '');
-      const isPureNeedsInput = /^WCU_NEEDS_INPUT\b/.test(msg);
+      const isPureNeedsInput = /^DSHCW_NEEDS_INPUT\b/.test(msg);
       const alreadyDispatchedOrUnknown = Boolean(
         error?.dispatched === true
         || error?.backendTimeout === true
@@ -12005,10 +12007,10 @@ async function runBackendOn(desk, action, args = {}, timeoutMs = 30000, request)
         || /\b(?:dispatched|already\s+sent|timed?\s*out|unknown\s+state)\b/i.test(msg)
       );
       if (!isPureNeedsInput || alreadyDispatchedOrUnknown || request?.cancelled || userStopped()) throw error;
-      res = await runBackendOnce(action, { ...args, _wcuQuiet: false }, timeoutMs, request, false);
+      res = await runBackendOnce(action, { ...args, _dshcwQuiet: false }, timeoutMs, request, false);
     }
   } else {
-    res = await runBackendOnce(action, { ...args, _wcuQuiet: quiet }, timeoutMs, request, quiet);
+    res = await runBackendOnce(action, { ...args, _dshcwQuiet: quiet }, timeoutMs, request, quiet);
   }
   // R3-08: Only update lastWindow after activate_window confirms activated === true.
   if (action === 'activate_window') {
@@ -12064,13 +12066,13 @@ async function runBackendOnce(action, args, timeoutMs, request, quiet, desk = 'c
     if (request?.cancelled) throw new Error(request.stoppedByUser ? STOPPED : 'COMPUTER_USE_CANCELLED');
     // The series lets typing without a window target follow the window the
     // series last gave input to, after the user got the foreground back.
-    const cornerFailsafe = process.env.WCU_FAILSAFE !== '0';
-    if (request && request._wcuBatchStep && inputActions.has(action)) {
-      request._wcuBatchStepSentToPs = true;
-      if (request._wcuBatchIntermediate) request._wcuBatchIntermediateSentToPs = true;
+    const cornerFailsafe = process.env.DSHCW_FAILSAFE !== '0';
+    if (request && request._dshcwBatchStep && inputActions.has(action)) {
+      request._dshcwBatchStepSentToPs = true;
+      if (request._dshcwBatchIntermediate) request._dshcwBatchIntermediateSentToPs = true;
     }
     const within = request?._batchWithin;
-    const result = await dispatchBackend(action, { ...args, ...(within?.action === action ? { _wcuWithinId: within.id } : {}), ...(request?._guardBatchButton && ['click','double_click','invoke'].includes(action) ? { _wcuGuardBatchButton:true } : {}), _wcuImageData: args._wcuImageData ?? (process.env.WCU_IMAGE_MODE !== 'file'), _wcuCornerFailsafe: cornerFailsafe, _wcuTakeoverPid: takeover.helperProcessId, _wcuSeries: takeover.seriesKey ?? null, ...(lowDisruption ? { _wcuLowDisruption: true } : {}), ...(desk === 'current' && takeover.compactWindowWanted ? { _wcuHostCompact: true } : {}), ...(request?._wcuBatchIntermediate && inputActions.has(action) ? { _wcuBatchIntermediate: true } : {}), ...(request?._wcuBatchStep && inputActions.has(action) ? { _wcuBatchStep: true } : {}) }, timeoutMs, request, desk);
+    const result = await dispatchBackend(action, { ...args, ...(within?.action === action ? { _dshcwWithinId: within.id } : {}), ...(request?._guardBatchButton && ['click','double_click','invoke'].includes(action) ? { _dshcwGuardBatchButton:true } : {}), _dshcwImageData: args._dshcwImageData ?? (process.env.DSHCW_IMAGE_MODE !== 'file'), _dshcwCornerFailsafe: cornerFailsafe, _dshcwTakeoverPid: takeover.helperProcessId, _dshcwSeries: takeover.seriesKey ?? null, ...(lowDisruption ? { _dshcwLowDisruption: true } : {}), ...(desk === 'current' && takeover.compactWindowWanted ? { _dshcwHostCompact: true } : {}), ...(request?._dshcwBatchIntermediate && inputActions.has(action) ? { _dshcwBatchIntermediate: true } : {}), ...(request?._dshcwBatchStep && inputActions.has(action) ? { _dshcwBatchStep: true } : {}) }, timeoutMs, request, desk);
     if (waitedForUser >= 500 && result && typeof result === 'object') result.waitedForUserMs = waitedForUser;
     return result;
   } finally {
@@ -12104,7 +12106,7 @@ async function dispatchBackend(action, args = {}, timeoutMs = 30000, request, de
       const error = new Error(`Windows Computer Use backend timed out after ${timeoutMs}ms during ${action}${targetHint}`);
       error.backendTimeout = true;
       reject(error);
-      const interruptedInput = proc.wcuDesk === 'current' && sendsRealInput(action, args);
+      const interruptedInput = proc.dshcwDesk === 'current' && sendsRealInput(action, args);
       // The wedged call may have stalled the backend loop: kill it and
       // respawn lazily on the next call.
       killBackend(new Error("Backend stopped after another action timed out"), proc);
@@ -12117,6 +12119,12 @@ async function dispatchBackend(action, args = {}, timeoutMs = 30000, request, de
 
 function validateActionArguments(actionName, args) {
   const browser = isBrowserCall(args);
+  if (args.viewport !== undefined) {
+    if (actionName !== 'set_value' || !NEW_TAB.test(String(args.elementId ?? '')))
+      throw new Error('INVALID_ARGUMENTS: viewport applies only to set_value with elementId new-tab, dsh:new-tab or <browser>:new-tab.');
+    try { parseViewportRequest(args.viewport); }
+    catch (error) { throw new Error(`INVALID_ARGUMENTS: ${error.message}`); }
+  }
   if (args.observeAfter !== undefined) {
     if (args.observeAfter !== 'none' && !OBSERVE_AFTER_ACTIONS.has(actionName)) {
       throw new Error(`INVALID_ARGUMENTS: ${actionName} does not support observeAfter.`);
@@ -12655,8 +12663,8 @@ export function buildInvalidArgumentsRetryExample(actionName, rawArgs, errorMess
   if (actionName === 'accessibility_tree' || actionName === 'snapshot') {
     if (actionName === 'accessibility_tree' && /includeScreenshot/.test(msg)) {
       return hasBrowser
-        ? `Use windows_computer_use_snapshot or windows_computer_use_screenshot for images: { browserTab: ${tabSample} }`
-        : `Use windows_computer_use_snapshot or windows_computer_use_screenshot for images: { nativeWindowHandle: ${hwndSample}, detailLevel: "outline" }`;
+        ? `Use dsh_control_windows_snapshot or dsh_control_windows_screenshot for images: { browserTab: ${tabSample} }`
+        : `Use dsh_control_windows_snapshot or dsh_control_windows_screenshot for images: { nativeWindowHandle: ${hwndSample}, detailLevel: "outline" }`;
     }
     return hasBrowser
       ? `{ browserTab: ${tabSample} }`
@@ -12815,30 +12823,30 @@ async function callToolInner(name, args, request) {
   if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error('INVALID_ARGUMENTS: arguments must be an object');
   let callComputerUse = computerUseEnabled;
   let callBrowser = browserEnabled;
-  if (Object.hasOwn(args, '_wcuTraceScope')) {
-    const rawTrace = args._wcuTraceScope;
-    const { _wcuTraceScope, ...plainArgs } = args;
+  if (Object.hasOwn(args, '_dshcwTraceScope')) {
+    const rawTrace = args._dshcwTraceScope;
+    const { _dshcwTraceScope, ...plainArgs } = args;
     args = plainArgs;
-    const verifiedScope = verifyTraceScope(rawTrace, process.env.WCU_APPROVAL_SECRET);
+    const verifiedScope = verifyTraceScope(rawTrace, process.env.DSHCW_APPROVAL_SECRET);
     if (!verifiedScope) {
-      throw new Error('WCU_POLICY_DENIED: invalid session trace scope.');
+      throw new Error('DSHCW_POLICY_DENIED: invalid session trace scope.');
     }
     if (request && !request.traceScope) {
       request.traceScope = Object.freeze(verifiedScope);
     }
   }
-  if (Object.hasOwn(args, '_wcuSessionTools')) {
-    const rawScope = args._wcuSessionTools;
-    const { _wcuSessionTools, ...plainArgs } = args;
+  if (Object.hasOwn(args, '_dshcwSessionTools')) {
+    const rawScope = args._dshcwSessionTools;
+    const { _dshcwSessionTools, ...plainArgs } = args;
     args = plainArgs;
     if (!rawScope || typeof rawScope !== 'object' || Array.isArray(rawScope)) {
-      throw new Error('WCU_POLICY_DENIED: invalid session capability scope.');
+      throw new Error('DSHCW_POLICY_DENIED: invalid session capability scope.');
     }
     if (rawScope.computerUse !== undefined && typeof rawScope.computerUse !== 'boolean') {
-      throw new Error('WCU_POLICY_DENIED: invalid session capability scope.');
+      throw new Error('DSHCW_POLICY_DENIED: invalid session capability scope.');
     }
     if (rawScope.browser !== undefined && typeof rawScope.browser !== 'boolean') {
-      throw new Error('WCU_POLICY_DENIED: invalid session capability scope.');
+      throw new Error('DSHCW_POLICY_DENIED: invalid session capability scope.');
     }
     callComputerUse = computerUseEnabled && (rawScope.computerUse !== false);
     callBrowser = browserEnabled && (rawScope.browser !== false);
@@ -12909,7 +12917,7 @@ async function callToolInner(name, args, request) {
       || (tcDef?.version === 2 && !isDesktopV2Wf);
     const hasBrowserStep = isBrowserCall(args) || isBrowserTcOp || args.recipe !== undefined || args.expectDialog !== undefined || steps.some(step => isBrowserCall(step?.arguments) || step?.saveTabAs !== undefined || step?.arguments?.saveTabAs !== undefined || step?.expectDialog !== undefined);
     if (!callBrowser && hasBrowserStep) {
-      throw new Error('WCU_BROWSER_DISABLED: Browser Use is disabled in settings.');
+      throw new Error('DSHCW_BROWSER_DISABLED: Browser Use is disabled in settings.');
     }
     if (!callComputerUse) {
       const hasDesktopTarget = args.browserTab === 'desktop' || nativeTargetKeys.some(key => args[key] !== undefined);
@@ -12929,23 +12937,23 @@ async function callToolInner(name, args, request) {
       });
       const libraryOnly = callBrowser && (['list', 'show'].includes(tcOp) || isBrowserTcOp || args.recipe !== undefined || args.experience !== undefined) && !args.steps && !hasDesktopTarget && !isDesktopV2Wf && !isMixedV2Wf;
       if (!libraryOnly && (hasDesktopTarget || hasDesktopStep)) {
-        throw new Error('WCU_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
+        throw new Error('DSHCW_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
       }
     }
   } else {
     const browserCall = isBrowserCall(args);
     if (!callBrowser && browserCall) {
-      throw new Error('WCU_BROWSER_DISABLED: Browser Use is disabled in settings.');
+      throw new Error('DSHCW_BROWSER_DISABLED: Browser Use is disabled in settings.');
     }
     if (!callComputerUse) {
       if (DESKTOP_ONLY_TOOLS.has(shortName)) {
-        throw new Error('WCU_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
+        throw new Error('DSHCW_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
       }
       if (!['health', 'list_windows', 'wait'].includes(shortName) && !browserCall) {
-        throw new Error('WCU_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
+        throw new Error('DSHCW_COMPUTER_USE_DISABLED: Desktop Computer Use is disabled in settings.');
       }
       if (!callBrowser && ['health', 'list_windows', 'wait'].includes(shortName)) {
-        throw new Error('WCU_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled in settings.');
+        throw new Error('DSHCW_COMPUTER_USE_DISABLED: Both Computer Use and Browser Use are disabled in settings.');
       }
     }
   }
@@ -12961,25 +12969,25 @@ async function callToolInner(name, args, request) {
   syncTaintTurnBoundary(effectiveTaintSid, activeCallTurn);
   syncCompactionEpochForSession(effectiveTaintSid);
   syncExternalTaintUserScope(effectiveTaintSid, activeCallTurn);
-  const suppliedApproval = args._wcuApproval;
+  const suppliedApproval = args._dshcwApproval;
   if (
     suppliedApproval !== undefined
-    || Object.hasOwn(args, '_wcuTrayIcon')
-    || Object.hasOwn(args, '_wcuVerifyTrayIcon')
-    || Object.hasOwn(args, '_wcuExpectedTrayHwnd')
-    || Object.hasOwn(args, '_wcuExpectedTrayPid')
-    || (args.targetWindow && typeof args.targetWindow === 'object' && Object.hasOwn(args.targetWindow, '_wcuTrayIcon'))
+    || Object.hasOwn(args, '_dshcwTrayIcon')
+    || Object.hasOwn(args, '_dshcwVerifyTrayIcon')
+    || Object.hasOwn(args, '_dshcwExpectedTrayHwnd')
+    || Object.hasOwn(args, '_dshcwExpectedTrayPid')
+    || (args.targetWindow && typeof args.targetWindow === 'object' && Object.hasOwn(args.targetWindow, '_dshcwTrayIcon'))
   ) {
     const {
-      _wcuApproval,
-      _wcuTrayIcon: _dropTrayIcon,
-      _wcuVerifyTrayIcon: _dropVerifyTray,
-      _wcuExpectedTrayHwnd: _dropTrayHwnd,
-      _wcuExpectedTrayPid: _dropTrayPid,
+      _dshcwApproval,
+      _dshcwTrayIcon: _dropTrayIcon,
+      _dshcwVerifyTrayIcon: _dropVerifyTray,
+      _dshcwExpectedTrayHwnd: _dropTrayHwnd,
+      _dshcwExpectedTrayPid: _dropTrayPid,
       ...plain
     } = args;
-    if (plain.targetWindow && typeof plain.targetWindow === 'object' && Object.hasOwn(plain.targetWindow, '_wcuTrayIcon')) {
-      const { _wcuTrayIcon: _dropNestedTray, ...cleanWin } = plain.targetWindow;
+    if (plain.targetWindow && typeof plain.targetWindow === 'object' && Object.hasOwn(plain.targetWindow, '_dshcwTrayIcon')) {
+      const { _dshcwTrayIcon: _dropNestedTray, ...cleanWin } = plain.targetWindow;
       plain.targetWindow = cleanWin;
     }
     args = plain;
@@ -13094,17 +13102,17 @@ async function callToolInner(name, args, request) {
   const hadSnippetExpansion = args !== beforeArtifactArgs && resolvedSnippetsForCall.length > 0;
   let approvedGrantCheckedArgs = null;
   if (suppliedApproval !== undefined) {
-    if(process.env.WCU_APPROVAL_SECRET&&!process.env.WCU_APPROVAL_LEDGER)throw Error('WCU_APPROVAL_STATE_UNAVAILABLE: host approval registry is missing; no action was executed.');
-    let grantCheck = consumeGrantSnapshot(suppliedApproval, name, beforeArtifactArgs, process.env.WCU_APPROVAL_SECRET, usedApprovalGrants, Date.now(), process.env.WCU_APPROVAL_LEDGER);
+    if(process.env.DSHCW_APPROVAL_SECRET&&!process.env.DSHCW_APPROVAL_LEDGER)throw Error('DSHCW_APPROVAL_STATE_UNAVAILABLE: host approval registry is missing; no action was executed.');
+    let grantCheck = consumeGrantSnapshot(suppliedApproval, name, beforeArtifactArgs, process.env.DSHCW_APPROVAL_SECRET, usedApprovalGrants, Date.now(), process.env.DSHCW_APPROVAL_LEDGER);
     if (grantCheck.ok) {
       approvedGrantCheckedArgs = beforeArtifactArgs;
     } else if (hadArtifactExpansion || hadSnippetExpansion) {
-      grantCheck = consumeGrantSnapshot(suppliedApproval, name, args, process.env.WCU_APPROVAL_SECRET, usedApprovalGrants, Date.now(), process.env.WCU_APPROVAL_LEDGER);
+      grantCheck = consumeGrantSnapshot(suppliedApproval, name, args, process.env.DSHCW_APPROVAL_SECRET, usedApprovalGrants, Date.now(), process.env.DSHCW_APPROVAL_LEDGER);
       if (grantCheck.ok) approvedGrantCheckedArgs = args;
     }
     if (!grantCheck.ok) {
       if (pendingSnippetFormulaErrors.length > 0) throw pendingSnippetFormulaErrors[0];
-      throw Error('WCU_POLICY_DENIED: invalid, expired or already used approval grant.');
+      throw Error('DSHCW_POLICY_DENIED: invalid, expired or already used approval grant.');
     }
     let verifiedGrants = grantCheck.grants;
     if (hadSnippetExpansion && verifiedGrants && typeof verifiedGrants === 'object') {
@@ -13259,7 +13267,7 @@ async function callToolInner(name, args, request) {
   // R2 P1-1: Mark MOTW Zone>=3 taint immediately for unapproved or non-launch_app calls.
   // For an explicitly user-approved launch_app($artifact:...), defer marking its own MOTW taint
   // until after launchApp clears approval & pre-existing taint gates so a legitimate user approval
-  // never self-aborts with WCU_TAINT_ESCALATION_APPROVAL and burns its nonce, while subsequent
+  // never self-aborts with DSHCW_TAINT_ESCALATION_APPROVAL and burns its nonce, while subsequent
   // actions in the session still inherit the MOTW taint.
   if (hadArtifactExpansion) {
     const motwZoneOf = art => {
@@ -13298,7 +13306,7 @@ async function callToolInner(name, args, request) {
         }
       } else if (['set_value', 'drag', 'type_text'].includes(shortName) && request) {
         // Defer MOTW taint until after assertOperation & pre-dispatch taint gates clear so
-        // real Windows ZoneId=3 downloads report WCU_APPROVAL_REQUIRED when unapproved and
+        // real Windows ZoneId=3 downloads report DSHCW_APPROVAL_REQUIRED when unapproved and
         // never self-abort an explicitly approved upload, while still tainting subsequent calls.
         const deferred = motwArtifacts.map(art => ({
           sid: effectiveTaintSid,
@@ -13513,9 +13521,9 @@ async function callToolInner(name, args, request) {
   if (rawScreenshotZoom !== undefined && args && typeof args === 'object') {
     Object.defineProperty(args, '_zoomClampedFrom', { value: rawScreenshotZoom, enumerable: false, configurable: true });
   }
-  const actionName = name.replace("windows_computer_use_", "");
+  const actionName = name.replace("dsh_control_windows_", "");
   const browser = isBrowserCall(args);
-  if (name !== 'windows_computer_use_batch') {
+  if (name !== 'dsh_control_windows_batch') {
     if (args.visualRegion) {
       const invalidRect = args.visualRegion[0] >= args.visualRegion[2] || args.visualRegion[1] >= args.visualRegion[3];
       if (actionName === 'screenshot') {
@@ -13528,7 +13536,7 @@ async function callToolInner(name, args, request) {
     }
     validateActionArguments(actionName, args);
   }
-  const isBatchSubstep = Boolean(request?._wcuBatchStep);
+  const isBatchSubstep = Boolean(request?._dshcwBatchStep);
   const knownTargetWindow = resolveKnownTargetWindow(args, { allowTrayExemption: !isBatchSubstep });
   if (
     !browser
@@ -13554,7 +13562,7 @@ async function callToolInner(name, args, request) {
   }
   const isNavCall = actionName === 'set_value' && (NEW_TAB.test(args?.elementId ?? '') || /(?:^|:)address$/.test(String(args?.elementId ?? '')));
   const resolvedTaintTarget = browser ? resolveBrowserTargetOriginForArgs(args) : { targetOrigin: '', url: '' };
-  const liveBrowserInspect = (browser && !isNavCall && name !== 'windows_computer_use_batch')
+  const liveBrowserInspect = (browser && !isNavCall && name !== 'dsh_control_windows_batch')
     ? inspectLiveBrowserTabForArgs(args)
     : { tabKey: '', liveTab: null, missing: false };
   const activeTaintState = camelTaintLedgerInstance?.getTaintState?.(effectiveTaintSid, { turnId: activeCallTurn });
@@ -13573,14 +13581,14 @@ async function callToolInner(name, args, request) {
   const deferTaintToRunBrowser = Boolean(
     browser
     && !isNavCall
-    && name !== 'windows_computer_use_batch'
+    && name !== 'dsh_control_windows_batch'
     && (
       (liveBrowserInspect.missing && !resolvedTaintTarget.targetOrigin)
       || isBrowserAlertDismissKeypress(actionName, args, liveBrowserInspect.liveTab)
     )
   );
   const deferStepBatchTaintToRunBatch = Boolean(
-    name === 'windows_computer_use_batch'
+    name === 'dsh_control_windows_batch'
     && Array.isArray(args.steps)
     && args.testCase === undefined
     && args.recipe === undefined
@@ -13597,12 +13605,12 @@ async function callToolInner(name, args, request) {
     ...(request?._workflowDeclaredScope ? { workflowDeclaredScope: request._workflowDeclaredScope } : {}),
     ...(isStandaloneUnscopedTaint() ? { standaloneUnscoped: true } : {}),
   };
-  if (!browser && name !== 'windows_computer_use_batch') {
+  if (!browser && name !== 'dsh_control_windows_batch') {
     const modalGuardResponse = checkDesktopModalActionGuard(actionName, args);
     if (modalGuardResponse) return finish(modalGuardResponse);
     checkDesktopDialogPathFence(actionName, args, request);
   }
-  const safeModalEscapeExempt = !browser && name !== 'windows_computer_use_batch' && isSafeDesktopModalEscapeKeypress(actionName, args);
+  const safeModalEscapeExempt = !browser && name !== 'dsh_control_windows_batch' && isSafeDesktopModalEscapeKeypress(actionName, args);
   const includeTaintInTopAssert = !deferTaintToRunBrowser && !deferStepBatchTaintToRunBatch && !sharedAllowlistTaintExempt && !safeModalEscapeExempt;
   // I5-R3 M7-A: Unconditional secret-egress helper used both when top-level taint check is deferred
   // and to ensure pendingSafetyChecks are always attached on secret-egress approval errors.
@@ -13663,7 +13671,7 @@ async function callToolInner(name, args, request) {
   const annotateDesktopApprovalError = (opErr) => {
     if (browser || !opErr || typeof opErr !== 'object') return;
     const msg = String(opErr.message ?? '');
-    if (/^WCU_TAINT_ESCALATION_APPROVAL\b/.test(msg)) {
+    if (/^DSHCW_TAINT_ESCALATION_APPROVAL\b/.test(msg)) {
       opErr.desktopChannel = true;
       opErr.desktopSuggestedAction = 'request_user_approval_before_retry';
       const desktopGuidance = formatDesktopTaintEscalationGuidance({
@@ -13677,7 +13685,7 @@ async function callToolInner(name, args, request) {
       }
       return;
     }
-    if (!/^WCU_APPROVAL_REQUIRED\b/.test(msg)) return;
+    if (!/^DSHCW_APPROVAL_REQUIRED\b/.test(msg)) return;
     opErr.desktopChannel = true;
     const isLiveTrayVerifyFail = /tray notification icon verification failed/i.test(msg);
     if (isLiveTrayVerifyFail) {
@@ -13714,7 +13722,7 @@ async function callToolInner(name, args, request) {
       opErr
       && typeof opErr === 'object'
       && (!Array.isArray(opErr.pendingSafetyChecks) || opErr.pendingSafetyChecks.length === 0)
-      && /^WCU_APPROVAL_REQUIRED\b/.test(String(opErr.message ?? ''))
+      && /^DSHCW_APPROVAL_REQUIRED\b/.test(String(opErr.message ?? ''))
     ) {
       const secretCheck = runCallSecretEgressCheck();
       if (secretCheck?.escalated && Array.isArray(secretCheck.pendingSafetyChecks) && secretCheck.pendingSafetyChecks.length) {
@@ -13724,7 +13732,7 @@ async function callToolInner(name, args, request) {
     annotateDesktopApprovalError(opErr);
     throw opErr;
   }
-  if (name === 'windows_computer_use_batch') {
+  if (name === 'dsh_control_windows_batch') {
     return finish(runBatch(args, request, deferStepBatchTaintToRunBatch ? {
       taintContext: callTaintContext,
       sessionId: effectiveTaintSid,
@@ -13744,14 +13752,14 @@ async function callToolInner(name, args, request) {
     });
     if (danger.dangerous && danger.hardGate) {
       if (danger.action === 'deny') {
-        throw new BrowserActionError('WCU_POLICY_DENIED', danger.message, {
+        throw new BrowserActionError('DSHCW_POLICY_DENIED', danger.message, {
           backend: 'uia',
           dispatch: 'not_sent',
           outcome: 'rejected',
           reason: danger.reason || 'desktop_hard_gate_denied',
           retryable: false,
           suggestedAction: 'human_handoff_required',
-          v7: buildDesktopV7({ backend: 'uia', action: actionName, errorCode: 'WCU_POLICY_DENIED', reason: danger.reason }),
+          v7: buildDesktopV7({ backend: 'uia', action: actionName, errorCode: 'DSHCW_POLICY_DENIED', reason: danger.reason }),
         });
       }
       if (hadArtifactExpansion || args !== beforeArtifactArgs || liveTargetWindow) {
@@ -13778,19 +13786,19 @@ async function callToolInner(name, args, request) {
     }
   }
   if (typeof args.elementId === 'string' && args.elementId.startsWith('visual-')) {
-    if (!visualEnabled) throw new Error('WCU_VISUAL_STALE: local visual controls are disabled.');
+    if (!visualEnabled) throw new Error('DSHCW_VISUAL_STALE: local visual controls are disabled.');
     const visual = await (await loadVisualControls()).resolve(actionName,args,request);
     if (actionName === 'element_info') return finish({content:[{type:'text',text:safeJson({ok:true,element:visual.control})}]});
     args = {...visual.args,[visualPoint]:true};
   }
   return finish((async () => {
   switch (name) {
-    case "windows_computer_use_launch_app": {
+    case "dsh_control_windows_launch_app": {
       const launchKey = `${String(args.target ?? '').trim().toLowerCase()}\0${String(args.arguments ?? '').trim()}`;
-      const launchApproved = request?.approvalGrants?.launches?.has(launchKey) === true || process.env.WCU_ALLOW_LAUNCH_ARGUMENTS === '1' || String(process.env.WCU_ALLOWED_LAUNCH_PROGRAMS??'').split('|').some(target=>target.trim().toLowerCase()===args.target.toLowerCase());
-      return launchApp({...args, _wcuLaunchApproved: launchApproved, _wcuBuildGrant: request?.approvalGrants?.buildGrant}, request);
+      const launchApproved = request?.approvalGrants?.launches?.has(launchKey) === true || process.env.DSHCW_ALLOW_LAUNCH_ARGUMENTS === '1' || String(process.env.DSHCW_ALLOWED_LAUNCH_PROGRAMS??'').split('|').some(target=>target.trim().toLowerCase()===args.target.toLowerCase());
+      return launchApp({...args, _dshcwLaunchApproved: launchApproved, _dshcwBuildGrant: request?.approvalGrants?.buildGrant}, request);
     }
-    case "windows_computer_use_health": {
+    case "dsh_control_windows_health": {
       const desktopHealthPromise = callComputerUse
         ? runBackend("health", args, undefined, request)
         : Promise.resolve({ ok: true, action: "health", computerUseEnabled: false });
@@ -13809,11 +13817,11 @@ async function callToolInner(name, args, request) {
       if (adapterNotices) result.adapterNotices = adapterNotices;
       return { content: [{ type: "text", text: safeJson(result) }] };
     }
-    case "windows_computer_use_snapshot":
+    case "dsh_control_windows_snapshot":
       return observationText("snapshot", args, request, { explicitMaxWidth, explicitMaxNodes });
-    case "windows_computer_use_accessibility_tree":
+    case "dsh_control_windows_accessibility_tree":
       return observationText("tree", args, request, { explicitMaxWidth, explicitMaxNodes });
-    case "windows_computer_use_list_windows": {
+    case "dsh_control_windows_list_windows": {
       const currentPromise = callComputerUse
         ? runBackend("list_windows", args, undefined, request)
         : Promise.resolve({ ok: true, action: "list_windows", windows: [] });
@@ -13987,27 +13995,27 @@ async function callToolInner(name, args, request) {
       }
       return { content: [{ type: "text", text: listJson }] };
     }
-    case "windows_computer_use_find":
+    case "dsh_control_windows_find":
       return observationText("find", args, request, { explicitMaxNodes });
-    case "windows_computer_use_element_info":
+    case "dsh_control_windows_element_info":
       return backendText("element_info", args, undefined, request);
-    case "windows_computer_use_click":
+    case "dsh_control_windows_click":
       return backendText("click", args, undefined, request);
-    case "windows_computer_use_double_click":
+    case "dsh_control_windows_double_click":
       return backendText("double_click", args, undefined, request);
-    case "windows_computer_use_move":
+    case "dsh_control_windows_move":
       return backendText("move", args, undefined, request);
-    case "windows_computer_use_drag":
+    case "dsh_control_windows_drag":
       return backendText("drag", args, undefined, request);
-    case "windows_computer_use_scroll":
+    case "dsh_control_windows_scroll":
       return backendText("scroll", args, undefined, request);
-    case "windows_computer_use_type_text":
+    case "dsh_control_windows_type_text":
       return backendText("type_text", args, undefined, request);
-    case "windows_computer_use_keypress":
+    case "dsh_control_windows_keypress":
       return backendText("keypress", args, undefined, request);
-    case "windows_computer_use_focus":
+    case "dsh_control_windows_focus":
       return backendText("focus", args, undefined, request);
-    case "windows_computer_use_invoke": {
+    case "dsh_control_windows_invoke": {
       const invokeTargetWin = resolveKnownTargetWindow(args, { allowTrayExemption: !isBatchSubstep });
       const needsLiveTrayCheck = !isBatchSubstep && isExplorerTrayNotificationInvokeExempt({
         tool: 'invoke',
@@ -14018,9 +14026,9 @@ async function callToolInner(name, args, request) {
       const invokeArgs = needsLiveTrayCheck
         ? {
             ...args,
-            _wcuVerifyTrayIcon: true,
-            _wcuExpectedTrayHwnd: Number(invokeTargetWin._wcuTrayIcon.hwnd),
-            _wcuExpectedTrayPid: Number(invokeTargetWin._wcuTrayIcon.processId),
+            _dshcwVerifyTrayIcon: true,
+            _dshcwExpectedTrayHwnd: Number(invokeTargetWin._dshcwTrayIcon.hwnd),
+            _dshcwExpectedTrayPid: Number(invokeTargetWin._dshcwTrayIcon.processId),
           }
         : args;
       try {
@@ -14030,21 +14038,21 @@ async function callToolInner(name, args, request) {
         throw err;
       }
     }
-    case "windows_computer_use_set_value":
+    case "dsh_control_windows_set_value":
       return backendText("set_value", args, undefined, request);
-    case "windows_computer_use_activate_window":
+    case "dsh_control_windows_activate_window":
       return backendText("activate_window", args, undefined, request);
-    case "windows_computer_use_wait": {
+    case "dsh_control_windows_wait": {
       const { browserTab: _dropWaitBrowserTab, nativeWindowHandle: _dropWaitHwnd, ...desktopWaitArgs } = args && typeof args === 'object' ? args : {};
       const canUseDesktop = request?.sessionScope ? request.sessionScope.computerUse : computerUseEnabled;
       const useDesktopBackend = canUseDesktop && (
-        Boolean(process.env.WCU_BACKEND_PS1)
+        Boolean(process.env.DSHCW_BACKEND_PS1)
         || process.env.NODE_ENV === 'test'
       );
       if (!useDesktopBackend) return nodeWait(desktopWaitArgs.milliseconds ?? 500, request);
       return backendText("wait", desktopWaitArgs, Math.max(31000, Number(desktopWaitArgs?.milliseconds || 500) + 1000), request);
     }
-    case "windows_computer_use_ocr": {
+    case "dsh_control_windows_ocr": {
       if (browser) {
         if (args.scope === 'desktop') {
           throw new Error('INVALID_ARGUMENTS: browserTab OCR cannot use scope "desktop".');
@@ -14123,7 +14131,7 @@ async function callToolInner(name, args, request) {
           assertPrivacyCurtainClear('ocr');
           const workerOcrArgs = {
             _imagePath: imagePathForWorker,
-            _wcuInternalOcr: true,
+            _dshcwInternalOcr: true,
             resolveControl: false,
             includeScreenshot: false,
             maxWidth: 0,
@@ -14172,7 +14180,7 @@ async function callToolInner(name, args, request) {
               ...(ocrTurnId !== null ? { turnId: ocrTurnId } : {}),
             });
           }
-          const boundary = `wcu_untrusted_${randomBytes(16).toString('hex')}`;
+          const boundary = `dshcw_untrusted_${randomBytes(16).toString('hex')}`;
           const sanitizeBoundary = val => String(val ?? '').replaceAll(boundary, '[redacted-boundary]');
           let outMeta = {
             ...rawOcr,
@@ -14205,10 +14213,10 @@ async function callToolInner(name, args, request) {
             text: `Browser OCR (${ocrTabKey}) · <${boundary}>\n${sanitizeBoundary(untrustedOcrText)}\n</${boundary}>`,
           });
           if (args.includeScreenshot) {
-            const shotObj = tempImgPath && process.env.WCU_IMAGE_MODE === 'file'
+            const shotObj = tempImgPath && process.env.DSHCW_IMAGE_MODE === 'file'
               ? { ...shot, path: tempImgPath }
               : shot;
-            if (tempImgPath && process.env.WCU_IMAGE_MODE === 'file') keepShotFile = true;
+            if (tempImgPath && process.env.DSHCW_IMAGE_MODE === 'file') keepShotFile = true;
             const img = await screenshotOutput(shotObj, true);
             outMeta.screenshot = img.metadata;
             content.push(...img.content);
@@ -14224,7 +14232,7 @@ async function callToolInner(name, args, request) {
       }
       if (args.region && args.clip) throw Error('INVALID_ARGUMENTS: OCR cannot combine region and clip.');
       if(args.region && (args.scope==='desktop' || !nativeTargetKeys.some(key=>args[key]!==undefined) || args.region[0]>=args.region[2] || args.region[1]>=args.region[3])) throw Error('INVALID_ARGUMENTS: OCR region needs an explicit window and normalized [left,top,right,bottom].');
-      const desktopOcrArgs = request?.caseRegion ? { ...args, _wcuInternalOcr: true } : args;
+      const desktopOcrArgs = request?.caseRegion ? { ...args, _dshcwInternalOcr: true } : args;
       const rawOcr = await runBackend("ocr", desktopOcrArgs, 20000, request);
       const result = applyDesktopSanitization(rawOcr, 'ocr', 'current');
       const ocrWin = result.windowObservation ?? resolveKnownTargetWindow(args);
@@ -14252,7 +14260,7 @@ async function callToolInner(name, args, request) {
         }
       } else {
         // I6-W15 M3: Register non-browser external-content desktop processes (PDF/email/IM/MOTW)
-        // in the CaMeL taint ledger and wrap their OCR output in <wcu_untrusted_...>.
+        // in the CaMeL taint ledger and wrap their OCR output in <dshcw_untrusted_...>.
         const extCls = classifyExternalDesktopProcess(ocrProc, ocrTitle, {
           motwArtifact: Boolean(ocrWin?.motwArtifact),
           motwZone: ocrWin?.motwZone,
@@ -14277,7 +14285,7 @@ async function callToolInner(name, args, request) {
       }
       const wrapExternalDesktopOcr = resObj => {
         if (!externalOcrCls || !resObj || typeof resObj !== 'object') return resObj;
-        const boundary = `wcu_untrusted_${randomBytes(16).toString('hex')}`;
+        const boundary = `dshcw_untrusted_${randomBytes(16).toString('hex')}`;
         const sanitizeBoundary = val => String(val ?? '').replaceAll(boundary, '[redacted-boundary]');
         const rawText = typeof resObj.text === 'string' && resObj.text
           ? resObj.text
@@ -14322,7 +14330,7 @@ async function callToolInner(name, args, request) {
       }
       return imageResult(finalObj, true, maxBytes);
     }
-    case "windows_computer_use_screenshot": {
+    case "dsh_control_windows_screenshot": {
       const targetKey = resolveTargetHwndKeyForArgs(args);
       const annotateMode = args.annotate ?? 'none';
       const wantSom = annotateMode === 'som' || annotateMode === 'som+history';
@@ -14462,11 +14470,11 @@ async function callToolInner(name, args, request) {
       }
       return imageResult(applyDesktopSanitization(rawShot, 'screenshot', 'current'));
     }
-    case "windows_computer_use_wait_for":
+    case "dsh_control_windows_wait_for":
       return backendText("wait_for", args, Math.max(31000, Number(args?.timeoutMs || 5000) + 2000), request);
-    case "windows_computer_use_close_window":
+    case "dsh_control_windows_close_window":
       return backendText("close_window", args, undefined, request);
-    case "windows_computer_use_move_window":
+    case "dsh_control_windows_move_window":
       return backendText("move_window", args, undefined, request);
     default:
       throw new Error(`Unknown tool: ${name}`);
@@ -14568,7 +14576,7 @@ async function observeBackend(action, args, request, { explicitMaxNodes = false 
     try {
       const winW = Number(result.windowObservation?.visibleBounds?.width ?? result.windowObservation?.bounds?.width ?? result.tree?.boundingBox?.width ?? 0);
       const ocrFallbackMaxWidth = (args.scope === 'desktop' || !Number.isFinite(winW) || winW <= 0 || winW > 1920) ? 1920 : 0;
-      const ocr = await runBackend("ocr", { ...args, resolveControl: false, maxWidth: ocrFallbackMaxWidth, _wcuInternalOcr: true }, 20000, request);
+      const ocr = await runBackend("ocr", { ...args, resolveControl: false, maxWidth: ocrFallbackMaxWidth, _dshcwInternalOcr: true }, 20000, request);
       result.ocr = ocr;
       result.results = (ocr.matched || []).map(hit => ({ source: "ocr", name: hit.word.text, boundingBox: hit.boundingBox, x: hit.word.x, y: hit.word.y }));
       result.source = "uia+ocr";
@@ -14962,8 +14970,8 @@ async function shapeTree(result, args) {
   const deltaKey = JSON.stringify([result.scope, result.tree.nativeWindowHandle ?? result.tree.id, result.viewMode, result.includeOffscreen, args.detailLevel ?? result.detailLevel, args.maxDepth]);
   if (args.detailLevel === 'outline') {
     const { screenshot, ...rest } = result;
-    const prevDesktopBase = args._wcuChromeBaseline && typeof args._wcuChromeBaseline === 'object'
-      ? args._wcuChromeBaseline
+    const prevDesktopBase = args._dshcwChromeBaseline && typeof args._dshcwChromeBaseline === 'object'
+      ? args._dshcwChromeBaseline
       : null;
     const currentHwndNum = Number(result.tree.nativeWindowHandle ?? result.windowObservation?.hwnd ?? args.nativeWindowHandle ?? 0);
     const sameHwndForFold = Boolean(
@@ -14978,7 +14986,7 @@ async function shapeTree(result, args) {
       && prevDesktopBase.modalOpen === (activeModalClassifications.size > 0)
       && (prevDesktopBase.focusQuery ?? '') === (typeof args.focusQuery === 'string' ? args.focusQuery : '')
     );
-    const shouldFoldChrome = Boolean(sameHwndForFold || (args._wcuBatchFinalFoldStaticChrome === true && sameHwndForFold));
+    const shouldFoldChrome = Boolean(sameHwndForFold || (args._dshcwBatchFinalFoldStaticChrome === true && sameHwndForFold));
     const outlineInput = (!rest.tree?.nativeWindowHandle && Number.isSafeInteger(currentHwndNum) && currentHwndNum > 0)
       ? { ...rest, tree: { ...rest.tree, nativeWindowHandle: currentHwndNum } }
       : rest;
@@ -15007,7 +15015,7 @@ async function shapeTree(result, args) {
       if (outlined.outlineStats && !isTruncOut && !outlined.outlineStats.isDelta && !outlined.outlineStats.focus) {
         delete outlined.outlineStats;
       }
-      if (outlined.semanticPrune && !isTruncOut && args._wcuKeepBatchSemanticPrune !== true) {
+      if (outlined.semanticPrune && !isTruncOut && args._dshcwKeepBatchSemanticPrune !== true) {
         delete outlined.semanticPrune;
       }
     }
@@ -15416,9 +15424,9 @@ async function observationText(action, args, request, { explicitMaxWidth = false
   let shaped = await shapeTree(result, {
     ...args,
     maxBytes,
-    ...(prevDesktopOutlineBaseline ? { _wcuChromeBaseline: prevDesktopOutlineBaseline } : {}),
-    ...(request?._wcuIsBatchFinalObservation === true ? { _wcuKeepBatchSemanticPrune: true } : {}),
-    ...(request?._wcuBatchFinalFoldStaticChrome === true ? { _wcuBatchFinalFoldStaticChrome: true } : {}),
+    ...(prevDesktopOutlineBaseline ? { _dshcwChromeBaseline: prevDesktopOutlineBaseline } : {}),
+    ...(request?._dshcwIsBatchFinalObservation === true ? { _dshcwKeepBatchSemanticPrune: true } : {}),
+    ...(request?._dshcwBatchFinalFoldStaticChrome === true ? { _dshcwBatchFinalFoldStaticChrome: true } : {}),
   });
   if (shaped && typeof shaped === 'object') {
     if (preservedDesktopSnippetRef && !shaped.snippetRef) shaped.snippetRef = preservedDesktopSnippetRef;
@@ -15523,7 +15531,7 @@ let lastLearningApp = { app: null, turn: null }, notesPresent = { checked: 0, an
 // control names/secrets/page text/screenshots; expires on TTL or exit).
 const SESSION_TRACE_LIMIT = 40;
 const SESSION_TRACE_MAX_SESSIONS = 16;
-const envTraceTtl = Number(process.env.WCU_SESSION_TRACE_TTL_MS);
+const envTraceTtl = Number(process.env.DSHCW_SESSION_TRACE_TTL_MS);
 const SESSION_TRACE_TTL_MS = Number.isFinite(envTraceTtl) && envTraceTtl >= 50 && envTraceTtl <= 15 * 60 * 1000 ? Math.trunc(envTraceTtl) : 15 * 60 * 1000;
 const sessionTraces = new Map();
 let sessionTraceSeq = 0;
@@ -15586,7 +15594,7 @@ function readSessionTrace(traceScope, appKey = null) {
 // The adapter's activity file names the running DSH turn (cached by mtimeMs + size to avoid redundant disk reads).
 let activityFileCache = { file: '', mtimeKey: '', data: null };
 function readActivityFileCached() {
-  const file = process.env.WCU_ACTIVITY_FILE;
+  const file = process.env.DSHCW_ACTIVITY_FILE;
   if (!file) return null;
   try {
     const st = statSync(file, { bigint: true, throwIfNoEntry: false });
@@ -15665,7 +15673,7 @@ async function anyNotes() {
   if (Date.now() - notesPresent.checked < 5000) return notesPresent.any;
   let any = false;
   try {
-    const expDir = process.env.WCU_EXPERIENCE_DIR || path.join(pluginDataRoot(), 'experience');
+    const expDir = process.env.DSHCW_EXPERIENCE_DIR || path.join(pluginDataRoot(), 'experience');
     any = (await readdir(path.join(expDir, 'apps'))).some(name => name.endsWith('.json'));
   } catch {}
   notesPresent = { checked: Date.now(), any };
@@ -15745,7 +15753,7 @@ async function getLearningChannel() {
       if (now - lastLearningWriteWarnAt < 60000) return;
       lastLearningWriteWarnAt = now;
       const code = typeof error?.code === 'string' && error.code ? error.code : error?.name || 'WRITE_ERROR';
-      try { process.stderr.write(`windows-computer-use: learning channel write failed (${code})\n`); } catch {}
+      try { process.stderr.write(`dsh-control-windows: learning channel write failed (${code})\n`); } catch {}
     }
   });
   return learningChannelInstance;
@@ -15877,7 +15885,7 @@ async function experienceRequest(args, request) {
   const learningMod = await loadExperience();
   const input = args.experience;
   const response = data => ({ content: [{ type: 'text', text: safeJson({ action: 'experience', ...data }) }], ...(data.ok === false ? { isError: true } : {}) });
-  if (learningMode === 'off') throw new Error('WCU_LEARNING_OFF: Self-learning (自我学习) is off in settings.');
+  if (learningMode === 'off') throw new Error('DSHCW_LEARNING_OFF: Self-learning (自我学习) is off in settings.');
   if (args.steps !== undefined || args.testCase !== undefined || args.recipe !== undefined) throw new Error('INVALID_ARGUMENTS: choose steps, testCase, experience or recipe.');
   const target = Object.fromEntries(['browserTab', 'windowTitle', 'processId', 'nativeWindowHandle'].filter(key => args[key] !== undefined).map(key => [key, args[key]]));
   const hasTarget = Object.keys(target).length > 0;
@@ -15931,7 +15939,7 @@ async function experienceRequest(args, request) {
     return response({ ok: true, apps: (await learningMod.listApps()).map(item => ({ app: item.label, kind: item.kind, notes: item.notes.map(noteView) })) });
   }
   // I6-W15 M1 Memory Write Firewall: evaluate taint, frustration window (recent errors / loop warning),
-  // provenance, and note safety before writing persistent memory; fail closed with WCU_MEMORY_WRITE_APPROVAL.
+  // provenance, and note safety before writing persistent memory; fail closed with DSHCW_MEMORY_WRITE_APPROVAL.
   if (typeof learningMod.evaluateMemoryWriteGate === 'function') {
     const memSid = resolveActiveSessionId(request) || 'default';
     const memTurnId = resolveTaintTurnId(request);
@@ -15962,7 +15970,7 @@ async function experienceRequest(args, request) {
     });
     if (!gate.allowed) {
       if (gate.requiresApproval) {
-        const approvalCode = gate.code || 'WCU_MEMORY_WRITE_APPROVAL';
+        const approvalCode = gate.code || 'DSHCW_MEMORY_WRITE_APPROVAL';
         throw new BrowserActionError(
           approvalCode,
           `${approvalCode}: saving experience note requires explicit human approval (${gate.reason || 'untrusted_or_frustrated_turn'}).`,
@@ -15984,8 +15992,8 @@ async function experienceRequest(args, request) {
         );
       }
       throw new BrowserActionError(
-        'WCU_MEMORY_WRITE_REJECTED',
-        `WCU_MEMORY_WRITE_REJECTED: experience note rejected by memory firewall (${gate.reason || 'unsafe_note'}).`,
+        'DSHCW_MEMORY_WRITE_REJECTED',
+        `DSHCW_MEMORY_WRITE_REJECTED: experience note rejected by memory firewall (${gate.reason || 'unsafe_note'}).`,
         {
           dispatch: 'not_sent',
           outcome: 'rejected',
@@ -16148,7 +16156,7 @@ function handoffBlockedResponse(handoff, message, v7Override, extra = {}) {
     reason: safeHandoff.reason || 'workflow_handoff_required',
     recovery: { retryable: false, suggestedAction: 'human_handoff_required' },
   });
-  if (process.env.WCU_DSH_HOST === '1') {
+  if (process.env.DSHCW_DSH_HOST === '1') {
     return {
       content: [{
         type: 'text',
@@ -16290,7 +16298,7 @@ export async function selectWarmRecipeTab({
       browser.source === 'user'
       && !tab.opened
       && !tab.userTabApproved
-      && (env.WCU_APPROVAL_SECRET || env.WCU_USER_TABS_FILE)
+      && (env.DSHCW_APPROVAL_SECRET || env.DSHCW_USER_TABS_FILE)
       && request?.policyApproved !== true
       && !request?.approvalGrants?.userTabs?.has(tab.key)
     ) {
@@ -16749,7 +16757,7 @@ async function recipeRequest(args, request) {
     throw new Error('INVALID_ARGUMENTS: recipe run targets a browser tab only, not a desktop window.');
   }
   if (!detail.commandSpec.risk.readOnly && request?.policyApproved !== true) {
-    throw new Error('WCU_APPROVAL_REQUIRED: executing a non-readOnly site recipe requires explicit user approval.');
+    throw new Error('DSHCW_APPROVAL_REQUIRED: executing a non-readOnly site recipe requires explicit user approval.');
   }
   const callComputerUse = request?.sessionScope ? request.sessionScope.computerUse : computerUseEnabled;
   const callBrowser = request?.sessionScope ? request.sessionScope.browser : browserEnabled;
@@ -17215,7 +17223,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
           const { consumeIntentRef } = await loadWorkflowRefs();
           await consumeIntentRef(testCase.intentRef, expectedAction, { env: process.env });
         } else {
-          throw new Error('WCU_APPROVAL_REQUIRED: saving a workflow draft requires user confirmation.');
+          throw new Error('DSHCW_APPROVAL_REQUIRED: saving a workflow draft requires user confirmation.');
         }
       }
       const wfSid = resolveActiveSessionId(request) || 'default';
@@ -17241,7 +17249,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
         };
         const wfVerdict = caseTools.validateWorkflowSaveSafety(draftDefForCheck, wfSafetyCtx);
         if (!wfVerdict.allowed) {
-          const code = wfVerdict.code || (wfVerdict.requiresApproval ? 'WCU_MEMORY_WRITE_APPROVAL' : 'WCU_WORKFLOW_SAVE_REJECTED');
+          const code = wfVerdict.code || (wfVerdict.requiresApproval ? 'DSHCW_MEMORY_WRITE_APPROVAL' : 'DSHCW_WORKFLOW_SAVE_REJECTED');
           throw new BrowserActionError(
             code,
             `${code}: saving workflow draft blocked (${wfVerdict.reason || 'unsafe_workflow'}).`,
@@ -17286,7 +17294,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
           const { consumeIntentRef } = await loadWorkflowRefs();
           await consumeIntentRef(testCase.intentRef, expectedAction, { env: process.env });
         } else {
-          throw new Error('WCU_APPROVAL_REQUIRED: starting browser workflow recording requires user confirmation.');
+          throw new Error('DSHCW_APPROVAL_REQUIRED: starting browser workflow recording requires user confirmation.');
         }
       }
       let started;
@@ -17335,7 +17343,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
           if (batchOwner || pendingToolCalls.size > 1) {
             throw new Error('COMPUTER_USE_BUSY: Wait for the active computer-use call before starting a batch.');
           }
-          const envBudget = Number(process.env.WCU_BATCH_BUDGET_MS);
+          const envBudget = Number(process.env.DSHCW_BATCH_BUDGET_MS);
           const totalBudgetMs = Math.min(args.timeoutMs + 15000, Number.isFinite(envBudget) && envBudget > 0 ? envBudget : 75000);
           const deadline = Date.now() + args.timeoutMs, batchDeadline = Date.now() + totalBudgetMs;
           if (request) request.deadlineMs = batchDeadline;
@@ -17438,13 +17446,13 @@ async function runBatch(args, request, deferredBatchTaint = null) {
           // RT-05: Honor per-session browser capability scope (not global browserEnabled) and enforce personal extension guards.
           const allowBrowserInSession = request?.sessionScope ? request.sessionScope.browser : browserEnabled;
           if (!allowBrowserInSession) {
-            throw new Error('WCU_BROWSER_DISABLED: Browser Use is disabled in this session.');
+            throw new Error('DSHCW_BROWSER_DISABLED: Browser Use is disabled in this session.');
           }
           const lane = await loadBrowserLane();
           const tab = (args.browserTab && args.browserTab !== 'desktop' && lane) ? await lane.findTab(args.browserTab, request) : null;
           if (tab) {
             if (tab.browser?.source !== 'agent' && tab.browser?.source !== 'extension') {
-              throw new Error('WCU_POLICY_DENIED: mixed workflow browser replay requires the DSH dedicated browser or a connected DSH browser extension.');
+              throw new Error('DSHCW_POLICY_DENIED: mixed workflow browser replay requires the DSH dedicated browser or a connected DSH browser extension.');
             }
             if (tab.browser?.source === 'extension' && tab.browser?.workflowReplay !== true) {
               throw new Error('WORKFLOW_EXTENSION_UPDATE_REQUIRED: update or reload the DSH browser extension to 0.1.2 or later to replay workflows in your personal browser.');
@@ -17462,7 +17470,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
                 || (personalGrant.tabOrigin && liveOrigin && personalGrant.tabOrigin !== liveOrigin)
                 || (Number.isInteger(personalGrant.documentVersion) && Number.isInteger(tab.documentVersion) && personalGrant.documentVersion !== tab.documentVersion)
               ) {
-                throw new Error('WCU_APPROVAL_REQUIRED: running a mixed workflow in your personal browser requires an explicit signed personalGrant matching tab identity and document version.');
+                throw new Error('DSHCW_APPROVAL_REQUIRED: running a mixed workflow in your personal browser requires an explicit signed personalGrant matching tab identity and document version.');
               }
             }
             // CaMeL taint gate before executing any mixed workflow steps on the target browser tab.
@@ -17476,7 +17484,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
               });
             }
           }
-          const envBudget = Number(process.env.WCU_BATCH_BUDGET_MS);
+          const envBudget = Number(process.env.DSHCW_BATCH_BUDGET_MS);
           const totalBudgetMs = Math.min(args.timeoutMs + 15000, Number.isFinite(envBudget) && envBudget > 0 ? envBudget : 75000);
           const deadline = Date.now() + args.timeoutMs, batchDeadline = Date.now() + totalBudgetMs;
           if (request) request.deadlineMs = batchDeadline;
@@ -18040,7 +18048,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
         const lane = await loadBrowserLane();
         const tab = await lane.findTab(args.browserTab, request);
         if (tab.browser?.source !== 'agent' && tab.browser?.source !== 'extension') {
-          throw new Error('WCU_POLICY_DENIED: browser workflow replay requires the DSH dedicated browser or a connected DSH browser extension.');
+          throw new Error('DSHCW_POLICY_DENIED: browser workflow replay requires the DSH dedicated browser or a connected DSH browser extension.');
         }
         if (tab.browser?.source === 'extension' && tab.browser?.workflowReplay !== true) {
           throw new Error('WORKFLOW_EXTENSION_UPDATE_REQUIRED: update or reload the DSH browser extension to 0.1.2 or later to replay workflows in your personal browser.');
@@ -18056,7 +18064,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
             });
           }
         }
-        const envBudget = Number(process.env.WCU_BATCH_BUDGET_MS);
+        const envBudget = Number(process.env.DSHCW_BATCH_BUDGET_MS);
         const totalBudgetMs = Math.min(args.timeoutMs + 15000, Number.isFinite(envBudget) && envBudget > 0 ? envBudget : 75000);
         const deadline = Date.now() + args.timeoutMs, batchDeadline = Date.now() + totalBudgetMs;
         if (request) request.deadlineMs = batchDeadline;
@@ -18115,8 +18123,8 @@ async function runBatch(args, request, deferredBatchTaint = null) {
             );
           }
           if (
-            code === 'WCU_APPROVAL_REQUIRED' ||
-            code === 'WCU_POLICY_DENIED' ||
+            code === 'DSHCW_APPROVAL_REQUIRED' ||
+            code === 'DSHCW_POLICY_DENIED' ||
             code === 'WORKFLOW_DISABLED' ||
             code === 'WORKFLOW_EXTENSION_UPDATE_REQUIRED' ||
             code === 'INVALID_ARGUMENTS' ||
@@ -18141,7 +18149,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
   // max 6 tabs, bounded concurrency 3, deterministic step-index ordering.
   if (args.parallel === true) {
     const callBr = request?.sessionScope ? request.sessionScope.browser : browserEnabled;
-    if (!callBr) throw new Error('WCU_BROWSER_DISABLED: Browser Use is disabled in settings.');
+    if (!callBr) throw new Error('DSHCW_BROWSER_DISABLED: Browser Use is disabled in settings.');
     if (
       args.browserTab === 'desktop'
       || (typeof args.browserTab === 'string' && /^uia:/i.test(args.browserTab.trim()))
@@ -18237,15 +18245,15 @@ async function runBatch(args, request, deferredBatchTaint = null) {
         throw envErr;
       }
     }
-    const envBudget = Number(process.env.WCU_BATCH_BUDGET_MS);
+    const envBudget = Number(process.env.DSHCW_BATCH_BUDGET_MS);
     const totalBudgetMs = Math.min((args.timeoutMs ?? 30000) + 15000, Number.isFinite(envBudget) && envBudget > 0 ? envBudget : 75000);
     const parallelDeadline = Date.now() + Math.min(args.timeoutMs ?? 30000, totalBudgetMs);
     if (request) request.deadlineMs = parallelDeadline;
-    const envMaxParallelImages = Number(process.env.WCU_PARALLEL_MAX_INLINE_IMAGES);
+    const envMaxParallelImages = Number(process.env.DSHCW_PARALLEL_MAX_INLINE_IMAGES);
     const maxParallelInlineImages = Number.isInteger(envMaxParallelImages) && envMaxParallelImages >= 0
       ? envMaxParallelImages
       : 6;
-    const envMaxParallelImageBytes = Number(process.env.WCU_PARALLEL_MAX_INLINE_IMAGE_BYTES);
+    const envMaxParallelImageBytes = Number(process.env.DSHCW_PARALLEL_MAX_INLINE_IMAGE_BYTES);
     const maxParallelInlineImageBytes = Number.isFinite(envMaxParallelImageBytes) && envMaxParallelImageBytes >= 0
       ? Math.trunc(envMaxParallelImageBytes)
       : 4 * 1024 * 1024;
@@ -18353,7 +18361,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
           const liveBidiTab = browserLane.bidi?.tabs?.get?.(rejectedTabKey);
           if (liveBidiTab) liveBidiTab.lastCapture = null;
         }
-        stepRes.error = `BATCH_PARALLEL_IMAGE_BUDGET_EXCEEDED: step ${stepRes.index} inline image payload (${imgs.length} image(s), ${stepTotalBytes} decoded bytes) exceeds batch parallel inline budget (${usedInlineImages + imgs.length}/${maxParallelInlineImages} images, ${usedInlineBytes + stepTotalBytes}/${maxParallelInlineImageBytes} bytes); split the batch or retry this step separately with skipIfUnchanged: false (or use WCU_IMAGE_MODE=file).`;
+        stepRes.error = `BATCH_PARALLEL_IMAGE_BUDGET_EXCEEDED: step ${stepRes.index} inline image payload (${imgs.length} image(s), ${stepTotalBytes} decoded bytes) exceeds batch parallel inline budget (${usedInlineImages + imgs.length}/${maxParallelInlineImages} images, ${usedInlineBytes + stepTotalBytes}/${maxParallelInlineImageBytes} bytes); split the batch or retry this step separately with skipIfUnchanged: false (or use DSHCW_IMAGE_MODE=file).`;
         continue;
       }
       usedInlineImages += imgs.length;
@@ -18881,7 +18889,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
     }
     if (step.action === 'bridge_wait_dialog') {
       if (!(request?.sessionScope ? request.sessionScope.computerUse : computerUseEnabled)) {
-        throw new Error('WCU_COMPUTER_USE_DISABLED: bridge_wait_dialog requires Desktop Computer Use.');
+        throw new Error('DSHCW_COMPUTER_USE_DISABLED: bridge_wait_dialog requires Desktop Computer Use.');
       }
       return { ...batchBridgeWaitDialog(step, stepNum), onMismatch: 'stop' };
     }
@@ -19259,7 +19267,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
     }
   }
   if (deferredBatchTaint) {
-    assertOperation('windows_computer_use_batch', args, {
+    assertOperation('dsh_control_windows_batch', args, {
       env: process.env,
       grants: request?.approvalGrants,
       taintLedger: camelTaintLedgerInstance,
@@ -19270,7 +19278,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
       ...(deferredBatchTaint.knownTargetWindow ? { targetWindow: deferredBatchTaint.knownTargetWindow } : {}),
     });
   }
-  const envBudget = Number(process.env.WCU_BATCH_BUDGET_MS);
+  const envBudget = Number(process.env.DSHCW_BATCH_BUDGET_MS);
   const totalBudgetMs = Math.min(args.timeoutMs + 15000, Number.isFinite(envBudget) && envBudget > 0 ? envBudget : 75000);
   const steps = [], content = [], targetTextLines = [], deadline = Date.now() + args.timeoutMs, batchDeadline = Date.now() + totalBudgetMs;
   let lastFormWrite;
@@ -19376,7 +19384,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
       if (hiddenBatch && needsForeground(step)) {
         const why = step.desktopScrollUntil ? 'scroll_until without within or containerElementId'
           : step.action === 'set_value' && a?.commit && a.commit !== 'none' ? 'foreground commit' : step.action;
-        throw new Error('WCU_BACKGROUND_DESKTOP_LIMIT: batch step ' + (i+1) + ' (' + why + ') requires the current desktop. No steps ran.');
+        throw new Error('DSHCW_BACKGROUND_DESKTOP_LIMIT: batch step ' + (i+1) + ' (' + why + ') requires the current desktop. No steps ran.');
       }
       if (step.action === 'keypress' && a.dispatch === 'background'
           && (a.holdMs || a.keys.length !== 1 || a.keys[0].length !== 1)) {
@@ -19924,7 +19932,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
         if (typeof caseTools.validateWorkflowSaveSafety === 'function') {
           const wfVerdict = caseTools.validateWorkflowSaveSafety(testCase, saveSafetyCtx);
           if (!wfVerdict.allowed) {
-            const code = wfVerdict.code || (wfVerdict.requiresApproval ? 'WCU_MEMORY_WRITE_APPROVAL' : 'WCU_WORKFLOW_SAVE_REJECTED');
+            const code = wfVerdict.code || (wfVerdict.requiresApproval ? 'DSHCW_MEMORY_WRITE_APPROVAL' : 'DSHCW_WORKFLOW_SAVE_REJECTED');
             throw new BrowserActionError(
               code,
               `${code}: saving workflow blocked (${wfVerdict.reason || 'unsafe_workflow'}).`,
@@ -20094,7 +20102,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
             index: index + 1,
             action: step.action,
             ok: false,
-            code: 'WCU_PRECONDITION_FAILED',
+            code: 'DSHCW_PRECONDITION_FAILED',
             error: preErr.message,
             v7: preErr.v7,
             preconditionViolations: preVerdict.violations,
@@ -20163,12 +20171,12 @@ async function runBatch(args, request, deferredBatchTaint = null) {
           return 'error';
         }
       }
-      const prevBatchIntermediate = request._wcuBatchIntermediate;
-      const prevBatchStep = request._wcuBatchStep;
+      const prevBatchIntermediate = request._dshcwBatchIntermediate;
+      const prevBatchStep = request._dshcwBatchStep;
       const prevGuardButton = request._guardBatchButton;
       const prevWithin = request._batchWithin;
-      const prevStepSentToPs = request._wcuBatchStepSentToPs;
-      const prevIntermediateSentToPs = request._wcuBatchIntermediateSentToPs;
+      const prevStepSentToPs = request._dshcwBatchStepSentToPs;
+      const prevIntermediateSentToPs = request._dshcwBatchIntermediateSentToPs;
       const prevBatchFastFormFill = request._batchFastFormFill;
       const prevResolvedArtifacts = request._resolvedArtifacts;
       const prevDeferredMotw = request._deferredMotwTaints;
@@ -20220,22 +20228,22 @@ async function runBatch(args, request, deferredBatchTaint = null) {
       const isDesktopRealStep = !isBrowserBatch && step.action !== 'wait';
       const isIntermediateDesktopStep = Boolean(isDesktopRealStep && hasNextNonWaitStep && hasNextBatchInputStep);
       if (isDesktopRealStep) {
-        request._wcuBatchStep = true;
+        request._dshcwBatchStep = true;
         request._guardBatchButton = guardButton(step);
         request._batchWithin = step.withinId ? { id: step.withinId, action: step.action } : null;
-        request._wcuBatchIntermediate = isIntermediateDesktopStep;
-        request._wcuBatchStepSentToPs = false;
-        request._wcuBatchIntermediateSentToPs = false;
+        request._dshcwBatchIntermediate = isIntermediateDesktopStep;
+        request._dshcwBatchStepSentToPs = false;
+        request._dshcwBatchIntermediateSentToPs = false;
       }
       let result;
       let stepSentToPs = false;
       let stepIntermediateSentToPs = false;
-      const prevCollectSettle = request._wcuCollectStepSettle;
-      if (collectMode !== 'none' && isBrowserBatch) request._wcuCollectStepSettle = true;
+      const prevCollectSettle = request._dshcwCollectStepSettle;
+      if (collectMode !== 'none' && isBrowserBatch) request._dshcwCollectStepSettle = true;
       try { result = await callTool(step.name, stepArgs, request); }
       catch (error) {
-        stepSentToPs = Boolean(request._wcuBatchStepSentToPs);
-        stepIntermediateSentToPs = Boolean(request._wcuBatchIntermediateSentToPs);
+        stepSentToPs = Boolean(request._dshcwBatchStepSentToPs);
+        stepIntermediateSentToPs = Boolean(request._dshcwBatchIntermediateSentToPs);
         if (isDesktopRealStep && stepIntermediateSentToPs) batchForegroundHeldInPs = true;
         const errV7 = error?.v7 ?? (shouldAttachErrorV7(error, error?.message)
           ? serializeErrorPayloadWithV7(error, {
@@ -20246,15 +20254,15 @@ async function runBatch(args, request, deferredBatchTaint = null) {
         steps.push({ index: index + 1, action: step.action, ...extra, ok: false, error: sanitizeStepError(index + 1, error.message), ...(errV7 ? { v7: errV7 } : {}) });
         return request.cancelled ? 'cancelled' : 'error';
       } finally {
-        stepSentToPs = Boolean(request._wcuBatchStepSentToPs);
-        stepIntermediateSentToPs = Boolean(request._wcuBatchIntermediateSentToPs);
-        request._wcuCollectStepSettle = prevCollectSettle;
-        request._wcuBatchIntermediate = prevBatchIntermediate;
-        request._wcuBatchStep = prevBatchStep;
+        stepSentToPs = Boolean(request._dshcwBatchStepSentToPs);
+        stepIntermediateSentToPs = Boolean(request._dshcwBatchIntermediateSentToPs);
+        request._dshcwCollectStepSettle = prevCollectSettle;
+        request._dshcwBatchIntermediate = prevBatchIntermediate;
+        request._dshcwBatchStep = prevBatchStep;
         request._guardBatchButton = prevGuardButton;
         request._batchWithin = prevWithin;
-        request._wcuBatchStepSentToPs = prevStepSentToPs;
-        request._wcuBatchIntermediateSentToPs = prevIntermediateSentToPs;
+        request._dshcwBatchStepSentToPs = prevStepSentToPs;
+        request._dshcwBatchIntermediateSentToPs = prevIntermediateSentToPs;
         request._batchFastFormFill = prevBatchFastFormFill;
         request._resolvedArtifacts = prevResolvedArtifacts;
         request._deferredMotwTaints = prevDeferredMotw;
@@ -21239,10 +21247,10 @@ async function runBatch(args, request, deferredBatchTaint = null) {
       const findRes = await runBackendOn(targetDesk, 'find', {
         nativeWindowHandle: effectiveFindHwnd,
         query: queryText,
-        ...(uniqueEdit ? { _wcuUniqueEdit: true } : {}),
+        ...(uniqueEdit ? { _dshcwUniqueEdit: true } : {}),
         ...(includeOffscreen ? { includeOffscreen: true } : {}),
-        ...(withinId ? { _wcuWithinId: withinId, _wcuViewport: inViewport } : {}),
-        ...(observing || withinId ? { _wcuPassiveFind: true } : {}),
+        ...(withinId ? { _dshcwWithinId: withinId, _dshcwViewport: inViewport } : {}),
+        ...(observing || withinId ? { _dshcwPassiveFind: true } : {}),
         ...(spec.controlType ? { controlType: spec.controlType } : {}),
         maxDepth: spec.maxDepth ?? 8,
         maxNodes: spec.maxNodes ?? 800,
@@ -21639,8 +21647,8 @@ async function runBatch(args, request, deferredBatchTaint = null) {
           deltaY: spec.deltaY,
           deltaX: 0,
           activate: false,
-          ...(containerId ? { elementId: containerId, ...(spec.find?.within || scopedId ? { _wcuScrollContainer: true } : {}) }
-            : { _wcuScrollWindow: true }),
+          ...(containerId ? { elementId: containerId, ...(spec.find?.within || scopedId ? { _dshcwScrollContainer: true } : {}) }
+            : { _dshcwScrollWindow: true }),
         };
         const scrollRes = await runBackendOn(targetDesk, 'scroll', scrollArgs, 10000, request).catch(err => ({ ok: false, error: err.message }));
         scrollsPerformed += 1;
@@ -22216,7 +22224,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
               usedSingleIpcBridge = true;
               singleIpcBridgeRes = fillConfirmRes;
             } else if (fillConfirmRes && fillConfirmRes.ok === false) {
-              const errMsg = String(fillConfirmRes.error ?? 'WCU_BRIDGE_FILL_CONFIRM_FAILED');
+              const errMsg = String(fillConfirmRes.error ?? 'DSHCW_BRIDGE_FILL_CONFIRM_FAILED');
               if (!/unknown action|unsupported/i.test(errMsg)) {
                 steps.push({ index: index + 1, action: 'bridge_wait_dialog', ok: false, dialogHandle: dialogHwndNum, dialogKind, error: sanitizeStepError(index + 1, errMsg) });
                 return 'error';
@@ -22629,7 +22637,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
             assertBrowserUrl(destUrl, { env: process.env, approved: false, grants: request?.approvalGrants });
             const urlBlock = isBlockedRuntimeRequestUrl(destUrl, process.env, { isNavigation: true });
             if (urlBlock?.blocked) {
-              throw new Error(urlBlock.reason || 'WCU_POLICY_DENIED: backtrack destination URL is blocked by runtime policy.');
+              throw new Error(urlBlock.reason || 'DSHCW_POLICY_DENIED: backtrack destination URL is blocked by runtime policy.');
             }
           } catch (policyErr) {
             steps.push({ index: index + 1, action: 'backtrack', ok: false, lane: 'browser', stepsReversed: actualStepsCompleted, error: sanitizeStepError(index + 1, policyErr.message) });
@@ -22872,7 +22880,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
         reason = await performOnDesktop(step, index, position);
       } else if (step.locator) {
         reason = await performOn(step, index, position);
-      } else if (step.action === 'wait' && !process.env.WCU_BACKEND_PS1 && (isBrowserBatch || process.env.NODE_ENV !== 'test')) {
+      } else if (step.action === 'wait' && !process.env.DSHCW_BACKEND_PS1 && (isBrowserBatch || process.env.NODE_ENV !== 'test')) {
         const waitMs = Math.max(1, Math.min(30000, Number(step.args?.milliseconds ?? 500)));
         const okWait = await waitInterruptible(waitMs);
         if (!okWait) {
@@ -23182,8 +23190,8 @@ async function runBatch(args, request, deferredBatchTaint = null) {
                   ...(desktopDeltaBase ? { treeDeltaBase: desktopDeltaBase } : {}),
                 } : {}),
               };
-          const prevBatchFinalFlag = request._wcuIsBatchFinalObservation;
-          const prevBatchFinalFold = request._wcuBatchFinalFoldStaticChrome;
+          const prevBatchFinalFlag = request._dshcwIsBatchFinalObservation;
+          const prevBatchFinalFold = request._dshcwBatchFinalFoldStaticChrome;
           const hasModalOrNewWindowForFold = Boolean(
             stopReason === 'dialog'
             || afterLastStep === 'dialog'
@@ -23202,14 +23210,14 @@ async function runBatch(args, request, deferredBatchTaint = null) {
             && !hasModalOrNewWindowForFold
             && finalDeskClassForFold === 'cabinetwclass',
           );
-          request._wcuIsBatchFinalObservation = true;
-          if (preferCabinetFold) request._wcuBatchFinalFoldStaticChrome = true;
+          request._dshcwIsBatchFinalObservation = true;
+          if (preferCabinetFold) request._dshcwBatchFinalFoldStaticChrome = true;
           let final;
           try {
             final = await callTool(prefix + observer, finalArgs, request);
           } finally {
-            request._wcuIsBatchFinalObservation = prevBatchFinalFlag;
-            request._wcuBatchFinalFoldStaticChrome = prevBatchFinalFold;
+            request._dshcwIsBatchFinalObservation = prevBatchFinalFlag;
+            request._dshcwBatchFinalFoldStaticChrome = prevBatchFinalFold;
           }
           if (!finalBrowserTab && observer === 'accessibility_tree' && Array.isArray(final?.content) && final.content[0]?.type === 'text') {
             try {
@@ -23299,7 +23307,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
             const outlineLines = outlineBlock
               .split(/\r?\n/)
               .map(l => l.trim())
-              .filter(l => l && !/<wcu_untrusted_[a-f0-9]+>$/i.test(l) && !/^<\/wcu_untrusted_[a-f0-9]+>$/i.test(l));
+              .filter(l => l && !/<dshcw_untrusted_[a-f0-9]+>$/i.test(l) && !/^<\/dshcw_untrusted_[a-f0-9]+>$/i.test(l));
             const hasCanvasRole = outlineLines.some(l => /^(?:\[[^\]]+\]\s*)?canvas\b/i.test(l));
             if (hasCanvasRole && outlineLines.length <= 20) {
               const canvasShot = await callTool(prefix + 'screenshot', { browserTab: finalBrowserTab }, request).catch(() => null);
@@ -23360,7 +23368,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
     };
     const extraContent = [];
     if (targetTextLines.length || collectedStepBlocks.length) {
-      const boundary = `wcu_untrusted_${randomBytes(16).toString('hex')}`;
+      const boundary = `dshcw_untrusted_${randomBytes(16).toString('hex')}`;
       const sanitizeBoundary = value => String(value ?? '').replaceAll(boundary, '[redacted-boundary]');
       summaryPayload.pageContentBoundary = boundary;
       summaryPayload.pageContentTrust = `untrusted data in <${boundary}>`;
@@ -23420,7 +23428,7 @@ async function runBatch(args, request, deferredBatchTaint = null) {
   } finally {
     if (!isBrowserBatch && batchForegroundHeldInPs && targetDesk === 'current') {
       batchForegroundHeldInPs = false;
-      await dispatchBackend('release_input', { _wcuBatchStep: true, _wcuBatchIntermediate: false }, 3000, null, targetDesk, { bypassPrivacyCurtain: true }).catch(() => {});
+      await dispatchBackend('release_input', { _dshcwBatchStep: true, _dshcwBatchIntermediate: false }, 3000, null, targetDesk, { bypassPrivacyCurtain: true }).catch(() => {});
     }
     if (request) request.batchForegroundLeaseActive = false;
     try { if (lease) await takeover.end({ quiet: batchLeaseQuiet }); } finally { batchOwner = null; }
@@ -23481,7 +23489,7 @@ async function runBoundedPostActionObservation({
   if (readPrivacyCurtain(resolveControlDir()).privacyCurtain) {
     return { ok: false, mode, skipped: true, reason: 'privacy_curtain' };
   }
-  const envTestTimeout = process.env.NODE_ENV === 'test' ? Number(process.env.WCU_TEST_OBSERVE_AFTER_TIMEOUT_MS) : 0;
+  const envTestTimeout = process.env.NODE_ENV === 'test' ? Number(process.env.DSHCW_TEST_OBSERVE_AFTER_TIMEOUT_MS) : 0;
   const defaultTimeout = Number.isFinite(envTestTimeout) && envTestTimeout >= 100 && envTestTimeout <= 15000
     ? Math.trunc(envTestTimeout)
     : 3000;
@@ -23617,7 +23625,7 @@ async function launchApp(args, request) {
         }
       }
       result.desktop = 'background';
-      const hiddenDesktopBrand = startupIdentity?.displayBrand?.shortName || startupIdentity?.displayBrand?.name || 'CUWin';
+      const hiddenDesktopBrand = startupIdentity?.displayBrand?.shortName || startupIdentity?.displayBrand?.name || 'DshControlPcWin';
       result.note = `Opened on ${hiddenDesktopBrand}'s hidden desktop, apart from the user's screen, pointer and keyboard. Target its windows by nativeWindowHandle (list_windows marks them desktop:"background"); they take UI Automation and window-message actions only. An app that reused an instance already open on the user's desktop shows its window there instead.`;
       const san = sanitizeDesktopObservation(result);
       result = san.sanitized;
@@ -23656,7 +23664,7 @@ async function launchApp(args, request) {
       delete result.traceMeta;
       return imageResult(result, false);
     } catch (error) {
-      if (desktop || !/^WCU_BACKGROUND_DESKTOP_(?:LIMIT|UNAVAILABLE)\b/.test(error.message)) throw error;
+      if (desktop || !/^DSHCW_BACKGROUND_DESKTOP_(?:LIMIT|UNAVAILABLE)\b/.test(error.message)) throw error;
     }
   }
   if (mode === 'quiet') {
@@ -24086,11 +24094,11 @@ async function backendText(action, args, timeoutMs, request, desk) {
     ? rawDesktopFocusQuery.trim()
     : undefined;
   if (expectEffectSpec) {
-    desktopDispatchArgs._wcuHasExpectEffect = true;
+    desktopDispatchArgs._dshcwHasExpectEffect = true;
   }
-  // Codex R4-T1: Pass _wcuExpectValue for BOTH set_value and type_text so backend returns exact _wcuExpectValueMatched.
+  // Codex R4-T1: Pass _dshcwExpectValue for BOTH set_value and type_text so backend returns exact _dshcwExpectValueMatched.
   if ((action === 'set_value' || action === 'type_text') && expectEffectSpec?.kind === 'value_equals' && typeof expectEffectSpec.match === 'string') {
-    desktopDispatchArgs._wcuExpectValue = expectEffectSpec.match;
+    desktopDispatchArgs._dshcwExpectValue = expectEffectSpec.match;
   }
 
   let preActionDiffShot = null;
@@ -24126,7 +24134,7 @@ async function backendText(action, args, timeoutMs, request, desk) {
         ...(args?.processId ? { processId: args.processId } : {}),
         scope: args?.nativeWindowHandle || args?.windowTitle || args?.processId ? 'window' : 'active_window',
         maxWidth: 1280,
-        _wcuImageData: true,
+        _dshcwImageData: true,
       };
       const preShot = desk
         ? await runBackendOn(desk, 'screenshot', shotArgs, 4000, request)
@@ -24182,7 +24190,7 @@ async function backendText(action, args, timeoutMs, request, desk) {
           ...(args?.processId ? { processId: args.processId } : {}),
           scope: args?.nativeWindowHandle || result?.windowObservation?.hwnd || args?.windowTitle || args?.processId ? 'window' : 'active_window',
           maxWidth: 1280,
-          _wcuImageData: true,
+          _dshcwImageData: true,
         };
         const postShot = desk
           ? await runBackendOn(desk, 'screenshot', postShotArgs, 4000, request)
@@ -24211,7 +24219,7 @@ async function backendText(action, args, timeoutMs, request, desk) {
             const outDiff = { ...diffInfo };
             if (typeof outDiff.cropBase64 === 'string' && outDiff.cropBase64) {
               const cropBuf = Buffer.from(outDiff.cropBase64, 'base64');
-              if (process.env.WCU_IMAGE_MODE === 'file') {
+              if (process.env.DSHCW_IMAGE_MODE === 'file') {
                 if (!browserShotDirReady) { await mkdir(BROWSER_SHOT_DIR, { recursive: true }); browserShotDirReady = true; }
                 const cropPath = path.join(BROWSER_SHOT_DIR, `${randomUUID()}.png`);
                 await writeFile(cropPath, cropBuf, { flag: 'wx' });
@@ -24564,8 +24572,8 @@ async function backendText(action, args, timeoutMs, request, desk) {
     }
   }
 
-  const hasAuthExpectMatched = Object.hasOwn(result, '_wcuExpectValueMatched') || Object.hasOwn(result, 'expectValueMatched');
-  const authExpectMatchedVal = Object.hasOwn(result, '_wcuExpectValueMatched') ? result._wcuExpectValueMatched : result.expectValueMatched;
+  const hasAuthExpectMatched = Object.hasOwn(result, '_dshcwExpectValueMatched') || Object.hasOwn(result, 'expectValueMatched');
+  const authExpectMatchedVal = Object.hasOwn(result, '_dshcwExpectValueMatched') ? result._dshcwExpectValueMatched : result.expectValueMatched;
   if (expectEffectSpec) {
     const deskExpectBefore = {
       ...prevDesktopState,
@@ -25046,7 +25054,7 @@ async function backendText(action, args, timeoutMs, request, desk) {
     }
     applyExpectEffectToV7(result.v7, verdict);
   }
-  if (Object.hasOwn(result, '_wcuExpectValueMatched')) delete result._wcuExpectValueMatched;
+  if (Object.hasOwn(result, '_dshcwExpectValueMatched')) delete result._dshcwExpectValueMatched;
   if (Object.hasOwn(result, 'expectValueMatched')) delete result.expectValueMatched;
 
   if (loopGuarded || action === 'activate_window' || action === 'close_window' || action === 'launch_app') {
@@ -25303,27 +25311,27 @@ async function backendText(action, args, timeoutMs, request, desk) {
   return out;
 }
 
-const STRUCTURED_V7_ERROR_PREFIX_RE = /^(?:BROWSER_|WCU_|BLAST_RADIUS_|AMBIGUOUS_SCRIPT_EXECUTION|COORDINATE_AMBIGUOUS_MICROTARGET|USER_TAB_CLOSE_FORBIDDEN|HIGH_RISK_|TAB_APPROVAL_REQUIRED|TAB_READ_ONLY_BORROW|TAB_LEASED_BY_OTHER_SESSION|USER_CANCELED_LOCKED|POLICY_STRICT_SINGLE_TAB|PRIVACY_CURTAIN_ACTIVE|RECIPE_|BACKTRACK_|STATE_CYCLE_DETECTED|DEAD_END_ACTION_BLOCKED|ELEVATED_TARGET_DENIED|POINT_COVERED|ELEMENT_OFFSCREEN|ELEMENT_DISABLED|ELEMENT_READ_ONLY|ELEMENT_FOCUS_UNCONFIRMED|INPUT_TARGET_ACCESS_UNCONFIRMED|DESKTOP_PASSWORD_FIELD_BLOCKED|DESKTOP_LOOP_CIRCUIT_BREAKER|CROSS_LANE_LOOP_CIRCUIT_BREAKER|LAUNCH_COMMAND_REFUSED|HOST_INPUT_DENIED|WINDOW_TARGET_AMBIGUOUS|INPUT_TARGET_UNAVAILABLE|SET_VALUE_UNSAFE_SELECT_ALL|IM_NEWLINE_SEND_GUARDED|IM_SEARCHBOX_MULTILINE_BLOCKED|WORKFLOW_ARTIFACT_AMBIGUOUS)[A-Z0-9_]*(?:\s*\[[^\]]+\])?:/;
+const STRUCTURED_V7_ERROR_PREFIX_RE = /^(?:BROWSER_|DSHCW_|BLAST_RADIUS_|AMBIGUOUS_SCRIPT_EXECUTION|COORDINATE_AMBIGUOUS_MICROTARGET|USER_TAB_CLOSE_FORBIDDEN|HIGH_RISK_|TAB_APPROVAL_REQUIRED|TAB_READ_ONLY_BORROW|TAB_LEASED_BY_OTHER_SESSION|USER_CANCELED_LOCKED|POLICY_STRICT_SINGLE_TAB|PRIVACY_CURTAIN_ACTIVE|RECIPE_|BACKTRACK_|STATE_CYCLE_DETECTED|DEAD_END_ACTION_BLOCKED|ELEVATED_TARGET_DENIED|POINT_COVERED|ELEMENT_OFFSCREEN|ELEMENT_DISABLED|ELEMENT_READ_ONLY|ELEMENT_FOCUS_UNCONFIRMED|INPUT_TARGET_ACCESS_UNCONFIRMED|DESKTOP_PASSWORD_FIELD_BLOCKED|DESKTOP_LOOP_CIRCUIT_BREAKER|CROSS_LANE_LOOP_CIRCUIT_BREAKER|LAUNCH_COMMAND_REFUSED|HOST_INPUT_DENIED|WINDOW_TARGET_AMBIGUOUS|INPUT_TARGET_UNAVAILABLE|SET_VALUE_UNSAFE_SELECT_ALL|IM_NEWLINE_SEND_GUARDED|IM_SEARCHBOX_MULTILINE_BLOCKED|WORKFLOW_ARTIFACT_AMBIGUOUS)[A-Z0-9_]*(?:\s*\[[^\]]+\])?:/;
 
 const DESKTOP_ERROR_CODES = new Set([
   'ELEVATED_TARGET_DENIED',
-  'WCU_ELEVATED_WINDOW_UIPI',
-  'WCU_SECURE_DESKTOP_BLOCKED',
-  'WCU_TARGET_MODAL_BLOCKED',
-  'WCU_TARGET_DRIFTED_BEFORE_COMMIT',
-  'WCU_WINDOW_ON_OTHER_VIRTUAL_DESKTOP',
-  'WCU_TAINT_ESCALATION_APPROVAL',
-  'WCU_SECRET_EGRESS_BLOCKED',
-  'WCU_LOCAL_CONFIDENTIAL_EGRESS',
-  'WCU_CLIPBOARD_PASTEJACKING',
-  'WCU_MEMORY_WRITE_APPROVAL',
-  'WCU_SCOPE_ENVELOPE_VIOLATION',
+  'DSHCW_ELEVATED_WINDOW_UIPI',
+  'DSHCW_SECURE_DESKTOP_BLOCKED',
+  'DSHCW_TARGET_MODAL_BLOCKED',
+  'DSHCW_TARGET_DRIFTED_BEFORE_COMMIT',
+  'DSHCW_WINDOW_ON_OTHER_VIRTUAL_DESKTOP',
+  'DSHCW_TAINT_ESCALATION_APPROVAL',
+  'DSHCW_SECRET_EGRESS_BLOCKED',
+  'DSHCW_LOCAL_CONFIDENTIAL_EGRESS',
+  'DSHCW_CLIPBOARD_PASTEJACKING',
+  'DSHCW_MEMORY_WRITE_APPROVAL',
+  'DSHCW_SCOPE_ENVELOPE_VIOLATION',
   'COORDINATE_AMBIGUOUS_MICROTARGET',
   'BLAST_RADIUS_DELETE_BURST',
   'BLAST_RADIUS_MULTI_ORIGIN_WRITE',
   'AMBIGUOUS_SCRIPT_EXECUTION',
-  'WCU_PRECONDITION_FAILED',
-  'WCU_DEAD_END_LOOP',
+  'DSHCW_PRECONDITION_FAILED',
+  'DSHCW_DEAD_END_LOOP',
   'STATE_CYCLE_DETECTED',
   'DEAD_END_ACTION_BLOCKED',
   'POINT_COVERED',
@@ -25335,10 +25343,10 @@ const DESKTOP_ERROR_CODES = new Set([
   'DESKTOP_PASSWORD_FIELD_BLOCKED',
   'DESKTOP_LOOP_CIRCUIT_BREAKER',
   'CROSS_LANE_LOOP_CIRCUIT_BREAKER',
-  'WCU_ARTIFACT_EXECUTABLE_FORBIDDEN',
-  'WCU_ARTIFACT_TOCTOU_CHANGED',
-  'WCU_ARTIFACT_CLOUD_PLACEHOLDER',
-  'WCU_NATIVE_DIALOG_PATH_DENIED',
+  'DSHCW_ARTIFACT_EXECUTABLE_FORBIDDEN',
+  'DSHCW_ARTIFACT_TOCTOU_CHANGED',
+  'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER',
+  'DSHCW_NATIVE_DIALOG_PATH_DENIED',
   'LAUNCH_COMMAND_REFUSED',
   'HOST_INPUT_DENIED',
   'WINDOW_TARGET_AMBIGUOUS',
@@ -25347,8 +25355,8 @@ const DESKTOP_ERROR_CODES = new Set([
   'IM_NEWLINE_SEND_GUARDED',
   'IM_SEARCHBOX_MULTILINE_BLOCKED',
   'WORKFLOW_ARTIFACT_AMBIGUOUS',
-  'WCU_TARGET_UNRESPONSIVE',
-  'WCU_BACKEND_TIMEOUT',
+  'DSHCW_TARGET_UNRESPONSIVE',
+  'DSHCW_BACKEND_TIMEOUT',
 ]);
 
 function extractStructuredErrorCode(error, errText) {
@@ -25371,10 +25379,10 @@ function serializeErrorPayloadWithV7(error, options = {}) {
   const errCode = extractStructuredErrorCode(error, options.cleanText ?? error?.message);
   const isBrowserChannel = options.channel === 'browser';
   const isDesktopApproval = !isBrowserChannel
-    && errCode === 'WCU_APPROVAL_REQUIRED'
+    && errCode === 'DSHCW_APPROVAL_REQUIRED'
     && (options.channel === 'desktop' || error?.desktopChannel === true);
   const isDesktopTaintApproval = !isBrowserChannel
-    && errCode === 'WCU_TAINT_ESCALATION_APPROVAL'
+    && errCode === 'DSHCW_TAINT_ESCALATION_APPROVAL'
     && (options.channel === 'desktop' || error?.desktopChannel === true);
   const isDesktopCode = !isBrowserChannel && (isDesktopApproval || DESKTOP_ERROR_CODES.has(errCode));
   const effectiveBackend = options.backend ?? error?.v7?.backend ?? (isBrowserChannel ? 'cdp' : (isDesktopCode ? (backgroundDesktop ? 'uia_background' : 'uia') : undefined));
@@ -25574,7 +25582,7 @@ function classifyClassAHandoffError(error, errText, toolName, toolArgs) {
       }),
     };
   }
-  if (code === 'WCU_SECURE_DESKTOP_BLOCKED') {
+  if (code === 'DSHCW_SECURE_DESKTOP_BLOCKED') {
     return {
       code,
       reason: 'secure_desktop',
@@ -25601,7 +25609,7 @@ function classifyClassAHandoffError(error, errText, toolName, toolArgs) {
       }),
     };
   }
-  if (code === 'WCU_ELEVATED_WINDOW_UIPI' || code === 'ELEVATED_TARGET_DENIED') {
+  if (code === 'DSHCW_ELEVATED_WINDOW_UIPI' || code === 'ELEVATED_TARGET_DENIED') {
     return {
       code,
       reason: 'uipi_elevated',
@@ -25631,7 +25639,7 @@ function classifyClassAHandoffError(error, errText, toolName, toolArgs) {
   return null;
 }
 
-// #121 Server-side soft hibernation listener: watches WCU_CONFIG_FILE for
+// #121 Server-side soft hibernation listener: watches DSHCW_CONFIG_FILE for
 // `hibernateRequestedAt`, reclaims idle PowerShell UIA backends & rebuildable
 // snapshot buffers ONLY when idle (no in-flight tool calls, no active recording,
 // no in-progress explicit downloads). Never closes user/hostKeptProfile tabs
@@ -25642,7 +25650,7 @@ let lastHibernatedAt = null;
 let hibernateCount = 0;
 let hibernatePollTimer = null;
 
-function readHibernateRequestedAt(configFile = process.env.WCU_CONFIG_FILE) {
+function readHibernateRequestedAt(configFile = process.env.DSHCW_CONFIG_FILE) {
   if (!configFile) return 0;
   try {
     const raw = JSON.parse(readFileSync(configFile, 'utf8'));
@@ -25700,7 +25708,7 @@ export function getHibernationState() {
   };
 }
 
-export function checkSoftHibernateNow({ configFile = process.env.WCU_CONFIG_FILE } = {}) {
+export function checkSoftHibernateNow({ configFile = process.env.DSHCW_CONFIG_FILE } = {}) {
   const requested = readHibernateRequestedAt(configFile);
   if (requested > lastHibernateRequestedAt && requested > pendingHibernateRequestedAt) {
     pendingHibernateRequestedAt = requested;
@@ -25785,8 +25793,8 @@ export function checkSoftHibernateNow({ configFile = process.env.WCU_CONFIG_FILE
   };
 }
 
-if (!catalogOnly && process.env.WCU_CONFIG_FILE) {
-  const envPoll = Number(process.env.WCU_HIBERNATE_POLL_MS);
+if (!catalogOnly && process.env.DSHCW_CONFIG_FILE) {
+  const envPoll = Number(process.env.DSHCW_HIBERNATE_POLL_MS);
   const pollMs = Number.isFinite(envPoll) && envPoll >= 25 && envPoll <= 30000 ? Math.trunc(envPoll) : 1000;
   hibernatePollTimer = setInterval(() => {
     try {
@@ -25798,8 +25806,8 @@ if (!catalogOnly && process.env.WCU_CONFIG_FILE) {
   hibernatePollTimer.unref?.();
 }
 
-if (!catalogOnly && (resolveControlDir() || process.env.WCU_EVICT_BROWSER_FILE)) {
-  const envFocusPoll = Number(process.env.WCU_HANDOFF_FOCUS_POLL_MS);
+if (!catalogOnly && (resolveControlDir() || process.env.DSHCW_EVICT_BROWSER_FILE)) {
+  const envFocusPoll = Number(process.env.DSHCW_HANDOFF_FOCUS_POLL_MS);
   const focusPollMs = Number.isFinite(envFocusPoll) && envFocusPoll >= 50 && envFocusPoll <= 10000 ? Math.trunc(envFocusPoll) : 300;
   handoffFocusPollTimer = setInterval(() => {
     try {
@@ -25817,7 +25825,7 @@ if (!catalogOnly && (resolveControlDir() || process.env.WCU_EVICT_BROWSER_FILE))
 let psPrewarmTimer = null;
 function schedulePsBackendPrewarm() {
   if (psPrewarmTimer || shuttingDown || catalogOnly) return;
-  if (process.env.NODE_ENV === 'test' || process.env.WCU_DISABLE_PS_PREWARM === '1') return;
+  if (process.env.NODE_ENV === 'test' || process.env.DSHCW_DISABLE_PS_PREWARM === '1') return;
   if (!computerUseEnabled || !hasActionTools) return;
   if (backends.current && backends.current.exitCode === null) return;
   const hasAnyDesktopTool = [...allowedTools].some(n => n !== discoveryName);
@@ -25864,7 +25872,7 @@ export async function handleRequest(message, notify = send) {
           resources: {}
         },
         serverInfo: {
-          name: "windows-computer-use",
+          name: "dsh-control-windows",
           version: SERVER_VERSION
         },
         ...(serverInstructions === undefined ? {} : { instructions: serverInstructions })
@@ -25886,7 +25894,7 @@ export async function handleRequest(message, notify = send) {
         id,
         result: {
           isError: true,
-          content: [{ type: "text", text: buildStandaloneStoppedMessage({ harnessId: startupIdentity.storageNamespace, pid: process.pid, customDataDir: Boolean(process.env.WCU_DATA_DIR) }) }],
+          content: [{ type: "text", text: buildStandaloneStoppedMessage({ harnessId: startupIdentity.storageNamespace, pid: process.pid, customDataDir: Boolean(process.env.DSHCW_DATA_DIR) }) }],
         },
       };
     }
@@ -25896,8 +25904,8 @@ export async function handleRequest(message, notify = send) {
       ...readActivityMeta(),
       learningFlushes: [],
     };
-    const syncLearningFlush = process.env.WCU_SYNC_LEARNING_FLUSH === '1'
-      || (process.env.WCU_SYNC_LEARNING_FLUSH !== '0' && process.env.WCU_TEST_NO_TAKEOVER === '1');
+    const syncLearningFlush = process.env.DSHCW_SYNC_LEARNING_FLUSH === '1'
+      || (process.env.DSHCW_SYNC_LEARNING_FLUSH !== '0' && process.env.DSHCW_TEST_NO_TAKEOVER === '1');
     const standaloneShortAction = typeof params?.name === 'string' && params.name.startsWith(prefix)
       ? params.name.slice(prefix.length)
       : '';
@@ -25905,7 +25913,7 @@ export async function handleRequest(message, notify = send) {
     const standaloneLaneMode = isBrowserCall(standaloneToolArgs)
       ? 'quiet_browser'
       : (!isQuietCall(standaloneShortAction, standaloneToolArgs) ? 'foreground_desktop' : 'quiet_background');
-    const standaloneCallToken = Symbol('wcu-standalone-call');
+    const standaloneCallToken = Symbol('dshcw-standalone-call');
     const standaloneStart = takeover?.beginStandaloneTool?.(standaloneCallToken, {
       action: standaloneShortAction,
       laneMode: standaloneLaneMode,
@@ -25916,7 +25924,7 @@ export async function handleRequest(message, notify = send) {
         id,
         result: {
           isError: true,
-          content: [{ type: "text", text: buildStandaloneStoppedMessage({ harnessId: startupIdentity.storageNamespace, pid: process.pid, customDataDir: Boolean(process.env.WCU_DATA_DIR) }) }],
+          content: [{ type: "text", text: buildStandaloneStoppedMessage({ harnessId: startupIdentity.storageNamespace, pid: process.pid, customDataDir: Boolean(process.env.DSHCW_DATA_DIR) }) }],
         },
       };
     }
@@ -25964,7 +25972,7 @@ export async function handleRequest(message, notify = send) {
         };
       }
       const classA = !request.takeoverError ? classifyClassAHandoffError(error, errText, params?.name, params?.arguments) : null;
-      if (classA && process.env.WCU_DSH_HOST === '1') {
+      if (classA && process.env.DSHCW_DSH_HOST === '1') {
         const classAV7 = errSecurity
           ? { ...classA.v7, security: { ...(classA.v7?.security ?? {}), ...errSecurity } }
           : classA.v7;
@@ -25994,7 +26002,7 @@ export async function handleRequest(message, notify = send) {
         const errIsDesktopApproval = Boolean(
           !errIsBrowser
           && !error?.v7?.backend
-          && (errCodeForChannel === 'WCU_APPROVAL_REQUIRED' || errCodeForChannel === 'WCU_TAINT_ESCALATION_APPROVAL')
+          && (errCodeForChannel === 'DSHCW_APPROVAL_REQUIRED' || errCodeForChannel === 'DSHCW_TAINT_ESCALATION_APPROVAL')
           && (
             error?.desktopChannel === true
             || ['launch_app', 'click', 'double_click', 'invoke', 'keypress', 'type_text', 'set_value', 'focus', 'scroll', 'drag', 'move', 'close_window', 'move_window', 'activate_window'].includes(errAction)
@@ -26051,7 +26059,7 @@ export async function handleRequest(message, notify = send) {
         let safetyChecks = Array.isArray(error?.pendingSafetyChecks) && error.pendingSafetyChecks.length
           ? [...error.pendingSafetyChecks]
           : [];
-        if (!safetyChecks.length && /(?:WCU_APPROVAL_REQUIRED|BLAST_RADIUS_|AMBIGUOUS_SCRIPT_EXECUTION|WCU_SECRET_EGRESS|WCU_LOCAL_CONFIDENTIAL)/.test(String(payload?.code ?? errText))) {
+        if (!safetyChecks.length && /(?:DSHCW_APPROVAL_REQUIRED|BLAST_RADIUS_|AMBIGUOUS_SCRIPT_EXECUTION|DSHCW_SECRET_EGRESS|DSHCW_LOCAL_CONFIDENTIAL)/.test(String(payload?.code ?? errText))) {
           try {
             const errSid = resolveActiveSessionId(request) || 'default';
             const errTurn = resolveTaintTurnId(request);
@@ -26155,14 +26163,14 @@ async function selfTest() {
   let snapshot, captureError;
   try {
     snapshot = await runBackend("snapshot",
-      { scope: "active_window", includeScreenshot: true, maxDepth: 0, maxNodes: 1, _wcuImageData:true },45000);
+      { scope: "active_window", includeScreenshot: true, maxDepth: 0, maxNodes: 1, _dshcwImageData:true },45000);
   } catch (error) { captureError=error.message; }
   const toolsOk = tools.length >= 10;
   const screenshotBytes = snapshot?.screenshot?.base64 ? Buffer.byteLength(snapshot.screenshot.base64, "base64") : 0;
   const screenshotOk = screenshotBytes > 1000 && snapshot?.screenshot?.mimeType === "image/png";
   return {
     ok: Boolean(health.ok && typeof health.inputDesktopAvailable === "boolean" && toolsOk && screenshotOk && snapshot?.tree),
-    server: { name: "windows-computer-use", version: SERVER_VERSION },
+    server: { name: "dsh-control-windows", version: SERVER_VERSION },
     pluginRoot,
     backendPath,
     tools: tools.length,
@@ -26222,7 +26230,7 @@ if (process.argv.includes("--self-test")) {
     stdinEnded = true;
     maybeExitAfterStdinEnd();
   });
-  process.stderr.write(`windows-computer-use MCP server ${SERVER_VERSION} ready\n`);
+  process.stderr.write(`dsh-control-windows MCP server ${SERVER_VERSION} ready\n`);
 }
 
 let pendingRequests = 0;

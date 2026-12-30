@@ -17,13 +17,13 @@ import { signTraceScope } from '../mcp/policy.mjs';
 
 if (process.argv[2] === '--cluster-helper') {
   const [, , , clusterDir] = process.argv;
-  process.env.WCU_EXPERIENCE_DIR = clusterDir;
+  process.env.DSHCW_EXPERIENCE_DIR = clusterDir;
   if (cluster.isPrimary) {
     cluster.setupPrimary({ exec: import.meta.filename, args: ['--cluster-helper', clusterDir], silent: true });
-    const wA = cluster.fork({ WCU_CLUSTER_ROLE: 'A' });
+    const wA = cluster.fork({ DSHCW_CLUSTER_ROLE: 'A' });
     const [aMsg] = await once(wA, 'message');
     assert.equal(aMsg, 'held');
-    const wB = cluster.fork({ WCU_CLUSTER_ROLE: 'B' });
+    const wB = cluster.fork({ DSHCW_CLUSTER_ROLE: 'B' });
     const [bMsg] = await once(wB, 'message');
     wA.send('go');
     await Promise.all([once(wA, 'exit'), once(wB, 'exit')]);
@@ -35,7 +35,7 @@ if (process.argv[2] === '--cluster-helper') {
     try {
       await helperLearning.withLock(targetFile, async () => {
         process.send?.('held');
-        if (process.env.WCU_CLUSTER_ROLE === 'A') await once(process, 'message');
+        if (process.env.DSHCW_CLUSTER_ROLE === 'A') await once(process, 'message');
       });
       process.exit(0);
     } catch (error) {
@@ -47,7 +47,7 @@ if (process.argv[2] === '--cluster-helper') {
 
 if (process.argv[2] === '--lock-helper') {
   const [, , , mode, helperDir, extra, appImage] = process.argv;
-  process.env.WCU_EXPERIENCE_DIR = helperDir;
+  process.env.DSHCW_EXPERIENCE_DIR = helperDir;
   const helperLearning = await import('../mcp/experience.mjs');
   const targetFile = path.join(helperDir, 'calls.jsonl');
   try {
@@ -91,8 +91,8 @@ if (process.argv[2] === '--lock-helper') {
   }
 }
 
-const dir = await mkdtemp(path.join(os.tmpdir(), 'wcu-experience-'));
-process.env.WCU_EXPERIENCE_DIR = path.join(dir, 'store');
+const dir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-experience-'));
+process.env.DSHCW_EXPERIENCE_DIR = path.join(dir, 'store');
 const learning = await import('../mcp/experience.mjs');
 const { installLearner, createExperienceHandler } = await import('../mcp/experience-learner.mjs');
 const report = {};
@@ -328,7 +328,7 @@ function fakeCtx(llm) {
 }
 const session = (id) => ({ id, requestHeader: () => ({ config: { provider: 'test', model: 'm1' } }) });
 async function useComputer(ctx, id, turn, isError = false) {
-  const exec = { name: 'windows_computer_use_find', arguments: {}, agent: { session: session(id), phase: { kind: 'running', turn } } };
+  const exec = { name: 'dsh_control_windows_find', arguments: {}, agent: { session: session(id), phase: { kind: 'running', turn } } };
   for (const handler of ctx.handlers['tools/execute']) await handler(exec, async () => ({ isError }));
 }
 const endTurn = (ctx, id, turn, kind = 'done') => {
@@ -409,7 +409,7 @@ assert.equal((await learner.status()).pending, 1);
 
 // The settings page route: only DSH's own page, GET status, POST actions.
 const handler = createExperienceHandler(learner);
-const call = (method, body, headers = { host: '127.0.0.1:5000', 'x-wcu-request': '1' }) =>
+const call = (method, body, headers = { host: '127.0.0.1:5000', 'x-dshcw-request': '1' }) =>
   new Promise((resolve) => {
     const request = Object.assign(
       (async function* () {
@@ -427,7 +427,7 @@ const call = (method, body, headers = { host: '127.0.0.1:5000', 'x-wcu-request':
     };
     handler(request, response);
   });
-assert.equal((await call('GET', null, { host: 'evil.example', 'x-wcu-request': '1' })).status, 403);
+assert.equal((await call('GET', null, { host: 'evil.example', 'x-dshcw-request': '1' })).status, 403);
 const listed = await call('GET');
 assert.equal(listed.body.mode, 'auto');
 assert.ok(listed.body.apps.some((app) => app.label === 'Notepad'));
@@ -506,7 +506,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
 
 // --- 3b. R2 regressions: revision stamps, fault isolation, mode/close gating, chronological scoring, torn/null lines, locks ---
 {
-  const prevDir = process.env.WCU_EXPERIENCE_DIR;
+  const prevDir = process.env.DSHCW_EXPERIENCE_DIR;
   const injectOnce = async (op, predicate, code, fn) => {
     const orig = fsp[op];
     let hit = 0;
@@ -529,7 +529,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
   const makeIsoLearner = (sub, reviewFn = async () => {}) => {
     const subDir = path.join(dir, 'iso-' + sub);
     mkdir(subDir, { recursive: true });
-    process.env.WCU_EXPERIENCE_DIR = subDir;
+    process.env.DSHCW_EXPERIENCE_DIR = subDir;
     const h = {};
     const warnings = [];
     const prompts = [];
@@ -568,7 +568,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
     const emitTurn = async (n, rs = [], kind = 'done') => {
       tick();
       await h['tools/execute'](
-        { name: 'windows_computer_use_find', arguments: {}, agent: { session: s, phase: { kind: 'running', turn: n } } },
+        { name: 'dsh_control_windows_find', arguments: {}, agent: { session: s, phase: { kind: 'running', turn: n } } },
         async () => ({ isError: false })
       );
       if (rs.length) await learning.appendChannelBatch(rs);
@@ -828,7 +828,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
       // EXPERIENCE_BUSY and Writer A's commit is never lost.
       const stallDir = path.join(dir, 'lock-mp-stall');
       await mkdir(stallDir, { recursive: true });
-      process.env.WCU_EXPERIENCE_DIR = stallDir;
+      process.env.DSHCW_EXPERIENCE_DIR = stallDir;
       const stallApp = learning.appForImage('StallApp.exe');
       await learning.saveNote(stallApp, { text: 'Seed' });
       const aChild = fork(import.meta.filename, ['--lock-helper', 'stallSave', stallDir, 'Writer A', 'StallApp.exe'], { silent: true, windowsHide: true });
@@ -849,7 +849,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
       // and legacy lockfiles on disk must never block kernel-pipe acquisition.
       const stressDir = path.join(dir, 'lock-mp-8proc');
       await mkdir(path.join(stressDir, 'apps'), { recursive: true });
-      process.env.WCU_EXPERIENCE_DIR = stressDir;
+      process.env.DSHCW_EXPERIENCE_DIR = stressDir;
       const raceApp = learning.appForImage('RaceApp.exe');
       await learning.saveNote(raceApp, { text: 'Seed' });
       const [appJson] = (await fsp.readdir(path.join(stressDir, 'apps'))).filter((f) => f.endsWith('.json'));
@@ -1046,7 +1046,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
     for (const targetMode of ['off', 'explicit', 'auto']) {
       const subDir = path.join(dir, 'iso-prepare-' + targetMode);
       await mkdir(subDir, { recursive: true });
-      process.env.WCU_EXPERIENCE_DIR = subDir;
+      process.env.DSHCW_EXPERIENCE_DIR = subDir;
       let currentMode = 'auto';
       let releasePrepare, enteredPrepare;
       const prepareGate = new Promise((r) => (releasePrepare = r));
@@ -1075,7 +1075,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
         { getSettings: () => ({ learningMode: currentMode, learningFrequency: 'tasks20' }) }
       );
       await h['tools/execute'](
-        { name: 'windows_computer_use_find', arguments: {}, agent: { session: sessionObj, phase: { kind: 'running', turn: 1 } } },
+        { name: 'dsh_control_windows_find', arguments: {}, agent: { session: sessionObj, phase: { kind: 'running', turn: 1 } } },
         async () => ({ isError: false })
       );
       await learning.appendChannel({ turn: 'p:1', kind: 'call', tool: 'find', id: 'pm-1', app: 'web:prepare.test', at: Date.now(), ok: true });
@@ -1179,7 +1179,7 @@ assert.ok(lateRequests.at(-1).messages[0].content[0].text.includes('press_keys')
       assert.deepEqual([m.shown, m.wins, m.losses, m.streak, m.off], [4, 1, 3, 1, true]);
     }
   } finally {
-    process.env.WCU_EXPERIENCE_DIR = prevDir;
+    process.env.DSHCW_EXPERIENCE_DIR = prevDir;
   }
 }
 report.adapter = true;
@@ -1200,28 +1200,28 @@ const launch = (mode) =>
   new McpTestClient(process.execPath, [path.resolve(import.meta.dirname, '../mcp/server.mjs')], {
     env: {
       ...process.env,
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_EXPERIENCE_DIR: path.join(dir, 'server-store'),
-      WCU_ACTIVITY_FILE: activityFile,
-      WCU_LEARNING_MODE: mode,
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_COMPUTER_USE_ENABLED: '0',
-      WCU_BROWSER_ENABLED: '1',
-      WCU_BROWSER_APP: 'chrome',
-      WCU_BROWSER_PROFILE: path.join(dir, 'browser'),
-      WCU_TOOL_MODE: 'full'
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_EXPERIENCE_DIR: path.join(dir, 'server-store'),
+      DSHCW_ACTIVITY_FILE: activityFile,
+      DSHCW_LEARNING_MODE: mode,
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_COMPUTER_USE_ENABLED: '0',
+      DSHCW_BROWSER_ENABLED: '1',
+      DSHCW_BROWSER_APP: 'chrome',
+      DSHCW_BROWSER_PROFILE: path.join(dir, 'browser'),
+      DSHCW_TOOL_MODE: 'full'
     }
   });
 let client;
 async function invoke(name, args = {}, failure = false) {
-  const result = await client.call('windows_computer_use_' + name, args);
+  const result = await client.call('dsh_control_windows_' + name, args);
   const message = result.content[0].text;
   assert.equal(!!result.isError, failure, message);
   return failure ? message : JSON.parse(message);
 }
 const batchSchema = async () => {
   const listed = await client.request('tools/list');
-  return (listed.tools ?? listed.result.tools).find((tool) => tool.name === 'windows_computer_use_batch');
+  return (listed.tools ?? listed.result.tools).find((tool) => tool.name === 'dsh_control_windows_batch');
 };
 const channel = () => readFile(path.join(dir, 'server-store', 'calls.jsonl'), 'utf8').catch(() => '');
 try {
@@ -1299,26 +1299,26 @@ try {
     new McpTestClient(process.execPath, [path.resolve(import.meta.dirname, '../mcp/server.mjs')], {
       env: {
         ...process.env,
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_EXPERIENCE_DIR: storeDir,
-        WCU_ACTIVITY_FILE: actFile,
-        WCU_LEARNING_MODE: 'auto',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_BROWSER_VISIBLE: '0',
-        WCU_BROWSER_EXTENSION_SETUP: '0',
-        WCU_COMPUTER_USE_ENABLED: '0',
-        WCU_BROWSER_ENABLED: '1',
-        WCU_TOOL_MODE: 'full'
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_EXPERIENCE_DIR: storeDir,
+        DSHCW_ACTIVITY_FILE: actFile,
+        DSHCW_LEARNING_MODE: 'auto',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_BROWSER_VISIBLE: '0',
+        DSHCW_BROWSER_EXTENSION_SETUP: '0',
+        DSHCW_COMPUTER_USE_ENABLED: '0',
+        DSHCW_BROWSER_ENABLED: '1',
+        DSHCW_TOOL_MODE: 'full'
       }
     });
-  const prevExpDir = process.env.WCU_EXPERIENCE_DIR;
+  const prevExpDir = process.env.DSHCW_EXPERIENCE_DIR;
   try {
     // 5a. 20 rapid sequential calls -> immediate takeChannel sees all 20/20 with 0 late leftovers.
     const rapidStore = path.join(dir, 'rapid-store');
     const rapidAct = path.join(dir, 'rapid-act.json');
     await writeFile(rapidAct, JSON.stringify({ active: true, sessionId: 'rapid', turn: 1 }), 'utf8');
-    process.env.WCU_EXPERIENCE_DIR = rapidStore;
+    process.env.DSHCW_EXPERIENCE_DIR = rapidStore;
     client = launchIsolated(rapidStore, rapidAct);
     await client.init();
     const rapidStart = Date.now();
@@ -1339,7 +1339,7 @@ try {
     const exitStore = path.join(dir, 'exit-store');
     const exitAct = path.join(dir, 'exit-act.json');
     await writeFile(exitAct, JSON.stringify({ active: true, sessionId: 'eof', turn: 1 }), 'utf8');
-    process.env.WCU_EXPERIENCE_DIR = exitStore;
+    process.env.DSHCW_EXPERIENCE_DIR = exitStore;
     client = launchIsolated(exitStore, exitAct);
     await client.init();
     for (let i = 0; i < 5; i++) {
@@ -1357,7 +1357,7 @@ try {
     const pipeStore = path.join(dir, 'pipe-store');
     const pipeAct = path.join(dir, 'pipe-act.json');
     await writeFile(pipeAct, JSON.stringify({ active: true, sessionId: 'pipe', turn: 1 }), 'utf8');
-    process.env.WCU_EXPERIENCE_DIR = pipeStore;
+    process.env.DSHCW_EXPERIENCE_DIR = pipeStore;
     client = launchIsolated(pipeStore, pipeAct);
     await client.init();
     const pipelined = Array.from({ length: 20 }, (_, i) => invoke('invoke', { elementId: 'pipe:' + i }, true));
@@ -1375,7 +1375,7 @@ try {
     const lockStore = path.join(dir, 'lock-store');
     const lockAct = path.join(dir, 'lock-act.json');
     await writeFile(lockAct, JSON.stringify({ active: true, sessionId: 'lock', turn: 1 }), 'utf8');
-    process.env.WCU_EXPERIENCE_DIR = lockStore;
+    process.env.DSHCW_EXPERIENCE_DIR = lockStore;
     await mkdir(lockStore, { recursive: true });
     const extHolder = fork(import.meta.filename, ['--lock-helper', 'normal', lockStore], { silent: true, windowsHide: true });
     const extHolderDone = once(extHolder, 'exit');
@@ -1385,7 +1385,7 @@ try {
       await client.init();
       const cancelId = client.next;
       const t0 = Date.now();
-      const callPromise = client.call('windows_computer_use_invoke', { elementId: 'blocked:1' });
+      const callPromise = client.call('dsh_control_windows_invoke', { elementId: 'blocked:1' });
       await delay(80);
       client.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: cancelId } }) + '\n');
       const cancelResult = await callPromise;
@@ -1409,32 +1409,32 @@ try {
       }
     }
 
-    // 5e. Signed _wcuTraceScope freezes turn across mid-call activity.json flip, shown+call share one <=1000ms wait cap,
+    // 5e. Signed _dshcwTraceScope freezes turn across mid-call activity.json flip, shown+call share one <=1000ms wait cap,
     // and quiet observation (accessibility_tree) still flushes shown before response.
     const mixStore = path.join(dir, 'mix-store');
     const mixAct = path.join(dir, 'mix-act.json');
     const mixKey = 'experience-mix-key';
     await mkdir(mixStore, { recursive: true });
     await writeFile(mixAct, JSON.stringify({ active: true, sessionId: 'sim', turn: 1 }), 'utf8');
-    process.env.WCU_EXPERIENCE_DIR = mixStore;
+    process.env.DSHCW_EXPERIENCE_DIR = mixStore;
     client = new McpTestClient(process.execPath, [path.resolve(import.meta.dirname, '../mcp/server.mjs')], {
       env: {
         ...process.env,
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_EXPERIENCE_DIR: mixStore,
-        WCU_ACTIVITY_FILE: mixAct,
-        WCU_LEARNING_MODE: 'auto',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_BROWSER_VISIBLE: '0',
-        WCU_BROWSER_EXTENSION_SETUP: '0',
-        WCU_BROWSER_APP: 'chrome',
-        WCU_BROWSER_PROFILE: path.join(dir, 'mix-browser'),
-        WCU_COMPUTER_USE_ENABLED: '0',
-        WCU_BROWSER_ENABLED: '1',
-        WCU_TOOL_MODE: 'full',
-        WCU_APPROVAL_SECRET: mixKey,
-        WCU_APPROVAL_LEDGER: path.join(dir, 'mix-ledger.json')
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_EXPERIENCE_DIR: mixStore,
+        DSHCW_ACTIVITY_FILE: mixAct,
+        DSHCW_LEARNING_MODE: 'auto',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_BROWSER_VISIBLE: '0',
+        DSHCW_BROWSER_EXTENSION_SETUP: '0',
+        DSHCW_BROWSER_APP: 'chrome',
+        DSHCW_BROWSER_PROFILE: path.join(dir, 'mix-browser'),
+        DSHCW_COMPUTER_USE_ENABLED: '0',
+        DSHCW_BROWSER_ENABLED: '1',
+        DSHCW_TOOL_MODE: 'full',
+        DSHCW_APPROVAL_SECRET: mixKey,
+        DSHCW_APPROVAL_LEDGER: path.join(dir, 'mix-ledger.json')
       }
     });
     await client.init();
@@ -1451,7 +1451,7 @@ try {
       const found = await invoke('find', {
         browserTab: mixTab,
         query: 'Save',
-        _wcuTraceScope: { sessionId: 'sim', turn: 2, sig: signTraceScope('sim', 2, mixKey) }
+        _dshcwTraceScope: { sessionId: 'sim', turn: 2, sig: signTraceScope('sim', 2, mixKey) }
       });
       clearTimeout(flip);
       mixMs = Date.now() - t0;
@@ -1476,7 +1476,7 @@ try {
     client = null;
     assert.equal(mixExit, 0);
   } finally {
-    process.env.WCU_EXPERIENCE_DIR = prevExpDir;
+    process.env.DSHCW_EXPERIENCE_DIR = prevExpDir;
   }
   report.server = true;
 } finally {

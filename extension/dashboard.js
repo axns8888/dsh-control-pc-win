@@ -6,7 +6,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const RECENT_LIMIT = 9;
-  const RECORDING_KEY = 'wcuRecordingEnabled';
+  const RECORDING_KEY = 'dshcwRecordingEnabled';
   const uiLang = /^zh\b/i.test(String(chrome.i18n?.getUILanguage?.() || '')) ? 'zh' : 'en';
   const T = (key, fallback, args) => {
     let text = '';
@@ -296,7 +296,7 @@
   }
 
   // Shared card for the home list and the full history list. A record's
-  // screenshot lives in its own wcuTask:<id> entry (the index only carries a
+  // screenshot lives in its own dshcwTask:<id> entry (the index only carries a
   // hasCover flag); legacy entries may still have item.cover inline.
   function buildCard(item) {
     const card = el('article', 'card');

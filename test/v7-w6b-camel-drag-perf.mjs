@@ -201,7 +201,7 @@ test('CaMeL taint ledger: user scope, same-origin zero friction, cross-boundary 
 });
 
 test('policy.mjs evaluateTaintGate, classifyOperation, assertOperation, and installHostPolicy refuse Full Access bypass', async () => {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6b-taint-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6b-taint-'));
   try {
     const uploadFile = path.join(tmpDir, 'report.txt');
     await writeFile(uploadFile, 'confidential-data');
@@ -228,7 +228,7 @@ test('policy.mjs evaluateTaintGate, classifyOperation, assertOperation, and inst
     assert.equal(crossRes.escalated, true);
     assert.equal(crossRes.hardGate, true);
     assert.equal(crossRes.code, TAINT_ESCALATION_CODE);
-    assert.match(crossRes.reason, /WCU_TAINT_ESCALATION_APPROVAL/);
+    assert.match(crossRes.reason, /DSHCW_TAINT_ESCALATION_APPROVAL/);
 
     // classifyOperation + assertOperation integration
     const navExfil = classifyOperation(
@@ -246,10 +246,10 @@ test('policy.mjs evaluateTaintGate, classifyOperation, assertOperation, and inst
         sessionId: sid,
         taintContext: { targetOrigin: 'https://evil.example' },
       }),
-      /WCU_TAINT_ESCALATION_APPROVAL/,
+      /DSHCW_TAINT_ESCALATION_APPROVAL/,
     );
 
-    // CRITICAL: Full Access mode (policy 'never' + danger-full-access) MUST NOT bypass WCU_TAINT_ESCALATION_APPROVAL!
+    // CRITICAL: Full Access mode (policy 'never' + danger-full-access) MUST NOT bypass DSHCW_TAINT_ESCALATION_APPROVAL!
     const hooks = {};
     const services = new Map([
       ['approval', { effectivePolicy: () => 'never' }],
@@ -268,7 +268,7 @@ test('policy.mjs evaluateTaintGate, classifyOperation, assertOperation, and inst
     });
 
     const fullAccessExec = {
-      name: 'mcp__wincu__windows_computer_use_click',
+      name: 'mcp__dshcw__dsh_control_windows_click',
       arguments: { elementId: 't2:12' },
       agent: { id: sid, session: { id: sid } },
     };
@@ -279,9 +279,9 @@ test('policy.mjs evaluateTaintGate, classifyOperation, assertOperation, and inst
     assert.equal(preDecision.hardGate, true);
 
     // Cross-lane desktop launch to undeclared app is also gated under Full Access
-    // (under never-policy, returns targeted hardGate deny with WCU_TAINT_ESCALATION_APPROVAL instead of host-overwritten ask)
+    // (under never-policy, returns targeted hardGate deny with DSHCW_TAINT_ESCALATION_APPROVAL instead of host-overwritten ask)
     const desktopExec = {
-      name: 'mcp__wincu__windows_computer_use_launch_app',
+      name: 'mcp__dshcw__dsh_control_windows_launch_app',
       arguments: { target: 'calc.exe' },
       agent: { id: sid, session: { id: sid } },
     };
@@ -293,7 +293,7 @@ test('policy.mjs evaluateTaintGate, classifyOperation, assertOperation, and inst
     // Same-origin / user-declared origin passes cleanly with 0 friction
     currentOrigin = 'https://portal.company.example';
     const declaredExec = {
-      name: 'mcp__wincu__windows_computer_use_click',
+      name: 'mcp__dshcw__dsh_control_windows_click',
       arguments: { elementId: 't3:1' },
       agent: { id: sid, session: { id: sid } },
     };
@@ -462,9 +462,9 @@ test('QUIET_SCRIPT_V2 suppresses high-frequency same-node clock tickers (>=3 in 
 
 test('W6R-07 G1-3 (extension never intercepts file chooser), enableBrokerMux default, activeTargetId cache, and 64-bit PNG dHash', async () => {
   // enableBrokerMux option pass-through defaults to true and honors false override
-  const defaultLane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+  const defaultLane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
   assert.equal(defaultLane.enableBrokerMux, true);
-  const disabledMuxLane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' }, enableBrokerMux: false });
+  const disabledMuxLane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' }, enableBrokerMux: false });
   assert.equal(disabledMuxLane.enableBrokerMux, false);
 
   // Active target cache on headless reveal()
@@ -711,16 +711,16 @@ test('Live headless Chromium: semantic drag + Shift, safe expectDialog (with red
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}/`;
-  const tmpProfile = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6b-chromium-'));
+  const tmpProfile = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6b-chromium-'));
   const lane = new BrowserLane({
     env: {
       ...process.env,
-      WCU_BROWSER_LANE: 'on',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_PROFILE: tmpProfile,
-      WCU_BROWSER_EXTENSION_PIPE: '',
-      WCU_BROWSER_ATTACH_USER: '0',
-      WCU_BROWSER_SIGNIN: '0',
+      DSHCW_BROWSER_LANE: 'on',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_PROFILE: tmpProfile,
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_BROWSER_ATTACH_USER: '0',
+      DSHCW_BROWSER_SIGNIN: '0',
     },
   });
 

@@ -1,8 +1,8 @@
 // Local opt-in history. Each attachment records steps and thumbnails in IndexedDB.
 globalThis.dshTaskRecorder = (() => {
-  const RECORDING_KEY = 'wcuRecordingEnabled';
-  const METADATA_REDACTION_KEY = 'wcuMetadataRedaction';
-  const CONTENT_REDACTION_KEY = 'wcuContentRedaction';
+  const RECORDING_KEY = 'dshcwRecordingEnabled';
+  const METADATA_REDACTION_KEY = 'dshcwMetadataRedaction';
+  const CONTENT_REDACTION_KEY = 'dshcwContentRedaction';
   const tMsg = (key, fallback, args) => {
     let text = '';
     try { text = chrome.i18n?.getMessage?.(key) || ''; } catch { }
@@ -518,7 +518,7 @@ globalThis.dshTaskRecorder = (() => {
   chrome.tabs.onRemoved?.addListener?.(tabId => { void finalize(tabId); });
 
   const IDLE_MS = 5 * 60 * 1000;
-  const IDLE_ALARM = 'wcu-idle-sweep';
+  const IDLE_ALARM = 'dshcw-idle-sweep';
 
   // Finalize a stored record without a live session (after a service-worker
   // restart): same shape as persist() writes for a finished record.

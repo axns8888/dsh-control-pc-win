@@ -3,7 +3,7 @@
 //   Case 1 (R4-01): Synchronous DOM replacement of target input on `input` event -> 2-step batch halts at step 1
 //                   (`unconfirmed`/`transition_mismatch`), step 2 counter === 0, write not re-sent; plus 250ms async
 //                   uppercase pass & char-201 diff negative control (Chromium + live Firefox when installed, plus BiDi unit).
-//   Case 2 (R4-02 & RT-01/02): Real dual-origin local HTTP (A & B) CaMeL taint escalation (`WCU_TAINT_ESCALATION_APPROVAL`,
+//   Case 2 (R4-02 & RT-01/02): Real dual-origin local HTTP (A & B) CaMeL taint escalation (`DSHCW_TAINT_ESCALATION_APPROVAL`,
 //                   B count === 0), same-origin A->A allow, turn-advance & cross-session isolation allow, plus policy.mjs
 //                   Full Access non-bypassable cross-origin taint & batch hardGate monotonic accumulation (RT-02).
 //   Case 3 (R4-03 & R4-04 & RT-03/04): ElementId-only click on English `Submit` and Chinese `提交` (`type="submit"`,
@@ -28,7 +28,7 @@
 //                     8B: Prior click's delayed download must NOT confirm a subsequent no-download click (`r5-late` ->
 //                         unconfirmed / `download_attribution_ambiguous`, `completed === 0`, 0 follow-up requests) + `r5-noprior`
 //                         control across Chrome and Firefox.
-//                     8C: Firefox BiDi `WCU_BROWSER_DOWNLOADS` isolation (Chinese+space dir, 0 OS Downloads leak), 650ms
+//                     8C: Firefox BiDi `DSHCW_BROWSER_DOWNLOADS` isolation (Chinese+space dir, 0 OS Downloads leak), 650ms
 //                         delayed `download_start` confirm, duplicate same-URL/same-filename distinct-content rename verification
 //                         (never falling back to old path), and orphaned/missing-id `downloadEnd` negative controls.
 
@@ -57,7 +57,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
 
 const POWERSHELL = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 const SERVER_ENTRY = path.resolve('mcp/server.mjs');
-const STRICT_NO_SKIP = process.env.WCU_STRICT_NO_SKIP === '1';
+const STRICT_NO_SKIP = process.env.DSHCW_STRICT_NO_SKIP === '1';
 
 function parsePrimary(res) {
   const txt = res?.content?.[0]?.text ?? '';
@@ -183,34 +183,34 @@ function buildIsolatedEnv(dirs, extra = {}) {
     TMP: dirs.tempDir,
     DSH_HOME: dirs.dshHome,
     LOCALAPPDATA: dirs.localAppData,
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_BROWSER_PROFILE: dirs.browserProfile,
-    WCU_BROWSER_ATTACH_USER: '0',
-    WCU_BROWSER_SIGNIN: '0',
-    WCU_BROWSER_SIGNIN_PROFILE: '0',
-    // Empty string disables extension pipe (browser.mjs checks truthiness of WCU_BROWSER_EXTENSION_PIPE).
-    WCU_BROWSER_EXTENSION_PIPE: '',
-    WCU_BACKGROUND_DESKTOP: '0',
-    WCU_BROWSER_DOWNLOADS: dirs.downloadsDir,
-    WCU_ARTIFACT_ALLOWED_ROOTS: dirs.downloadsDir,
-    WCU_ALLOWED_FILE_ROOTS: dirs.downloadsDir,
-    WCU_CONTROL_DIR: dirs.controlDir,
-    WCU_TEST_CASE_DIR: dirs.casesDir,
-    WCU_EXPERIENCE_DIR: dirs.expDir,
-    WCU_ACTIVITY_FILE: dirs.activityFile,
-    WCU_STATE_FILE: dirs.stateFile,
-    WCU_ALLOW_LOCALHOST_TEST: '1',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_PROFILE: dirs.browserProfile,
+    DSHCW_BROWSER_ATTACH_USER: '0',
+    DSHCW_BROWSER_SIGNIN: '0',
+    DSHCW_BROWSER_SIGNIN_PROFILE: '0',
+    // Empty string disables extension pipe (browser.mjs checks truthiness of DSHCW_BROWSER_EXTENSION_PIPE).
+    DSHCW_BROWSER_EXTENSION_PIPE: '',
+    DSHCW_BACKGROUND_DESKTOP: '0',
+    DSHCW_BROWSER_DOWNLOADS: dirs.downloadsDir,
+    DSHCW_ARTIFACT_ALLOWED_ROOTS: dirs.downloadsDir,
+    DSHCW_ALLOWED_FILE_ROOTS: dirs.downloadsDir,
+    DSHCW_CONTROL_DIR: dirs.controlDir,
+    DSHCW_TEST_CASE_DIR: dirs.casesDir,
+    DSHCW_EXPERIENCE_DIR: dirs.expDir,
+    DSHCW_ACTIVITY_FILE: dirs.activityFile,
+    DSHCW_STATE_FILE: dirs.stateFile,
+    DSHCW_ALLOW_LOCALHOST_TEST: '1',
     ...extra,
   };
   for (const leakKey of [
-    'WCU_BROWSER_PROFILE_DIR',
-    'WCU_BROWSER_EXTENSION_SECRET_FILE',
-    'WCU_BROWSER_EXTENSION_SEEN_FILE',
-    'WCU_BROWSER_CDP_URL',
-    'WCU_BROWSER_BIDI_URL',
-    'WCU_ENABLED_TOOLS',
+    'DSHCW_BROWSER_PROFILE_DIR',
+    'DSHCW_BROWSER_EXTENSION_SECRET_FILE',
+    'DSHCW_BROWSER_EXTENSION_SEEN_FILE',
+    'DSHCW_BROWSER_CDP_URL',
+    'DSHCW_BROWSER_BIDI_URL',
+    'DSHCW_ENABLED_TOOLS',
   ]) {
     delete env[leakKey];
   }
@@ -237,7 +237,7 @@ async function startMcp(env) {
 }
 
 async function openTab(mcp, url) {
-  const res = await mcp.call('windows_computer_use_set_value', {
+  const res = await mcp.call('dsh_control_windows_set_value', {
     elementId: 'dsh:new-tab',
     value: url,
   });
@@ -249,7 +249,7 @@ async function openTab(mcp, url) {
 }
 
 async function findBrowserId(mcp, browserTab, query) {
-  const res = await mcp.call('windows_computer_use_find', { browserTab, query });
+  const res = await mcp.call('dsh_control_windows_find', { browserTab, query });
   assert.equal(res.isError, undefined, `find(${query}) failed: ${combinedResponseText(res)}`);
   const data = parsePrimary(res);
   const id = data?.results?.[0]?.id;
@@ -258,7 +258,7 @@ async function findBrowserId(mcp, browserTab, query) {
 }
 
 async function readTabUrl(mcp, browserTab) {
-  const res = await mcp.call('windows_computer_use_accessibility_tree', { browserTab });
+  const res = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab });
   assert.equal(res.isError, undefined, `accessibility_tree failed: ${combinedResponseText(res)}`);
   const data = parsePrimary(res);
   return String(data?.tab?.url ?? '');
@@ -274,7 +274,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-__WCU_CORE_REFS__
+__DSHCW_CORE_REFS__
 Add-Type -ReferencedAssemblies (Get-HelperReferences) -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
@@ -384,7 +384,7 @@ async function launchWinFormsTypingFixture(dirs, title) {
   const scriptPath = path.join(dirs.root, 'r4-winforms-fixture.ps1');
   const readyFile = path.join(dirs.root, 'r4-winforms-ready.json');
   const cmdFile = path.join(dirs.root, 'r4-winforms-cmd.json');
-  await writeFile(scriptPath, '\uFEFF' + WINFORMS_TYPING_SCRIPT.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+  await writeFile(scriptPath, '\uFEFF' + WINFORMS_TYPING_SCRIPT.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
   const proc = spawn(
     POWERSHELL,
     ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-Title', title, '-ReadyFile', readyFile, '-CmdFile', cmdFile],
@@ -513,7 +513,7 @@ if (runPart('1')) {
   }
 
   async function runR401RealMcp(browserTag, extraEnv = {}) {
-    const dirs = await createIsolatedDirs(`wcu-r401-${browserTag}-`);
+    const dirs = await createIsolatedDirs(`dshcw-r401-${browserTag}-`);
     let removedHits = 0;
     let step2Hits = 0;
     const server = http.createServer((req, res) => {
@@ -594,7 +594,7 @@ if (runPart('1')) {
       const tabReplace = await openTab(mcp, `${baseUrl}/r4-01-replace`);
       const inputId = await findBrowserId(mcp, tabReplace, 'Target Box');
       const btnId = await findBrowserId(mcp, tabReplace, 'Step2 Counter');
-      const batchRes = await mcp.call('windows_computer_use_batch', {
+      const batchRes = await mcp.call('dsh_control_windows_batch', {
         browserTab: tabReplace,
         steps: [
           {
@@ -630,7 +630,7 @@ if (runPart('1')) {
       // 1b. 250ms async uppercase passes value_equals cleanly
       const tabAsync = await openTab(mcp, `${baseUrl}/r4-01-async`);
       const asyncInputId = await findBrowserId(mcp, tabAsync, 'Async Upper Box');
-      const asyncRes = await mcp.call('windows_computer_use_set_value', {
+      const asyncRes = await mcp.call('dsh_control_windows_set_value', {
         elementId: asyncInputId,
         value: 'hello-r4',
         expectEffect: { kind: 'value_equals', match: 'HELLO-R4', timeoutMs: 2500 },
@@ -644,7 +644,7 @@ if (runPart('1')) {
       const prefix200 = 'a'.repeat(200);
       const tabLong = await openTab(mcp, `${baseUrl}/r4-01-long201`);
       const longInputId = await findBrowserId(mcp, tabLong, 'Long 201 Box');
-      const longRes = await mcp.call('windows_computer_use_set_value', {
+      const longRes = await mcp.call('dsh_control_windows_set_value', {
         elementId: longInputId,
         value: `${prefix200}X`,
         expectEffect: { kind: 'value_equals', match: `${prefix200}Y`, timeoutMs: 1200 },
@@ -663,12 +663,12 @@ if (runPart('1')) {
   }
 
   const chromiumR401 = await runR401RealMcp('chromium');
-  const geckoExe = process.env.WCU_BIDI_OFFLINE === '1' ? null : await discoverGecko(process.env);
+  const geckoExe = process.env.DSHCW_BIDI_OFFLINE === '1' ? null : await discoverGecko(process.env);
   let firefoxR401 = null;
   if (geckoExe) {
-    firefoxR401 = await runR401RealMcp('firefox', { WCU_BROWSER_APP: 'firefox' });
+    firefoxR401 = await runR401RealMcp('firefox', { DSHCW_BROWSER_APP: 'firefox' });
   } else if (STRICT_NO_SKIP) {
-    throw new Error('WCU_STRICT_NO_SKIP=1 requires local Firefox executable for Case 1 (R4-01) BiDi live verification.');
+    throw new Error('DSHCW_STRICT_NO_SKIP=1 requires local Firefox executable for Case 1 (R4-01) BiDi live verification.');
   } else {
     firefoxR401 = { liveExecuted: false, offlineBiDiDetachedUnitVerified: true, reason: 'firefox_not_installed_or_offline' };
   }
@@ -680,7 +680,7 @@ if (runPart('1')) {
 // ============================================================================
 if (runPart('2')) {
   // 2A. Real MCP stdio with two distinct local HTTP origins (port A & port B)
-  const dirs = await createIsolatedDirs('wcu-r402-taint-');
+  const dirs = await createIsolatedDirs('dshcw-r402-taint-');
   let countA = 0;
   let countB = 0;
   const serverA = http.createServer((req, res) => {
@@ -747,11 +747,11 @@ if (runPart('2')) {
     const tabB = await openTab(mcp, `${originB}/victim`);
     const bBtnId = await findBrowserId(mcp, tabB, 'CountSample');
     const tabA = await openTab(mcp, `${originA}/source`);
-    const treeA = await mcp.call('windows_computer_use_accessibility_tree', { browserTab: tabA });
+    const treeA = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: tabA });
     assert.equal(treeA.isError, undefined, `Reading origin A tree failed: ${combinedResponseText(treeA)}`);
 
-    // Step 2: Unapproved direct click on B MUST return WCU_TAINT_ESCALATION_APPROVAL and B count === 0!
-    const blockedSingle = await mcp.call('windows_computer_use_click', { elementId: bBtnId });
+    // Step 2: Unapproved direct click on B MUST return DSHCW_TAINT_ESCALATION_APPROVAL and B count === 0!
+    const blockedSingle = await mcp.call('dsh_control_windows_click', { elementId: bBtnId });
     assert.equal(blockedSingle.isError, true, `Cross-origin click on B MUST be blocked: ${combinedResponseText(blockedSingle)}`);
     assert.match(
       combinedResponseText(blockedSingle),
@@ -760,7 +760,7 @@ if (runPart('2')) {
     );
 
     // Also verify batch cannot bypass cross-origin taint escalation
-    const blockedBatch = await mcp.call('windows_computer_use_batch', {
+    const blockedBatch = await mcp.call('dsh_control_windows_batch', {
       browserTab: tabB,
       steps: [{ action: 'click', arguments: { elementId: bBtnId } }],
     });
@@ -778,31 +778,31 @@ if (runPart('2')) {
 
     // Step 3: Same-origin A -> A (in a session only tainted by A) MUST pass cleanly with zero friction!
     await writeActivityScope(dirs.activityFile, { sessionId: 'sess-r402-same-a', turn: 1 });
-    const treeSameA = await mcp.call('windows_computer_use_accessibility_tree', { browserTab: tabA });
+    const treeSameA = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: tabA });
     assert.equal(treeSameA.isError, undefined);
     const aBtnId = await findBrowserId(mcp, tabA, 'CountOriginA');
-    const sameOriginClick = await mcp.call('windows_computer_use_click', { elementId: aBtnId });
+    const sameOriginClick = await mcp.call('dsh_control_windows_click', { elementId: aBtnId });
     assert.equal(sameOriginClick.isError, undefined, `Same-origin A->A click must be allowed: ${combinedResponseText(sameOriginClick)}`);
     for (let i = 0; i < 20 && countA < 1; i++) await delay(50);
     assert.equal(countA, 1, 'Same-origin A->A click must execute');
 
     // Step 4: Turn advance clears prior turn taint -> clicking B in turn 2 of sess-r402-taint is allowed!
     await writeActivityScope(dirs.activityFile, { sessionId: 'sess-r402-taint', turn: 2 });
-    const afterTurnClick = await mcp.call('windows_computer_use_click', { elementId: bBtnId });
+    const afterTurnClick = await mcp.call('dsh_control_windows_click', { elementId: bBtnId });
     assert.equal(afterTurnClick.isError, undefined, `Click on B after turn advance must be allowed: ${combinedResponseText(afterTurnClick)}`);
     for (let i = 0; i < 20 && countB < 1; i++) await delay(50);
     assert.equal(countB, 1, 'Turn-cleared click on B must execute');
 
     // Step 5: Cross-session isolation -> tainting sess-r402-other MUST NOT block a fresh clean session!
     await writeActivityScope(dirs.activityFile, { sessionId: 'sess-r402-other', turn: 1 });
-    await mcp.call('windows_computer_use_accessibility_tree', { browserTab: tabA });
-    const blockedOther = await mcp.call('windows_computer_use_click', { elementId: bBtnId });
+    await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: tabA });
+    const blockedOther = await mcp.call('dsh_control_windows_click', { elementId: bBtnId });
     assert.equal(blockedOther.isError, true);
     assert.match(combinedResponseText(blockedOther), new RegExp(TAINT_ESCALATION_CODE));
     assert.equal(countB, 1);
 
     await writeActivityScope(dirs.activityFile, { sessionId: 'sess-r402-clean', turn: 1 });
-    const cleanClick = await mcp.call('windows_computer_use_click', { elementId: bBtnId });
+    const cleanClick = await mcp.call('dsh_control_windows_click', { elementId: bBtnId });
     assert.equal(cleanClick.isError, undefined, `Clean isolated session must not inherit other session taint: ${combinedResponseText(cleanClick)}`);
     for (let i = 0; i < 20 && countB < 2; i++) await delay(50);
     assert.equal(countB, 2);
@@ -834,7 +834,7 @@ if (runPart('2')) {
     installHostPolicy(fakeCtx, {
       approvalSecret: 'rt02-test-secret',
       hostPorts: [],
-      env: { ...process.env, WCU_STRICT_IM_SEND_GUARD: '1', WCU_DSH_HOST: '1' },
+      env: { ...process.env, DSHCW_STRICT_IM_SEND_GUARD: '1', DSHCW_DSH_HOST: '1' },
       taintLedger: ledger,
       taintContextFor: () => ({ sessionId: sid, targetOrigin: 'https://victim-b.example' }),
       targetWindowFor: () => imWindow,
@@ -842,7 +842,7 @@ if (runPart('2')) {
 
     // RT-01: Full Access MUST NOT bypass cross-origin taint escalation
     const taintCall = {
-      name: 'mcp__wincu__windows_computer_use_click',
+      name: 'mcp__dshcw__dsh_control_windows_click',
       arguments: { elementId: 't2:7' },
       agent: { id: sid, session: { id: sid } },
     };
@@ -855,7 +855,7 @@ if (runPart('2')) {
     // RT-02: Clear taint so ONLY desktop hardGate vs IM send is tested in Full Access!
     ledger.clearTaint(sid);
     const rt02LaunchThenImBatch = {
-      name: 'mcp__wincu__windows_computer_use_batch',
+      name: 'mcp__dshcw__dsh_control_windows_batch',
       arguments: {
         nativeWindowHandle: 7001,
         steps: [
@@ -871,7 +871,7 @@ if (runPart('2')) {
 
     // RT-02 variant: Shift+Delete (hardGate:true) followed by IM Enter (hardGate:false)
     const rt02ShiftDelThenImBatch = {
-      name: 'mcp__wincu__windows_computer_use_batch',
+      name: 'mcp__dshcw__dsh_control_windows_batch',
       arguments: {
         nativeWindowHandle: 7001,
         steps: [
@@ -894,7 +894,7 @@ if (runPart('2')) {
 //                                    Consecutive Backtrack Bounds, {toStateId,steps:5}, Desktop Unit
 // ============================================================================
 if (runPart('3')) {
-  const dirs = await createIsolatedDirs('wcu-r403-backtrack-');
+  const dirs = await createIsolatedDirs('dshcw-r403-backtrack-');
   const routeHits = new Map();
   let submitEnHits = 0;
   let submitZhHits = 0;
@@ -957,7 +957,7 @@ if (runPart('3')) {
       const tabKey = await openTab(mcp, `${baseUrl}/0`);
       for (let i = 1; i <= targetN; i++) {
         const nextId = await findBrowserId(mcp, tabKey, `Next Step ${i}`);
-        const clickRes = await mcp.call('windows_computer_use_click', { elementId: nextId });
+        const clickRes = await mcp.call('dsh_control_windows_click', { elementId: nextId });
         assert.equal(clickRes.isError, undefined, `Navigating to /${i} failed: ${combinedResponseText(clickRes)}`);
       }
       assert.ok((await readTabUrl(mcp, tabKey)).endsWith(`/${targetN}`), `Expected tab to land on /${targetN}`);
@@ -968,14 +968,14 @@ if (runPart('3')) {
     {
       const tabEn = await walkToRoute('sess-r403-en', 2);
       const submitId = await findBrowserId(mcp, tabEn, 'Submit');
-      const clickSub = await mcp.call('windows_computer_use_click', { elementId: submitId });
+      const clickSub = await mcp.call('dsh_control_windows_click', { elementId: submitId });
       assert.equal(clickSub.isError, undefined, `Clicking Submit failed: ${combinedResponseText(clickSub)}`);
       for (let i = 0; i < 20 && submitEnHits < 1; i++) await delay(50);
       assert.equal(submitEnHits, 1, 'Submit form handler must fire once');
 
       const hits0Before = routeHits.get(0) ?? 0;
       const hits1Before = routeHits.get(1) ?? 0;
-      const btRes = await mcp.call('windows_computer_use_batch', {
+      const btRes = await mcp.call('dsh_control_windows_batch', {
         browserTab: tabEn,
         steps: [{ action: 'backtrack', backtrack: { steps: 1 } }],
       });
@@ -997,14 +997,14 @@ if (runPart('3')) {
     {
       const tabZh = await walkToRoute('sess-r403-zh', 2);
       const submitZhId = await findBrowserId(mcp, tabZh, '提交');
-      const clickSub = await mcp.call('windows_computer_use_click', { elementId: submitZhId });
+      const clickSub = await mcp.call('dsh_control_windows_click', { elementId: submitZhId });
       assert.equal(clickSub.isError, undefined, `Clicking 提交 failed: ${combinedResponseText(clickSub)}`);
       for (let i = 0; i < 20 && submitZhHits < 1; i++) await delay(50);
       assert.equal(submitZhHits, 1, 'Chinese 提交 form handler must fire once');
 
       const hits0Before = routeHits.get(0) ?? 0;
       const hits1Before = routeHits.get(1) ?? 0;
-      const btRes = await mcp.call('windows_computer_use_batch', {
+      const btRes = await mcp.call('dsh_control_windows_batch', {
         browserTab: tabZh,
         steps: [{ action: 'backtrack', backtrack: { steps: 1 } }],
       });
@@ -1025,7 +1025,7 @@ if (runPart('3')) {
     // 3A-2: Normal nav /0../6 -> backtrack(6) MUST explicitly reject with BACKTRACK_LIMIT_EXCEEDED
     {
       const tabSix = await walkToRoute('sess-r404-limit6', 6);
-      const bt6Res = await mcp.call('windows_computer_use_batch', {
+      const bt6Res = await mcp.call('dsh_control_windows_batch', {
         browserTab: tabSix,
         steps: [{ action: 'backtrack', backtrack: { steps: 6 } }],
       });
@@ -1044,7 +1044,7 @@ if (runPart('3')) {
     // 3A-3: Consecutive backtrack(2) + backtrack(2) from /3 MUST NOT underflow to about:blank
     {
       const tabUnderflow = await walkToRoute('sess-r404-underflow', 3);
-      const btFirst = await mcp.call('windows_computer_use_batch', {
+      const btFirst = await mcp.call('dsh_control_windows_batch', {
         browserTab: tabUnderflow,
         steps: [{ action: 'backtrack', backtrack: { steps: 2 } }],
       });
@@ -1052,7 +1052,7 @@ if (runPart('3')) {
       const urlAfterFirst = await readTabUrl(mcp, tabUnderflow);
       assert.ok(urlAfterFirst.endsWith('/1'), `Expected /1 after first backtrack(2), got ${urlAfterFirst}`);
 
-      await mcp.call('windows_computer_use_batch', {
+      await mcp.call('dsh_control_windows_batch', {
         browserTab: tabUnderflow,
         steps: [{ action: 'backtrack', backtrack: { steps: 2 } }],
       });
@@ -1068,12 +1068,12 @@ if (runPart('3')) {
     {
       const tabBypass = await walkToRoute('sess-rt03-bypass', 2);
       const submitId = await findBrowserId(mcp, tabBypass, 'Submit');
-      await mcp.call('windows_computer_use_click', { elementId: submitId });
+      await mcp.call('dsh_control_windows_click', { elementId: submitId });
       const next3Id = await findBrowserId(mcp, tabBypass, 'Next Step 3');
-      await mcp.call('windows_computer_use_click', { elementId: next3Id });
+      await mcp.call('dsh_control_windows_click', { elementId: next3Id });
       assert.ok((await readTabUrl(mcp, tabBypass)).endsWith('/3'));
 
-      const bypassRes = await mcp.call('windows_computer_use_batch', {
+      const bypassRes = await mcp.call('dsh_control_windows_batch', {
         browserTab: tabBypass,
         steps: [{ action: 'backtrack', backtrack: { toStateId: 'st_3', steps: 5 } }],
       });
@@ -1169,8 +1169,8 @@ if (runPart('3')) {
 // Case 4 (R4-W1): Dual-Tab Interleaved CSV Download Isolation & Ambiguity Fail-Closed
 // ============================================================================
 if (runPart('4')) {
-  const dirs = await createIsolatedDirs('wcu-r4w1-downloads-');
-  const winTitle = `WCU R4W1 Sink ${randomBytes(3).toString('hex')}`;
+  const dirs = await createIsolatedDirs('dshcw-r4w1-downloads-');
+  const winTitle = `DSHCW R4W1 Sink ${randomBytes(3).toString('hex')}`;
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://127.0.0.1');
     if (u.pathname === '/csv/decoy-b.csv') {
@@ -1251,7 +1251,7 @@ if (runPart('4')) {
 
     // Inspect WinForms className/processName for exact desktop UIA selector bundle
     const initTree = parsePrimary(
-      await mcp.call('windows_computer_use_accessibility_tree', {
+      await mcp.call('dsh_control_windows_accessibility_tree', {
         nativeWindowHandle: winFixture.hwnd,
         detailLevel: 'full',
         maxDepth: 6,
@@ -1309,8 +1309,8 @@ if (runPart('4')) {
     await saveCase(singleTabWf, true, env);
 
     // Fire decoy download on tabB first, then immediately run tabA's workflow in the same session!
-    await mcp.call('windows_computer_use_click', { elementId: decoyLinkId });
-    const runSingleRes = await mcp.call('windows_computer_use_batch', {
+    await mcp.call('dsh_control_windows_click', { elementId: decoyLinkId });
+    const runSingleRes = await mcp.call('dsh_control_windows_batch', {
       browserTab: tabA,
       nativeWindowHandle: winFixture.hwnd,
       testCase: { operation: 'run', name: singleTabWf.name },
@@ -1363,7 +1363,7 @@ if (runPart('4')) {
     ambigWf.digest = computeWorkflowContentDigest(ambigWf);
     await saveCase(ambigWf, true, env);
 
-    const runAmbigRes = await mcp.call('windows_computer_use_batch', {
+    const runAmbigRes = await mcp.call('dsh_control_windows_batch', {
       browserTab: tabAmbig,
       nativeWindowHandle: winFixture.hwnd,
       testCase: { operation: 'run', name: ambigWf.name },
@@ -1399,19 +1399,19 @@ if (runPart('4')) {
 // Case 5 (R4-T1): Real Isolated WinForms Desktop `type_text` 220/300-Char `value_equals`
 // ============================================================================
 if (runPart('5')) {
-  const dirs = await createIsolatedDirs('wcu-r4t1-desktop-type-');
-  const winTitle = `WCU R4T1 TypeBox ${randomBytes(3).toString('hex')}`;
+  const dirs = await createIsolatedDirs('dshcw-r4t1-desktop-type-');
+  const winTitle = `DSHCW R4T1 TypeBox ${randomBytes(3).toString('hex')}`;
   let winFixture = null;
   let mcp = null;
   try {
     winFixture = await launchWinFormsTypingFixture(dirs, winTitle);
-    mcp = await startMcp(buildIsolatedEnv(dirs, { WCU_BROWSER_LANE: 'off' }));
+    mcp = await startMcp(buildIsolatedEnv(dirs, { DSHCW_BROWSER_LANE: 'off' }));
 
     // 5.1: 220+ char clean write (auto -> EM_REPLACESEL path)
     const str221 = 'A'.repeat(210) + 'TAIL_221_OK';
     assert.equal(str221.length, 221);
     await winFixture.sendCmd({ action: 'prepare', text: '', selStart: 0, selLen: 0 });
-    const res221 = await mcp.call('windows_computer_use_type_text', {
+    const res221 = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: str221,
       method: 'auto',
@@ -1428,7 +1428,7 @@ if (runPart('5')) {
     const str300 = 'B'.repeat(288) + 'END_300_DONE';
     assert.equal(str300.length, 300);
     await winFixture.sendCmd({ action: 'prepare', text: '', selStart: 0, selLen: 0 });
-    const res300 = await mcp.call('windows_computer_use_type_text', {
+    const res300 = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: str300,
       method: 'auto',
@@ -1443,7 +1443,7 @@ if (runPart('5')) {
 
     // 5.3: 200-char + '...' anti-false-positive control (MUST NOT match truncated preview!)
     await winFixture.sendCmd({ action: 'prepare', text: '', selStart: 0, selLen: 0 });
-    const resEllipsis = await mcp.call('windows_computer_use_type_text', {
+    const resEllipsis = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: str221,
       method: 'auto',
@@ -1457,7 +1457,7 @@ if (runPart('5')) {
 
     // 5.4: Char-221 trailing difference anti-false-positive control
     await winFixture.sendCmd({ action: 'prepare', text: '', selStart: 0, selLen: 0 });
-    const resDiffTail = await mcp.call('windows_computer_use_type_text', {
+    const resDiffTail = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: str221,
       method: 'auto',
@@ -1475,7 +1475,7 @@ if (runPart('5')) {
     const expectedAppend = prefix195 + suffix30;
     assert.equal(expectedAppend.length, 225);
     await winFixture.sendCmd({ action: 'prepare', text: prefix195, selStart: prefix195.length, selLen: 0 });
-    const resAppend = await mcp.call('windows_computer_use_type_text', {
+    const resAppend = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: suffix30,
       method: 'auto',
@@ -1497,7 +1497,7 @@ if (runPart('5')) {
     const expectedSelText = selHead + selNew + selTail;
     assert.equal(expectedSelText.length, 220);
     await winFixture.sendCmd({ action: 'prepare', text: initialSelText, selStart: selHead.length, selLen: selOld.length });
-    const resSel = await mcp.call('windows_computer_use_type_text', {
+    const resSel = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: selNew,
       method: 'auto',
@@ -1512,7 +1512,7 @@ if (runPart('5')) {
 
     // 5.7: Clipboard readback path on 221-char text (positive + 200+'...' negative)
     await winFixture.sendCmd({ action: 'prepare', text: '', selStart: 0, selLen: 0 });
-    const resClip = await mcp.call('windows_computer_use_type_text', {
+    const resClip = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: str221,
       method: 'clipboard',
@@ -1526,7 +1526,7 @@ if (runPart('5')) {
     assert.equal(dataClip.v7?.transitionVerified, true);
 
     await winFixture.sendCmd({ action: 'prepare', text: '', selStart: 0, selLen: 0 });
-    const resClipNeg = await mcp.call('windows_computer_use_type_text', {
+    const resClipNeg = await mcp.call('dsh_control_windows_type_text', {
       nativeWindowHandle: winFixture.hwnd,
       text: str221,
       method: 'clipboard',
@@ -1556,7 +1556,7 @@ if (runPart('5')) {
 // Case 6 (Wave 7B): Delayed expectEffect.download_start Ownership & No Stale Carryover
 // ============================================================================
 if (runPart('6')) {
-  const dirs = await createIsolatedDirs('wcu-w7b-download-start-');
+  const dirs = await createIsolatedDirs('dshcw-w7b-download-start-');
   const dlEvents = [];
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://127.0.0.1');
@@ -1627,7 +1627,7 @@ if (runPart('6')) {
     ];
     for (const tc of cases) {
       const btnId = await findBrowserId(mcp, tabKey, tc.query);
-      const res = await mcp.call('windows_computer_use_click', {
+      const res = await mcp.call('dsh_control_windows_click', {
         browserTab: tabKey,
         elementId: btnId,
         expectEffect: { kind: 'download_start', match: tc.match, timeoutMs: 1600 },
@@ -1675,24 +1675,24 @@ if (runPart('6')) {
 // Case 7 (Wave 7B): Auto-Advancing / Focus-Shifting Form Field Identity (Chrome + Firefox)
 // ============================================================================
 if (runPart('7')) {
-  const geckoProbe = process.env.WCU_BIDI_OFFLINE === '1' ? null : await discoverGecko(process.env);
+  const geckoProbe = process.env.DSHCW_BIDI_OFFLINE === '1' ? null : await discoverGecko(process.env);
   const geckoExePath = typeof geckoProbe === 'string' ? geckoProbe : (geckoProbe?.path || geckoProbe?.exe || geckoProbe?.executablePath || '');
   const engines = [{ name: 'chrome', extraEnv: {} }];
   if (geckoExePath) {
     engines.push({
       name: 'firefox',
       extraEnv: {
-        WCU_BROWSER_APP: 'firefox',
-        WCU_BROWSER_EXE: geckoExePath,
+        DSHCW_BROWSER_APP: 'firefox',
+        DSHCW_BROWSER_EXE: geckoExePath,
         MOZ_HEADLESS: '1',
       },
     });
   } else if (STRICT_NO_SKIP) {
-    throw new Error('WCU_STRICT_NO_SKIP=1 requires local Firefox executable for Case 7 (Wave 7B) BiDi live verification.');
+    throw new Error('DSHCW_STRICT_NO_SKIP=1 requires local Firefox executable for Case 7 (Wave 7B) BiDi live verification.');
   }
   const engineSummary = {};
   for (const eng of engines) {
-    const dirs = await createIsolatedDirs(`wcu-w7b-field-id-${eng.name}-`);
+    const dirs = await createIsolatedDirs(`dshcw-w7b-field-id-${eng.name}-`);
     const fieldEvents = [];
     const server = http.createServer((req, res) => {
       const u = new URL(req.url, 'http://127.0.0.1');
@@ -1754,9 +1754,9 @@ if (runPart('7')) {
       for (const query of ['Plain', 'Advance', 'Reject', 'Later', 'Early']) {
         fieldEvents.length = 0;
         const elId = await findBrowserId(mcp, tabKey, query);
-        const clickRes = await mcp.call('windows_computer_use_click', { browserTab: tabKey, elementId: elId });
+        const clickRes = await mcp.call('dsh_control_windows_click', { browserTab: tabKey, elementId: elId });
         assert.equal(clickRes.isError, undefined, `${eng.name} click ${query} failed: ${combinedResponseText(clickRes)}`);
-        const typeRes = await mcp.call('windows_computer_use_type_text', {
+        const typeRes = await mcp.call('dsh_control_windows_type_text', {
           browserTab: tabKey,
           text: 'BLUE',
           expectEffect: { kind: 'value_equals', match: 'BLUE', timeoutMs: 850 },
@@ -1783,9 +1783,9 @@ if (runPart('7')) {
       {
         fieldEvents.length = 0;
         const longId = await findBrowserId(mcp, tabKey, 'LongJump');
-        await mcp.call('windows_computer_use_click', { browserTab: tabKey, elementId: longId });
+        await mcp.call('dsh_control_windows_click', { browserTab: tabKey, elementId: longId });
         const longText = 'A'.repeat(49);
-        const longRes = await mcp.call('windows_computer_use_type_text', {
+        const longRes = await mcp.call('dsh_control_windows_type_text', {
           browserTab: tabKey,
           text: longText,
           expectEffect: { kind: 'value_equals', match: longText, timeoutMs: 500 },
@@ -1818,9 +1818,9 @@ if (runPart('7')) {
       ]) {
         fieldEvents.length = 0;
         const fId = await findBrowserId(mcp, tabKey, label);
-        await mcp.call('windows_computer_use_set_value', { browserTab: tabKey, elementId: fId, value: '' });
-        await mcp.call('windows_computer_use_click', { browserTab: tabKey, elementId: fId });
-        const tRes = await mcp.call('windows_computer_use_type_text', { browserTab: tabKey, text: sample });
+        await mcp.call('dsh_control_windows_set_value', { browserTab: tabKey, elementId: fId, value: '' });
+        await mcp.call('dsh_control_windows_click', { browserTab: tabKey, elementId: fId });
+        const tRes = await mcp.call('dsh_control_windows_type_text', { browserTab: tabKey, text: sample });
         assert.equal(tRes.isError, undefined, `${eng.name} ${label} linebreak type_text failed: ${combinedResponseText(tRes)}`);
         const tPayload = parsePrimary(tRes);
         await delay(100);
@@ -1853,8 +1853,8 @@ if (runPart('7')) {
 // ============================================================================
 if (runPart('8a')) {
   // ---- 8A: R5-01 Same-tab cross-step artifact provenance ----
-  const dirs8a = await createIsolatedDirs('wcu-r5-01-producer-');
-  const winTitle8a = `WCU R5-01 Sink ${randomBytes(3).toString('hex')}`;
+  const dirs8a = await createIsolatedDirs('dshcw-r5-01-producer-');
+  const winTitle8a = `DSHCW R5-01 Sink ${randomBytes(3).toString('hex')}`;
   const csvReqs = [];
   let r10WfMode = 'bg';
   let r10WfOriginTime = 0;
@@ -1997,7 +1997,7 @@ if (runPart('8a')) {
     mcp8a = await startMcp(env8a);
 
     const tree8a = parsePrimary(
-      await mcp8a.call('windows_computer_use_accessibility_tree', {
+      await mcp8a.call('dsh_control_windows_accessibility_tree', {
         nativeWindowHandle: win8a.hwnd,
         detailLevel: 'full',
         maxDepth: 6,
@@ -2055,7 +2055,7 @@ if (runPart('8a')) {
     await saveCase(wfNoCsv, true, env8a);
     await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
     const resNoCsv = parsePrimary(
-      await mcp8a.call('windows_computer_use_batch', {
+      await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tab8a1,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfNoCsv.name },
@@ -2107,7 +2107,7 @@ if (runPart('8a')) {
     await saveCase(wfTwoCsv, true, env8a);
     await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
     const resTwoCsv = parsePrimary(
-      await mcp8a.call('windows_computer_use_batch', {
+      await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tab8a2,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfTwoCsv.name },
@@ -2157,7 +2157,7 @@ if (runPart('8a')) {
     wfUnresolved.digest = computeWorkflowContentDigest(wfUnresolved);
     await saveCase(wfUnresolved, true, env8a);
     await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
-    const resUnresRaw = await mcp8a.call('windows_computer_use_batch', {
+    const resUnresRaw = await mcp8a.call('dsh_control_windows_batch', {
       browserTab: tab8a3,
       nativeWindowHandle: win8a.hwnd,
       testCase: { operation: 'run', name: wfUnresolved.name },
@@ -2202,8 +2202,8 @@ if (runPart('8a')) {
     const tab8a4 = await openTab(mcp8a, `${origin8a}/page-producer`);
     const priorArmBtn = await findBrowserId(mcp8a, tab8a4, 'Armed Prior');
     await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
-    await mcp8a.call('windows_computer_use_click', { browserTab: tab8a4, elementId: priorArmBtn });
-    const resExtAmbigRaw = await mcp8a.call('windows_computer_use_batch', {
+    await mcp8a.call('dsh_control_windows_click', { browserTab: tab8a4, elementId: priorArmBtn });
+    const resExtAmbigRaw = await mcp8a.call('dsh_control_windows_batch', {
       browserTab: tab8a4,
       nativeWindowHandle: win8a.hwnd,
       testCase: { operation: 'run', name: wfExternalCheck.name },
@@ -2215,7 +2215,7 @@ if (runPart('8a')) {
     const tab8a4Ctrl = await openTab(mcp8a, `${origin8a}/page-producer`);
     await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
     const resExtCtrl = parsePrimary(
-      await mcp8a.call('windows_computer_use_batch', {
+      await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tab8a4Ctrl,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfExternalCheck.name },
@@ -2261,8 +2261,8 @@ if (runPart('8a')) {
     const tab8a5 = await openTab(mcp8a, `${origin8a}/page-producer`);
     const priorArm500 = await findBrowserId(mcp8a, tab8a5, 'Armed Prior 500');
     await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
-    await mcp8a.call('windows_computer_use_click', { browserTab: tab8a5, elementId: priorArm500 });
-    const resR7SinkRaw = await mcp8a.call('windows_computer_use_batch', {
+    await mcp8a.call('dsh_control_windows_click', { browserTab: tab8a5, elementId: priorArm500 });
+    const resR7SinkRaw = await mcp8a.call('dsh_control_windows_batch', {
       browserTab: tab8a5,
       nativeWindowHandle: win8a.hwnd,
       testCase: { operation: 'run', name: wfCanceledSameUrl.name },
@@ -2273,7 +2273,7 @@ if (runPart('8a')) {
     const tab8a5Ctrl = await openTab(mcp8a, `${origin8a}/page-producer`);
     await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
     const resR7SinkCtrl = parsePrimary(
-      await mcp8a.call('windows_computer_use_batch', {
+      await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tab8a5Ctrl,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfCanceledSameUrl.name },
@@ -2290,8 +2290,8 @@ if (runPart('8a')) {
       const tabPushWf = await openTab(mcp8a, `${origin8a}/before-producer`);
       const pushBtn = await findBrowserId(mcp8a, tabPushWf, 'Armed PushState');
       await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
-      await mcp8a.call('windows_computer_use_click', { browserTab: tabPushWf, elementId: pushBtn });
-      const resPushRaw = await mcp8a.call('windows_computer_use_batch', {
+      await mcp8a.call('dsh_control_windows_click', { browserTab: tabPushWf, elementId: pushBtn });
+      const resPushRaw = await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tabPushWf,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfName },
@@ -2306,8 +2306,8 @@ if (runPart('8a')) {
       const tabTwoWf = await openTab(mcp8a, `${origin8a}/page-producer`);
       const twoCsvBtn = await findBrowserId(mcp8a, tabTwoWf, 'Armed Two CSV');
       await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
-      await mcp8a.call('windows_computer_use_click', { browserTab: tabTwoWf, elementId: twoCsvBtn });
-      const resTwoRaw = await mcp8a.call('windows_computer_use_batch', {
+      await mcp8a.call('dsh_control_windows_click', { browserTab: tabTwoWf, elementId: twoCsvBtn });
+      const resTwoRaw = await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tabTwoWf,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfExternalCheck.name },
@@ -2350,7 +2350,7 @@ if (runPart('8a')) {
       await saveCase(wfAutoOnload, true, env8a);
       const tabAutoWf = await openTab(mcp8a, `${origin8a}/auto-producer`);
       await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
-      const resAutoRaw = await mcp8a.call('windows_computer_use_batch', {
+      const resAutoRaw = await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tabAutoWf,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfAutoOnload.name },
@@ -2399,7 +2399,7 @@ if (runPart('8a')) {
       const tabR10Bg = await openTab(mcp8a, `${origin8a}/form-get-producer`);
       await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
       await delay(Math.max(0, r10WfOriginTime + 1400 - 240 - Date.now()));
-      const resR10BgRaw = await mcp8a.call('windows_computer_use_batch', {
+      const resR10BgRaw = await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tabR10Bg,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfR10Get.name },
@@ -2416,7 +2416,7 @@ if (runPart('8a')) {
       const tabR10Pos = await openTab(mcp8a, `${origin8a}/form-get-producer`);
       await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
       const resR10Pos = parsePrimary(
-        await mcp8a.call('windows_computer_use_batch', {
+        await mcp8a.call('dsh_control_windows_batch', {
           browserTab: tabR10Pos,
           nativeWindowHandle: win8a.hwnd,
           testCase: { operation: 'run', name: wfR10Get.name },
@@ -2469,7 +2469,7 @@ if (runPart('8a')) {
       const tabR11Bg = await openTab(mcp8a, `${origin8a}/form-restore-producer`);
       await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
       await delay(Math.max(0, r11WfOriginTime + 1600 - 300 - Date.now()));
-      const resR11BgRaw = await mcp8a.call('windows_computer_use_batch', {
+      const resR11BgRaw = await mcp8a.call('dsh_control_windows_batch', {
         browserTab: tabR11Bg,
         nativeWindowHandle: win8a.hwnd,
         testCase: { operation: 'run', name: wfR11Restore.name },
@@ -2487,7 +2487,7 @@ if (runPart('8a')) {
       const tabR11Pos = await openTab(mcp8a, `${origin8a}/form-restore-producer`);
       await win8a.sendCmd({ action: 'prepare', text: 'CLEAN', selStart: 0, selLen: 0 });
       const resR11Pos = parsePrimary(
-        await mcp8a.call('windows_computer_use_batch', {
+        await mcp8a.call('dsh_control_windows_batch', {
           browserTab: tabR11Pos,
           nativeWindowHandle: win8a.hwnd,
           testCase: { operation: 'run', name: wfR11Restore.name },
@@ -2512,16 +2512,16 @@ if (runPart('8a')) {
 
 if (runPart('chrome') || runPart('firefox')) {
   // ---- 8B & 8C: R5-02 (Chrome + Firefox) & R5-03 (Firefox BiDi isolation, duplicate rename, orphan End) ----
-  const geckoProbe8 = process.env.WCU_BIDI_OFFLINE === '1' ? null : await discoverGecko(process.env);
+  const geckoProbe8 = process.env.DSHCW_BIDI_OFFLINE === '1' ? null : await discoverGecko(process.env);
   const geckoExe8 = typeof geckoProbe8 === 'string' ? geckoProbe8 : (geckoProbe8?.path || geckoProbe8?.exe || geckoProbe8?.executablePath || '');
   const engines8 = [{ name: 'chrome', extraEnv: {} }];
   if (geckoExe8) {
     engines8.push({
       name: 'firefox',
-      extraEnv: { WCU_BROWSER_APP: 'firefox', WCU_BROWSER_EXE: geckoExe8, MOZ_HEADLESS: '1' },
+      extraEnv: { DSHCW_BROWSER_APP: 'firefox', DSHCW_BROWSER_EXE: geckoExe8, MOZ_HEADLESS: '1' },
     });
   } else if (STRICT_NO_SKIP) {
-    throw new Error('WCU_STRICT_NO_SKIP=1 requires local Firefox executable for Case 8 (R5-02/R5-03).');
+    throw new Error('DSHCW_STRICT_NO_SKIP=1 requires local Firefox executable for Case 8 (R5-02/R5-03).');
   }
 
   // R6-03: Snapshot BOTH default os.homedir()/Downloads AND redirected Windows Known Folder Downloads (e.g. D:\Downloads).
@@ -2562,7 +2562,7 @@ if (runPart('chrome') || runPart('firefox')) {
 
   for (const eng of engines8) {
     if (!runPart(eng.name)) continue;
-    const dirs = await createIsolatedDirs(`wcu-r5-dl-${eng.name}-`);
+    const dirs = await createIsolatedDirs(`dshcw-r5-dl-${eng.name}-`);
     // Use Chinese + space download subdirectory to exercise Windows path handling in both Chrome and Firefox.
     const customDlDir = path.join(dirs.root, '测试 下载');
     await mkdir(customDlDir, { recursive: true });
@@ -2878,9 +2878,9 @@ if (runPart('chrome') || runPart('firefox')) {
     let mcp = null;
     try {
       mcp = await startMcp(buildIsolatedEnv(dirs, {
-        WCU_BROWSER_DOWNLOADS: customDlDir,
-        WCU_ARTIFACT_ALLOWED_ROOTS: customDlDir,
-        WCU_ALLOWED_FILE_ROOTS: customDlDir,
+        DSHCW_BROWSER_DOWNLOADS: customDlDir,
+        DSHCW_ARTIFACT_ALLOWED_ROOTS: customDlDir,
+        DSHCW_ALLOWED_FILE_ROOTS: customDlDir,
         ...eng.extraEnv,
       }));
 
@@ -2892,7 +2892,7 @@ if (runPart('chrome') || runPart('firefox')) {
       const tabPos = await openTab(mcp, `${origin}/form`);
       const posBtn = await findBrowserId(mcp, tabPos, 'Positive');
       const posRes = parsePrimary(
-        await mcp.call('windows_computer_use_click', {
+        await mcp.call('dsh_control_windows_click', {
           browserTab: tabPos,
           elementId: posBtn,
           expectEffect: { kind: 'download_start', match: posName, timeoutMs: 2400 },
@@ -2904,18 +2904,18 @@ if (runPart('chrome') || runPart('firefox')) {
       for (let waitDisk = 0; waitDisk < 30 && !existsSync(posDiskPath); waitDisk++) {
         await delay(50);
       }
-      assert.equal(existsSync(posDiskPath), true, `${eng.name} file must land in isolated WCU_BROWSER_DOWNLOADS`);
+      assert.equal(existsSync(posDiskPath), true, `${eng.name} file must land in isolated DSHCW_BROWSER_DOWNLOADS`);
       assert.equal(await readFile(posDiskPath, 'utf8'), `sample /${posName}`);
 
       // 8B-2: R5-02 Prior Delayed (1450ms) -> batch([click Nothing expectEffect download_start requiresTerminal:true, click Other])
       dlEvents.length = 0;
       const tabLate = await openTab(mcp, `${origin}/form`);
       const delayedBtn = await findBrowserId(mcp, tabLate, 'Delayed');
-      await mcp.call('windows_computer_use_click', { browserTab: tabLate, elementId: delayedBtn });
+      await mcp.call('dsh_control_windows_click', { browserTab: tabLate, elementId: delayedBtn });
       const nothingBtn = await findBrowserId(mcp, tabLate, 'Nothing');
       const otherBtn = await findBrowserId(mcp, tabLate, 'Other');
       const lateBatch = parsePrimary(
-        await mcp.call('windows_computer_use_batch', {
+        await mcp.call('dsh_control_windows_batch', {
           browserTab: tabLate,
           steps: [
             {
@@ -2960,9 +2960,9 @@ if (runPart('chrome') || runPart('firefox')) {
         const dBtn = await findBrowserId(mcp, tabSpoof, priorLabel);
         const sLink = await findBrowserId(mcp, tabSpoof, spoofLabel);
         const oBtn = await findBrowserId(mcp, tabSpoof, 'Other');
-        await mcp.call('windows_computer_use_click', { browserTab: tabSpoof, elementId: dBtn });
+        await mcp.call('dsh_control_windows_click', { browserTab: tabSpoof, elementId: dBtn });
         const spoofBatch = parsePrimary(
-          await mcp.call('windows_computer_use_batch', {
+          await mcp.call('dsh_control_windows_batch', {
             browserTab: tabSpoof,
             steps: [
               {
@@ -3001,12 +3001,12 @@ if (runPart('chrome') || runPart('firefox')) {
         const tabCtrl8 = await openTab(mcp, `${origin}/form${pathSuffix}`);
         if (priorLabel) {
           const pBtn = await findBrowserId(mcp, tabCtrl8, priorLabel);
-          await mcp.call('windows_computer_use_click', { browserTab: tabCtrl8, elementId: pBtn });
+          await mcp.call('dsh_control_windows_click', { browserTab: tabCtrl8, elementId: pBtn });
         }
         const sTarget = await findBrowserId(mcp, tabCtrl8, clickLabel);
         const oBtn = await findBrowserId(mcp, tabCtrl8, 'Other');
         const ctrlBatch = parsePrimary(
-          await mcp.call('windows_computer_use_batch', {
+          await mcp.call('dsh_control_windows_batch', {
             browserTab: tabCtrl8,
             steps: [
               {
@@ -3032,10 +3032,10 @@ if (runPart('chrome') || runPart('firefox')) {
         for (const linkLabel of ['RealDirect', 'RealRedirect']) {
           const tabDirect = await openTab(mcp, `${origin}/form`);
           const preBtn = await findBrowserId(mcp, tabDirect, priorBtnLabel);
-          await mcp.call('windows_computer_use_click', { browserTab: tabDirect, elementId: preBtn });
+          await mcp.call('dsh_control_windows_click', { browserTab: tabDirect, elementId: preBtn });
           const realLink = await findBrowserId(mcp, tabDirect, linkLabel);
           const realRes = parsePrimary(
-            await mcp.call('windows_computer_use_click', {
+            await mcp.call('dsh_control_windows_click', {
               browserTab: tabDirect,
               elementId: realLink,
               expectEffect: { kind: 'download_start', match: directName, timeoutMs: 2400 },
@@ -3049,11 +3049,11 @@ if (runPart('chrome') || runPart('firefox')) {
       {
         const tabFresh = await openTab(mcp, `${origin}/form`);
         const dBtn = await findBrowserId(mcp, tabFresh, 'Delayed');
-        await mcp.call('windows_computer_use_click', { browserTab: tabFresh, elementId: dBtn });
-        await mcp.call('windows_computer_use_set_value', { elementId: `${tabFresh}:address`, value: `${origin}/form-fresh` });
+        await mcp.call('dsh_control_windows_click', { browserTab: tabFresh, elementId: dBtn });
+        await mcp.call('dsh_control_windows_set_value', { elementId: `${tabFresh}:address`, value: `${origin}/form-fresh` });
         const fBtn = await findBrowserId(mcp, tabFresh, 'FreshExport');
         const fRes = parsePrimary(
-          await mcp.call('windows_computer_use_click', {
+          await mcp.call('dsh_control_windows_click', {
             browserTab: tabFresh,
             elementId: fBtn,
             expectEffect: { kind: 'download_start', match: `report-fresh-${runToken8}.txt`, timeoutMs: 2000 },
@@ -3078,7 +3078,7 @@ if (runPart('chrome') || runPart('firefox')) {
           const subId = await findBrowserId(mcp, tabR10, 'R10Submit');
           const othId = await findBrowserId(mcp, tabR10, 'Other');
           await delay(Math.max(0, formPageOriginTime + 1400 - 240 - Date.now()));
-          const rawR10 = await mcp.call('windows_computer_use_batch', {
+          const rawR10 = await mcp.call('dsh_control_windows_batch', {
             browserTab: tabR10,
             steps: [
               { action: 'click', arguments: { elementId: subId }, expectEffect: { kind: 'download_start', match: r10SlowName, timeoutMs: 2400 }, requiresTerminal: true },
@@ -3112,7 +3112,7 @@ if (runPart('chrome') || runPart('firefox')) {
           r10DupSeqSeen = null;
           const bId = await findBrowserId(mcp, tabR10Pos, btnLabel);
           const oId = await findBrowserId(mcp, tabR10Pos, 'Other');
-          const rawPos = await mcp.call('windows_computer_use_batch', {
+          const rawPos = await mcp.call('dsh_control_windows_batch', {
             browserTab: tabR10Pos,
             steps: [
               { action: 'click', arguments: { elementId: bId }, expectEffect: { kind: 'download_start', match: matchFile, timeoutMs: 2400 }, requiresTerminal: true },
@@ -3149,7 +3149,7 @@ if (runPart('chrome') || runPart('firefox')) {
           const bId = await findBrowserId(mcp, tabR11, btnLabel);
           const oId = await findBrowserId(mcp, tabR11, 'Other');
           await delay(Math.max(0, formPageOriginTime + 1600 - offsetMs - Date.now()));
-          const rawR11 = await mcp.call('windows_computer_use_batch', {
+          const rawR11 = await mcp.call('dsh_control_windows_batch', {
             browserTab: tabR11,
             steps: [
               { action: 'click', arguments: { elementId: bId }, expectEffect: { kind: 'download_start', match: r11SlowName, timeoutMs: 2500 }, requiresTerminal: true },
@@ -3182,7 +3182,7 @@ if (runPart('chrome') || runPart('firefox')) {
           formTimedEvents.length = 0;
           const bId = await findBrowserId(mcp, tabR11Pos, btnLabel);
           const oId = await findBrowserId(mcp, tabR11Pos, 'Other');
-          const rawPos = await mcp.call('windows_computer_use_batch', {
+          const rawPos = await mcp.call('dsh_control_windows_batch', {
             browserTab: tabR11Pos,
             steps: [
               { action: 'click', arguments: { elementId: bId }, expectEffect: { kind: 'download_start', match: r11SlowName, timeoutMs: 2500 }, requiresTerminal: true },
@@ -3221,7 +3221,7 @@ if (runPart('chrome') || runPart('firefox')) {
           r12FilenameVariant = serverName;
           dlEvents.length = 0;
           formTimedEvents.length = 0;
-          const rawR12 = await mcp.call('windows_computer_use_batch', {
+          const rawR12 = await mcp.call('dsh_control_windows_batch', {
             browserTab: tabR12,
             steps: [
               { action: 'click', arguments: { elementId: r12Btn }, expectEffect: { kind: 'download_start', match: matchName, timeoutMs: 2500 }, requiresTerminal: true },
@@ -3255,7 +3255,7 @@ if (runPart('chrome') || runPart('firefox')) {
           await delay(300);
           const dlId = await findBrowserId(mcp, tabR13, 'R13Download');
           const othId = await findBrowserId(mcp, tabR13, 'Other');
-          const rawR13 = await mcp.call('windows_computer_use_batch', {
+          const rawR13 = await mcp.call('dsh_control_windows_batch', {
             browserTab: tabR13,
             steps: [
               { action: 'click', arguments: { elementId: dlId }, expectEffect: { kind: 'download_start', match: r13File, timeoutMs: 2500 }, requiresTerminal: true },
@@ -3282,7 +3282,7 @@ if (runPart('chrome') || runPart('firefox')) {
         const dupPaths = [];
         for (let k = 1; k <= 3; k++) {
           const dupRes = parsePrimary(
-            await mcp.call('windows_computer_use_click', {
+            await mcp.call('dsh_control_windows_click', {
               browserTab: tabDup,
               elementId: dupBtn,
               expectEffect: { kind: 'download_start', match: dupName, timeoutMs: 2400 },
@@ -3303,7 +3303,7 @@ if (runPart('chrome') || runPart('firefox')) {
           }
         }
         const dup4 = parsePrimary(
-          await mcp.call('windows_computer_use_click', {
+          await mcp.call('dsh_control_windows_click', {
             browserTab: tabDup,
             elementId: dupNoopBtn,
             expectEffect: { kind: 'download_start', match: dupName, timeoutMs: 600 },
@@ -3337,11 +3337,11 @@ if (runPart('chrome') || runPart('firefox')) {
 
   // 8C-unit: run once even if the machine has no Firefox binary.
   if (runPart('chrome')) {
-    const unitDlDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-bidi-dl-unit-'));
+    const unitDlDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-bidi-dl-unit-'));
     try {
       const dummyFile = path.join(unitDlDir, 'orphan.txt');
       await writeFile(dummyFile, 'orphan-body', 'utf8');
-      const bidiLane = new BidiBrowserLane({ env: { ...process.env, WCU_BROWSER_DOWNLOADS: unitDlDir } });
+      const bidiLane = new BidiBrowserLane({ env: { ...process.env, DSHCW_BROWSER_DOWNLOADS: unitDlDir } });
       let notifiedCount = 0;
       bidiLane.onVerifiedDownload = () => { notifiedCount++; };
       const tab = bidiLane.tabFor({ context: 'ctx-1', url: 'http://127.0.0.1/form' });

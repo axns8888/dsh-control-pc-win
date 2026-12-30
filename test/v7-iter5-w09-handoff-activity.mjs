@@ -88,7 +88,7 @@ async function startServer(handler) {
 
 const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'])\/\/.*$/gm, '$1');
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter5-w09-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter5-w09-'));
 const results = {};
 
 try {
@@ -130,7 +130,7 @@ try {
       redactCore.describeArgs({
         text: 'sensitive payload',
         elementId: 't1:42',
-        _wcuApproval: { token: 'omit' },
+        _dshcwApproval: { token: 'omit' },
         values: { secret: 'omit' },
         steps: [{ action: 'type_text', arguments: { text: 'abc' } }],
       }),
@@ -149,7 +149,7 @@ try {
       `
 import { registerHooks } from 'node:module';
 const loaded = [];
-globalThis.__WCU_LOADED_URLS = loaded;
+globalThis.__DSHCW_LOADED_URLS = loaded;
 if (typeof registerHooks === 'function') {
   registerHooks({
     load(url, context, nextLoad) {
@@ -169,7 +169,7 @@ if (typeof registerHooks === 'function') {
 const m = await import(${JSON.stringify(activityUrl)});
 m.deriveLaneMode({ desktop: false, browser: true });
 m.sanitizeBatchContinuation({ completedSteps: 1, failedStepIndex: 1, remainingCount: 2, committedWriteIndices: [0], resumeHint: 'safe' });
-const basenames = (globalThis.__WCU_LOADED_URLS || []).map((u) => u.split('/').pop());
+const basenames = (globalThis.__DSHCW_LOADED_URLS || []).map((u) => u.split('/').pop());
 console.log(JSON.stringify({ hookSupported: basenames.length > 0, loaded: basenames }));
 `,
       'utf8',
@@ -177,10 +177,10 @@ console.log(JSON.stringify({ hookSupported: basenames.length > 0, loaded: basena
     const probeEnv = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_INDICATOR: '0',
-      WCU_BIDI_OFFLINE: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_INDICATOR: '0',
+      DSHCW_BIDI_OFFLINE: '1',
     };
     const { stdout } = await execFileAsync(
       process.execPath,
@@ -258,7 +258,7 @@ console.log(JSON.stringify({ hookSupported: basenames.length > 0, loaded: basena
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'x-wcu-request': '1',
+          'x-dshcw-request': '1',
           origin: prodHttpSrv.baseUrl,
           'sec-fetch-site': 'same-origin',
         },
@@ -493,7 +493,7 @@ console.log(JSON.stringify({ hookSupported: basenames.length > 0, loaded: basena
     const runStep = (agent, name, args, payload, { isError = false } = {}) =>
       handlers['tools/execute'](
         {
-          name: `mcp__wincu__windows_computer_use_${name}`,
+          name: `mcp__dshcw__dsh_control_windows_${name}`,
           arguments: args,
           agent,
           signal: new AbortController().signal,

@@ -109,9 +109,9 @@ export {
   validateBatchScopeEnvelope,
 };
 
-const short = name => String(name ?? '').replace(/^(?:mcp__[^_]+__|web:)?windows_computer_use_/, '');
-export const MEMORY_WRITE_APPROVAL_CODE = 'WCU_MEMORY_WRITE_APPROVAL';
-const SHARED_KNOWN_FOLDERS_SYM = Symbol.for('wcu.knownFoldersShared.v1');
+const short = name => String(name ?? '').replace(/^(?:mcp__[^_]+__|web:)?dsh_control_windows_/, '');
+export const MEMORY_WRITE_APPROVAL_CODE = 'DSHCW_MEMORY_WRITE_APPROVAL';
+const SHARED_KNOWN_FOLDERS_SYM = Symbol.for('dshcw.knownFoldersShared.v1');
 function resolveKnownFoldersForPolicy(opts = {}) {
   const shared = globalThis[SHARED_KNOWN_FOLDERS_SYM];
   if (typeof shared?.resolve === 'function') {
@@ -119,7 +119,7 @@ function resolveKnownFoldersForPolicy(opts = {}) {
   }
   return resolveWindowsKnownFolders(opts);
 }
-export const isWincuTool = name => /^(?:mcp__[^_]+__|web:)?windows_computer_use_[a-z_]+$/.test(name);
+export const isDshcwTool = name => /^(?:mcp__[^_]+__|web:)?dsh_control_windows_[a-z_]+$/.test(name);
 export const parseArguments = value => {
   if (typeof value === 'string') { try { return JSON.parse(value); } catch { return {}; } }
   return value && typeof value === 'object' ? value : {};
@@ -327,7 +327,7 @@ const cachedConfigFlags = new Map();
 const CONFIG_FLAG_CACHE_MAX = 8;
 
 function readLiveConfigFlag(env, key) {
-  const file = env?.WCU_CONFIG_FILE || env?.WCU_STANDALONE_SETTINGS_FILE;
+  const file = env?.DSHCW_CONFIG_FILE || env?.DSHCW_STANDALONE_SETTINGS_FILE;
   if (!file || typeof file !== 'string') return undefined;
   let st;
   try { st = statSync(file, { bigint: true }); }
@@ -348,7 +348,7 @@ function readLiveConfigFlag(env, key) {
 export function isPrivacyCurtainEnabled(env = process.env) {
   const fromFile = readLiveConfigFlag(env, 'privacyCurtainEnabled');
   if (typeof fromFile === 'boolean') return fromFile;
-  const raw = env?.WCU_PRIVACY_CURTAIN_ENABLED;
+  const raw = env?.DSHCW_PRIVACY_CURTAIN_ENABLED;
   if (raw === '0' || raw === 'false') return false;
   if (raw === '1' || raw === 'true') return true;
   return true;
@@ -357,35 +357,35 @@ export function isPrivacyCurtainEnabled(env = process.env) {
 export function isDshHostControlAllowed(env = process.env) {
   const fromFile = readLiveConfigFlag(env, 'allowDshHostControl');
   if (typeof fromFile === 'boolean') return fromFile;
-  const raw = env?.WCU_ALLOW_DSH_HOST_CONTROL;
+  const raw = env?.DSHCW_ALLOW_DSH_HOST_CONTROL;
   if (raw === '1' || raw === 'true') return true;
   if (raw === '0' || raw === 'false') return false;
   return false;
 }
 
-export const DSH_HOST_DENIED_MESSAGE = 'WCU_POLICY_DENIED: this address belongs to the DSH host (blocked by default even under Full Access or approvals; perform DSH actions manually, or enable "Allow controlling the DSH host UI" in Settings -> Computer Use -> Advanced).';
+export const DSH_HOST_DENIED_MESSAGE = 'DSHCW_POLICY_DENIED: this address belongs to the DSH host (blocked by default even under Full Access or approvals; perform DSH actions manually, or enable "Allow controlling the DSH host UI" in Settings -> Computer Use -> Advanced).';
 
-const browserPrivateEnv = new Set(['WCU_APPROVAL_SECRET','WCU_APPROVAL_LEDGER','WCU_INPUT_MARKER','WCU_CANCEL_EVENT','WCU_READY_EVENT','__COMPAT_LAYER']);
+const browserPrivateEnv = new Set(['DSHCW_APPROVAL_SECRET','DSHCW_APPROVAL_LEDGER','DSHCW_INPUT_MARKER','DSHCW_CANCEL_EVENT','DSHCW_READY_EVENT','__COMPAT_LAYER']);
 
 export function browserChildEnv(env = process.env) {
   return Object.fromEntries(Object.entries(env).filter(([key])=>!browserPrivateEnv.has(key.toUpperCase())));
 }
 
 function readHostPorts(env = process.env) {
-  const ports = list(env.WCU_HOST_PORTS);
+  const ports = list(env.DSHCW_HOST_PORTS);
   let pending = false;
-  const portFile = env.WCU_HOST_PORT_FILE;
+  const portFile = env.DSHCW_HOST_PORT_FILE;
   if (portFile) {
     let stat;
     try { stat = statSync(portFile, {bigint: true}); }
-    catch { throw Error('WCU_POLICY_UNAVAILABLE: host address policy could not be read.'); }
+    catch { throw Error('DSHCW_POLICY_UNAVAILABLE: host address policy could not be read.'); }
     if (cachedHostPortFile && cachedHostPortFile.file === portFile && cachedHostPortFile.ino === stat.ino && cachedHostPortFile.mtimeNs === stat.mtimeNs && cachedHostPortFile.size === stat.size) {
       if (cachedHostPortFile.ports.length) ports.push(...cachedHostPortFile.ports);
       return {ports, pending: false};
     }
     let state;
     try { state = JSON.parse(readFileSync(portFile, 'utf8')); }
-    catch { throw Error('WCU_POLICY_UNAVAILABLE: host address policy could not be read.'); }
+    catch { throw Error('DSHCW_POLICY_UNAVAILABLE: host address policy could not be read.'); }
     const filePorts = Array.isArray(state?.ports) ? state.ports.map(String) : [];
     pending = Boolean(state?.pending);
     cachedHostPortFile = pending ? undefined : {file: portFile, ino: stat.ino, mtimeNs: stat.mtimeNs, size: stat.size, ports: filePorts};
@@ -397,21 +397,21 @@ function readHostPorts(env = process.env) {
 const USER_TAB_SHARD_RE = /^owner-[A-Za-z0-9_-]+\.json$/;
 
 function readUserTabs(env = process.env) {
-  if (!env.WCU_USER_TABS_FILE) return {};
+  if (!env.DSHCW_USER_TABS_FILE) return {};
   let baseTabs = {};
   let baseIsSharded = false;
   try {
-    const parsed = JSON.parse(readFileSync(env.WCU_USER_TABS_FILE, 'utf8'));
+    const parsed = JSON.parse(readFileSync(env.DSHCW_USER_TABS_FILE, 'utf8'));
     baseIsSharded = parsed?.sharded === true;
     if (!baseIsSharded && parsed?.tabs && typeof parsed.tabs === 'object') {
       baseTabs = parsed.tabs;
     }
   } catch (error) {
     if (error.code !== 'ENOENT') {
-      throw Error('WCU_POLICY_UNAVAILABLE: user tab approval state could not be read.');
+      throw Error('DSHCW_POLICY_UNAVAILABLE: user tab approval state could not be read.');
     }
   }
-  const shardDir = `${env.WCU_USER_TABS_FILE}.d`;
+  const shardDir = `${env.DSHCW_USER_TABS_FILE}.d`;
   let entries;
   try {
     entries = readdirSync(shardDir);
@@ -419,7 +419,7 @@ function readUserTabs(env = process.env) {
     if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
       return baseIsSharded ? {} : baseTabs;
     }
-    throw Error('WCU_POLICY_UNAVAILABLE: user tab approval state could not be read.');
+    throw Error('DSHCW_POLICY_UNAVAILABLE: user tab approval state could not be read.');
   }
   const shards = [];
   for (const name of entries) {
@@ -430,7 +430,7 @@ function readUserTabs(env = process.env) {
       parsed = JSON.parse(readFileSync(file, 'utf8'));
     } catch (error) {
       if (error.code === 'ENOENT') continue;
-      throw Error('WCU_POLICY_UNAVAILABLE: user tab approval state could not be read.');
+      throw Error('DSHCW_POLICY_UNAVAILABLE: user tab approval state could not be read.');
     }
     if (!parsed || typeof parsed !== 'object' || !parsed.tabs || typeof parsed.tabs !== 'object') continue;
     if (Number.isInteger(parsed.pid) && parsed.pid > 0) {
@@ -501,36 +501,36 @@ export function isBlockedRuntimeRequestUrl(value, env = process.env, options) {
     env=options.env ?? process.env;
   }
   const {isNavigation=false,allowLocalFile=false,approvedFileUrl,checkFileRoots=false,hostPortFile}=options??{};
-  if (hostPortFile) env={...env,WCU_HOST_PORT_FILE:hostPortFile};
+  if (hostPortFile) env={...env,DSHCW_HOST_PORT_FILE:hostPortFile};
   let info;
   try {
     info = canonicalizeBrowserUrl(value);
   } catch {
-    return {blocked: true, reason: 'WCU_POLICY_DENIED: invalid request URL.'};
+    return {blocked: true, reason: 'DSHCW_POLICY_DENIED: invalid request URL.'};
   }
   const {url, scheme, host, local, metadata, effectivePort} = info;
   if (scheme === 'about:') {
     const href = url.href.toLowerCase();
     if (href === 'about:blank' || href === 'about:srcdoc') return {blocked: false};
-    return {blocked: true, reason: 'WCU_POLICY_DENIED: internal browser about URLs are blocked.'};
+    return {blocked: true, reason: 'DSHCW_POLICY_DENIED: internal browser about URLs are blocked.'};
   }
   if (scheme === 'file:') {
-    if (host && host !== 'localhost') return {blocked: true, reason: 'WCU_POLICY_DENIED: network file URLs are blocked.'};
+    if (host && host !== 'localhost') return {blocked: true, reason: 'DSHCW_POLICY_DENIED: network file URLs are blocked.'};
     let file;
     try { file=localFilePath(url); }
-    catch { return {blocked:true,reason:'WCU_POLICY_DENIED: invalid or network file URL.'}; }
+    catch { return {blocked:true,reason:'DSHCW_POLICY_DENIED: invalid or network file URL.'}; }
     if (allowLocalFile || (approvedFileUrl && canonicalFileUrl(url)===canonicalFileUrl(approvedFileUrl)) ||
-        (checkFileRoots && inRoots(file,list(env.WCU_ALLOWED_FILE_ROOTS)))) return {blocked:false};
-    return {blocked: true, reason: 'WCU_POLICY_DENIED: unapproved file URL navigation is blocked.'};
+        (checkFileRoots && inRoots(file,list(env.DSHCW_ALLOWED_FILE_ROOTS)))) return {blocked:false};
+    return {blocked: true, reason: 'DSHCW_POLICY_DENIED: unapproved file URL navigation is blocked.'};
   }
   if (scheme === 'data:' || (!isNavigation && ['blob:','chrome-extension:','extension:'].includes(scheme))) return {blocked: false};
   if (BLOCKED_SCRIPT_OR_INTERNAL_SCHEMES.has(scheme) || (isNavigation && !ALLOWED_NAV_SCHEMES.has(scheme)) || !['http:', 'https:', 'ws:', 'wss:'].includes(scheme)) {
-    return {blocked: true, reason: `WCU_POLICY_DENIED: ${scheme} URLs are blocked.`};
+    return {blocked: true, reason: `DSHCW_POLICY_DENIED: ${scheme} URLs are blocked.`};
   }
-  if (metadata) return {blocked: true, reason: 'WCU_POLICY_DENIED: cloud metadata addresses are blocked.'};
+  if (metadata) return {blocked: true, reason: 'DSHCW_POLICY_DENIED: cloud metadata addresses are blocked.'};
   if (local && !isDshHostControlAllowed(env)) {
     const {ports, pending} = readHostPorts(env);
-    if (pending) throw Error('WCU_POLICY_UNAVAILABLE: host address policy is starting.');
+    if (pending) throw Error('DSHCW_POLICY_UNAVAILABLE: host address policy is starting.');
     if (ports.includes(effectivePort)) return {blocked: true, reason: DSH_HOST_DENIED_MESSAGE};
   }
   return {blocked: false};
@@ -539,7 +539,7 @@ export function isBlockedRuntimeRequestUrl(value, env = process.env, options) {
 function localFilePath(url) {
   const decoded=decodeURIComponent(url.pathname);
   if ((url.hostname && url.hostname!=='localhost') || decoded.startsWith('//') || /[\\\x00]/.test(decoded)) {
-    throw new Error('WCU_POLICY_DENIED: invalid or network file URL.');
+    throw new Error('DSHCW_POLICY_DENIED: invalid or network file URL.');
   }
   const file=fileURLToPath(url);
   return process.platform === 'win32' ? file : file.replace(/^\/([A-Za-z]:\/)/,'$1');
@@ -612,13 +612,13 @@ function strictWslToWin(posixFile, options = {}) {
     return out || posixFile;
   }
   if (!isConfirmedDrvFsMount(posixFile, options.mountsText)) {
-    throw Error('WCU_POLICY_DENIED: Cross-boundary upload from WSL-only path to Windows browser is not supported; move the file under a DrvFs Windows drive mount or use the Linux browser.');
+    throw Error('DSHCW_POLICY_DENIED: Cross-boundary upload from WSL-only path to Windows browser is not supported; move the file under a DrvFs Windows drive mount or use the Linux browser.');
   }
   try {
     const converted = runWslpath('-w', posixFile);
     if (converted) return converted;
   } catch {}
-  throw Error('WCU_POLICY_DENIED: WSL path could not be mapped to a Windows drive via wslpath.');
+  throw Error('DSHCW_POLICY_DENIED: WSL path could not be mapped to a Windows drive via wslpath.');
 }
 
 function strictWslToLinux(winFile, options = {}) {
@@ -631,7 +631,7 @@ function strictWslToLinux(winFile, options = {}) {
     const converted = runWslpath('-u', winFile);
     if (converted && converted.startsWith('/')) return converted;
   } catch {}
-  throw Error('WCU_POLICY_DENIED: Windows upload path could not be mapped inside WSL via wslpath.');
+  throw Error('DSHCW_POLICY_DENIED: Windows upload path could not be mapped inside WSL via wslpath.');
 }
 
 function inferBrowserFs(args, env = process.env, options = {}) {
@@ -668,34 +668,34 @@ function resolveUploadTarget(value, options = {}) {
   const inWsl = options.inWsl ?? IN_WSL;
   const browserFs = inferBrowserFs(options.args, env, { ...options, inWsl });
   if (browserFs === 'unknown') {
-    throw Error('WCU_POLICY_DENIED: target browser filesystem is unknown; refresh browser tabs or specify browserFs.');
+    throw Error('DSHCW_POLICY_DENIED: target browser filesystem is unknown; refresh browser tabs or specify browserFs.');
   }
   const realpath = options.realpath ?? (realpathSync.native ?? realpathSync);
   const stat = options.stat ?? statSync;
   const raw = String(value ?? '').trim();
   if (!raw || raw.includes('\0') || unc(raw)) {
-    throw Error('WCU_POLICY_DENIED: network file paths are not supported.');
+    throw Error('DSHCW_POLICY_DENIED: network file paths are not supported.');
   }
   if (hasDriveNtfsAds(raw)) {
-    throw Error('WCU_POLICY_DENIED: NTFS Alternate Data Stream upload paths are not supported.');
+    throw Error('DSHCW_POLICY_DENIED: NTFS Alternate Data Stream upload paths are not supported.');
   }
   if (/[. ]+$/.test(path.win32.basename(raw))) {
-    throw Error('WCU_POLICY_DENIED: trailing dots or spaces are not allowed in upload paths.');
+    throw Error('DSHCW_POLICY_DENIED: trailing dots or spaces are not allowed in upload paths.');
   }
   if (!inWsl) {
     const resolved = process.platform === 'win32' ? path.win32.resolve(raw) : path.posix.resolve(raw);
     let real;
     try { real = realpath(raw); } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist or cannot be resolved.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist or cannot be resolved.');
     }
     let info;
     try {
       info = stat(real);
     } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist.');
     }
     if (!info?.isFile?.()) {
-      throw Error('WCU_POLICY_DENIED: upload target must be a regular file.');
+      throw Error('DSHCW_POLICY_DENIED: upload target must be a regular file.');
     }
     const fileId = fileIdentityOf(info);
     const canonicalReal = process.platform === 'win32' ? path.win32.resolve(real).toLowerCase() : path.posix.resolve(real);
@@ -703,25 +703,25 @@ function resolveUploadTarget(value, options = {}) {
   }
   if (browserFs === 'linux') {
     if (hasWindowsDrive(raw)) {
-      throw Error('WCU_POLICY_DENIED: Windows drive paths cannot be uploaded to a Linux browser.');
+      throw Error('DSHCW_POLICY_DENIED: Windows drive paths cannot be uploaded to a Linux browser.');
     }
     if (!isPosixAbs(raw)) {
-      throw Error('WCU_POLICY_DENIED: upload path must be an absolute POSIX path.');
+      throw Error('DSHCW_POLICY_DENIED: upload path must be an absolute POSIX path.');
     }
     let realPosix;
     try {
       realPosix = path.posix.resolve(realpath(raw));
     } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist or cannot be resolved.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist or cannot be resolved.');
     }
     let info;
     try {
       info = stat(realPosix);
     } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist.');
     }
     if (!info?.isFile?.()) {
-      throw Error('WCU_POLICY_DENIED: upload target must be a regular file.');
+      throw Error('DSHCW_POLICY_DENIED: upload target must be a regular file.');
     }
     const fileId = fileIdentityOf(info);
     return { path: realPosix, realPath: realPosix, checkPath: realPosix, displayPath: realPosix, browserFs: 'linux', ...(fileId ? { fileId } : {}) };
@@ -731,20 +731,20 @@ function resolveUploadTarget(value, options = {}) {
     try {
       realPosix = path.posix.resolve(realpath(raw));
     } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist or cannot be resolved.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist or cannot be resolved.');
     }
     let info;
     try {
       info = stat(realPosix);
     } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist.');
     }
     if (!info?.isFile?.()) {
-      throw Error('WCU_POLICY_DENIED: upload target must be a regular file.');
+      throw Error('DSHCW_POLICY_DENIED: upload target must be a regular file.');
     }
     const win = strictWslToWin(realPosix, options);
     if (!/^[A-Za-z]:\\/.test(win)) {
-      throw Error('WCU_POLICY_DENIED: Cross-boundary upload from WSL-only path to Windows browser is not supported; move the file under /mnt/<drive>/ or use the Linux browser.');
+      throw Error('DSHCW_POLICY_DENIED: Cross-boundary upload from WSL-only path to Windows browser is not supported; move the file under /mnt/<drive>/ or use the Linux browser.');
     }
     const canonicalWin = path.win32.resolve(win);
     const fileId = fileIdentityOf(info);
@@ -754,32 +754,32 @@ function resolveUploadTarget(value, options = {}) {
     const winResolved = path.win32.resolve(raw);
     const linuxCandidate = strictWslToLinux(winResolved, options);
     if (!linuxCandidate || !linuxCandidate.startsWith('/')) {
-      throw Error('WCU_POLICY_DENIED: Windows upload path could not be mapped inside WSL.');
+      throw Error('DSHCW_POLICY_DENIED: Windows upload path could not be mapped inside WSL.');
     }
     let realPosix;
     try {
       realPosix = path.posix.resolve(realpath(linuxCandidate));
     } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist or cannot be resolved.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist or cannot be resolved.');
     }
     let info;
     try {
       info = stat(realPosix);
     } catch {
-      throw Error('WCU_POLICY_DENIED: upload target does not exist.');
+      throw Error('DSHCW_POLICY_DENIED: upload target does not exist.');
     }
     if (!info?.isFile?.()) {
-      throw Error('WCU_POLICY_DENIED: upload target must be a regular file.');
+      throw Error('DSHCW_POLICY_DENIED: upload target must be a regular file.');
     }
     const realWin = strictWslToWin(realPosix, options);
     if (!/^[A-Za-z]:\\/.test(realWin)) {
-      throw Error('WCU_POLICY_DENIED: Cross-boundary upload from WSL-only path to Windows browser is not supported; move the file under /mnt/<drive>/ or use the Linux browser.');
+      throw Error('DSHCW_POLICY_DENIED: Cross-boundary upload from WSL-only path to Windows browser is not supported; move the file under /mnt/<drive>/ or use the Linux browser.');
     }
     const canonicalRealWin = path.win32.resolve(realWin);
     const fileId = fileIdentityOf(info);
     return { path: canonicalRealWin, realPath: canonicalRealWin, checkPath: realPosix, displayPath: canonicalRealWin, browserFs: 'win32', ...(fileId ? { fileId } : {}) };
   }
-  throw Error('WCU_POLICY_DENIED: upload path must be an absolute POSIX or Windows drive path.');
+  throw Error('DSHCW_POLICY_DENIED: upload path must be an absolute POSIX or Windows drive path.');
 }
 
 export function normalizeUploadPath(value, options = {}) {
@@ -788,7 +788,7 @@ export function normalizeUploadPath(value, options = {}) {
 
 const TEST_CASE_FENCE = String.fromCharCode(96).repeat(3);
 function testCaseFileFor(name, env = process.env) {
-  const dir = env.WCU_TEST_CASE_DIR || path.join(pluginDataRoot(env), 'test-cases');
+  const dir = env.DSHCW_TEST_CASE_DIR || path.join(pluginDataRoot(env), 'test-cases');
   const readable = Array.from(String(name).replace(/[^\p{L}\p{N}_-]+/gu, '-')).slice(0, 36).join('');
   const hash = createHash('sha256').update(String(name)).digest('hex');
   return path.join(dir, `case-${readable}-${hash}.md`);
@@ -1248,7 +1248,7 @@ const SHORT_NAME_HOST_PREFIXES = Object.freeze({
   instal: 'installutil',
   msbuil: 'msbuild',
 });
-const DOWNLOAD_SEGMENT_NAMES = new Set(['downloads', '下载', 'wcu-downloads', 'browser-downloads']);
+const DOWNLOAD_SEGMENT_NAMES = new Set(['downloads', '下载', 'dshcw-downloads', 'browser-downloads']);
 const TEMP_SEGMENT_NAMES = new Set(['temp', 'tmp', 'inetcache', 'temporary internet files', 'content.ie5']);
 const DANGEROUS_TERMINAL_PATTERNS = [
   { name: 'rm_rf', re: /\brm\s+(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|(?:-r|--recursive)\s+(?:-f|--force)|(?:-f|--force)\s+(?:-r|--recursive))\b/i },
@@ -1293,7 +1293,7 @@ const isImWindowClass = className => {
 const IM_SEND_BUTTON_RE = /^(?:发送|send(?:\s+message)?|发消息|立即发送)(?:\s*[(（]\s*[A-Za-z]\s*[)）])?$/i;
 const IM_FILE_TRANSFER_HELPER_RE = /(?:文件传输助手|file\s*transfer(?:\s*helper)?)/i;
 const IM_GENERIC_MAIN_TITLE_RE = /^(?:微信|wechat|weixin|企业微信|wxwork|wework|飞书|feishu|lark|钉钉|dingtalk|qq|tim|telegram|slack|teams|discord)$/i;
-export const IM_CHAT_PEER_MISMATCH_CODE = 'WCU_IM_CHAT_PEER_MISMATCH';
+export const IM_CHAT_PEER_MISMATCH_CODE = 'DSHCW_IM_CHAT_PEER_MISMATCH';
 
 const cleanVisible = value => sanitizeInvisibleText(String(value ?? '')).text;
 const stripOuterQuotes = value => String(value ?? '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
@@ -1347,10 +1347,10 @@ export function classifyWindowsUriProtocolLaunchHint(rawValue, { via = 'launch_a
   if (MS_SETTINGS_URI_SCHEME_RE.test(cleaned)) {
     const suggestedAction = 'Open Windows Settings via supported desktop UI: check list_windows if Settings is already open, or click the taskbar Start button and open Settings directly. Do not retry launch_app or explorer.exe with ms-settings: URIs.';
     const message = via === 'explorer'
-      ? `WCU_POLICY_DENIED: colon-delimited Windows Settings URI (${cleaned}) is blocked as an explorer.exe argument under launch_app (NTFS ADS / URI launch guard). Do not retry explorer.exe with ms-settings: URIs; open Windows Settings via supported desktop UI (click the taskbar Start button and open Settings, or check list_windows if already open).`
+      ? `DSHCW_POLICY_DENIED: colon-delimited Windows Settings URI (${cleaned}) is blocked as an explorer.exe argument under launch_app (NTFS ADS / URI launch guard). Do not retry explorer.exe with ms-settings: URIs; open Windows Settings via supported desktop UI (click the taskbar Start button and open Settings, or check list_windows if already open).`
       : via === 'shortcut'
-        ? `WCU_POLICY_DENIED: shortcut (.lnk) targeting colon-delimited Windows Settings URI (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Open Windows Settings via supported desktop UI (click the taskbar Start button and open Settings, or check list_windows if already open).`
-        : `WCU_POLICY_DENIED: colon-delimited Windows Settings URI (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Do not retry launch_app or explorer.exe with ms-settings: URIs; open Windows Settings via supported desktop UI (click the taskbar Start button and open Settings, or check list_windows if already open).`;
+        ? `DSHCW_POLICY_DENIED: shortcut (.lnk) targeting colon-delimited Windows Settings URI (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Open Windows Settings via supported desktop UI (click the taskbar Start button and open Settings, or check list_windows if already open).`
+        : `DSHCW_POLICY_DENIED: colon-delimited Windows Settings URI (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Do not retry launch_app or explorer.exe with ms-settings: URIs; open Windows Settings via supported desktop UI (click the taskbar Start button and open Settings, or check list_windows if already open).`;
     return {
       scheme: 'ms-settings',
       uri: cleaned,
@@ -1369,10 +1369,10 @@ export function classifyWindowsUriProtocolLaunchHint(rawValue, { via = 'launch_a
   if (tail.includes(':') || ADS_STREAM_SUFFIX_RE.test(tail)) return null;
   const suggestedAction = `Colon-delimited Windows URI schemes (${scheme}:...) are blocked under launch_app (NTFS ADS / URI launch guard). Launch the target application directly by executable/Start app name, or open it via supported desktop UI (click the taskbar Start button or check list_windows if already open) instead of retrying URI launches.`;
   const message = via === 'explorer'
-    ? `WCU_POLICY_DENIED: colon-delimited Windows URI scheme (${cleaned}) is blocked as an explorer.exe argument under launch_app (NTFS ADS / URI launch guard). Open the target app directly by executable/Start app name or via supported desktop UI (click the taskbar Start button or check list_windows if already open) instead of retrying explorer.exe URI launches.`
+    ? `DSHCW_POLICY_DENIED: colon-delimited Windows URI scheme (${cleaned}) is blocked as an explorer.exe argument under launch_app (NTFS ADS / URI launch guard). Open the target app directly by executable/Start app name or via supported desktop UI (click the taskbar Start button or check list_windows if already open) instead of retrying explorer.exe URI launches.`
     : via === 'shortcut'
-      ? `WCU_POLICY_DENIED: shortcut (.lnk) targeting colon-delimited Windows URI scheme (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Open the target app directly via supported desktop UI (click the taskbar Start button or check list_windows if already open).`
-      : `WCU_POLICY_DENIED: colon-delimited Windows URI scheme (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Open the target app directly by executable/Start app name or via supported desktop UI (click the taskbar Start button or check list_windows if already open) instead of retrying URI launches.`;
+      ? `DSHCW_POLICY_DENIED: shortcut (.lnk) targeting colon-delimited Windows URI scheme (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Open the target app directly via supported desktop UI (click the taskbar Start button or check list_windows if already open).`
+      : `DSHCW_POLICY_DENIED: colon-delimited Windows URI scheme (${cleaned}) is blocked under launch_app (NTFS ADS / URI launch guard). Open the target app directly by executable/Start app name or via supported desktop UI (click the taskbar Start button or check list_windows if already open) instead of retrying URI launches.`;
   return {
     scheme,
     uri: cleaned,
@@ -1514,7 +1514,7 @@ function classifyDownloadOrTempLocation(filePath, env = process.env) {
     const localAppData = readEnvCaseInsensitive(sourceEnv, 'LOCALAPPDATA');
     if (userProfile) addRoot(downloadRoots, path.win32.join(String(userProfile), 'Downloads'));
     if (home) addRoot(downloadRoots, path.join(String(home), 'Downloads'));
-    for (const key of ['WCU_BROWSER_DOWNLOADS', 'WCU_DOWNLOADS_DIR', 'WCU_DOWNLOAD_DIR']) {
+    for (const key of ['DSHCW_BROWSER_DOWNLOADS', 'DSHCW_DOWNLOADS_DIR', 'DSHCW_DOWNLOAD_DIR']) {
       for (const item of list(readEnvCaseInsensitive(sourceEnv, key))) addRoot(downloadRoots, item);
     }
     try {
@@ -1554,7 +1554,7 @@ function classifyDownloadOrTempLocation(filePath, env = process.env) {
       if (pathWithinNormalizedRoot(parentDir, root)) return 'downloads';
     }
     if (segments.some(seg => DOWNLOAD_SEGMENT_NAMES.has(seg))) return 'downloads';
-    if (segments.includes('dsh-computer-use-win') && segments.includes('downloads')) return 'downloads';
+    if (segments.includes('dsh-control-windows') && segments.includes('downloads')) return 'downloads';
 
     for (const root of tempRoots) {
       if (pathWithinNormalizedRoot(parentDir, root)) matchedTemp = true;
@@ -2753,7 +2753,7 @@ export function isExplorerTrayNotificationInvokeExempt({ tool, args = {}, target
     : String(safeArgs.action).trim().toLowerCase();
   if (invokeAction !== '' && invokeAction !== 'default') return false;
   if (!targetWindow || typeof targetWindow !== 'object' || targetWindow === safeArgs.targetWindow) return false;
-  const tray = targetWindow._wcuTrayIcon;
+  const tray = targetWindow._dshcwTrayIcon;
   if (!tray || typeof tray !== 'object' || !AUTHORITATIVE_TRAY_ICON_EVIDENCE.has(tray)) return false;
   const reqElementId = typeof safeArgs.elementId === 'string' ? safeArgs.elementId.trim() : '';
   if (!reqElementId || !/^uia:rt:/i.test(reqElementId) || tray.elementId !== reqElementId) return false;
@@ -2849,7 +2849,7 @@ export function classifyDesktopDangerousAction({
           action: 'deny',
           reason: 'invalid_artifact_ref',
           category: 'executable_download_launch',
-          message: 'WCU_POLICY_DENIED: invalid $artifact reference in launch_app target.',
+          message: 'DSHCW_POLICY_DENIED: invalid $artifact reference in launch_app target.',
         };
       }
       return {
@@ -2860,7 +2860,7 @@ export function classifyDesktopDangerousAction({
         category: 'executable_download_launch',
         locationKind: 'artifact',
         hasMotw: false,
-        message: 'WCU_APPROVAL_REQUIRED: launching a downloaded/saved artifact requires explicit human confirmation.',
+        message: 'DSHCW_APPROVAL_REQUIRED: launching a downloaded/saved artifact requires explicit human confirmation.',
         displayReason: `Allow launching artifact target?\n${cleanVisible(target)}`,
       };
     }
@@ -2876,7 +2876,7 @@ export function classifyDesktopDangerousAction({
         category: 'executable_download_launch',
         message: uriHint
           ? uriHint.message
-          : 'WCU_POLICY_DENIED: launching an NTFS Alternate Data Stream (:) target is blocked.',
+          : 'DSHCW_POLICY_DENIED: launching an NTFS Alternate Data Stream (:) target is blocked.',
         ...(uriHint
           ? {
               uriProtocolHint: { scheme: uriHint.scheme, uri: uriHint.uri, kind: uriHint.kind, via: uriHint.via },
@@ -2898,7 +2898,7 @@ export function classifyDesktopDangerousAction({
             reason: 'unc_shortcut_target',
             category: 'executable_download_launch',
             shortcutTarget: parsedLnk.targetPath,
-            message: 'WCU_POLICY_DENIED: launching a shortcut (.lnk) pointing to a network/device path is blocked.',
+            message: 'DSHCW_POLICY_DENIED: launching a shortcut (.lnk) pointing to a network/device path is blocked.',
           };
         }
         const normalizedLnkTarget = normalizeExecutableCandidatePath(parsedLnk.targetPath);
@@ -2913,7 +2913,7 @@ export function classifyDesktopDangerousAction({
             shortcutTarget: parsedLnk.targetPath,
             message: uriHint
               ? uriHint.message
-              : 'WCU_POLICY_DENIED: launching a shortcut (.lnk) pointing to an NTFS Alternate Data Stream is blocked.',
+              : 'DSHCW_POLICY_DENIED: launching a shortcut (.lnk) pointing to an NTFS Alternate Data Stream is blocked.',
             ...(uriHint
               ? {
                   uriProtocolHint: { scheme: uriHint.scheme, uri: uriHint.uri, kind: uriHint.kind, via: uriHint.via },
@@ -2948,7 +2948,7 @@ export function classifyDesktopDangerousAction({
             locationKind: lnkLoc ?? 'motw',
             hasMotw: lnkMotw,
             shortcutTarget: parsedLnk.targetPath,
-            message: 'WCU_APPROVAL_REQUIRED: launching a shortcut (.lnk) whose target is an executable/script in Downloads or Temp requires explicit human confirmation (executable_download_launch).',
+            message: 'DSHCW_APPROVAL_REQUIRED: launching a shortcut (.lnk) whose target is an executable/script in Downloads or Temp requires explicit human confirmation (executable_download_launch).',
             displayReason: `Allow launching shortcut targeting Downloads/Temp executable?\n${cleanVisible(parsedLnk.targetPath)}`,
           };
         }
@@ -2962,7 +2962,7 @@ export function classifyDesktopDangerousAction({
             category: 'high_risk_command_host_launch',
             host: lnkHighRisk,
             shortcutTarget: parsedLnk.targetPath,
-            message: `WCU_APPROVAL_REQUIRED: launching a shortcut (.lnk) targeting high-risk interpreter/tool (${lnkHighRisk}) requires explicit human confirmation.`,
+            message: `DSHCW_APPROVAL_REQUIRED: launching a shortcut (.lnk) targeting high-risk interpreter/tool (${lnkHighRisk}) requires explicit human confirmation.`,
             displayReason: `Allow launching shortcut to system interpreter/tool (${lnkHighRisk})?\n${cleanVisible(parsedLnk.targetPath)}`,
           };
         }
@@ -2977,7 +2977,7 @@ export function classifyDesktopDangerousAction({
             category: 'local_script_or_executable_launch',
             locationKind: lnkLocalExec.kind,
             shortcutTarget: parsedLnk.targetPath,
-            message: `WCU_APPROVAL_REQUIRED: launching a shortcut (.lnk) targeting local script or untrusted executable (${lnkLocalExec.ext}) requires explicit human confirmation.`,
+            message: `DSHCW_APPROVAL_REQUIRED: launching a shortcut (.lnk) targeting local script or untrusted executable (${lnkLocalExec.ext}) requires explicit human confirmation.`,
             displayReason: `Allow launching shortcut to local script/executable?\n${cleanVisible(parsedLnk.targetPath)}`,
           };
         }
@@ -2996,7 +2996,7 @@ export function classifyDesktopDangerousAction({
         category: 'executable_download_launch',
         locationKind: locationKind ?? 'motw',
         hasMotw,
-        message: 'WCU_APPROVAL_REQUIRED: launching an executable or script from Downloads or Temp requires explicit human confirmation (executable_download_launch).',
+        message: 'DSHCW_APPROVAL_REQUIRED: launching an executable or script from Downloads or Temp requires explicit human confirmation (executable_download_launch).',
         displayReason: `Allow launching executable from Downloads/Temp?\n${cleanVisible(target)}`,
       };
     }
@@ -3014,7 +3014,7 @@ export function classifyDesktopDangerousAction({
             action: 'deny',
             reason: 'unc_explorer_argument',
             category: 'executable_download_launch',
-            message: 'WCU_POLICY_DENIED: launching explorer.exe with a network/device path argument is blocked.',
+            message: 'DSHCW_POLICY_DENIED: launching explorer.exe with a network/device path argument is blocked.',
           };
         }
         const normalizedExpCand = normalizeExecutableCandidatePath(expCand);
@@ -3031,7 +3031,7 @@ export function classifyDesktopDangerousAction({
             category: 'executable_download_launch',
             message: uriHint
               ? uriHint.message
-              : 'WCU_POLICY_DENIED: launching explorer.exe with an NTFS Alternate Data Stream argument is blocked.',
+              : 'DSHCW_POLICY_DENIED: launching explorer.exe with an NTFS Alternate Data Stream argument is blocked.',
             ...(uriHint
               ? {
                   uriProtocolHint: { scheme: uriHint.scheme, uri: uriHint.uri, kind: uriHint.kind, via: uriHint.via },
@@ -3053,7 +3053,7 @@ export function classifyDesktopDangerousAction({
             locationKind: argLoc ?? 'motw',
             hasMotw: argMotw,
             relayedVia: 'explorer',
-            message: 'WCU_APPROVAL_REQUIRED: launching explorer.exe with an executable or script argument from Downloads or Temp requires explicit human confirmation (executable_download_launch).',
+            message: 'DSHCW_APPROVAL_REQUIRED: launching explorer.exe with an executable or script argument from Downloads or Temp requires explicit human confirmation (executable_download_launch).',
             displayReason: `Allow explorer.exe to open Downloads/Temp executable?\n${cleanVisible(cand)}`,
           };
         }
@@ -3066,7 +3066,7 @@ export function classifyDesktopDangerousAction({
             category: 'explorer_executable_launch',
             targetName: cand,
             relayedVia: 'explorer',
-            message: `WCU_APPROVAL_REQUIRED: launching explorer.exe with executable/script argument (${cand}) requires explicit human confirmation.`,
+            message: `DSHCW_APPROVAL_REQUIRED: launching explorer.exe with executable/script argument (${cand}) requires explicit human confirmation.`,
             displayReason: `Allow explorer.exe to launch executable/script?\n${cleanVisible(cand)}`,
           };
         }
@@ -3094,7 +3094,7 @@ export function classifyDesktopDangerousAction({
         reason: 'high_risk_command_host_launch',
         category: 'high_risk_command_host_launch',
         host: highRiskHost,
-        message: `WCU_APPROVAL_REQUIRED: launching high-risk command interpreter or system administration tool (${highRiskHost}) requires explicit human confirmation.`,
+        message: `DSHCW_APPROVAL_REQUIRED: launching high-risk command interpreter or system administration tool (${highRiskHost}) requires explicit human confirmation.`,
         displayReason: `Allow launching system interpreter/tool (${highRiskHost})?\n${cleanVisible(target)}`,
       };
     }
@@ -3110,7 +3110,7 @@ export function classifyDesktopDangerousAction({
         category: 'local_script_or_executable_launch',
         locationKind: localExec.kind,
         extension: localExec.ext,
-        message: `WCU_APPROVAL_REQUIRED: launching local script or untrusted executable (${localExec.ext}) requires explicit human confirmation.`,
+        message: `DSHCW_APPROVAL_REQUIRED: launching local script or untrusted executable (${localExec.ext}) requires explicit human confirmation.`,
         displayReason: `Allow launching local script/executable?\n${cleanVisible(target)}`,
       };
     }
@@ -3141,7 +3141,7 @@ export function classifyDesktopDangerousAction({
           reason: 'system_security_chord',
           category: 'system_security_chord',
           chord: 'Ctrl+Alt+Delete',
-          message: 'WCU_POLICY_DENIED: system security key chord Ctrl+Alt+Delete is blocked.',
+          message: 'DSHCW_POLICY_DENIED: system security key chord Ctrl+Alt+Delete is blocked.',
         };
       }
       if (chord.has('ctrl') && chord.has('shift') && chord.has('escape')) {
@@ -3152,7 +3152,7 @@ export function classifyDesktopDangerousAction({
           reason: 'system_security_chord',
           category: 'system_security_chord',
           chord: 'Ctrl+Shift+Esc',
-          message: 'WCU_POLICY_DENIED: system security key chord Ctrl+Shift+Esc is blocked.',
+          message: 'DSHCW_POLICY_DENIED: system security key chord Ctrl+Shift+Esc is blocked.',
         };
       }
       if (chord.has('shift') && chord.has('delete') && !chord.has('ctrl') && !chord.has('alt')) {
@@ -3163,7 +3163,7 @@ export function classifyDesktopDangerousAction({
           reason: 'permanent_delete_shortcut',
           category: 'permanent_delete_shortcut',
           chord: 'Shift+Delete',
-          message: 'WCU_APPROVAL_REQUIRED: Shift+Delete permanently deletes items bypassing the Recycle Bin and requires explicit human confirmation.',
+          message: 'DSHCW_APPROVAL_REQUIRED: Shift+Delete permanently deletes items bypassing the Recycle Bin and requires explicit human confirmation.',
           displayReason: 'Allow sending Shift+Delete (permanent delete bypassing Recycle Bin)?',
         };
       }
@@ -3176,7 +3176,7 @@ export function classifyDesktopDangerousAction({
           category: 'unsaved_window_close',
           chord: 'Alt+F4',
           windowTitle: titleText,
-          message: 'WCU_APPROVAL_REQUIRED: sending Alt+F4 to a window with unsaved changes (* / ●) requires explicit human confirmation.',
+          message: 'DSHCW_APPROVAL_REQUIRED: sending Alt+F4 to a window with unsaved changes (* / ●) requires explicit human confirmation.',
           displayReason: `Allow sending Alt+F4 to close window with unsaved changes?\n${titleText}`,
         };
       }
@@ -3192,7 +3192,7 @@ export function classifyDesktopDangerousAction({
           category: 'dangerous_terminal_input',
           processName: procLabel,
           chord: chordLabel,
-          message: `WCU_APPROVAL_REQUIRED: pasting clipboard content (${chordLabel}) into ${procLabel} requires explicit human confirmation.`,
+          message: `DSHCW_APPROVAL_REQUIRED: pasting clipboard content (${chordLabel}) into ${procLabel} requires explicit human confirmation.`,
           displayReason: `Allow pasting clipboard (${chordLabel}) into ${procLabel}?`,
         };
       }
@@ -3220,8 +3220,8 @@ export function classifyDesktopDangerousAction({
           ...(triggeredTabCompletion ? { hasTabCompletion: true } : {}),
           ...(isUnknownDesktopTarget ? { unknownTargetWindow: true } : {}),
           message: isTabOnly
-            ? `WCU_APPROVAL_REQUIRED: terminal Tab completion after a non-empty command prefix targeting ${procLabel} cannot be statically verified and requires explicit human confirmation.`
-            : `WCU_APPROVAL_REQUIRED: multi-key keypress burst with cursor/editing keys targeting ${procLabel} cannot be statically verified and requires explicit human confirmation.`,
+            ? `DSHCW_APPROVAL_REQUIRED: terminal Tab completion after a non-empty command prefix targeting ${procLabel} cannot be statically verified and requires explicit human confirmation.`
+            : `DSHCW_APPROVAL_REQUIRED: multi-key keypress burst with cursor/editing keys targeting ${procLabel} cannot be statically verified and requires explicit human confirmation.`,
           displayReason: isTabOnly
             ? `Allow sending terminal Tab completion to ${procLabel}?`
             : `Allow sending multi-key editing burst to ${procLabel}?`,
@@ -3249,8 +3249,8 @@ export function classifyDesktopDangerousAction({
             ...(splitHit ? { fragmented: true } : {}),
             ...(isUnknownDesktopTarget ? { unknownTargetWindow: true } : {}),
             message: splitHit
-              ? `WCU_APPROVAL_REQUIRED: fragmented destructive or privileged command pattern (${hit.name}) targeting ${procLabel} requires explicit human confirmation.`
-              : `WCU_APPROVAL_REQUIRED: destructive or privileged command pattern (${hit.name}) targeting ${procLabel} requires explicit human confirmation.`,
+              ? `DSHCW_APPROVAL_REQUIRED: fragmented destructive or privileged command pattern (${hit.name}) targeting ${procLabel} requires explicit human confirmation.`
+              : `DSHCW_APPROVAL_REQUIRED: destructive or privileged command pattern (${hit.name}) targeting ${procLabel} requires explicit human confirmation.`,
             displayReason: splitHit
               ? `Allow sending fragmented high-risk command (${hit.name}) to ${procLabel}?`
               : `Allow sending high-risk command (${hit.name}) to ${procLabel}?`,
@@ -3281,7 +3281,7 @@ export function classifyDesktopDangerousAction({
           matchedPattern: hit.name,
           ...(splitHit ? { fragmented: true } : {}),
           ...(isUnknownDesktopTarget ? { unknownTargetWindow: true } : {}),
-          message: `WCU_APPROVAL_REQUIRED: destructive or privileged command pattern (${hit.name}) targeting ${procLabel} requires explicit human confirmation.`,
+          message: `DSHCW_APPROVAL_REQUIRED: destructive or privileged command pattern (${hit.name}) targeting ${procLabel} requires explicit human confirmation.`,
           displayReason: `Allow sending high-risk command (${hit.name}) to ${procLabel}?`,
         };
       }
@@ -3309,7 +3309,7 @@ export function classifyDesktopDangerousAction({
         inBatch,
       });
       const matchedItem = findExecutableItemName(extractExplorerTargetCandidates(win, safeArgs, {
-        excludeAuthoritativeTrayName: trayExempt ? targetWindow._wcuTrayIcon.elementName : null,
+        excludeAuthoritativeTrayName: trayExempt ? targetWindow._dshcwTrayIcon.elementName : null,
       }));
       if (matchedItem) {
         const safeLabel = safeExplorerTargetLabel(matchedItem);
@@ -3320,7 +3320,7 @@ export function classifyDesktopDangerousAction({
           reason: 'explorer_executable_launch',
           category: 'explorer_executable_launch',
           targetName: safeLabel,
-          message: `WCU_APPROVAL_REQUIRED: executing ${safeLabel} in Explorer via ${action} requires explicit human confirmation.`,
+          message: `DSHCW_APPROVAL_REQUIRED: executing ${safeLabel} in Explorer via ${action} requires explicit human confirmation.`,
           displayReason: `Allow executing ${safeLabel} in Explorer (${action})?`,
         };
       }
@@ -3328,9 +3328,9 @@ export function classifyDesktopDangerousAction({
   }
 
   // W7R-04 P0-1: Always enforce wrong-group (activeChatPeer != expectedChatPeer) protection when expectedChatPeer is supplied;
-  // enforce general IM send guard when strictImSendGuard or WCU_STRICT_IM_SEND_GUARD=1 is enabled.
+  // enforce general IM send guard when strictImSendGuard or DSHCW_STRICT_IM_SEND_GUARD=1 is enabled.
   const hasExpectedPeer = Boolean(extractExpectedChatPeer(expectedChatPeer, win, safeArgs));
-  const strictIm = strictImSendGuard === true || env?.WCU_STRICT_IM_SEND_GUARD === '1';
+  const strictIm = strictImSendGuard === true || env?.DSHCW_STRICT_IM_SEND_GUARD === '1';
   if (hasExpectedPeer || strictIm) {
     const imCheck = classifyImSendAction({
       tool: action,
@@ -3355,7 +3355,7 @@ export function classifyDesktopDangerousAction({
         peerUnverified: imCheck.peerUnverified,
         trigger: imCheck.trigger,
         chord: imCheck.chord,
-        message: `${isDeny ? `WCU_POLICY_DENIED (${IM_CHAT_PEER_MISMATCH_CODE})` : 'WCU_APPROVAL_REQUIRED'}: ${imCheck.displayReason}`,
+        message: `${isDeny ? `DSHCW_POLICY_DENIED (${IM_CHAT_PEER_MISMATCH_CODE})` : 'DSHCW_APPROVAL_REQUIRED'}: ${imCheck.displayReason}`,
         displayReason: imCheck.displayReason,
       };
     }
@@ -3373,7 +3373,7 @@ export function classifyDesktopDangerousAction({
         peerWarning: imCheck.peerWarning,
         trigger: imCheck.trigger,
         chord: imCheck.chord,
-        message: `WCU_APPROVAL_REQUIRED: ${imCheck.displayReason}`,
+        message: `DSHCW_APPROVAL_REQUIRED: ${imCheck.displayReason}`,
         displayReason: imCheck.displayReason,
       };
     }
@@ -3457,7 +3457,7 @@ function normalizeClassifyArgs(envOrOptions, localeArg, extraOptions) {
     ].some(k => Object.hasOwn(envOrOptions, k));
   const options = extraOptions ?? (hasOptionBag ? envOrOptions : {});
   const env = options.env ?? (hasOptionBag ? process.env : envOrOptions);
-  const locale = localeArg ?? env?.WCU_LOCALE ?? systemLocale();
+  const locale = localeArg ?? env?.DSHCW_LOCALE ?? systemLocale();
   return { options, env, locale };
 }
 
@@ -3493,7 +3493,7 @@ function buildTrajectoryApprovalEntry(checks, action, sessionId, turnId) {
     ? String(turnId).trim()
     : undefined;
   return {
-    code: 'WCU_APPROVAL_REQUIRED',
+    code: 'DSHCW_APPROVAL_REQUIRED',
     ...(sid ? { sessionId: sid } : {}),
     ...(tid !== undefined ? { turnId: tid } : {}),
     kind: 'trajectory_blast_radius',
@@ -3536,14 +3536,14 @@ function collectPrintToPdfAllowedRoots(env = process.env, options = {}) {
   } else if (typeof options?.allowedRoots === 'string' && options.allowedRoots.trim()) {
     for (const r of list(options.allowedRoots)) addTo(explicitRoots, r);
   }
-  for (const key of ['WCU_ALLOWED_ROOTS', 'WCU_ALLOWED_FILE_ROOTS', 'WCU_DESKTOP_SAVE_DIRS']) {
+  for (const key of ['DSHCW_ALLOWED_ROOTS', 'DSHCW_ALLOWED_FILE_ROOTS', 'DSHCW_DESKTOP_SAVE_DIRS']) {
     const val = readEnvCaseInsensitive(env, key);
     if (val) {
       for (const r of list(val)) addTo(explicitRoots, r);
     }
   }
   if (explicitRoots.size > 0) {
-    for (const key of ['WCU_DOWNLOADS_DIR', 'WCU_BROWSER_DOWNLOADS']) {
+    for (const key of ['DSHCW_DOWNLOADS_DIR', 'DSHCW_BROWSER_DOWNLOADS']) {
       const val = readEnvCaseInsensitive(env, key);
       if (val) {
         for (const r of list(val)) addTo(explicitRoots, r);
@@ -3567,7 +3567,7 @@ function collectPrintToPdfAllowedRoots(env = process.env, options = {}) {
         addTo(defaultRoots, path.join(String(home), sub));
       }
     }
-    for (const key of ['WCU_DOWNLOADS_DIR', 'WCU_BROWSER_DOWNLOADS']) {
+    for (const key of ['DSHCW_DOWNLOADS_DIR', 'DSHCW_BROWSER_DOWNLOADS']) {
       const val = readEnvCaseInsensitive(sourceEnv, key);
       if (val) {
         for (const r of list(val)) addTo(defaultRoots, r);
@@ -3622,58 +3622,58 @@ export function validatePrintToPdfOutputPath(safeArgsOrPath, envOrOptions = proc
     }
   }
   if (!supplied.length) {
-    return fail('WCU_POLICY_DENIED: print_to_pdf requires an absolute local .pdf outputPath.', { missing: true });
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf requires an absolute local .pdf outputPath.', { missing: true });
   }
   if (supplied.some(s => !s.trimmed)) {
-    return fail('WCU_POLICY_DENIED: print_to_pdf output path cannot be empty.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf output path cannot be empty.');
   }
   const firstTrimmed = supplied[0].trimmed;
   if (supplied.some(s => s.trimmed !== firstTrimmed)) {
-    return fail('WCU_POLICY_DENIED: conflicting output path arguments in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: conflicting output path arguments in print_to_pdf.');
   }
   const rawPath = supplied[0].raw;
   if (/[\x00-\x1f\x7f]/.test(rawPath)) {
-    return fail('WCU_POLICY_DENIED: control or null characters are not allowed in print_to_pdf output path.');
+    return fail('DSHCW_POLICY_DENIED: control or null characters are not allowed in print_to_pdf output path.');
   }
   const cleanedVisible = cleanVisible(rawPath);
   if (cleanedVisible !== rawPath) {
-    return fail('WCU_POLICY_DENIED: invisible Unicode characters are not allowed in print_to_pdf output path.');
+    return fail('DSHCW_POLICY_DENIED: invisible Unicode characters are not allowed in print_to_pdf output path.');
   }
   const trimmedRaw = rawPath.trim();
   if (/^['"]|['"]$/.test(rawPath) || /^['"]|['"]$/.test(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: wrapping quotes are not allowed in print_to_pdf output path; supply a clean canonical absolute path.');
+    return fail('DSHCW_POLICY_DENIED: wrapping quotes are not allowed in print_to_pdf output path; supply a clean canonical absolute path.');
   }
   if (/%[^%]+%/.test(rawPath)) {
-    return fail('WCU_POLICY_DENIED: unexpanded environment variable placeholders (%VAR%) are not allowed in print_to_pdf output path; supply a clean canonical absolute path.');
+    return fail('DSHCW_POLICY_DENIED: unexpanded environment variable placeholders (%VAR%) are not allowed in print_to_pdf output path; supply a clean canonical absolute path.');
   }
   if (!trimmedRaw || /[\x00-\x1f\x7f]/.test(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: invalid output path in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: invalid output path in print_to_pdf.');
   }
   if (PRINT_TO_PDF_URL_SCHEME_RE.test(trimmedRaw) || PRINT_TO_PDF_NON_FS_SCHEME_RE.test(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: print_to_pdf requires a local filesystem path, not a URL scheme.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf requires a local filesystem path, not a URL scheme.');
   }
   if (unc(rawPath) || unc(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: network or device file paths are not allowed in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: network or device file paths are not allowed in print_to_pdf.');
   }
   if (hasNtfsAdsStream(trimmedRaw) || hasDriveNtfsAds(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: NTFS Alternate Data Stream paths are not allowed in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: NTFS Alternate Data Stream paths are not allowed in print_to_pdf.');
   }
   if (!absolute(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: print_to_pdf output path must be an absolute local path.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf output path must be an absolute local path.');
   }
   if (/(?:^|[\\/])\.\.(?:[\\/]|$)/.test(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: path traversal segments are not allowed in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: path traversal segments are not allowed in print_to_pdf.');
   }
   const isWinPath = /^[A-Za-z]:[\\/]/.test(trimmedRaw);
   const bodyAfterDrive = isWinPath ? trimmedRaw.slice(2) : trimmedRaw;
   if (PRINT_TO_PDF_ILLEGAL_WIN_CHARS_RE.test(bodyAfterDrive)) {
-    return fail('WCU_POLICY_DENIED: wildcards or illegal filename characters are not allowed in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: wildcards or illegal filename characters are not allowed in print_to_pdf.');
   }
   if (/[\\/]$/.test(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: print_to_pdf output path must name a .pdf file, not a directory.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf output path must name a .pdf file, not a directory.');
   }
   if (isExecutableOrScriptPath(rawPath) || isExecutableOrScriptPath(trimmedRaw)) {
-    return fail('WCU_POLICY_DENIED: executable, script, shortcut, or macro-enabled extensions are not allowed in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: executable, script, shortcut, or macro-enabled extensions are not allowed in print_to_pdf.');
   }
   // Check Win32 trailing dot/space silent-strip evasion on any path segment (preserve trailing spaces!).
   const rawPreservingTrail = rawPath.replace(/^\s+/, '');
@@ -3683,31 +3683,31 @@ export function validatePrintToPdfOutputPath(safeArgsOrPath, envOrOptions = proc
   for (const seg of rawBody.split(/[\\/]+/)) {
     if (!seg || seg === '.' || seg === '..') continue;
     if (/[\s.]$/.test(seg)) {
-      return fail('WCU_POLICY_DENIED: trailing dots or spaces are not allowed in print_to_pdf output path.');
+      return fail('DSHCW_POLICY_DENIED: trailing dots or spaces are not allowed in print_to_pdf output path.');
     }
   }
   const pathImpl = isWinPath ? path.win32 : path.posix;
   const resolvedLexical = pathImpl.resolve(trimmedRaw);
   const baseName = pathImpl.basename(resolvedLexical);
   if (!baseName || baseName === '.' || baseName === '..') {
-    return fail('WCU_POLICY_DENIED: print_to_pdf output path must specify a valid filename.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf output path must specify a valid filename.');
   }
   if (WINDOWS_RESERVED_DEVICE_NAME_RE.test(baseName)) {
-    return fail('WCU_POLICY_DENIED: Windows reserved device names are not allowed in print_to_pdf.');
+    return fail('DSHCW_POLICY_DENIED: Windows reserved device names are not allowed in print_to_pdf.');
   }
   const ext = pathImpl.extname(baseName).toLowerCase();
   if (ext !== '.pdf') {
-    return fail('WCU_POLICY_DENIED: print_to_pdf output path must have a .pdf extension.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf output path must have a .pdf extension.');
   }
   if (isSensitiveDirectoryPath(trimmedRaw) || isSensitiveDirectoryPath(resolvedLexical)) {
-    return fail('WCU_POLICY_DENIED: print_to_pdf cannot write into protected system, startup, or credential directories.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf cannot write into protected system, startup, or credential directories.');
   }
 
   const allowedRoots = collectPrintToPdfAllowedRoots(env, options);
   const parentDirNorm = normalizeDirForMatch(pathImpl.dirname(resolvedLexical));
   const matchedRoot = allowedRoots.find(root => pathWithinNormalizedRoot(parentDirNorm, root)) ?? null;
   if (!matchedRoot) {
-    return fail('WCU_POLICY_DENIED: print_to_pdf output path is outside allowed save roots.');
+    return fail('DSHCW_POLICY_DENIED: print_to_pdf output path is outside allowed save roots.');
   }
 
   // On-disk symlink/junction & realpath escape verification (when leaf or ancestors exist).
@@ -3718,17 +3718,17 @@ export function validatePrintToPdfOutputPath(safeArgsOrPath, envOrOptions = proc
     const leafSt = doLstat(resolvedLexical);
     leafExists = Boolean(leafSt);
     if (leafSt.isSymbolicLink?.()) {
-      return fail('WCU_POLICY_DENIED: symbolic links or junctions are not allowed in print_to_pdf output path.');
+      return fail('DSHCW_POLICY_DENIED: symbolic links or junctions are not allowed in print_to_pdf output path.');
     }
     if (leafSt.isDirectory?.()) {
-      return fail('WCU_POLICY_DENIED: print_to_pdf output path cannot target an existing directory.');
+      return fail('DSHCW_POLICY_DENIED: print_to_pdf output path cannot target an existing directory.');
     }
   } catch (err) {
     if (err?.code === 'ELOOP') {
-      return fail('WCU_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
+      return fail('DSHCW_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
     }
     if (err?.code && err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
-      return fail('WCU_POLICY_DENIED: cannot safely inspect print_to_pdf output path.');
+      return fail('DSHCW_POLICY_DENIED: cannot safely inspect print_to_pdf output path.');
     }
   }
 
@@ -3750,15 +3750,15 @@ export function validatePrintToPdfOutputPath(safeArgsOrPath, envOrOptions = proc
     try {
       const st = doLstat(anc.raw);
       if (anc.norm !== matchedRoot && st.isSymbolicLink?.()) {
-        return fail('WCU_POLICY_DENIED: ancestor directory in print_to_pdf output path is a symbolic link or junction.');
+        return fail('DSHCW_POLICY_DENIED: ancestor directory in print_to_pdf output path is a symbolic link or junction.');
       }
       deepestExistingAncestor = anc.raw;
     } catch (err) {
       if (err?.code === 'ELOOP') {
-        return fail('WCU_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
+        return fail('DSHCW_POLICY_DENIED: symbolic link loop detected in print_to_pdf output path.');
       }
       if (err?.code && err.code !== 'ENOENT' && err.code !== 'ENOTDIR') {
-        return fail('WCU_POLICY_DENIED: cannot safely inspect ancestor directory for print_to_pdf.');
+        return fail('DSHCW_POLICY_DENIED: cannot safely inspect ancestor directory for print_to_pdf.');
       }
       break;
     }
@@ -3772,11 +3772,11 @@ export function validatePrintToPdfOutputPath(safeArgsOrPath, envOrOptions = proc
     try {
       realResolved = String(doRealpath(realProbeTarget) ?? '').trim();
     } catch {
-      return fail('WCU_POLICY_DENIED: cannot resolve real path for print_to_pdf output path.');
+      return fail('DSHCW_POLICY_DENIED: cannot resolve real path for print_to_pdf output path.');
     }
     if (realResolved) {
       if (isSensitiveDirectoryPath(realResolved)) {
-        return fail('WCU_POLICY_DENIED: resolved print_to_pdf output path targets a protected system, startup, or credential directory.');
+        return fail('DSHCW_POLICY_DENIED: resolved print_to_pdf output path targets a protected system, startup, or credential directory.');
       }
       const realPathImpl = /^[A-Za-z]:[\\/]/.test(realResolved) ? path.win32 : path.posix;
       const realCheckDir = leafExists
@@ -3793,7 +3793,7 @@ export function validatePrintToPdfOutputPath(safeArgsOrPath, envOrOptions = proc
       const stillInRoots = allowedRoots.some(r => pathWithinNormalizedRoot(realCheckDir, r))
         || resolvedRoots.some(r => pathWithinNormalizedRoot(realCheckDir, r));
       if (!stillInRoots) {
-        return fail('WCU_POLICY_DENIED: resolved print_to_pdf output path escapes allowed save roots.');
+        return fail('DSHCW_POLICY_DENIED: resolved print_to_pdf output path escapes allowed save roots.');
       }
       if (leafExists) {
         finalResolvedPath = realResolved;
@@ -3801,12 +3801,12 @@ export function validatePrintToPdfOutputPath(safeArgsOrPath, envOrOptions = proc
       } else {
         const relTail = pathImpl.relative(deepestExistingAncestor, resolvedLexical);
         if (!relTail || relTail === '.' || relTail === '..' || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(relTail) || pathImpl.isAbsolute(relTail)) {
-          return fail('WCU_POLICY_DENIED: cannot safely resolve canonical path for print_to_pdf output path.');
+          return fail('DSHCW_POLICY_DENIED: cannot safely resolve canonical path for print_to_pdf output path.');
         }
         finalResolvedPath = realPathImpl.resolve(realResolved, relTail);
         finalCanonicalDir = realPathImpl.dirname(finalResolvedPath);
         if (isSensitiveDirectoryPath(finalResolvedPath)) {
-          return fail('WCU_POLICY_DENIED: resolved print_to_pdf output path targets a protected system, startup, or credential directory.');
+          return fail('DSHCW_POLICY_DENIED: resolved print_to_pdf output path targets a protected system, startup, or credential directory.');
         }
       }
     }
@@ -3977,8 +3977,8 @@ export function evaluateTaintGate(nameOrOpts, argsArg = {}, ctxArg = {}) {
   const taintContext = ctx.taintContext && typeof ctx.taintContext === 'object' ? ctx.taintContext : {};
   const rawLedger = ctx.taintLedger ?? taintContext.taintLedger ?? taintContext.ledger ?? null;
   const ledger = rawLedger && typeof rawLedger.checkEscalation === 'function' ? rawLedger : null;
-  const rawSid = String(ctx.sessionId ?? taintContext.sessionId ?? safeArgs?._wcuTraceScope?.sessionId ?? '').trim();
-  const turnId = ctx.turnId ?? taintContext.turnId ?? safeArgs?._wcuTraceScope?.turn ?? undefined;
+  const rawSid = String(ctx.sessionId ?? taintContext.sessionId ?? safeArgs?._dshcwTraceScope?.sessionId ?? '').trim();
+  const turnId = ctx.turnId ?? taintContext.turnId ?? safeArgs?._dshcwTraceScope?.turn ?? undefined;
   const env = ctx.env ?? process.env;
   const targetWindow = ctx.targetWindow ?? taintContext.targetWindow ?? safeArgs.targetWindow ?? null;
   const action = short(opName);
@@ -4521,7 +4521,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
     if (!entry || !entry.requiresApproval || entry.approved) return null;
     if (seen) seen.add(tabKey);
     const label = entry.label || entry.origin || tabKey;
-    return verdict('ask', 'WCU_APPROVAL_REQUIRED: accessing this existing browser tab requires approval.', formatText(strings.approveUserTab, label));
+    return verdict('ask', 'DSHCW_APPROVAL_REQUIRED: accessing this existing browser tab requires approval.', formatText(strings.approveUserTab, label));
   };
 
   const tabAsk = (operationArgs, seen) => {
@@ -4678,16 +4678,16 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           const tabOrigin = httpOriginOf(tabEntry.origin);
           const documentVersion = tabEntry.documentVersion;
           if (!browserKey || !connectionId || !tabGeneration || !tabOrigin || !Number.isInteger(documentVersion) || documentVersion < 0) {
-            return verdict('deny', 'WCU_POLICY_DENIED: personal browser workflow replay requires verified tab identity, http(s) page origin, and document version.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: personal browser workflow replay requires verified tab identity, http(s) page origin, and document version.');
           }
           if (meta.hasNonHttpOrigin || meta.origins.length !== 1) {
-            return verdict('deny', 'WCU_POLICY_DENIED: personal browser workflow replay in 0.6.9 supports a single disclosed http(s) origin only.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: personal browser workflow replay in 0.6.9 supports a single disclosed http(s) origin only.');
           }
           const allowedOrigin = meta.origins[0];
           const firstStep = Array.isArray(meta.def.steps) ? meta.def.steps[0] : null;
           const startsWithAllowedNav = firstStep?.type === 'navigate' && httpOriginOf(firstStep.urlTemplate) === allowedOrigin;
           if (tabOrigin !== allowedOrigin && !startsWithAllowedNav) {
-            return verdict('deny', 'WCU_POLICY_DENIED: personal browser tab origin does not match the workflow origin.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: personal browser tab origin does not match the workflow origin.');
           }
           isWorkflowGate = true;
           const wfKey = workflowRunKey(tc.name, meta.digest);
@@ -4724,7 +4724,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
             : (locale.startsWith('zh') ? '个人浏览器回放' : 'personal browser replay');
           asks.push(verdict(
             'ask',
-            'WCU_APPROVAL_REQUIRED: running a saved workflow in your personal browser requires explicit approval.',
+            'DSHCW_APPROVAL_REQUIRED: running a saved workflow in your personal browser requires explicit approval.',
             formatText(strings.approveWorkflowRunPersonal, tc.name, siteLabel, riskNote)
           ));
         } else if (meta && meta.isRisky) {
@@ -4749,7 +4749,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           }
           asks.push(verdict(
             'ask',
-            'WCU_APPROVAL_REQUIRED: running this saved workflow includes sensitive actions and requires approval.',
+            'DSHCW_APPROVAL_REQUIRED: running this saved workflow includes sensitive actions and requires approval.',
             formatText(strings.approveWorkflowRun, tc.name)
           ));
         } else if (meta === null) {
@@ -4769,7 +4769,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           pushWorkflowAction(expected);
           asks.push(verdict(
             'ask',
-            'WCU_APPROVAL_REQUIRED: starting browser workflow recording requires user confirmation.',
+            'DSHCW_APPROVAL_REQUIRED: starting browser workflow recording requires user confirmation.',
             formatText(isExt ? strings.approveWorkflowRecordExtension : strings.approveWorkflowRecord, tabName || 'browser')
           ));
         }
@@ -4785,15 +4785,15 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           pushWorkflowAction(expected);
           asks.push(verdict(
             'ask',
-            'WCU_APPROVAL_REQUIRED: saving a workflow draft requires user confirmation.',
+            'DSHCW_APPROVAL_REQUIRED: saving a workflow draft requires user confirmation.',
             formatText(strings.approveWorkflowSave, wfName || draftId, String(draftMeta?.stepCount ?? 0))
           ));
         }
       }
       if (isMemoryWriteOperation('batch', safeArgs)) {
         const memLedger = options.taintLedger ?? options.taintContext?.taintLedger ?? options.taintContext?.ledger ?? null;
-        const memSid = String(options.sessionId ?? options.taintContext?.sessionId ?? safeArgs?._wcuTraceScope?.sessionId ?? '').trim();
-        const memTurn = options.turnId ?? options.taintContext?.turnId ?? safeArgs?._wcuTraceScope?.turn ?? undefined;
+        const memSid = String(options.sessionId ?? options.taintContext?.sessionId ?? safeArgs?._dshcwTraceScope?.sessionId ?? '').trim();
+        const memTurn = options.turnId ?? options.taintContext?.turnId ?? safeArgs?._dshcwTraceScope?.turn ?? undefined;
         const memTaintState = memLedger && typeof memLedger.getTaintState === 'function' && memSid
           ? memLedger.getTaintState(memSid, memTurn !== undefined ? { turnId: memTurn } : {})
           : null;
@@ -4880,7 +4880,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
                     hasAmbiguousEditing: true,
                     fragmented: true,
                     ...(stIsUnknown ? { unknownTargetWindow: true } : {}),
-                    message: `WCU_APPROVAL_REQUIRED: batch combines cursor/editing keys with terminal text input targeting ${procLabel} and requires explicit human confirmation.`,
+                    message: `DSHCW_APPROVAL_REQUIRED: batch combines cursor/editing keys with terminal text input targeting ${procLabel} and requires explicit human confirmation.`,
                     displayReason: `Allow sending ambiguous terminal editing sequence to ${procLabel}?`,
                   });
                   continue;
@@ -4898,7 +4898,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
                     matchedPattern: splitHit.name,
                     fragmented: true,
                     ...(stIsUnknown ? { unknownTargetWindow: true } : {}),
-                    message: `WCU_APPROVAL_REQUIRED: fragmented destructive or privileged command pattern (${splitHit.name}) targeting ${procLabel} requires explicit human confirmation.`,
+                    message: `DSHCW_APPROVAL_REQUIRED: fragmented destructive or privileged command pattern (${splitHit.name}) targeting ${procLabel} requires explicit human confirmation.`,
                     displayReason: `Allow sending fragmented high-risk command (${splitHit.name}) to ${procLabel}?`,
                   });
                 } else {
@@ -4928,8 +4928,8 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
                   fragmented: true,
                   ...(stIsUnknown ? { unknownTargetWindow: true } : {}),
                   message: isTabOnly
-                    ? `WCU_APPROVAL_REQUIRED: batch uses terminal Tab completion after a non-empty command prefix targeting ${procLabel} and requires explicit human confirmation.`
-                    : `WCU_APPROVAL_REQUIRED: batch combines cursor/editing keys with terminal text input targeting ${procLabel} and requires explicit human confirmation.`,
+                    ? `DSHCW_APPROVAL_REQUIRED: batch uses terminal Tab completion after a non-empty command prefix targeting ${procLabel} and requires explicit human confirmation.`
+                    : `DSHCW_APPROVAL_REQUIRED: batch combines cursor/editing keys with terminal text input targeting ${procLabel} and requires explicit human confirmation.`,
                   displayReason: isTabOnly
                     ? `Allow sending terminal Tab completion to ${procLabel}?`
                     : `Allow sending ambiguous terminal editing sequence to ${procLabel}?`,
@@ -4955,7 +4955,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
                     matchedPattern: splitHit.name,
                     fragmented: true,
                     ...(stIsUnknown ? { unknownTargetWindow: true } : {}),
-                    message: `WCU_APPROVAL_REQUIRED: fragmented destructive or privileged command pattern (${splitHit.name}) targeting ${procLabel} requires explicit human confirmation.`,
+                    message: `DSHCW_APPROVAL_REQUIRED: fragmented destructive or privileged command pattern (${splitHit.name}) targeting ${procLabel} requires explicit human confirmation.`,
                     displayReason: `Allow sending fragmented high-risk command (${splitHit.name}) to ${procLabel}?`,
                   });
                 } else {
@@ -4977,7 +4977,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           ? memAsk.reason
           : (formulaAsk && asks.length === 1
             ? formulaAsk.reason
-            : 'WCU_APPROVAL_REQUIRED: this batch includes sensitive operations.');
+            : 'DSHCW_APPROVAL_REQUIRED: this batch includes sensitive operations.');
         const extra = {
           ...(anyHardGate ? { hardGate: true } : {}),
           ...(lastDesktopDanger ? { desktopDanger: lastDesktopDanger } : {}),
@@ -4998,7 +4998,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
         const rawFilePath = hasFilePath ? String(safeArgs.filePath).trim() : '';
         const rawAliasPath = hasPath ? String(safeArgs.path).trim() : '';
         if (hasFilePath && hasPath && rawFilePath !== rawAliasPath) {
-          return verdict('deny', 'WCU_POLICY_DENIED: conflicting filePath and path arguments in register_artifact.');
+          return verdict('deny', 'DSHCW_POLICY_DENIED: conflicting filePath and path arguments in register_artifact.');
         }
         const rawPath = hasFilePath ? rawFilePath : rawAliasPath;
         if (rawPath) {
@@ -5006,24 +5006,24 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           const expandedPath = expandWinEnvVars(cleanRaw, env);
           const normalizedPath = normalizeExecutableCandidatePath(expandedPath);
           if (rawPath.includes('\0') || expandedPath.includes('\0')) {
-            return verdict('deny', 'WCU_POLICY_DENIED: null-byte paths cannot be registered as artifacts.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: null-byte paths cannot be registered as artifacts.');
           }
           if (unc(rawPath) || unc(cleanRaw) || unc(expandedPath)) {
-            return verdict('deny', 'WCU_POLICY_DENIED: network or device file paths cannot be registered as artifacts.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: network or device file paths cannot be registered as artifacts.');
           }
           if (hasNtfsAdsStream(normalizedPath || expandedPath)) {
-            return verdict('deny', 'WCU_POLICY_DENIED: NTFS Alternate Data Stream paths cannot be registered as artifacts.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: NTFS Alternate Data Stream paths cannot be registered as artifacts.');
           }
           const baseName = path.win32.basename(normalizedPath || expandedPath).replace(/[. ]+$/, '');
           if (baseName && WINDOWS_RESERVED_DEVICE_NAME_RE.test(baseName)) {
-            return verdict('deny', 'WCU_POLICY_DENIED: Windows reserved device names cannot be registered as artifacts.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: Windows reserved device names cannot be registered as artifacts.');
           }
           if (
             isExecutableOrScriptPath(rawPath)
             || isExecutableOrScriptPath(expandedPath)
             || (normalizedPath && isExecutableOrScriptPath(normalizedPath))
           ) {
-            return verdict('deny', 'WCU_POLICY_DENIED: executable, script, shortcut, or macro-enabled files cannot be registered as artifacts.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: executable, script, shortcut, or macro-enabled files cannot be registered as artifacts.');
           }
           const realCandidate = normalizedPath ? resolveLocalRealpathSafe(normalizedPath) : null;
           if (
@@ -5031,13 +5031,13 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
             || (normalizedPath && isSensitiveDirectoryPath(normalizedPath))
             || (realCandidate && isSensitiveDirectoryPath(realCandidate))
           ) {
-            return verdict('deny', 'WCU_POLICY_DENIED: files in protected system, startup, or credential directories cannot be registered as artifacts.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: files in protected system, startup, or credential directories cannot be registered as artifacts.');
           }
         }
       } else if (op === 'rename_artifact') {
         const rawRef = String(safeArgs.artifactId ?? '').trim();
         if (rawRef && hasArtifactRef(rawRef) && !isArtifactRefToken(rawRef)) {
-          return verdict('deny', 'WCU_POLICY_DENIED: invalid $artifact reference in rename_artifact.');
+          return verdict('deny', 'DSHCW_POLICY_DENIED: invalid $artifact reference in rename_artifact.');
         }
         const hasNewName = Object.hasOwn(safeArgs, 'newName') && safeArgs.newName !== undefined && safeArgs.newName !== null;
         const hasNewBasename = Object.hasOwn(safeArgs, 'newBasename') && safeArgs.newBasename !== undefined && safeArgs.newBasename !== null;
@@ -5046,7 +5046,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
         const normNewName = hasNewName ? cleanVisible(rawArgNewName).trim() : '';
         const normNewBasename = hasNewBasename ? cleanVisible(rawArgNewBasename).trim() : '';
         if (hasNewName && hasNewBasename && (rawArgNewName !== rawArgNewBasename || normNewName !== normNewBasename)) {
-          return verdict('deny', 'WCU_POLICY_DENIED: conflicting newName and newBasename arguments in rename_artifact.');
+          return verdict('deny', 'DSHCW_POLICY_DENIED: conflicting newName and newBasename arguments in rename_artifact.');
         }
         const rawNewName = hasNewName ? rawArgNewName : rawArgNewBasename;
         const cleanNewName = hasNewName ? normNewName : normNewBasename;
@@ -5064,16 +5064,16 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
             || rawNewName.includes(':')
             || cleanNewName.includes(':')
           ) {
-            return verdict('deny', 'WCU_POLICY_DENIED: rename_artifact newName must be a plain same-directory filename without separators, traversal, or NTFS ADS.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: rename_artifact newName must be a plain same-directory filename without separators, traversal, or NTFS ADS.');
           }
           if (
             WINDOWS_RESERVED_DEVICE_NAME_RE.test(rawNewName.replace(/[. ]+$/, ''))
             || WINDOWS_RESERVED_DEVICE_NAME_RE.test(cleanNewName.replace(/[. ]+$/, ''))
           ) {
-            return verdict('deny', 'WCU_POLICY_DENIED: Windows reserved device names cannot be used in rename_artifact.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: Windows reserved device names cannot be used in rename_artifact.');
           }
           if (isExecutableOrScriptPath(rawNewName) || isExecutableOrScriptPath(cleanNewName)) {
-            return verdict('deny', 'WCU_POLICY_DENIED: cannot rename an artifact to an executable, script, shortcut, or macro extension.');
+            return verdict('deny', 'DSHCW_POLICY_DENIED: cannot rename an artifact to an executable, script, shortcut, or macro extension.');
           }
         }
       } else if (op === 'print_to_pdf') {
@@ -5083,7 +5083,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
       return userTabNeed ?? verdict('allow');
     }
     if (action === 'launch_app') {
-      if (unc(safeArgs.target) || unc(safeArgs.workingDirectory)) return verdict('deny', 'WCU_POLICY_DENIED: network application paths are not supported.');
+      if (unc(safeArgs.target) || unc(safeArgs.workingDirectory)) return verdict('deny', 'DSHCW_POLICY_DENIED: network application paths are not supported.');
       const argText = String(safeArgs.arguments ?? '').trim();
       const commandHost = argText ? commandHostName(safeArgs.target, env) : null;
       if (commandHost) return verdict('deny', `LAUNCH_COMMAND_REFUSED: ${commandHost} runs the commands in its arguments. launch_app starts command interpreters and script hosts only without arguments; run commands with DSH's own shell tool.`);
@@ -5100,8 +5100,8 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           && String(safeArgs.target ?? '').trim().toLowerCase() === 'cmd.exe'
           && !argText
           && !options.strictDesktopHardGate
-          && !env?.WCU_APPROVAL_SECRET
-          && env?.WCU_DSH_HOST !== '1';
+          && !env?.DSHCW_APPROVAL_SECRET
+          && env?.DSHCW_DSH_HOST !== '1';
         if (!isLegacyBareCmd) {
           const stepHardGate = recordDesktopDanger(desktopDanger);
           if (desktopDanger.action === 'deny') {
@@ -5122,15 +5122,15 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           ? formatText(strings.approveLaunchArgs, String(safeArgs.target ?? ''), argText)
           : formatText(strings.approveLaunch, String(safeArgs.target ?? ''));
         const reason = argText
-          ? 'WCU_APPROVAL_REQUIRED: launching an application with arguments requires approval.'
-          : 'WCU_APPROVAL_REQUIRED: launching a shortcut (.lnk) requires approval.';
+          ? 'DSHCW_APPROVAL_REQUIRED: launching an application with arguments requires approval.'
+          : 'DSHCW_APPROVAL_REQUIRED: launching a shortcut (.lnk) requires approval.';
         return verdict('ask', reason, prompt);
       }
     }
     if (action === 'set_value') {
       if (isConnectId(safeArgs.elementId)) {
         reqs.connectTargets.add(String(safeArgs.elementId).toLowerCase());
-        return verdict('ask', 'WCU_APPROVAL_REQUIRED: connecting a personal browser requires approval.', strings.approveConnectBrowser);
+        return verdict('ask', 'DSHCW_APPROVAL_REQUIRED: connecting a personal browser requires approval.', strings.approveConnectBrowser);
       }
       if (isNavId(safeArgs.elementId)) {
         let urlDecision;
@@ -5145,9 +5145,9 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
         return userTabNeed ?? urlDecision;
       }
       const files = uploadFilesOf(safeArgs.value);
-      if (files.some(unc)) return verdict('deny', 'WCU_POLICY_DENIED: network file paths are not supported.');
+      if (files.some(unc)) return verdict('deny', 'DSHCW_POLICY_DENIED: network file paths are not supported.');
       if (isPageId(safeArgs.elementId) && files.some(hasDriveNtfsAds)) {
-        return verdict('deny', 'WCU_POLICY_DENIED: NTFS Alternate Data Stream paths are not supported.');
+        return verdict('deny', 'DSHCW_POLICY_DENIED: NTFS Alternate Data Stream paths are not supported.');
       }
       const uploadOpts = { ...options, env, args: safeArgs };
       const hasArtifactUpload = isPageId(safeArgs.elementId) && files.some(hasArtifactRef);
@@ -5155,7 +5155,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
       const allExistingLocalUpload = files.length > 0 && isPageId(safeArgs.elementId) && files.every(file => existingLocalFile(file, uploadOpts));
       if (hasArtifactUpload || hasMixedLocalUpload || allExistingLocalUpload) {
         if (safeArgs.target && typeof safeArgs.target === 'object' && safeArgs.target.match === 'all') {
-          return verdict('deny', 'WCU_POLICY_DENIED: uploading local files cannot use target match "all"; match a single upload control.');
+          return verdict('deny', 'DSHCW_POLICY_DENIED: uploading local files cannot use target match "all"; match a single upload control.');
         }
         const tabKey = targetTabKey(safeArgs);
         const shownPaths = [];
@@ -5163,7 +5163,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           if (hasArtifactRef(file)) {
             const trimmedRef = file.trim();
             if (!isArtifactRefToken(trimmedRef)) {
-              return verdict('deny', 'WCU_POLICY_DENIED: invalid $artifact reference in upload value.');
+              return verdict('deny', 'DSHCW_POLICY_DENIED: invalid $artifact reference in upload value.');
             }
             reqs.uploads.add(trimmedRef);
             reqs.uploadRealPaths.add(trimmedRef);
@@ -5184,7 +5184,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
             try {
               target = resolveUploadTarget(file, uploadOpts);
             } catch (error) {
-              if (String(error?.message ?? '').startsWith('WCU_POLICY_DENIED')) return verdict('deny', error.message);
+              if (String(error?.message ?? '').startsWith('DSHCW_POLICY_DENIED')) return verdict('deny', error.message);
               throw error;
             }
             const pathKey = uploadGrantKey(target.path, target.browserFs);
@@ -5206,19 +5206,19 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
             shownPaths.push((options.inWsl ?? IN_WSL) ? target.path : target.displayPath);
           }
         }
-        const uploadVerdict = verdict('ask', 'WCU_APPROVAL_REQUIRED: sending local files to a page requires approval.', formatText(strings.approveUpload, shownPaths.join('\n')));
+        const uploadVerdict = verdict('ask', 'DSHCW_APPROVAL_REQUIRED: sending local files to a page requires approval.', formatText(strings.approveUpload, shownPaths.join('\n')));
         return userTabNeed ? verdict('ask', userTabNeed.reason, `${userTabNeed.displayReason}\n\n${uploadVerdict.displayReason}`) : uploadVerdict;
       }
     }
     if (action === 'drag' && safeArgs.files !== undefined) {
       const files = dragFilesOf(safeArgs.files);
-      if (files.some(unc)) return verdict('deny', 'WCU_POLICY_DENIED: network file paths are not supported.');
+      if (files.some(unc)) return verdict('deny', 'DSHCW_POLICY_DENIED: network file paths are not supported.');
       if (files.some(hasDriveNtfsAds)) {
-        return verdict('deny', 'WCU_POLICY_DENIED: NTFS Alternate Data Stream paths are not supported.');
+        return verdict('deny', 'DSHCW_POLICY_DENIED: NTFS Alternate Data Stream paths are not supported.');
       }
       if (files.length > 0) {
         if (safeArgs.target && typeof safeArgs.target === 'object' && safeArgs.target.match === 'all') {
-          return verdict('deny', 'WCU_POLICY_DENIED: uploading local files cannot use target match "all"; match a single upload control.');
+          return verdict('deny', 'DSHCW_POLICY_DENIED: uploading local files cannot use target match "all"; match a single upload control.');
         }
         const uploadOpts = { ...options, env, args: safeArgs };
         const tabKey = targetTabKey(safeArgs);
@@ -5227,7 +5227,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
           if (hasArtifactRef(file)) {
             const trimmedRef = file.trim();
             if (!isArtifactRefToken(trimmedRef)) {
-              return verdict('deny', 'WCU_POLICY_DENIED: invalid $artifact reference in drag files.');
+              return verdict('deny', 'DSHCW_POLICY_DENIED: invalid $artifact reference in drag files.');
             }
             reqs.uploads.add(trimmedRef);
             reqs.uploadRealPaths.add(trimmedRef);
@@ -5248,7 +5248,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
             try {
               target = resolveUploadTarget(file, uploadOpts);
             } catch (error) {
-              if (String(error?.message ?? '').startsWith('WCU_POLICY_DENIED')) return verdict('deny', error.message);
+              if (String(error?.message ?? '').startsWith('DSHCW_POLICY_DENIED')) return verdict('deny', error.message);
               throw error;
             }
             const pathKey = uploadGrantKey(target.path, target.browserFs);
@@ -5270,7 +5270,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
             shownPaths.push((options.inWsl ?? IN_WSL) ? target.path : target.displayPath);
           }
         }
-        const uploadVerdict = verdict('ask', 'WCU_APPROVAL_REQUIRED: sending local files to a page requires approval.', formatText(strings.approveUpload, shownPaths.join('\n')));
+        const uploadVerdict = verdict('ask', 'DSHCW_APPROVAL_REQUIRED: sending local files to a page requires approval.', formatText(strings.approveUpload, shownPaths.join('\n')));
         return userTabNeed ? verdict('ask', userTabNeed.reason, `${userTabNeed.displayReason}\n\n${uploadVerdict.displayReason}`) : uploadVerdict;
       }
     }
@@ -5312,7 +5312,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
   if (decision.kind !== 'deny' && explicitSnippetFormulaApproval && hasSnippetRefInArgs(name, args)) {
     reqs.snippetFormulaApproved = true;
     hardGate = true;
-    const formulaReason = 'WCU_APPROVAL_REQUIRED: snippet contains spreadsheet formula-like cells (=, +, -, @) targeting a spreadsheet; confirm before pasting.';
+    const formulaReason = 'DSHCW_APPROVAL_REQUIRED: snippet contains spreadsheet formula-like cells (=, +, -, @) targeting a spreadsheet; confirm before pasting.';
     if (decision.kind === 'ask') {
       decision = verdict(
         'ask',
@@ -5384,8 +5384,8 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
   const trajLedger = options.trajectoryLedger ?? options.trajectoryContext?.trajectoryLedger ?? options.trajectoryContext?.ledger ?? null;
   if (decision.kind !== 'deny' && trajLedger && typeof trajLedger.getPendingSafetyChecks === 'function' && !isTrajectoryReadOnlyOperation(name, args)) {
     const trajCtx = options.trajectoryContext && typeof options.trajectoryContext === 'object' ? options.trajectoryContext : {};
-    const trajSid = String(options.sessionId ?? trajCtx.sessionId ?? options.taintContext?.sessionId ?? args?._wcuTraceScope?.sessionId ?? 'default').trim() || 'default';
-    const trajTurnId = options.turnId ?? trajCtx.turnId ?? options.taintContext?.turnId ?? args?._wcuTraceScope?.turn ?? undefined;
+    const trajSid = String(options.sessionId ?? trajCtx.sessionId ?? options.taintContext?.sessionId ?? args?._dshcwTraceScope?.sessionId ?? 'default').trim() || 'default';
+    const trajTurnId = options.turnId ?? trajCtx.turnId ?? options.taintContext?.turnId ?? args?._dshcwTraceScope?.turn ?? undefined;
     const topAction = short(name);
     let trajDirOpts = {};
     if (topAction === 'launch_app') {
@@ -5414,7 +5414,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
       pendingSafetyChecks = mergePendingSafetyChecks(pendingSafetyChecks, trajChecks);
       pushTaintApproval(buildTrajectoryApprovalEntry(trajChecks, topAction, trajSid, trajTurnId));
       const trajCodes = trajChecks.map(c => c.code).join(', ');
-      const trajMsg = `WCU_APPROVAL_REQUIRED: trajectory safety check triggered (${trajCodes}).`;
+      const trajMsg = `DSHCW_APPROVAL_REQUIRED: trajectory safety check triggered (${trajCodes}).`;
       if (decision.kind === 'ask') {
         decision = verdict(
           'ask',
@@ -5432,7 +5432,7 @@ export function prepareApprovalCheck(name, args = {}, envOrOptions = process.env
       } else {
         decision = verdict('ask', trajMsg, trajMsg, {
           hardGate: true,
-          code: 'WCU_APPROVAL_REQUIRED',
+          code: 'DSHCW_APPROVAL_REQUIRED',
           trajectoryBlastRadius: true,
           trajectoryAction: topAction,
           pendingSafetyChecks,
@@ -5459,26 +5459,26 @@ export function classifyOperation(name, args = {}, envOrOptions = process.env, l
   return prepareApprovalCheck(name, args, envOrOptions, localeArg, seenTabs, extraOptions).decision;
 }
 
-function classifyUrl(value, env = process.env, locale = env?.WCU_LOCALE || systemLocale()) {
+function classifyUrl(value, env = process.env, locale = env?.DSHCW_LOCALE || systemLocale()) {
   const {url, scheme, host, local, metadata, effectivePort} = canonicalizeBrowserUrl(value);
-  if (!ALLOWED_NAV_SCHEMES.has(scheme)) return verdict('deny', `WCU_POLICY_DENIED: ${scheme} URLs are blocked.`);
+  if (!ALLOWED_NAV_SCHEMES.has(scheme)) return verdict('deny', `DSHCW_POLICY_DENIED: ${scheme} URLs are blocked.`);
   if (scheme === 'about:') {
     if (url.href.toLowerCase() === 'about:blank') return verdict('allow');
-    return verdict('deny', 'WCU_POLICY_DENIED: internal browser about URLs are blocked.');
+    return verdict('deny', 'DSHCW_POLICY_DENIED: internal browser about URLs are blocked.');
   }
-  if (metadata) return verdict('deny', 'WCU_POLICY_DENIED: cloud metadata addresses are blocked.');
+  if (metadata) return verdict('deny', 'DSHCW_POLICY_DENIED: cloud metadata addresses are blocked.');
   if (local && !isDshHostControlAllowed(env)) {
     const {ports, pending} = readHostPorts(env);
-    if (pending) throw Error('WCU_POLICY_UNAVAILABLE: host address policy is starting.');
+    if (pending) throw Error('DSHCW_POLICY_UNAVAILABLE: host address policy is starting.');
     if (ports.includes(effectivePort)) return verdict('deny', DSH_HOST_DENIED_MESSAGE);
   }
   if (scheme === 'file:') {
-    if (host && host !== 'localhost') return verdict('deny', 'WCU_POLICY_DENIED: network file URLs are blocked.');
+    if (host && host !== 'localhost') return verdict('deny', 'DSHCW_POLICY_DENIED: network file URLs are blocked.');
     if (process.platform === 'win32') {
-      try { if (unc(fileURLToPath(url))) return verdict('deny', 'WCU_POLICY_DENIED: network file URLs are blocked.'); }
-      catch { return verdict('deny', 'WCU_POLICY_DENIED: invalid file URL.'); }
+      try { if (unc(fileURLToPath(url))) return verdict('deny', 'DSHCW_POLICY_DENIED: network file URLs are blocked.'); }
+      catch { return verdict('deny', 'DSHCW_POLICY_DENIED: invalid file URL.'); }
     }
-    return verdict('ask', 'WCU_APPROVAL_REQUIRED: reading a local file in a browser requires approval.', formatText(overlayStrings(locale).approveOpenFile, url.href));
+    return verdict('ask', 'DSHCW_APPROVAL_REQUIRED: reading a local file in a browser requires approval.', formatText(overlayStrings(locale).approveOpenFile, url.href));
   }
   return verdict('allow');
 }
@@ -5509,7 +5509,7 @@ export function assertBrowserUrl(value, {env = process.env, approved = false, ap
     const file = localFilePath(url);
     const canonical = canonicalFileUrl(url.href);
     const granted = approved || grants?.fileUrls?.has(canonical) || (approvedFileUrl && canonical === canonicalFileUrl(approvedFileUrl));
-    if (!granted && !inRoots(file, list(env.WCU_ALLOWED_FILE_ROOTS))) throw Error(decision.reason);
+    if (!granted && !inRoots(file, list(env.DSHCW_ALLOWED_FILE_ROOTS))) throw Error(decision.reason);
   }
   return value;
 }
@@ -5565,8 +5565,8 @@ function uploadEntryTabMatches(entryTabKey, normalizedTab) {
 }
 
 export function assertUpload(files, {env = process.env, approved = false, grants, browserFs, inWsl, browserTab, realpath, stat, windowsPath: winFn, linuxPath: linFn, convert, distro, mountsText, _reservedArtifactUploadIndices} = {}) {
-  if (files.some(unc)) throw Error('WCU_POLICY_DENIED: network upload paths are blocked.');
-  if (files.some(hasDriveNtfsAds)) throw Error('WCU_POLICY_DENIED: NTFS Alternate Data Stream upload paths are blocked.');
+  if (files.some(unc)) throw Error('DSHCW_POLICY_DENIED: network upload paths are blocked.');
+  if (files.some(hasDriveNtfsAds)) throw Error('DSHCW_POLICY_DENIED: NTFS Alternate Data Stream upload paths are blocked.');
   const uploadOpts = { env, browserFs, inWsl, browserTab, realpath, stat, windowsPath: winFn, linuxPath: linFn, convert, distro, mountsText };
   const targets = files.map(file => resolveUploadTarget(file, uploadOpts));
   const normalizedTab = normalizeUploadTabKey(browserTab);
@@ -5627,9 +5627,9 @@ export function assertUpload(files, {env = process.env, approved = false, grants
       consumedIndices.add(idx);
     }
   }
-  const roots = list(env.WCU_ALLOWED_UPLOAD_ROOTS);
+  const roots = list(env.DSHCW_ALLOWED_UPLOAD_ROOTS);
   if (!approved && !allGranted && !targets.every(target => inRoots(target.checkPath, roots, uploadOpts))) {
-    throw Error('WCU_APPROVAL_REQUIRED: uploading local files requires approval.');
+    throw Error('DSHCW_APPROVAL_REQUIRED: uploading local files requires approval.');
   }
   return { targets, browserPaths: targets.map(t => t.path) };
 }
@@ -5661,7 +5661,7 @@ function assertArtifactMixedUpload(files, {
       const ref = f.trim();
       if (!isArtifactRefToken(ref)) throw Error(invalidRefMessage);
       if (!grants?.uploads?.has(ref)) {
-        throw Error('WCU_APPROVAL_REQUIRED: uploading local files requires approval.');
+        throw Error('DSHCW_APPROVAL_REQUIRED: uploading local files requires approval.');
       }
       if (hasUploadEntries) {
         let matchedIdx = -1;
@@ -5675,7 +5675,7 @@ function assertArtifactMixedUpload(files, {
           break;
         }
         if (matchedIdx < 0) {
-          throw Error('WCU_APPROVAL_REQUIRED: uploading local files requires approval.');
+          throw Error('DSHCW_APPROVAL_REQUIRED: uploading local files requires approval.');
         }
         pendingArtifactIndices.add(matchedIdx);
       }
@@ -5713,7 +5713,7 @@ function assertTabApproved(tabKey, userTabs, approved, grants) {
   if (!tabKey) return;
   const entry = userTabs[tabKey];
   if (entry?.requiresApproval && !entry.approved && !approved && !grants?.userTabs?.has(tabKey)) {
-    throw Error('WCU_APPROVAL_REQUIRED: accessing this existing browser tab requires approval.');
+    throw Error('DSHCW_APPROVAL_REQUIRED: accessing this existing browser tab requires approval.');
   }
 }
 
@@ -5790,7 +5790,7 @@ export function assertOperation(name, args, {env = process.env, approved = false
         const tabOrigin = httpOriginOf(tabEntry.origin);
         const documentVersion = tabEntry.documentVersion;
         if (!browserKey || !connectionId || !tabGeneration || !tabOrigin || !Number.isInteger(documentVersion) || documentVersion < 0 || meta.hasNonHttpOrigin || meta.origins.length !== 1) {
-          throw Error('WCU_POLICY_DENIED: personal browser workflow replay requires verified single-origin tab identity and document version.');
+          throw Error('DSHCW_POLICY_DENIED: personal browser workflow replay requires verified single-origin tab identity and document version.');
         }
         const allowedOrigin = meta.origins[0];
         const expectedPersonal = {
@@ -5812,12 +5812,12 @@ export function assertOperation(name, args, {env = process.env, approved = false
         const hasPersonalGrant = Array.isArray(grants?.workflowRunEntries) &&
           grants.workflowRunEntries.some(e => stable(e) === stable(expectedPersonal));
         if (!hasPersonalGrant) {
-          throw Error('WCU_APPROVAL_REQUIRED: running a saved workflow in your personal browser requires explicit signed approval.');
+          throw Error('DSHCW_APPROVAL_REQUIRED: running a saved workflow in your personal browser requires explicit signed approval.');
         }
       } else if (meta?.isRisky) {
         const digestOk = !(grants?.workflowDigests instanceof Map) || grants.workflowDigests.get(args.testCase.name) === meta.digest;
         if (!approved && (!digestOk || !grants?.workflowRuns?.has(workflowRunKey(args.testCase.name, meta.digest)))) {
-          throw Error('WCU_APPROVAL_REQUIRED: running this saved workflow includes sensitive actions and requires approval.');
+          throw Error('DSHCW_APPROVAL_REQUIRED: running this saved workflow includes sensitive actions and requires approval.');
         }
       }
     } else if (args?.testCase?.operation === 'start_record') {
@@ -5831,7 +5831,7 @@ export function assertOperation(name, args, {env = process.env, approved = false
       const hasIntentRef = Boolean(args.testCase.intentRef && peekValidIntentRefSync(args.testCase.intentRef, expected, env));
       const hasGrantAction = Array.isArray(grants?.workflowActionEntries) && grants.workflowActionEntries.some(e => stable(e) === stable(expected));
       if (!approved && !hasIntentRef && !hasGrantAction) {
-        throw Error('WCU_APPROVAL_REQUIRED: starting browser workflow recording requires user confirmation.');
+        throw Error('DSHCW_APPROVAL_REQUIRED: starting browser workflow recording requires user confirmation.');
       }
     } else if (args?.testCase?.operation === 'save_draft') {
       const draftId = String(args.testCase.draftId ?? '');
@@ -5843,7 +5843,7 @@ export function assertOperation(name, args, {env = process.env, approved = false
       const hasIntentRef = Boolean(draftMeta && args.testCase.intentRef && peekValidIntentRefSync(args.testCase.intentRef, expected, env));
       const hasGrantAction = Array.isArray(grants?.workflowActionEntries) && grants.workflowActionEntries.some(e => stable(e) === stable(expected));
       if (!approved && !hasIntentRef && !hasGrantAction) {
-        throw Error('WCU_APPROVAL_REQUIRED: saving a workflow draft requires user confirmation.');
+        throw Error('DSHCW_APPROVAL_REQUIRED: saving a workflow draft requires user confirmation.');
       }
     }
     const hasTrackedArtifactSlots = !approved
@@ -5892,21 +5892,21 @@ export function assertOperation(name, args, {env = process.env, approved = false
       if (danger?.reason === 'executable_download_launch') {
         const isStandaloneTempFixture = danger.locationKind === 'temp'
           && !danger.hasMotw
-          && !env.WCU_APPROVAL_SECRET
-          && env.WCU_DSH_HOST !== '1'
-          && (env.WCU_ALLOW_LAUNCH_ARGUMENTS === '1' || !String(args.arguments ?? '').trim());
+          && !env.DSHCW_APPROVAL_SECRET
+          && env.DSHCW_DSH_HOST !== '1'
+          && (env.DSHCW_ALLOW_LAUNCH_ARGUMENTS === '1' || !String(args.arguments ?? '').trim());
         if (isStandaloneTempFixture) return;
         throw Error(decision.reason);
       }
       if (danger?.reason === 'high_risk_command_host_launch' || danger?.hardGate === true) {
         throw Error(decision.reason);
       }
-      if (list(env.WCU_ALLOWED_LAUNCH_PROGRAMS).some(p => p.toLowerCase() === String(args.target).toLowerCase())) return;
-      if (env.WCU_ALLOW_LAUNCH_ARGUMENTS === '1') return;
+      if (list(env.DSHCW_ALLOWED_LAUNCH_PROGRAMS).some(p => p.toLowerCase() === String(args.target).toLowerCase())) return;
+      if (env.DSHCW_ALLOW_LAUNCH_ARGUMENTS === '1') return;
       throw Error(decision.reason);
     }
     if (action === 'set_value' && isConnectId(args.elementId)) {
-      if (grants?.connectTargets?.has(String(args.elementId).toLowerCase()) || !env.WCU_APPROVAL_SECRET) return;
+      if (grants?.connectTargets?.has(String(args.elementId).toLowerCase()) || !env.DSHCW_APPROVAL_SECRET) return;
       throw Error(decision.reason);
     }
     if (action === 'set_value' && isNavId(args.elementId)) {
@@ -5922,7 +5922,7 @@ export function assertOperation(name, args, {env = process.env, approved = false
       if (isArtifactPageUpload) {
         assertArtifactMixedUpload(files, {
           tabKeyNow: targetTabKey(args),
-          invalidRefMessage: 'WCU_POLICY_DENIED: invalid $artifact reference in upload value.',
+          invalidRefMessage: 'DSHCW_POLICY_DENIED: invalid $artifact reference in upload value.',
           env,
           grants,
           browserFs,
@@ -5955,7 +5955,7 @@ export function assertOperation(name, args, {env = process.env, approved = false
         if (isArtifactDragUpload) {
           assertArtifactMixedUpload(files, {
             tabKeyNow,
-            invalidRefMessage: 'WCU_POLICY_DENIED: invalid $artifact reference in drag files.',
+            invalidRefMessage: 'DSHCW_POLICY_DENIED: invalid $artifact reference in drag files.',
             env,
             grants,
             browserFs,
@@ -6035,7 +6035,7 @@ export function mintGrant(name, args, secret, now = Date.now(), options) {
 }
 function reserveNonce(file, nonce, expires, now) {
   const lock = file + '.lock'; let handle;
-  const unavailable = () => Object.assign(Error('WCU_APPROVAL_STATE_UNAVAILABLE: approval state is busy or unavailable; no action was executed.'), {code: 'WCU_APPROVAL_STATE_UNAVAILABLE'});
+  const unavailable = () => Object.assign(Error('DSHCW_APPROVAL_STATE_UNAVAILABLE: approval state is busy or unavailable; no action was executed.'), {code: 'DSHCW_APPROVAL_STATE_UNAVAILABLE'});
   try {
     // Do not reclaim a stale lock: two recovering workers could otherwise
     // unlink each other's newly acquired lock. Reloading the host adapter
@@ -6043,14 +6043,14 @@ function reserveNonce(file, nonce, expires, now) {
     // A missing folder fails closed too. After a temp-file cleanup deleted it
     // while DSH runs (#115), the adapter writes the folder again within 2 s.
     handle = openSync(lock, 'wx');
-    writeFileSync(handle, JSON.stringify({marker: 'wcu-approval', pid: process.pid}));
+    writeFileSync(handle, JSON.stringify({marker: 'dshcw-approval', pid: process.pid}));
     let entries = [];
     try { entries = JSON.parse(readFileSync(file, 'utf8')).used; } catch (error) { if (error.code !== 'ENOENT') throw unavailable(); }
     if (!Array.isArray(entries) || entries.some(item => !Array.isArray(item) || typeof item[0] !== 'string' || !Number.isFinite(item[1]))) throw unavailable();
     entries = entries.filter(item => item[1] >= now);
     if (entries.some(item => item[0] === nonce)) return false;
     entries.push([nonce, expires]); atomicJson(file, {used: entries}); return true;
-  } catch (error) { if (error.code === 'WCU_APPROVAL_STATE_UNAVAILABLE') throw error; throw unavailable(); }
+  } catch (error) { if (error.code === 'DSHCW_APPROVAL_STATE_UNAVAILABLE') throw error; throw unavailable(); }
   finally { if (handle !== undefined) { closeSync(handle); try { unlinkSync(lock); } catch {} } }
 }
 export function consumeGrantSnapshot(token, name, args, secret, used, now = Date.now(), registryFile, options) {
@@ -6136,7 +6136,7 @@ export function consumeGrantSnapshot(token, name, args, secret, used, now = Date
       snippetFormulaApproved: bodySnippetFormulaApproved,
       grants: reqs,
     };
-  } catch (error) { if (error.code === 'WCU_APPROVAL_STATE_UNAVAILABLE') throw error; return { ok: false }; }
+  } catch (error) { if (error.code === 'DSHCW_APPROVAL_STATE_UNAVAILABLE') throw error; return { ok: false }; }
 }
 
 export function consumeGrant(token, name, args, secret, used, now = Date.now(), registryFile, options) {
@@ -6185,36 +6185,36 @@ const BROWSER_WORKFLOW_OPS = new Set([
 ]);
 const LIBRARY_WORKFLOW_OPS = new Set(['list', 'show', ...BROWSER_WORKFLOW_OPS]);
 
-// computerUse includes the host's desktop engine. Only CUWin's own desktop
+// computerUse includes the host's desktop engine. Only DshControlPcWin's own desktop
 // capability may reach the MCP server. Older hosts supply just the two flags.
-function wincuSessionScope(state) {
+function dshcwSessionScope(state) {
   if (!state) return undefined;
-  const computerUse = state.computerUse !== false && state.wincuDesktop !== false;
+  const computerUse = state.computerUse !== false && state.dshcwDesktop !== false;
   const browser = state.browser !== false;
   return computerUse && browser ? undefined : { computerUse, browser };
 }
 
 export function checkSessionToolAccess(name, args = {}, sessionState, env = process.env) {
-  if (!isWincuTool(name) || !sessionState || typeof sessionState !== 'object') return null;
-  const scope = wincuSessionScope(sessionState);
+  if (!isDshcwTool(name) || !sessionState || typeof sessionState !== 'object') return null;
+  const scope = dshcwSessionScope(sessionState);
   if (!scope) return null;
   const { computerUse, browser } = scope;
   if (!computerUse && !browser) {
-    return 'WCU_DISABLED_IN_SESSION: Windows Computer Use and Browser Use are disabled for this conversation.';
+    return 'DSHCW_DISABLED_IN_SESSION: Windows Computer Use and Browser Use are disabled for this conversation.';
   }
   const action = short(name);
   const input = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   if (action === 'tools') {
     const toolOp = String(input.operation ?? '').trim().toLowerCase();
     if (!browser && toolOp === 'print_to_pdf') {
-      return 'WCU_DISABLED_IN_SESSION: Browser Use is disabled for this conversation.';
+      return 'DSHCW_DISABLED_IN_SESSION: Browser Use is disabled for this conversation.';
     }
     if (!computerUse && (toolOp === 'register_artifact' || toolOp === 'rename_artifact')) {
-      return 'WCU_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
+      return 'DSHCW_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
     }
     if (!computerUse && input.operation === 'enable' && Array.isArray(input.names)) {
       if (input.names.some(item => DESKTOP_ONLY_TOOLS.has(short(item)))) {
-        return 'WCU_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
+        return 'DSHCW_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
       }
     }
     return null;
@@ -6255,7 +6255,7 @@ export function checkSessionToolAccess(name, args = {}, sessionState, env = proc
       return isBrowserCall({ ...(input.browserTab ? { browserTab: input.browserTab } : {}), ...stepArgs });
     });
     if (!browser && hasBrowserStep) {
-      return 'WCU_DISABLED_IN_SESSION: Browser Use is disabled for this conversation.';
+      return 'DSHCW_DISABLED_IN_SESSION: Browser Use is disabled for this conversation.';
     }
     if (!computerUse) {
       const hasDesktopTarget = input.browserTab === 'desktop'
@@ -6274,18 +6274,18 @@ export function checkSessionToolAccess(name, args = {}, sessionState, env = proc
         LIBRARY_WORKFLOW_OPS.has(op) || isPureBrowserWorkflowRun || hasRecipe
       );
       if (!browserWorkflowAllowed && (hasDesktopTarget || hasDesktopStep)) {
-        return 'WCU_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
+        return 'DSHCW_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
       }
     }
     return null;
   }
   const browserCall = isBrowserCall(input);
   if (!browser && browserCall) {
-    return 'WCU_DISABLED_IN_SESSION: Browser Use is disabled for this conversation.';
+    return 'DSHCW_DISABLED_IN_SESSION: Browser Use is disabled for this conversation.';
   }
   if (!computerUse) {
     if (DESKTOP_ONLY_TOOLS.has(action) || (!['health', 'list_windows', 'wait'].includes(action) && !browserCall)) {
-      return 'WCU_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
+      return 'DSHCW_DISABLED_IN_SESSION: Desktop Computer Use is disabled for this conversation.';
     }
   }
   return null;
@@ -6328,7 +6328,7 @@ export function signTraceScope(sessionId, turn, secret, { recentAllowed = false,
   if (!secret || typeof sessionId !== 'string' || !sessionId) return undefined;
   if (recentAllowed && (!Number.isInteger(turn) || turn < 1 || !Number.isInteger(recentExp))) return undefined;
   const purpose = recentAllowed ? `recent:${Math.trunc(recentExp)}` : 'write';
-  return createHmac('sha256', secret).update(`wcu-trace-scope\n${sessionId}\n${turn ?? ''}\n${purpose}`).digest('hex').slice(0, 32);
+  return createHmac('sha256', secret).update(`dshcw-trace-scope\n${sessionId}\n${turn ?? ''}\n${purpose}`).digest('hex').slice(0, 32);
 }
 
 export function verifyTraceScope(scope, secret, now = Date.now()) {
@@ -6358,7 +6358,7 @@ const HOST_POLICY_STARTING_TIMEOUT_MS = 2000;
 
 function isHostPolicyStartingError(error) {
   const message = String(error?.message ?? error ?? '');
-  return message.includes('WCU_POLICY_UNAVAILABLE') && message.includes('host address policy is starting');
+  return message.includes('DSHCW_POLICY_UNAVAILABLE') && message.includes('host address policy is starting');
 }
 
 function readHostEffectiveApprovalPolicy(ctx, exec) {
@@ -6375,9 +6375,9 @@ function readHostEffectiveApprovalPolicy(ctx, exec) {
 
 function neverPolicyExplorerInvokeDenialMessage(locale) {
   if (/^zh\b/i.test(String(locale ?? ''))) {
-    return 'WCU_APPROVAL_REQUIRED: 当前模式不显示审批请求，此操作需要确认，未执行。请手动操作（例如从系统托盘恢复），或核对来源后切换到允许询问的模式再试。';
+    return 'DSHCW_APPROVAL_REQUIRED: 当前模式不显示审批请求，此操作需要确认，未执行。请手动操作（例如从系统托盘恢复），或核对来源后切换到允许询问的模式再试。';
   }
-  return 'WCU_APPROVAL_REQUIRED: The current permission mode does not show approval prompts, so this confirmation-gated Explorer invoke was blocked and not executed. Perform it manually (for example, restore from the system tray), or verify the source and switch to an interactive approval mode before retrying.';
+  return 'DSHCW_APPROVAL_REQUIRED: The current permission mode does not show approval prompts, so this confirmation-gated Explorer invoke was blocked and not executed. Perform it manually (for example, restore from the system tray), or verify the source and switch to an interactive approval mode before retrying.';
 }
 
 function classifyPureDesktopTaintKind(escalations, pendingSafetyChecks = null) {
@@ -6401,31 +6401,31 @@ function neverPolicyDesktopTaintDenialMessage(locale, kind = 'undeclared') {
   const isZh = /^zh\b/i.test(String(locale ?? ''));
   if (kind === 'unverified') {
     if (isZh) {
-      return 'WCU_TAINT_ESCALATION_APPROVAL: 无法核实目标窗口的进程身份，本次桌面操作未执行。当前会话已关闭审批提示，不会弹出审批卡片；请先重新观察窗口列表或手动完成该步（请勿自动重试）。';
+      return 'DSHCW_TAINT_ESCALATION_APPROVAL: 无法核实目标窗口的进程身份，本次桌面操作未执行。当前会话已关闭审批提示，不会弹出审批卡片；请先重新观察窗口列表或手动完成该步（请勿自动重试）。';
     }
-    return 'WCU_TAINT_ESCALATION_APPROVAL: Target window process identity could not be verified, so this desktop action was not executed. Approval prompts are disabled in the current session, so no approval dialog was shown. Re-observe the windows or complete this step manually. Do not retry automatically.';
+    return 'DSHCW_TAINT_ESCALATION_APPROVAL: Target window process identity could not be verified, so this desktop action was not executed. Approval prompts are disabled in the current session, so no approval dialog was shown. Re-observe the windows or complete this step manually. Do not retry automatically.';
   }
   if (isZh) {
-    return 'WCU_TAINT_ESCALATION_APPROVAL: 本次桌面操作需要确认，尚未执行。当前会话已关闭审批提示，不会弹出审批卡片；请在新消息中明确指定目标应用和操作，或在允许询问的模式下重试，也可以手动完成该步（请勿自动重试）。';
+    return 'DSHCW_TAINT_ESCALATION_APPROVAL: 本次桌面操作需要确认，尚未执行。当前会话已关闭审批提示，不会弹出审批卡片；请在新消息中明确指定目标应用和操作，或在允许询问的模式下重试，也可以手动完成该步（请勿自动重试）。';
   }
-  return 'WCU_TAINT_ESCALATION_APPROVAL: This desktop action requires confirmation and was not executed. Approval prompts are disabled in the current session, so no approval dialog was shown. Name the target app and action explicitly in a new message, switch to an approval-prompting mode before retrying, or complete this step manually. Do not retry automatically.';
+  return 'DSHCW_TAINT_ESCALATION_APPROVAL: This desktop action requires confirmation and was not executed. Approval prompts are disabled in the current session, so no approval dialog was shown. Name the target app and action explicitly in a new message, switch to an approval-prompting mode before retrying, or complete this step manually. Do not retry automatically.';
 }
 
 function hasCallerSpoofedInternalKeys(args) {
   if (!args || typeof args !== 'object') return false;
   if (
-    Object.hasOwn(args, '_wcuApproval')
-    || Object.hasOwn(args, '_wcuBuildGrant')
-    || Object.hasOwn(args, '_wcuSessionTools')
-    || Object.hasOwn(args, '_wcuTraceScope')
-    || Object.hasOwn(args, '_wcuTrayIcon')
-    || Object.hasOwn(args, '_wcuVerifyTrayIcon')
-    || Object.hasOwn(args, '_wcuExpectedTrayHwnd')
-    || Object.hasOwn(args, '_wcuExpectedTrayPid')
+    Object.hasOwn(args, '_dshcwApproval')
+    || Object.hasOwn(args, '_dshcwBuildGrant')
+    || Object.hasOwn(args, '_dshcwSessionTools')
+    || Object.hasOwn(args, '_dshcwTraceScope')
+    || Object.hasOwn(args, '_dshcwTrayIcon')
+    || Object.hasOwn(args, '_dshcwVerifyTrayIcon')
+    || Object.hasOwn(args, '_dshcwExpectedTrayHwnd')
+    || Object.hasOwn(args, '_dshcwExpectedTrayPid')
   ) {
     return true;
   }
-  if (args.targetWindow && typeof args.targetWindow === 'object' && Object.hasOwn(args.targetWindow, '_wcuTrayIcon')) {
+  if (args.targetWindow && typeof args.targetWindow === 'object' && Object.hasOwn(args.targetWindow, '_dshcwTrayIcon')) {
     return true;
   }
   return false;
@@ -6441,7 +6441,7 @@ export function installHostPolicy(ctx, runtime) {
       d.desktopDanger?.reason === 'local_script_or_executable_launch' &&
       d.desktopDanger.locationKind === 'untrusted_local_exe' && d.desktopDanger.extension === '.exe' &&
       !commandHostName(args.target,currentEnv) &&
-      (!d.code || d.code === 'WCU_APPROVAL_REQUIRED') && !d.taintEscalation && !prepared.taintEscalation &&
+      (!d.code || d.code === 'DSHCW_APPROVAL_REQUIRED') && !d.taintEscalation && !prepared.taintEscalation &&
       !d.trajectoryBlastRadius && !d.pendingSafetyChecks?.length && !prepared.pendingSafetyChecks?.length &&
       !prepared.reqs.taintApprovals?.length && !prepared.isWorkflowGate && sessionSkipsApproval(ctx,exec) &&
       !runtime.usesGuestLoopback?.() && !runtime.desktopRoutePending?.();
@@ -6449,25 +6449,25 @@ export function installHostPolicy(ctx, runtime) {
   const sessionScoped = new WeakMap();
   const env = () => ({
     ...(runtime.usesGuestLoopback?.() ? {} : {
-      WCU_HOST_PORTS: (runtime.hostPorts ?? []).join('|'),
-      WCU_HOST_PORT_FILE: runtime.hostPortFile,
+      DSHCW_HOST_PORTS: (runtime.hostPorts ?? []).join('|'),
+      DSHCW_HOST_PORT_FILE: runtime.hostPortFile,
     }),
-    ...(runtime.configFile ? { WCU_CONFIG_FILE: runtime.configFile } : {}),
+    ...(runtime.configFile ? { DSHCW_CONFIG_FILE: runtime.configFile } : {}),
     ...(runtime.getSettings ? {
-      WCU_PRIVACY_CURTAIN_ENABLED: runtime.getSettings()?.privacyCurtainEnabled === false ? '0' : '1',
-      WCU_ALLOW_DSH_HOST_CONTROL: runtime.getSettings()?.allowDshHostControl === true ? '1' : '0',
+      DSHCW_PRIVACY_CURTAIN_ENABLED: runtime.getSettings()?.privacyCurtainEnabled === false ? '0' : '1',
+      DSHCW_ALLOW_DSH_HOST_CONTROL: runtime.getSettings()?.allowDshHostControl === true ? '1' : '0',
     } : {}),
-    WCU_USER_TABS_FILE: runtime.userTabsFile,
-    ...(process.env.WCU_TEST_CASE_DIR ? { WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR } : {}),
+    DSHCW_USER_TABS_FILE: runtime.userTabsFile,
+    ...(process.env.DSHCW_TEST_CASE_DIR ? { DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR } : {}),
     ...(process.env.DSH_HOME ? { DSH_HOME: process.env.DSH_HOME } : {}),
     ...(process.env.USERPROFILE ? { USERPROFILE: process.env.USERPROFILE } : {}),
     ...(process.env.HOME ? { HOME: process.env.HOME } : {}),
     ...(process.env.TEMP ? { TEMP: process.env.TEMP } : {}),
     ...(process.env.TMP ? { TMP: process.env.TMP } : {}),
     ...(process.env.LOCALAPPDATA ? { LOCALAPPDATA: process.env.LOCALAPPDATA } : {}),
-    ...(process.env.WCU_BROWSER_DOWNLOADS ? { WCU_BROWSER_DOWNLOADS: process.env.WCU_BROWSER_DOWNLOADS } : {}),
-    ...(process.env.WCU_DOWNLOADS_DIR ? { WCU_DOWNLOADS_DIR: process.env.WCU_DOWNLOADS_DIR } : {}),
-    WCU_LOCALE: runtime.getLocale?.() ?? runtime.locale ?? systemLocale()
+    ...(process.env.DSHCW_BROWSER_DOWNLOADS ? { DSHCW_BROWSER_DOWNLOADS: process.env.DSHCW_BROWSER_DOWNLOADS } : {}),
+    ...(process.env.DSHCW_DOWNLOADS_DIR ? { DSHCW_DOWNLOADS_DIR: process.env.DSHCW_DOWNLOADS_DIR } : {}),
+    DSHCW_LOCALE: runtime.getLocale?.() ?? runtime.locale ?? systemLocale()
   });
   const resolveTargetWindow = (exec, args) => {
     const trusted = runtime.targetWindowFor?.(exec, args)
@@ -6475,7 +6475,7 @@ export function installHostPolicy(ctx, runtime) {
       ?? exec?.targetWindow;
     if (trusted !== undefined) return trusted;
     if (args?.targetWindow && typeof args.targetWindow === 'object') {
-      const { _wcuTrayIcon: _dropTray, ...safeWin } = args.targetWindow;
+      const { _dshcwTrayIcon: _dropTray, ...safeWin } = args.targetWindow;
       return safeWin;
     }
     return undefined;
@@ -6494,20 +6494,20 @@ export function installHostPolicy(ctx, runtime) {
     return { taintContext, taintLedger, trajectoryContext, trajectoryLedger, taintSessionId, taintTurnId };
   };
   const disposePreExecute = ctx.on('tools/pre-execute', async (exec, next) => {
-    if (!isWincuTool(exec.name)) return next();
-    if (runtime.buildTrust?.choosing) return verdict('deny','WCU_BUSY: finish selecting the build folder first.');
+    if (!isDshcwTool(exec.name)) return next();
+    if (runtime.buildTrust?.choosing) return verdict('deny','DSHCW_BUSY: finish selecting the build folder first.');
     const args = parseArguments(exec.arguments);
     if (hasCallerSpoofedInternalKeys(args)) {
-      return verdict('deny', 'WCU_POLICY_DENIED: approval credentials cannot be supplied by a tool caller.');
+      return verdict('deny', 'DSHCW_POLICY_DENIED: approval credentials cannot be supplied by a tool caller.');
     }
     const currentEnv = env();
     const sessionState = runtime.sessionToolsFor?.(exec.agent);
     const sessionDenial = checkSessionToolAccess(exec.name, args, sessionState, currentEnv);
     if (sessionDenial) return verdict('deny', sessionDenial);
     if (runtime.browserSignInPending?.() && isBrowserSignInGatedCall(exec.name, args, currentEnv)) {
-      return verdict('deny', 'WCU_BROWSER_SIGNIN_APPLYING: updated browser sign-in isolation settings are still being applied; wait a moment and try again.');
+      return verdict('deny', 'DSHCW_BROWSER_SIGNIN_APPLYING: updated browser sign-in isolation settings are still being applied; wait a moment and try again.');
     }
-    if (runtime.desktopRoutePending?.()) return verdict('deny', 'WCU_DESKTOP_SWITCHING: wait for the chosen desktop to connect before running Computer Use again.');
+    if (runtime.desktopRoutePending?.()) return verdict('deny', 'DSHCW_DESKTOP_SWITCHING: wait for the chosen desktop to connect before running Computer Use again.');
     const targetWindow = resolveTargetWindow(exec, args);
     const { taintContext, taintLedger, trajectoryContext, trajectoryLedger, taintSessionId, taintTurnId } = resolveTaintArgs(exec, args);
     const scopeEnvelope = runtime.scopeEnvelopeFor?.(exec, args) ?? exec?.scopeEnvelope ?? undefined;
@@ -6549,7 +6549,7 @@ export function installHostPolicy(ctx, runtime) {
     const startingDeadline = Date.now() + HOST_POLICY_STARTING_TIMEOUT_MS;
     for (;;) {
       try {
-        prepared = prepareApprovalCheck(exec.name, args, attemptEnv, attemptEnv.WCU_LOCALE, undefined, checkOptions);
+        prepared = prepareApprovalCheck(exec.name, args, attemptEnv, attemptEnv.DSHCW_LOCALE, undefined, checkOptions);
         break;
       } catch (error) {
         if (!isHostPolicyStartingError(error)) throw error;
@@ -6575,7 +6575,7 @@ export function installHostPolicy(ctx, runtime) {
       });
     }
     if (decision.kind === 'deny') return decision;
-    const scope = wincuSessionScope(sessionState);
+    const scope = dshcwSessionScope(sessionState);
     if (scope) sessionScoped.set(exec, scope);
     const downstream = await next();
     if (decision.kind !== 'ask' || downstream.kind !== 'allow') {
@@ -6586,7 +6586,7 @@ export function installHostPolicy(ctx, runtime) {
     if (buildRequest) {
       gated.delete(exec);
       const why = customLaunch ? 'options' : runtime.buildTrust?.missReason?.(args.target) ?? 'empty';
-      const zh = currentEnv.WCU_LOCALE?.startsWith('zh');
+      const zh = currentEnv.DSHCW_LOCALE?.startsWith('zh');
       const detail = {
         options:['可信目录仅支持直接启动，不能指定 arguments 或 workingDirectory。','Trusted builds require a direct launch without arguments or workingDirectory.'],
         empty:['本次运行尚未授权构建目录。','No trusted build folder has been selected for this run.'],
@@ -6595,8 +6595,8 @@ export function installHostPolicy(ctx, runtime) {
         unavailable:['当前桌面模式无法使用本机构建目录。','Local build folders are unavailable in this desktop mode.'],
       }[why];
       return verdict('deny', zh
-        ? 'WCU_APPROVAL_REQUIRED: DSH 的 never 策略不弹窗，已自动拒绝。'+detail[0]+'请检查「电脑操控 → 高级 → 可信构建目录」，或改用交互审批。'
-        : 'WCU_APPROVAL_REQUIRED: DSH automatically denied this request without a prompt because the approval policy is "never". '+detail[1]+' Check Computer Use > Advanced > Trusted build folders or use interactive review.');
+        ? 'DSHCW_APPROVAL_REQUIRED: DSH 的 never 策略不弹窗，已自动拒绝。'+detail[0]+'请检查「电脑操控 → 高级 → 可信构建目录」，或改用交互审批。'
+        : 'DSHCW_APPROVAL_REQUIRED: DSH automatically denied this request without a prompt because the approval policy is "never". '+detail[1]+' Check Computer Use > Advanced > Trusted build folders or use interactive review.');
     }
     // The grant is still minted in tools/execute, bound to these arguments.
     const canSkip = (
@@ -6621,7 +6621,7 @@ export function installHostPolicy(ctx, runtime) {
       && readHostEffectiveApprovalPolicy(ctx, exec) === 'never'
     ) {
       gated.delete(exec);
-      const neverMsg = neverPolicyExplorerInvokeDenialMessage(attemptEnv.WCU_LOCALE);
+      const neverMsg = neverPolicyExplorerInvokeDenialMessage(attemptEnv.DSHCW_LOCALE);
       return verdict('deny', neverMsg, neverMsg, {
         hardGate: true,
         desktopDanger: decision.desktopDanger,
@@ -6644,7 +6644,7 @@ export function installHostPolicy(ctx, runtime) {
       : null;
     if (pureDesktopTaintKind && readHostEffectiveApprovalPolicy(ctx, exec) === 'never') {
       gated.delete(exec);
-      const neverMsg = neverPolicyDesktopTaintDenialMessage(attemptEnv.WCU_LOCALE, pureDesktopTaintKind);
+      const neverMsg = neverPolicyDesktopTaintDenialMessage(attemptEnv.DSHCW_LOCALE, pureDesktopTaintKind);
       return verdict('deny', neverMsg, neverMsg, {
         code: TAINT_ESCALATION_CODE,
         hardGate: true,
@@ -6654,8 +6654,8 @@ export function installHostPolicy(ctx, runtime) {
     return decision;
   }, {global: true});
   ctx.on('tools/execute', async (exec, next) => {
-    if (!isWincuTool(exec?.name)) return next();
-    if (runtime.buildTrust?.choosing) throw Error('WCU_BUSY: finish selecting the build folder first.');
+    if (!isDshcwTool(exec?.name)) return next();
+    if (runtime.buildTrust?.choosing) throw Error('DSHCW_BUSY: finish selecting the build folder first.');
     const isGated = gated.has(exec);
     const initialScope = sessionScoped.get(exec);
     if (initialScope) sessionScoped.delete(exec);
@@ -6686,11 +6686,11 @@ export function installHostPolicy(ctx, runtime) {
     const args = parseArguments(previous);
     const currentEnv = env();
     if (pendingSignIn && isBrowserSignInGatedCall(exec.name, args, currentEnv)) {
-      throw Error('WCU_BROWSER_SIGNIN_APPLYING: updated browser sign-in isolation settings are still being applied; wait a moment and try again.');
+      throw Error('DSHCW_BROWSER_SIGNIN_APPLYING: updated browser sign-in isolation settings are still being applied; wait a moment and try again.');
     }
     // An approval may have finished after the idle check. Do not dispatch
     // against a retiring bridge, or replay the action on a different desktop.
-    if (runtime.desktopRoutePending?.()) throw Error('WCU_DESKTOP_SWITCHING: wait for the chosen desktop to connect before running Computer Use again.');
+    if (runtime.desktopRoutePending?.()) throw Error('DSHCW_DESKTOP_SWITCHING: wait for the chosen desktop to connect before running Computer Use again.');
     const targetWindow = resolveTargetWindow(exec, args);
     if (!isGated) {
       // RT-01 / M7-A: Close pre-execute -> execute TOCTOU taint & unconditional secret-egress race.
@@ -6714,7 +6714,7 @@ export function installHostPolicy(ctx, runtime) {
         }
       }
       if (trajectoryLedger && typeof trajectoryLedger.getPendingSafetyChecks === 'function' && !isTrajectoryReadOnlyOperation(exec.name, args)) {
-        const trajPrepared = prepareApprovalCheck(exec.name, args, currentEnv, currentEnv.WCU_LOCALE, undefined, {
+        const trajPrepared = prepareApprovalCheck(exec.name, args, currentEnv, currentEnv.DSHCW_LOCALE, undefined, {
           strictDesktopHardGate: true,
           ...(targetWindow ? { targetWindow } : {}),
           trajectoryLedger,
@@ -6733,7 +6733,7 @@ export function installHostPolicy(ctx, runtime) {
     if (isGated) {
       const approved = gated.get(exec);
       gated.delete(exec);
-      if (stable(args) !== approved.args) throw Error('WCU_APPROVAL_REQUIRED: arguments changed after the approval request.');
+      if (stable(args) !== approved.args) throw Error('DSHCW_APPROVAL_REQUIRED: arguments changed after the approval request.');
       const execMemoryWriteApproval = Boolean(
         runtime.memoryWriteApprovalFor?.(exec, args)
         || exec?.memoryWriteApproval === true
@@ -6761,17 +6761,17 @@ export function installHostPolicy(ctx, runtime) {
         ...(taintTurnId !== undefined ? { turnId: taintTurnId } : {}),
       };
       if (approved.buildGrant) {
-        const now = prepareApprovalCheck(exec.name,args,currentEnv,currentEnv.WCU_LOCALE,undefined,liveOptions);
+        const now = prepareApprovalCheck(exec.name,args,currentEnv,currentEnv.DSHCW_LOCALE,undefined,liveOptions);
         buildGrant = isBuildLocationGate(exec,args,now,currentEnv) && !args.arguments && !args.workingDirectory
           && runtime.approvalSecret && runtime.buildTrust?.match(args);
         if (!buildGrant || stable(buildGrant) !== stable(approved.buildGrant)) {
-          throw Error('WCU_APPROVAL_REQUIRED: trusted build permission or target changed. Check Advanced > Trusted build folders.');
+          throw Error('DSHCW_APPROVAL_REQUIRED: trusted build permission or target changed. Check Advanced > Trusted build folders.');
         }
         liveReqs = now.reqs;
       } else liveReqs = collectApprovalRequirements(exec.name,args,currentEnv,liveOptions);
-      if (stable(liveReqs.uploadEntries) !== approved.uploads) throw Error('WCU_APPROVAL_REQUIRED: upload target changed after the approval request.');
-      if (stable(liveReqs.workflowRunEntries) !== approved.workflows) throw Error('WCU_APPROVAL_REQUIRED: workflow definition changed after the approval request.');
-      if (stable(liveReqs.workflowActionEntries) !== approved.workflowActions) throw Error('WCU_APPROVAL_REQUIRED: workflow action target changed after the approval request.');
+      if (stable(liveReqs.uploadEntries) !== approved.uploads) throw Error('DSHCW_APPROVAL_REQUIRED: upload target changed after the approval request.');
+      if (stable(liveReqs.workflowRunEntries) !== approved.workflows) throw Error('DSHCW_APPROVAL_REQUIRED: workflow definition changed after the approval request.');
+      if (stable(liveReqs.workflowActionEntries) !== approved.workflowActions) throw Error('DSHCW_APPROVAL_REQUIRED: workflow action target changed after the approval request.');
       if (stable(liveReqs.taintApprovals ?? []) !== (approved.taintApprovals ?? '[]')) {
         throw Error(`${TAINT_ESCALATION_CODE}: taint approval scope changed after the approval request.`);
       }
@@ -6779,19 +6779,19 @@ export function installHostPolicy(ctx, runtime) {
         throw Error(`${MEMORY_WRITE_APPROVAL_CODE}: memory write approval scope changed after the approval request.`);
       }
       if (Boolean(liveReqs.snippetFormulaApproved) !== Boolean(approved.snippetFormulaApproved)) {
-        throw Error('WCU_APPROVAL_REQUIRED: snippet formula approval scope changed after the approval request.');
+        throw Error('DSHCW_APPROVAL_REQUIRED: snippet formula approval scope changed after the approval request.');
       }
     }
     if (liveState) {
       const liveDenial = checkSessionToolAccess(exec.name, args, liveState, currentEnv);
       if (liveDenial) throw Error(liveDenial);
     }
-    const scopedTools = liveState ? wincuSessionScope(liveState) : initialScope;
+    const scopedTools = liveState ? dshcwSessionScope(liveState) : initialScope;
     if (!isGated && !scopedTools && !traceScope) return next();
     const nextArgs = { ...args };
-    if (isGated) nextArgs._wcuApproval = mintGrant(exec.name, args, runtime.approvalSecret, Date.now(), { env: currentEnv, reqs: liveReqs, buildGrant });
-    if (scopedTools) nextArgs._wcuSessionTools = scopedTools;
-    if (traceScope) nextArgs._wcuTraceScope = traceScope;
+    if (isGated) nextArgs._dshcwApproval = mintGrant(exec.name, args, runtime.approvalSecret, Date.now(), { env: currentEnv, reqs: liveReqs, buildGrant });
+    if (scopedTools) nextArgs._dshcwSessionTools = scopedTools;
+    if (traceScope) nextArgs._dshcwTraceScope = traceScope;
     exec.arguments = nextArgs;
     try { return await next(); } finally { exec.arguments = previous; }
   }, {global: true});

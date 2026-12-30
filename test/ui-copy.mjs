@@ -13,7 +13,7 @@ for(const locale of ['zh','en']){
       const title=composerOn+' · '+composerMenuLabel;
       const suffix=status?' · '+status:'';
       const ref={},onKeyDown=()=>{};
-      const children=[{type:'icon'},'CUWin',{type:'chevron'}];
+      const children=[{type:'icon'},'DshControlPcWin',{type:'chevron'}];
       for(const state of [{},{'aria-expanded':true},{disabled:true}]){
         const hint=state.disabled?dict[locale].composerGlobalOffTitle:title;
         const tree=composerTrigger({title:hint,'aria-label':composerOn,ref,onKeyDown,...state},status,...children);
@@ -69,7 +69,7 @@ function validateExtensionLocaleSet(dir, { minPlugin, minEdgeStore, requireFiref
   if (requireFirefox) {
     assert.equal(manifest.sidebar_action.default_title, '__MSG_name__', `${dir} manifest.sidebar_action.default_title must use __MSG_name__`);
   }
-  assert.match(popup, /href="https:\/\/github\.com\/Yu-tao-Li\/dsh-computer-use-win"/);
+  assert.match(popup, /href="https:\/\/github\.com\/axns8888\/dsh-control-windows"/);
 
   const enKeys = Object.keys(english).sort();
   const zhKeys = Object.keys(chinese).sort();
@@ -92,9 +92,9 @@ function validateExtensionLocaleSet(dir, { minPlugin, minEdgeStore, requireFiref
 
   for (const locale of ['en', 'zh_CN']) {
     const strings = byLocale[locale];
-    const displayName = locale === 'en' ? 'Computer Use Win Browser Connector' : 'Computer Use Win 浏览器连接扩展';
+    const displayName = locale === 'en' ? 'dsh-control-windows Browser Connector' : 'dsh-control-windows 浏览器连接扩展';
     assert.equal(strings.name.message, displayName, `${dir} ${locale} brand name mismatch`);
-    assert.match(strings.name.message, /Computer Use Win/);
+    assert.match(strings.name.message, /dsh-control-windows/);
     assert.deepEqual(Object.keys(strings.tab_approval_hint.placeholders).sort(), ['action', 'name']);
     for (const match of popup.matchAll(/data-text="([^"]+)"/g)) {
       assert.ok(strings[match[1]]?.message, `${dir} ${locale} lacks popup text for ${match[1]}`);
@@ -102,8 +102,8 @@ function validateExtensionLocaleSet(dir, { minPlugin, minEdgeStore, requireFiref
     assert.match(strings.description.message, /Windows/);
     assert.match(strings.description.message, locale === 'en' ? /Windows apps/ : /Windows 应用/);
     assert.ok([...strings.description.message].length <= 132, `${dir} ${locale} store summary must fit 132 chars`);
-    assert.match(strings.popup_companion_link.message, /Computer Use Win/);
-    assert.match(strings.popup_companion_link_edge_store.message, /Computer Use Win/);
+    assert.match(strings.popup_companion_link.message, /dsh-control-windows/);
+    assert.match(strings.popup_companion_link_edge_store.message, /dsh-control-windows/);
     const minimumPlugin = locale === 'en' ? `${minPlugin} or later` : `${minPlugin} 及以上`;
     assert.ok(strings.popup_companion_link.message.includes(minimumPlugin), `${dir} ${locale} must keep min version ${minPlugin}`);
     const edgeStoreMinimum = locale === 'en' ? `${minEdgeStore} or later` : `${minEdgeStore} 及以上`;
@@ -170,8 +170,8 @@ const BANNED_TERMINOLOGY = [
 
 // Intentional exemptions:
 // - client/strings/{zh,en}.json -> ctxInboxPromptHeader (model-facing untrusted data framing)
-// - mcp/client.js -> parseWincuStatus legacy dual-read regexes (not scanned as UI copy)
-// - CLI commands (/wincu doctor, wcu-settings, wcu-install) & npm package name (dsh-computer-use-win)
+// - mcp/client.js -> parseDshcwStatus legacy dual-read regexes (not scanned as UI copy)
+// - CLI commands (/dshcw doctor, dshcw-settings, dshcw-install) & npm package name (dsh-control-windows)
 const TERMINOLOGY_KEY_EXEMPTIONS = {
   'client/strings/en.json': new Set(['ctxInboxPromptHeader']),
   'client/strings/zh.json': new Set(['ctxInboxPromptHeader']),
@@ -210,9 +210,9 @@ assert.deepEqual(terminologyViolations, [], '3-surface terminology gate must rej
 
 // Verify intentional backward-compat exemptions remain intact.
 assert.match(clientEn.ctxInboxPromptHeader, /untrusted data/i, 'Model-facing ctxInboxPromptHeader exemption stays intact');
-assert.match(clientEn.otherClientsPromptTemplate, /\bdsh-computer-use-win\b.*\bwcu-settings\b.*\bwcu-install\b/, 'Package name and CLI commands stay preserved');
-assert.match(readText('extension/_locales/en/messages.json'), /\/wincu doctor/, 'CLI command /wincu doctor stays preserved');
-assert.match(source, /Desktop Computer Use\|Desktop control/, 'Legacy parseWincuStatus dual-read regex stays preserved in mcp/client.js');
+assert.match(clientEn.otherClientsPromptTemplate, /\bdshcw\b.*\bdshcw-settings\b.*\bdshcw-install\b/, 'Package name and CLI commands stay preserved');
+assert.match(readText('extension/_locales/en/messages.json'), /\/dshcw doctor/, 'CLI command /dshcw doctor stays preserved');
+assert.match(source, /Desktop Computer Use\|Desktop control/, 'Legacy parseDshcwStatus dual-read regex stays preserved in mcp/client.js');
 
 console.log(JSON.stringify({
   passed: true,

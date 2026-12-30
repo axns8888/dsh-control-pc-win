@@ -14,7 +14,7 @@ $self = (Get-Process -Id $PID).Path
 
 function Invoke-Phase([string]$Name) {
   # Windows PowerShell turns each stderr line of a native child into an error
-  # record, and 'Stop' would throw on the first one (CI sets WCU_BACKEND_TRACE,
+  # record, and 'Stop' would throw on the first one (CI sets DSHCW_BACKEND_TRACE,
   # so the backend prints its startup stages there). Judge by the exit code.
   $ErrorActionPreference = 'Continue'
   $out = & $self -NoProfile -NonInteractive -File $PSCommandPath -Phase $Name -Cache $Cache 2>&1
@@ -23,7 +23,7 @@ function Invoke-Phase([string]$Name) {
 }
 
 if ($Phase -eq 'main') {
-  $Cache = Join-Path ([IO.Path]::GetTempPath()) ('wcu-helper-load-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+  $Cache = Join-Path ([IO.Path]::GetTempPath()) ('dshcw-helper-load-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
   New-Item -ItemType Directory -Path $Cache | Out-Null
   $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User
   $acl=[Security.AccessControl.DirectorySecurity]::new()
@@ -43,7 +43,7 @@ if ($Phase -eq 'main') {
     $first = Invoke-Phase 'load'
     if (-not $first.native) { throw 'The native helper did not compile and load' }
     if (-not $first.ocr) { throw "The OCR helper did not compile and load: $($first.ocrError)" }
-    $dlls = @(Get-ChildItem -LiteralPath $Cache -Filter 'wcu-*.dll')
+    $dlls = @(Get-ChildItem -LiteralPath $Cache -Filter 'dshcw-*.dll')
     $leftovers = @(Get-ChildItem -LiteralPath $Cache | Where-Object { $_.Name -match '\.(?:\d+\.)?[0-9a-f]{32}\.dll$|\.\d+\.dll$' -or $_.Name -like '*.cs' })
     if ($leftovers.Count) { throw "Compilation left partial files: $($leftovers.Name -join ', ')" }
     if ($dlls.Count -lt 2) { throw "Expected cached helpers, found: $($dlls.Name -join ', ')" }
@@ -69,7 +69,7 @@ if ($Phase -eq 'main') {
   } finally {
     $cacheFull = [IO.Path]::GetFullPath($Cache)
     $tempFull = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
-    if ([IO.Path]::GetDirectoryName($cacheFull) -ne $tempFull -or [IO.Path]::GetFileName($cacheFull) -notlike 'wcu-helper-load-*') { throw 'Refusing cleanup outside the task cache' }
+    if ([IO.Path]::GetDirectoryName($cacheFull) -ne $tempFull -or [IO.Path]::GetFileName($cacheFull) -notlike 'dshcw-helper-load-*') { throw 'Refusing cleanup outside the task cache' }
     Remove-Item -LiteralPath $cacheFull -Recurse -Force -ErrorAction SilentlyContinue
   }
   exit 0
@@ -77,7 +77,7 @@ if ($Phase -eq 'main') {
 
 $env:TEMP = $Cache; $env:TMP = $Cache
 if ($Phase -eq 'loadfrom') {
-  $results = foreach ($dll in Get-ChildItem -LiteralPath $Cache -Filter 'wcu-*.dll') {
+  $results = foreach ($dll in Get-ChildItem -LiteralPath $Cache -Filter 'dshcw-*.dll') {
     $hresult = 'loaded'
     try { [void][System.Reflection.Assembly]::LoadFrom($dll.FullName) }
     catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; $hresult = '0x{0:X8}' -f $e.HResult }
@@ -89,9 +89,9 @@ if ($Phase -eq 'loadfrom') {
 
 # Phase 'load': the backend's own definitions, run as the backend runs them.
 $script:BackendStartupWatch = [System.Diagnostics.Stopwatch]::StartNew()
-$env:WCU_DISABLE_PRECOMPILED = '1'
+$env:DSHCW_DISABLE_PRECOMPILED = '1'
 . (Join-Path $PSScriptRoot '../scripts/native-loader.ps1')
-foreach ($name in 'WcuCs', 'WcuOcrCs') {
+foreach ($name in 'DshcwCs', 'DshcwOcrCs') {
   $assignment = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq "`$script:$name" }, $false)
   if ($null -eq $assignment) { throw "Missing helper source $name" }
   . ([scriptblock]::Create($assignment.Extent.Text))
@@ -103,7 +103,7 @@ foreach ($name in 'Write-BackendStage', 'Remove-TempFile', 'Load-Assemblies', 'S
 }
 if ($Phase -eq 'cache-dir') {
   # With the usual TEMP the backend keeps its helpers in
-  # DSH_HOME\dsh-computer-use-win\native-cache, created private on
+  # DSH_HOME\dsh-control-windows\native-cache, created private on
   # the first start. PowerShell 7 creates it through FileSystemAclExtensions;
   # 0.6.2 passed that call its arguments in the wrong order, so a first start
   # under pwsh failed at native-load-start. The suites set their own TEMP and
@@ -115,7 +115,7 @@ if ($Phase -eq 'cache-dir') {
   $env:DSH_HOME = Join-Path $Cache '.dsh'
   $env:TEMP = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp'
   $env:TMP = $env:TEMP
-  $expected = Join-Path $env:DSH_HOME 'dsh-computer-use-win\native-cache'
+  $expected = Join-Path $env:DSH_HOME 'dsh-control-windows\native-cache'
   $dir = Get-HelperCacheDir
   $item = [IO.DirectoryInfo]::new($expected)
   $sections = [Security.AccessControl.AccessControlSections]::Access
@@ -127,7 +127,7 @@ if ($Phase -eq 'cache-dir') {
   exit 0
 }
 if ($Phase -eq 'compile-failure') {
-  $failedDll = Join-Path $Cache 'wcu-failure.dll'
+  $failedDll = Join-Path $Cache 'dshcw-failure.dll'
   $script:FailurePartial = $null
   $failed = $false
   try {
@@ -146,12 +146,12 @@ if ($Phase -eq 'compile-failure') {
   [ordered]@{ cleaned = $true } | ConvertTo-Json -Compress
   exit 0
 }
-$before = @(Get-ChildItem -LiteralPath $Cache -Filter 'wcu-*.dll').Count
+$before = @(Get-ChildItem -LiteralPath $Cache -Filter 'dshcw-*.dll').Count
 $result = [ordered]@{ native = $false; ocr = $false; compiled = $false; ocrText = ''; ocrError = '' }
 Load-Assemblies
 $result.native = [bool]('WindowsComputerUseNative' -as [type])
 try { Get-OcrHelper; $result.ocr = [bool]('WindowsComputerUseOcr' -as [type]) } catch { $result.ocrError = $_.Exception.Message }
-$result.compiled = @(Get-ChildItem -LiteralPath $Cache -Filter 'wcu-*.dll').Count -gt $before
+$result.compiled = @(Get-ChildItem -LiteralPath $Cache -Filter 'dshcw-*.dll').Count -gt $before
 if ($result.ocr -and $isDesktop) {
   $png = Join-Path $Cache 'ocr-54.png'
   $bitmap = New-Object System.Drawing.Bitmap 520, 120

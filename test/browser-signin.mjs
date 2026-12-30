@@ -20,12 +20,12 @@ import { McpTestClient } from './mcp-test-client.mjs';
 for (const [progId, app] of [['MSEdgeHTM', 'edge'], ['ChromeHTML', 'chrome'], ['FirefoxURL-308046B0AF4A39CB', 'firefox'], ['', null], [null, null]]) assert.equal(appForProgId(progId), app, String(progId));
 // The browser never inherits a Windows compatibility layer (issue #84), in any
 // spelling of the variable; everything else passes through unchanged.
-const inherited = { Path: 'C:\\Windows', __COMPAT_LAYER: 'RunAsInvoker', __compat_layer: 'HighDpiAware', WCU_X: '1' };
-assert.deepEqual(browserEnv(inherited), { Path: 'C:\\Windows', WCU_X: '1' });
+const inherited = { Path: 'C:\\Windows', __COMPAT_LAYER: 'RunAsInvoker', __compat_layer: 'HighDpiAware', DSHCW_X: '1' };
+assert.deepEqual(browserEnv(inherited), { Path: 'C:\\Windows', DSHCW_X: '1' });
 assert.equal(inherited.__COMPAT_LAYER, 'RunAsInvoker', 'the server environment is left as it is');
 const progId = await defaultProgId();
 const customProfile = executable => {
-  const lane = new BrowserLane({ env: { WCU_BROWSER_EXE: executable } });
+  const lane = new BrowserLane({ env: { DSHCW_BROWSER_EXE: executable } });
   try { return lane.keptDir(lane.agentExecutable()); } finally { lane.close(); }
 };
 const portable = path.resolve('Portable', 'browser.exe');
@@ -53,9 +53,9 @@ const origin = `http://127.0.0.1:${site.address().port}`;
 
 // The plugin resolves its data folder to the real path, which also expands
 // 8.3 short names such as RUNNER~1 in %TEMP%; the test compares that path.
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-kept-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-kept-')));
 const local = path.join(root, 'local'), dshHome = path.join(root, '.dsh');
-const oldRoot = path.join(local, 'dsh-computer-use-win');
+const oldRoot = path.join(local, 'dsh-control-windows');
 let agentDir = path.join(oldRoot, 'agent-browser');
 await mkdir(oldRoot, {recursive:true});
 await mkdir(path.join(local, 'Microsoft', 'Edge', 'User Data'), { recursive: true });
@@ -67,14 +67,14 @@ const browsersOn = dir => Number(execFileSync('powershell.exe', ['-NoProfile', '
 try {
   async function server(env = {}) {
     const client = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], {
-      env: { ...process.env, WCU_DSH_HOST: '1', LOCALAPPDATA: local, DSH_HOME: dshHome, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_PROFILE: '', WCU_BROWSER_APP: 'edge', ...env }
+      env: { ...process.env, DSHCW_DSH_HOST: '1', LOCALAPPDATA: local, DSH_HOME: dshHome, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_PROFILE: '', DSHCW_BROWSER_APP: 'edge', ...env }
     });
     clients.push(client);
     await client.init();
     return client;
   }
   async function call(client, tool, args) {
-    const response = await client.call('windows_computer_use_' + tool, args);
+    const response = await client.call('dsh_control_windows_' + tool, args);
     assert.ok(!response.isError, JSON.stringify(response));
     return { meta: JSON.parse(response.content[0].text), page: response.content[1]?.text ?? '' };
   }
@@ -88,7 +88,7 @@ try {
   const signedIn = page => /heading "signed-in"/.test(page) && /heading "session"/.test(page);
 
   // On: the first server signs in; its own new tab sees both cookies.
-  const first = await server({ WCU_BROWSER_SIGNIN: '1' });
+  const first = await server({ DSHCW_BROWSER_SIGNIN: '1' });
   const listing = (await call(first, 'list_windows', {})).meta.browserLane;
   assert.match(listing.use, /whose profile is kept/);
   assert.ok(!listing.browsers.length && !listing.waitingForPermission, `the user's own browser is not listed or asked: ${JSON.stringify(listing)}`);
@@ -103,7 +103,7 @@ try {
 
   // #117: relocate the private test profile after Edge and the server exit.
   await mkdir(dshHome, {recursive:true});
-  const newRoot = path.join(dshHome, 'dsh-computer-use-win');
+  const newRoot = path.join(dshHome, 'dsh-control-windows');
   await rename(oldRoot, newRoot);
   agentDir = path.join(newRoot, 'agent-browser');
   kept = path.join(agentDir, path.basename(kept));
@@ -111,7 +111,7 @@ try {
   // in, session cookie included, and none of the last tabs come back. This
   // server runs under a Windows compatibility layer, which made Edge relaunch
   // itself without the DevTools pipe on every start (issue #84).
-  const second = await server({ WCU_BROWSER_SIGNIN: '1', __COMPAT_LAYER: 'RunAsInvoker' });
+  const second = await server({ DSHCW_BROWSER_SIGNIN: '1', __COMPAT_LAYER: 'RunAsInvoker' });
   const again = await call(second, 'set_value', { elementId: 'new-tab', value: origin + '/who' });
   assert.ok(signedIn(again.page), again.page);
   const tabs = (await call(second, 'list_windows', {})).meta.browserLane.browsers.flatMap(browser => browser.tabs);
@@ -124,14 +124,14 @@ try {
   if (!existsSync(path.join(kept, 'DevToolsActivePort'))) {
     await writeFile(path.join(kept, 'DevToolsActivePort'), 'ws+pipe://127.0.0.1/devtools/pipe/dsh-stale-test\n/devtools/browser/stale-test');
   }
-  const third = await server({ WCU_BROWSER_SIGNIN: '1' });
+  const third = await server({ DSHCW_BROWSER_SIGNIN: '1' });
   let started = Date.now();
   assert.ok(signedIn((await call(third, 'set_value', { elementId: 'new-tab', value: origin + '/who' })).page));
   assert.ok(Date.now() - started < 15000, `relaunch after a stale port file took ${Date.now() - started} ms`);
 
   // A second server on the same kept profile shares the running browser, and
   // ending it leaves that browser to its own server.
-  const sharer = await server({ WCU_BROWSER_SIGNIN: '1' });
+  const sharer = await server({ DSHCW_BROWSER_SIGNIN: '1' });
   assert.ok(signedIn((await call(sharer, 'set_value', { elementId: 'new-tab', value: origin + '/who' })).page));
   assert.equal(browsersOn(kept), 1, 'one browser for both servers');
   await end(sharer);

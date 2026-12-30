@@ -2,7 +2,7 @@
 // 1. mcp/diagnostics.mjs field parity (connectedBrowsers array + explicit boolean connected)
 // 2. mcp/doctor.mjs honest probes:
 //    - Layer 2 & 3 compatibility with connected===true & connectedBrowsers.length>0 + VM isolation
-//    - Layer 1 honest VM checks (vmConfigured, vmBackend, vmTarget, guestLocked -> VM_NOT_CONFIGURED / WCU_HYPERV_DESKTOP_LOCKED)
+//    - Layer 1 honest VM checks (vmConfigured, vmBackend, vmTarget, guestLocked -> VM_NOT_CONFIGURED / DSHCW_HYPERV_DESKTOP_LOCKED)
 //    - Layer 1 privilege (standard/admin) & redacted lastInterception overview
 //    - Complete fixActions contract metadata for all 9 actions + friendly degraded HTTP responses
 // 3. buildQuickTroubleshootSummary(report, { locale }) 8-12 line strictly redacted summary (zh & en)
@@ -25,7 +25,7 @@ import {
   runFourLayerDoctor,
 } from '../mcp/doctor.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-doctor-honest-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-doctor-honest-'));
 
 try {
   // =========================================================================
@@ -219,7 +219,7 @@ try {
     assert.equal(missingCredRep.layers[0].code, 'VM_NOT_CONFIGURED');
     assert.match(missingCredRep.layers[0].detail, /凭据|配置连接/);
 
-    // 2d. VM guest locked -> error WCU_HYPERV_DESKTOP_LOCKED with unlock remediation
+    // 2d. VM guest locked -> error DSHCW_HYPERV_DESKTOP_LOCKED with unlock remediation
     const lockedRep = await runFourLayerDoctor({
       desktopBackend: {
         bridgeState: 'connected',
@@ -236,7 +236,7 @@ try {
       ...vmExtDisabledProbes,
     });
     assert.equal(lockedRep.layers[0].status, 'error');
-    assert.equal(lockedRep.layers[0].code, 'WCU_HYPERV_DESKTOP_LOCKED');
+    assert.equal(lockedRep.layers[0].code, 'DSHCW_HYPERV_DESKTOP_LOCKED');
     assert.equal(lockedRep.layers[0].facts.guestLocked, true);
     assert.match(lockedRep.layers[0].detail, /锁屏/);
     assert.match(lockedRep.layers[0].remediation, /解锁/);
@@ -323,7 +323,7 @@ try {
         controlDirWritable: true,
         privilege: 'admin',
         lastInterception: {
-          code: 'WCU_POLICY_DENIED',
+          code: 'DSHCW_POLICY_DENIED',
           channel: 'browser',
           source: 'policy',
           reason: 'Blocked URL https://secret.corp/pay?token=LEAK_999 from C:\\Users\\Alice\\app.exe Bearer TOPSECRET123',
@@ -340,11 +340,11 @@ try {
     assert.equal(privRep.layers[0].facts.privilegeLabel, '管理员');
     assert.equal(privRep.layers[0].facts.elevated, true);
     assert.equal(privRep.layers[0].facts.integrityLevel, 'high');
-    assert.equal(privRep.layers[0].facts.lastInterception.code, 'WCU_POLICY_DENIED');
+    assert.equal(privRep.layers[0].facts.lastInterception.code, 'DSHCW_POLICY_DENIED');
     assert.equal(privRep.layers[0].facts.lastInterception.channel, 'browser');
     assert.equal(privRep.layers[0].facts.lastInterception.count, 2);
     assert.match(privRep.layers[0].detail, /管理员权限/);
-    assert.match(privRep.layers[0].detail, /WCU_POLICY_DENIED/);
+    assert.match(privRep.layers[0].detail, /DSHCW_POLICY_DENIED/);
     const serializedL1 = JSON.stringify(privRep.layers[0]);
     for (const secret of ['LEAK_999', 'Alice', 'TOPSECRET123', 'secret.corp']) {
       assert.equal(serializedL1.includes(secret), false, `Layer 1 interception must redact: ${secret}`);
@@ -406,7 +406,7 @@ try {
     await new Promise((resolve) => srv1.listen(0, '127.0.0.1', resolve));
     const url1 = `http://127.0.0.1:${srv1.address().port}${DOCTOR_ROUTE}`;
     try {
-      const getJson = await (await fetch(url1, { headers: { 'x-wcu-request': '1' } })).json();
+      const getJson = await (await fetch(url1, { headers: { 'x-dshcw-request': '1' } })).json();
       assert.deepEqual(Object.keys(getJson.fixActions).sort(), [...DOCTOR_FIX_ACTIONS].sort());
       assert.equal(getJson.fixActions.repair_native_host.handlerRegistered, true);
       assert.equal(getJson.fixActions.repair_native_host.available, true);
@@ -421,7 +421,7 @@ try {
       // Degraded probe_target_page -> 200 with fresh re-probe & friendly guidance
       const probeRes = await fetch(url1, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'probe_target_page', layer: 4 }),
       });
       assert.equal(probeRes.status, 200);
@@ -435,7 +435,7 @@ try {
       // Degraded open_extension_guide -> 200 clientActionRequired
       const guideRes = await fetch(url1, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'open_extension_guide', layer: 3 }),
       });
       assert.equal(guideRes.status, 200);
@@ -449,7 +449,7 @@ try {
       for (const [action, layer] of [['register_custom_browser', 3], ['evict_dead_browser', 4]]) {
         const res = await fetch(url1, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ op: 'fix', action, layer }),
         });
         assert.equal(res.status, 501);
@@ -498,7 +498,7 @@ try {
     try {
       const rReg = await (await fetch(url2, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'register_custom_browser', layer: 3 }),
       })).json();
       assert.equal(rReg.fixed, true);
@@ -507,7 +507,7 @@ try {
 
       const rEvict = await (await fetch(url2, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'evict_dead_browser', layer: 4, browserId: 'managed_1' }),
       })).json();
       assert.equal(rEvict.fixed, true);
@@ -515,7 +515,7 @@ try {
 
       const rProbe = await (await fetch(url2, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'probe_target_page', layer: 4 }),
       })).json();
       assert.equal(rProbe.fixed, true);
@@ -568,7 +568,7 @@ try {
           index: 1,
           id: 'desktop_backend',
           status: 'error',
-          code: 'WCU_HYPERV_DESKTOP_LOCKED',
+          code: 'DSHCW_HYPERV_DESKTOP_LOCKED',
           summary: '客机锁屏 C:\\Users\\VictimAlice\\Documents\\secret.docx\nFAKE_INJECTED_LINE\nBearer SUPER_SECRET_BEARER_777',
           facts: {
             desktopTarget: 'hyperv',
@@ -581,7 +581,7 @@ try {
             privilege: 'admin',
             elevated: true,
             lastInterception: {
-              code: 'WCU_ELEVATED_WINDOW_UIPI',
+              code: 'DSHCW_ELEVATED_WINDOW_UIPI',
               channel: 'desktop',
               reason: 'Blocked at /home/charlie/.ssh/id_rsa password=Hunter2Secret!',
             },
@@ -663,10 +663,10 @@ try {
     for (const [tag, text] of [['zh-complex', zhComplex], ['en-complex', enComplex]]) {
       const lines = text.split('\n');
       assert.ok(lines.length >= 8 && lines.length <= 12, `${tag} expected 8-12 lines, got ${lines.length}:\n${text}`);
-      assert.ok(text.includes('WCU_HYPERV_DESKTOP_LOCKED'), `${tag} must surface WCU_HYPERV_DESKTOP_LOCKED`);
+      assert.ok(text.includes('DSHCW_HYPERV_DESKTOP_LOCKED'), `${tag} must surface DSHCW_HYPERV_DESKTOP_LOCKED`);
       assert.ok(text.includes('MANAGED_BROWSER_STALE'), `${tag} must surface MANAGED_BROWSER_STALE`);
       assert.ok(text.includes('WSL2_NAT_NETWORKING'), `${tag} must surface WSL2_NAT_NETWORKING`);
-      assert.ok(text.includes('WCU_ELEVATED_WINDOW_UIPI'), `${tag} must surface last interception code`);
+      assert.ok(text.includes('DSHCW_ELEVATED_WINDOW_UIPI'), `${tag} must surface last interception code`);
       assert.ok(text.includes('evict_dead_browser'), `${tag} must surface suggested fix action`);
       for (const secret of forbidden) {
         if (!secret) continue;
@@ -686,7 +686,7 @@ try {
   // 6. Issue #180 read-only sanitized ACL diagnostic (unresolved SID / storage_untrusted)
   // -------------------------------------------------------------------------
   {
-    const aclMsg = 'Use a private NTFS folder for DSH data. Check explicit Allow rule on root for S-1-5-21-601226627-751619230-1296381172-1002 [unresolved SID] (ReadAndExecute, Synchronize). See README [WCU-ACL].';
+    const aclMsg = 'Use a private NTFS folder for DSH data. Check explicit Allow rule on root for S-1-5-21-601226627-751619230-1296381172-1002 [unresolved SID] (ReadAndExecute, Synchronize). See README [DSHCW-ACL].';
     for (const locale of ['zh', 'en']) {
       const rep = await runFourLayerDoctor({
         desktopBackend: {
@@ -716,7 +716,7 @@ try {
       assert.equal(layer2.facts.storageAcl?.ruleHint?.unresolvedSid, true);
       assert.match(layer2.detail, /S-1-5-21-601226627-751619230-1296381172-1002/);
       assert.match(layer2.detail, /\[unresolved SID\]/);
-      assert.match(layer2.detail, /\[WCU-ACL\]/);
+      assert.match(layer2.detail, /\[DSHCW-ACL\]/);
       if (locale === 'zh') {
         assert.match(layer2.detail, /离线域账户/);
         assert.match(layer2.detail, /不会自动修改/);
@@ -748,10 +748,10 @@ try {
       browsersFor: () => ['chrome'],
       install: async () => {
         if (installMode === 'acl') {
-          throw new Error('Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-11 (Authenticated Users) (Modify, Synchronize). See README [WCU-ACL].');
+          throw new Error('Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-11 (Authenticated Users) (Modify, Synchronize). See README [DSHCW-ACL].');
         }
         if (installMode === 'reparse') {
-          const err = new Error('Refusing symlink or junction at extension storage root: E:\\AI\\DeepSeekHarness\\home\\dsh-computer-use-win');
+          const err = new Error('Refusing symlink or junction at extension storage root: E:\\AI\\DeepSeekHarness\\home\\dsh-control-windows');
           err.code = 'ELOOP';
           throw err;
         }
@@ -777,7 +777,7 @@ try {
       getExtensionHostResult: () => ctrl.getResult(),
     });
 
-    // Fail with [WCU-ACL] -> Doctor Layer 2 diagnoses STORAGE_ACL_DENIED without leaking raw SID/path
+    // Fail with [DSHCW-ACL] -> Doctor Layer 2 diagnoses STORAGE_ACL_DENIED without leaking raw SID/path
     await ctrl.ensure({});
     const pipeAcl = await probes.extensionPipe();
     assert.equal(pipeAcl.nativeHostIssue, 'acl-failed');
@@ -840,7 +840,7 @@ try {
       installMode = 'acl';
       const fixFailHttp = await fetch(fixUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
       });
       assert.equal(fixFailHttp.status, 200);
@@ -858,7 +858,7 @@ try {
       installMode = 'policy-blocked-throw';
       const policyFailHttp = await fetch(fixUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
       });
       assert.equal(policyFailHttp.status, 200);
@@ -872,7 +872,7 @@ try {
       installMode = 'ok';
       const fixOkHttp = await fetch(fixUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
       });
       assert.equal(fixOkHttp.status, 200);
@@ -885,7 +885,7 @@ try {
     }
 
     // Deterministic in-flight test (R1 P1): both ensure() and forceSetup() hanging while
-    // GET /api/doctor captures the in-flight tracked Promise, then rejecting with [WCU-ACL].
+    // GET /api/doctor captures the in-flight tracked Promise, then rejecting with [DSHCW-ACL].
     // The VERY FIRST GET must diagnose STORAGE_ACL_DENIED (never PIPE_STARTING cached for 15s!).
     for (const modeName of ['ensure', 'forceSetup']) {
       let releaseInstall;
@@ -896,7 +896,7 @@ try {
         browsersFor: () => ['chrome'],
         install: async () => {
           await installGate;
-          throw new Error('Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-11 (Authenticated Users) (Modify, Synchronize). See README [WCU-ACL].');
+          throw new Error('Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-11 (Authenticated Users) (Modify, Synchronize). See README [DSHCW-ACL].');
         },
       });
       const inFlightDir = path.join(probeRoot, `inflight-${modeName}`);
@@ -933,7 +933,7 @@ try {
         } else {
           setupCall = inFlightCtrl.forceSetup({}).catch((err) => ({ rejected: err.message }));
         }
-        const firstGetPromise = fetch(url, { headers: { 'x-wcu-request': '1' } }).then((r) => r.json());
+        const firstGetPromise = fetch(url, { headers: { 'x-dshcw-request': '1' } }).then((r) => r.json());
         // Wait deterministically until Doctor's getExtensionHostResult actually captured the in-flight tracked Promise
         await capturedPromise;
         releaseInstall();
@@ -945,7 +945,7 @@ try {
           `In-flight ${modeName}() rejection must yield STORAGE_ACL_DENIED on first GET (not PIPE_STARTING)`,
         );
         // Immediate follow-up GET (within 15s cache window) must also return STORAGE_ACL_DENIED
-        const cachedGet = await (await fetch(url, { headers: { 'x-wcu-request': '1' } })).json();
+        const cachedGet = await (await fetch(url, { headers: { 'x-dshcw-request': '1' } })).json();
         assert.equal(cachedGet.cached, true);
         assert.equal(cachedGet.layers.find((l) => l.id === 'extension_pipe')?.code, 'STORAGE_ACL_DENIED');
       } finally {
@@ -1161,7 +1161,7 @@ try {
     // Even if an older/stale listening state exists, setup ACL failure MUST NOT show Layer 2 green!
     await writeFile(codexStateFile, JSON.stringify({ listener: { state: 'listening' }, browsers: [] }));
 
-    const codexAclErr = 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-101010-202020-303030-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [WCU-ACL].';
+    const codexAclErr = 'Use a private NTFS folder for DSH data. Check inherited Allow rule on root for S-1-5-21-101010-202020-303030-1009 [local group: CodexSandboxUsers] (ReadAndExecute, Synchronize). See README [DSHCW-ACL].';
     const ctrl219 = createSerializedExtensionHostController({
       browsersFor: () => ['chrome', 'edge'],
       install: async () => { throw new Error(codexAclErr); },
@@ -1203,9 +1203,9 @@ try {
       assert.match(l2.summary, locale === 'zh' ? /桥接注册/ : /bridge registration/i);
       assert.match(l2.summary, /com\.dsh\.computer_use/);
       assert.match(l2.detail, /CodexSandboxUsers/);
-      assert.doesNotMatch(l2.detail, /com\.dsh\.computer_use/, 'Layer 2 detail must not repeat com.dsh.computer_use already shown in summary');
+      assert.doesNotMatch(l2.detail, /com\.dsh\.computer_use/, 'Layer 2 detail must not repeat com.dsh.control_windows already shown in summary');
       assert.match(l2.detail, /AppData/);
-      assert.match(l2.detail, /\[WCU-ACL\]/);
+      assert.match(l2.detail, /\[DSHCW-ACL\]/);
       assert.equal(JSON.stringify(l2).includes('S-1-5-21-101010'), false, 'Layer 2 output must never leak raw SID');
       assert.equal(JSON.stringify(l2).includes('issue-219-codex-acl'), false, 'Layer 2 output must never leak local paths');
     }
@@ -1241,7 +1241,7 @@ try {
     try {
       const fixRes = await fetch(url219, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
       });
       const fixJson = await fixRes.json();
@@ -1362,7 +1362,7 @@ try {
         listener: {
           state: 'error',
           reason: 'storage_untrusted',
-          message: 'Use a private NTFS folder for DSH data. Check explicit Allow rule on root for S-1-5-21-601226627-751619230-1296381172-1002 [unresolved SID] (ReadAndExecute, Synchronize). See README [WCU-ACL].',
+          message: 'Use a private NTFS folder for DSH data. Check explicit Allow rule on root for S-1-5-21-601226627-751619230-1296381172-1002 [unresolved SID] (ReadAndExecute, Synchronize). See README [DSHCW-ACL].',
         },
       },
       extensionConnection: { enabled: true, connected: false },
@@ -1387,7 +1387,7 @@ try {
     assert.equal(l2Reparse.secondaryFix, undefined, 'STORAGE_REPARSE_POINT_DENIED must never offer reset_storage_acl secondaryFix');
     assert.equal(l2Reparse.askDshPromptKey, 'doctorAskDshReparse', 'STORAGE_REPARSE_POINT_DENIED must use split doctorAskDshReparse prompt key');
 
-    // Owner-mismatch STORAGE_ACL_DENIED must NEVER attach reset_storage_acl (init-extension-storage.ps1 rejects it with WCU_ACL_RESET_OWNER_DENIED).
+    // Owner-mismatch STORAGE_ACL_DENIED must NEVER attach reset_storage_acl (init-extension-storage.ps1 rejects it with DSHCW_ACL_RESET_OWNER_DENIED).
     for (const locale of ['zh', 'en']) {
       for (const [tag, extPipe] of [
         ['structured_owner', {
@@ -1400,8 +1400,8 @@ try {
           listener: {
             state: 'error',
             reason: 'storage_untrusted',
-            errorCode: 'WCU_STORAGE_ACL_DENIED',
-            message: '[WCU-STORAGE-CHECK:ACL_OWNER] The plugin data folder must be owned by your account or local administrators. Check owner on root (S-1-5-21-100-200-300-1009 [account SID]). See README [WCU-ACL].',
+            errorCode: 'DSHCW_STORAGE_ACL_DENIED',
+            message: '[DSHCW-STORAGE-CHECK:ACL_OWNER] The plugin data folder must be owned by your account or local administrators. Check owner on root (S-1-5-21-100-200-300-1009 [account SID]). See README [DSHCW-ACL].',
           },
         }],
         ['owner_text_without_sid', {
@@ -1409,8 +1409,8 @@ try {
           listener: {
             state: 'error',
             reason: 'storage_untrusted',
-            errorCode: 'WCU_STORAGE_ACL_DENIED',
-            message: '[WCU-STORAGE-CHECK:ACL_OWNER] The plugin data folder must be owned by your account or local administrators. See README [WCU-ACL].',
+            errorCode: 'DSHCW_STORAGE_ACL_DENIED',
+            message: '[DSHCW-STORAGE-CHECK:ACL_OWNER] The plugin data folder must be owned by your account or local administrators. See README [DSHCW-ACL].',
           },
         }],
       ]) {
@@ -1456,7 +1456,7 @@ try {
       for (const badField of ['root', 'path', 'dir', 'target']) {
         const res = await fetch(gateUrl, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ op: 'fix', action: 'reset_storage_acl', layer: 2, confirmed: true, [badField]: 'C:\\Users\\Victim\\AppData\\Local' }),
         });
         assert.equal(res.status, 400, `POST with forbidden field "${badField}" must return 400`);
@@ -1466,7 +1466,7 @@ try {
       assert.deepEqual(receivedConfirmed, [], 'Forbidden path-bearing fields must be rejected before calling reset_storage_acl');
 
       // Prime Doctor GET cache so we can also prove unconfirmed rejection never clears cache
-      const primedGet = await (await fetch(gateUrl, { headers: { 'x-wcu-request': '1' } })).json();
+      const primedGet = await (await fetch(gateUrl, { headers: { 'x-dshcw-request': '1' } })).json();
       assert.equal(primedGet.ok, true);
 
       for (const badBody of [
@@ -1476,7 +1476,7 @@ try {
       ]) {
         const unconfirmedRes = await fetch(gateUrl, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify(badBody),
         });
         assert.equal(unconfirmedRes.status, 400, `Unconfirmed ${JSON.stringify(badBody)} must return 400`);
@@ -1488,12 +1488,12 @@ try {
         assert.equal(unconfirmedJson.layer, 2);
       }
       assert.deepEqual(receivedConfirmed, [], 'Framework confirmation gate must reject unconfirmed calls with ZERO handler invocations');
-      const stillCachedGet = await (await fetch(gateUrl, { headers: { 'x-wcu-request': '1' } })).json();
+      const stillCachedGet = await (await fetch(gateUrl, { headers: { 'x-dshcw-request': '1' } })).json();
       assert.equal(stillCachedGet.cached, true, 'Framework confirmation rejection must not clear Doctor GET cache');
 
       const confirmedRes = await fetch(gateUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'reset_storage_acl', layer: 2, confirmed: true }),
       });
       assert.equal(confirmedRes.status, 200);
@@ -1562,28 +1562,28 @@ try {
     // Error classification & strict zero-path / zero-SID redaction for OWNER_DENIED / ELOOP / UNSAFE_PATH / TIMEOUT
     const errorCases = [
       {
-        code: 'WCU_ACL_RESET_OWNER_DENIED',
-        rawMessage: 'Refusing ACL reset on C:\\Users\\SecretAlice\\AppData\\Local\\dsh-computer-use-win owned by S-1-5-21-777888999-111222333-444555666-1009 [WCU-ACL-OWNER-DENIED].',
-        expectedError: 'WCU_ACL_RESET_OWNER_DENIED',
+        code: 'DSHCW_ACL_RESET_OWNER_DENIED',
+        rawMessage: 'Refusing ACL reset on C:\\Users\\SecretAlice\\AppData\\Local\\dsh-control-windows owned by S-1-5-21-777888999-111222333-444555666-1009 [DSHCW-ACL-OWNER-DENIED].',
+        expectedError: 'DSHCW_ACL_RESET_OWNER_DENIED',
       },
       {
         code: 'ELOOP',
-        rawMessage: 'Hard link is not allowed inside managed subtree C:\\Users\\SecretAlice\\AppData\\Local\\dsh-computer-use-win\\browser-host [WCU-ACL-HARDLINK-DENIED].',
+        rawMessage: 'Hard link is not allowed inside managed subtree C:\\Users\\SecretAlice\\AppData\\Local\\dsh-control-windows\\browser-host [DSHCW-ACL-HARDLINK-DENIED].',
         expectedError: 'ELOOP',
         expectZh: /硬链接/,
         expectEn: /hard link/i,
       },
       {
-        code: 'WCU_ACL_RESET_UNSAFE_PATH',
-        rawMessage: 'Refusing protected system or profile root C:\\Users\\SecretAlice\\AppData\\Local for S-1-5-21-777888999-111222333-444555666-1009 [WCU-ACL-UNSAFE-PATH].',
-        expectedError: 'WCU_ACL_RESET_UNSAFE_PATH',
+        code: 'DSHCW_ACL_RESET_UNSAFE_PATH',
+        rawMessage: 'Refusing protected system or profile root C:\\Users\\SecretAlice\\AppData\\Local for S-1-5-21-777888999-111222333-444555666-1009 [DSHCW-ACL-UNSAFE-PATH].',
+        expectedError: 'DSHCW_ACL_RESET_UNSAFE_PATH',
       },
       {
         code: 'ETIMEDOUT',
         killed: true,
         signal: 'SIGTERM',
-        rawMessage: 'Command timed out on C:\\Users\\SecretAlice\\AppData\\Local\\dsh-computer-use-win S-1-5-21-777888999-111222333-444555666-1009',
-        expectedError: 'WCU_ACL_RESET_TIMEOUT',
+        rawMessage: 'Command timed out on C:\\Users\\SecretAlice\\AppData\\Local\\dsh-control-windows S-1-5-21-777888999-111222333-444555666-1009',
+        expectedError: 'DSHCW_ACL_RESET_TIMEOUT',
         expectZh: /安全重试/,
         expectEn: /safe to retry/i,
       },
@@ -1611,7 +1611,7 @@ try {
         const prevRecovered = recoveredCalls.length;
         const httpRes = await fetch(prodResetUrl, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ op: 'fix', action: 'reset_storage_acl', layer: 2, confirmed: true }),
         });
         assert.equal(httpRes.status, 200);
@@ -1685,7 +1685,7 @@ try {
       ['UIPI', { ...okDesktop, elevated: false, hasElevatedWindows: true }, 'UIPI_ELEVATED_WINDOWS', 'doctorAskDshUipi'],
       ['SAC_BLOCKED', { ...okDesktop, uiaOk: false, smartAppControlBlocked: true }, 'SMART_APP_CONTROL_BLOCKED', 'doctorAskDshDesktopRuntime'],
       ['SAC_DISCONNECTED', { ...okDesktop, bridgeState: 'disconnected', smartAppControlBlocked: true }, 'BRIDGE_DISCONNECTED', 'doctorAskDshDesktopRuntime'],
-      ['NATIVE_MANIFEST', { ...okDesktop, nativeManifest: { ok: false, status: 'error', missing: ['wcu-ocr-netfx.dll'] } }, 'NATIVE_MANIFEST_INTEGRITY_ERROR', 'doctorAskDshDesktopRuntime'],
+      ['NATIVE_MANIFEST', { ...okDesktop, nativeManifest: { ok: false, status: 'error', missing: ['dshcw-ocr-netfx.dll'] } }, 'NATIVE_MANIFEST_INTEGRITY_ERROR', 'doctorAskDshDesktopRuntime'],
       ['SEGOE_CORRUPT', { ...okDesktop, glyphFonts: { status: 'error', code: 'SEGOE_ICONS_CORRUPT', segoeIconsCorrupt: true } }, 'SEGOE_ICONS_CORRUPT', 'doctorAskDshDesktopRuntime'],
       ['SEGOE_UNAVAIL', { ...okDesktop, glyphFonts: { status: 'error', code: 'SEGOE_ICONS_UNAVAILABLE', available: false } }, 'SEGOE_ICONS_UNAVAILABLE', 'doctorAskDshDesktopRuntime'],
       ['CTRL_DIR', { ...okDesktop, controlDirWritable: false }, 'CONTROL_DIR_UNWRITABLE', 'doctorAskDshDesktopBackend'],
@@ -1697,7 +1697,7 @@ try {
       ['L1_REPARSE', { ...okDesktop, controlDirReparsePoint: true, unresolvedRootReparsePoint: true }, 'STORAGE_REPARSE_POINT_DENIED', 'doctorAskDshReparse'],
       ['L1_OK', okDesktop, 'OK', undefined],
       ['L1_RECONNECTING', { ...okDesktop, bridgeState: 'reconnecting' }, 'BRIDGE_RECONNECTING', undefined],
-      ['L1_VM_LOCKED', { ...okDesktop, desktopTarget: 'hyperv', vmBackend: 'hyperv', vmTarget: 'Win11', vmConfigured: true, guestLocked: true }, 'WCU_HYPERV_DESKTOP_LOCKED', undefined],
+      ['L1_VM_LOCKED', { ...okDesktop, desktopTarget: 'hyperv', vmBackend: 'hyperv', vmTarget: 'Win11', vmConfigured: true, guestLocked: true }, 'DSHCW_HYPERV_DESKTOP_LOCKED', undefined],
     ];
     for (const [name, desktopBackend, expectedCode, expectedKey] of l1Cases) {
       const rep = await runDoc({ desktopBackend, extensionPipe: okPipe, extensionConnection: okExt, targetProbe: okTab }, 'zh');

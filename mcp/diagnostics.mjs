@@ -20,11 +20,11 @@ import { STORAGE_CHECK_ERROR_CODES, parseSanitizedAclRuleHint, sanitizeAclRuleHi
 export { describeArgs, makeRedactor, parseSanitizedAclRuleHint, sanitizeAclRuleHint };
 
 export const ISSUE_URL = 'https://github.com/Yu-tao-Li/dsh-computer-use-win/issues/new';
-export const DIAGNOSTICS_ROUTE = '/dsh-computer-use-win/api/diagnostics';
+export const DIAGNOSTICS_ROUTE = '/dsh-control-windows/api/diagnostics';
 const CALL_LIMIT = 30;
 const LOG_LINE_LIMIT = 200;
 const LOG_TAIL_BYTES = 2 * 1024 * 1024;
-const PLUGIN_MARKERS = ['windows-computer-use', 'dsh-computer-use-win', 'wincu', 'WCU_'];
+const PLUGIN_MARKERS = ['dsh-control-windows', 'dsh-control-windows', 'dshcw', 'DSHCW_'];
 // DSH 0.2 (DeepSeek Harness) writes one crash report per fatal Desktop failure
 // to its logs folder, named in this exact syntax, and keeps the newest ten.
 const CRASH_REPORT_NAME = /^crash-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-(?:host|web-boot|renderer|main)\.log$/;
@@ -63,8 +63,8 @@ const EXT_NATIVE_HOST_ISSUES = new Set(['policy-blocked', 'launch-failed', 'acl-
 export const DESKTOP_VERSION_PATTERN = /^\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const stripControl = text => String(text ?? '').replace(/\x1b(?:\[[0-9;?]*[ -/]*[@-~])?/g, '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
 
-const desktopCall = name => /^(?:mcp__wincu__)?windows_computer_use_[a-z_]+$/.test(String(name ?? ''));
-const shortName = name => String(name ?? '').replace(/^(?:mcp__wincu__)?windows_computer_use_/, '');
+const desktopCall = name => /^(?:mcp__dshcw__)?dsh_control_windows_[a-z_]+$/.test(String(name ?? ''));
+const shortName = name => String(name ?? '').replace(/^(?:mcp__dshcw__)?dsh_control_windows_/, '');
 const clip = (text, max) => text.length > max ? text.slice(0, max - 1) + '…' : text;
 
 function redactDiagnosticValue(value, redact) {
@@ -145,7 +145,7 @@ const powershellPath = () => path.join(windowsDir(), 'System32', 'WindowsPowerSh
 const SYSTEM_SCRIPT = `
 $ErrorActionPreference='SilentlyContinue'
 # Per-monitor DPI aware first, so screens report physical pixels and the real DPI.
-try{Add-Type -Namespace WcuDiag -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(System.IntPtr v);';[void][WcuDiag.Dpi]::SetProcessDpiAwarenessContext([IntPtr](-4))}catch{}
+try{Add-Type -Namespace DshcwDiag -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(System.IntPtr v);';[void][DshcwDiag.Dpi]::SetProcessDpiAwarenessContext([IntPtr](-4))}catch{}
 $o=[ordered]@{}
 try{$o.downloads=(New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path}catch{}
 $cv=Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion'
@@ -572,7 +572,7 @@ export function diagnosticsText(facts, { calls = [], logs = [], crashes = [], at
     ? calls.map(call => [call.at, call.tool, `${call.ms ?? '?'} ms`, call.ok ? 'ok' : `error: ${oneLine(call.error)}`, JSON.stringify(call.args ?? {})].join('  ')).join('\n')
     : '这次启动 DSH 后还没有电脑操控调用。/ No computer-use calls since DSH started.';
   return [
-    'dsh-computer-use-win 诊断信息 / diagnostics',
+    'dsh-control-windows 诊断信息 / diagnostics',
     `导出时间 / Exported: ${at.toISOString()} · 插件 / plugin ${facts.version}`,
     '上传前请检查日志和错误信息。工具输入文字只保留长度，报告不包含截图。',
     'Review the logs and errors before attaching this file. Tool input text is kept as its length; screenshots are excluded.',
@@ -611,7 +611,7 @@ function diagnosticSettings(settings) {
 // Collects, writes and returns { file, fileName }. Settings keep their shape;
 // the banner text the user wrote is kept as its length.
 export async function exportDiagnostics({ version, settings = {}, calls = [], host, mcpClient, bridge, browserExtension, dshLocale, installSpec, serverPath, defaultBrowser, env = process.env, secrets = [], at = new Date(), outDir, selfTest, facts: given, saveAs = saveDiagnosticsAs } = {}) {
-  const redact = makeRedactor({ secrets: [...secrets, env.WCU_APPROVAL_SECRET] });
+  const redact = makeRedactor({ secrets: [...secrets, env.DSHCW_APPROVAL_SECRET] });
   const [system,health] = await Promise.all([
     given?.system ?? systemFacts(),
     selfTest ?? (serverPath ? runSelfTest(serverPath, { env }) : undefined),
@@ -651,7 +651,7 @@ export async function exportDiagnostics({ version, settings = {}, calls = [], ho
   const text = diagnosticsText(redactDiagnosticValue(facts, redact), {
     calls: redactDiagnosticValue(calls, redact), logs, crashes, at,
   }).replace(/\r?\n/g, '\r\n');
-  const fileName = `wincu-diagnostics-${stamp(at)}.txt`;
+  const fileName = `dshcw-diagnostics-${stamp(at)}.txt`;
   const contents = '\ufeff' + text;
   try {
     const folder = path.resolve(outDir ?? (system.downloads || path.join(os.homedir(), 'Downloads')));
@@ -776,7 +776,7 @@ export function trustedRequest(request) {
   const host = headers.host;
   if (host !== undefined && !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(String(host))) return false;
   if (headers['sec-fetch-site'] === 'cross-site') return false;
-  if (headers['x-wcu-request'] !== '1') return false;
+  if (headers['x-dshcw-request'] !== '1') return false;
   const origin = headers.origin;
   if (origin === undefined) return true;
   if (host === undefined) return false;
@@ -802,11 +802,11 @@ export function createDiagnosticsHandler({ collect, open = revealAndOpen, logger
     try {
       let result;
       try { result = await collect(); }
-      catch (error) { logger?.warn?.('dsh-computer-use-win: diagnostics export failed: %s', error?.message ?? error); }
+      catch (error) { logger?.warn?.('dsh-control-windows: diagnostics export failed: %s', error?.message ?? error); }
       if (result?.cancelled) { sendJson(response, 200, { ok: false, cancelled: true }); return; }
       let opened;
       try { opened = await open(result ?? {}); }
-      catch (error) { logger?.warn?.('dsh-computer-use-win: could not open the diagnostics: %s', error?.message ?? error); }
+      catch (error) { logger?.warn?.('dsh-control-windows: could not open the diagnostics: %s', error?.message ?? error); }
       sendJson(response, result ? 200 : 500, { ok: Boolean(result), fileName: result?.fileName, filePath: result?.file, ...opened });
     } finally { running = false; }
   };
@@ -820,7 +820,7 @@ export function readInstallSpec(pluginRoot, profileDir) {
   let dir = path.resolve(pluginRoot);
   for (let i = 0; i < 8; i++) { const parent = path.dirname(dir); if (parent === dir) break; dir = parent; candidates.push(dir); }
   for (const candidate of candidates) {
-    try { const spec = JSON.parse(readFileSync(path.join(candidate, 'package.json'), 'utf8')).dependencies?.['dsh-computer-use-win']; if (typeof spec === 'string') return spec; } catch { }
+    try { const spec = JSON.parse(readFileSync(path.join(candidate, 'package.json'), 'utf8')).dependencies?.['dsh-control-windows']; if (typeof spec === 'string') return spec; } catch { }
   }
   return undefined;
 }

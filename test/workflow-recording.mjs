@@ -48,7 +48,7 @@ import {
   testCaseSchema
 } from '../mcp/test-cases.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-workflow-rec-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-workflow-rec-'));
 const casesDir = path.join(root, 'cases');
 const experienceDir = path.join(root, 'experience');
 const approvalSecret = 'test-approval-secret-0123456789abcdef';
@@ -107,14 +107,14 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       }
     };
     sandbox.globalThis = sandbox;
-    sandbox.__wcuRecordEvent = (payload) => emitted.push(JSON.parse(payload));
+    sandbox.__dshcwRecordEvent = (payload) => emitted.push(JSON.parse(payload));
     vm.runInNewContext(buildRecorderScript('nonce-abc'), sandbox);
     listeners.get('click')({ isTrusted: false, target: fakeBtn });
     assert.equal(emitted.length, 0, 'Synthetic isTrusted:false DOM click must be ignored');
     listeners.get('click')({ isTrusted: true, target: fakeBtn });
     assert.equal(emitted.length, 1);
     assert.equal(emitted[0].token, 'nonce-abc');
-    sandbox.__wcuRecorderCleanup();
+    sandbox.__dshcwRecorderCleanup();
   }
 
   // DevTools Recorder JSON importer: strict rules, doubleClick, Enter coalescing, depth cap, non-main target, assertedEvents.
@@ -238,7 +238,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
   }
 
   // WorkflowRecorder mock BrowserLane lifecycle, guards, and CDP cleanup.
-  const recorder = new WorkflowRecorder({ env: { WCU_TEST_CASE_DIR: casesDir } });
+  const recorder = new WorkflowRecorder({ env: { DSHCW_TEST_CASE_DIR: casesDir } });
   const cdpSent = [];
   const cdpHandlers = new Set();
   const recordingFlags = [];
@@ -308,7 +308,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     setRecordingAutomationHook: (_tabKey, fn) => { automationHook = fn; }
   };
 
-  await assert.rejects(() => recorder.start({ lane: mockLane, browserTab: 't11223344' }), /WCU_POLICY_DENIED/);
+  await assert.rejects(() => recorder.start({ lane: mockLane, browserTab: 't11223344' }), /DSHCW_POLICY_DENIED/);
   currentTab = makeMockTab('agent', true);
   await assert.rejects(
     () => recorder.start({ lane: mockLane, browserTab: 't11223344' }),
@@ -323,7 +323,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     /WORKFLOW_ISOLATION_UNAVAILABLE/
   );
   assert.equal(
-    cdpSent.some((c) => c.method === 'Runtime.evaluate' && String(c.params?.expression).includes('__wcuRecorderInstalled') && !c.params?.contextId),
+    cdpSent.some((c) => c.method === 'Runtime.evaluate' && String(c.params?.expression).includes('__dshcwRecorderInstalled') && !c.params?.contextId),
     false,
     'Must NEVER fall back to main-world Runtime.evaluate'
   );
@@ -351,10 +351,10 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
   assert.equal(started.recording, true);
   assert.equal(started.origin, 'https://app.example.com');
   assert.deepEqual(recordingFlags, [{ tabKey: 't11223344', active: true }]);
-  assert.ok(cdpSent.some((c) => c.method === 'Runtime.addBinding' && c.params.name === '__wcuRecordEvent' && c.params.executionContextName?.startsWith('wcu_recorder_')));
-  assert.ok(cdpSent.some((c) => c.method === 'Page.addScriptToEvaluateOnNewDocument' && c.params.worldName?.startsWith('wcu_recorder_')));
-  assert.ok(cdpSent.some((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName?.startsWith('wcu_recorder_')));
-  const isolatedEval = cdpSent.find((c) => c.method === 'Runtime.evaluate' && c.params.contextId === 777 && String(c.params.expression).includes('__wcuRecorderInstalled'));
+  assert.ok(cdpSent.some((c) => c.method === 'Runtime.addBinding' && c.params.name === '__dshcwRecordEvent' && c.params.executionContextName?.startsWith('dshcw_recorder_')));
+  assert.ok(cdpSent.some((c) => c.method === 'Page.addScriptToEvaluateOnNewDocument' && c.params.worldName?.startsWith('dshcw_recorder_')));
+  assert.ok(cdpSent.some((c) => c.method === 'Page.createIsolatedWorld' && c.params.worldName?.startsWith('dshcw_recorder_')));
+  const isolatedEval = cdpSent.find((c) => c.method === 'Runtime.evaluate' && c.params.contextId === 777 && String(c.params.expression).includes('__dshcwRecorderInstalled'));
   assert.ok(isolatedEval);
   const tokenMatch = /const TOKEN = "([^"]+)"/.exec(isolatedEval.params.expression);
   assert.ok(tokenMatch?.[1]);
@@ -372,7 +372,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       method: 'Runtime.bindingCalled',
       sessionId: 'sess-1',
       params: {
-        name: '__wcuRecordEvent',
+        name: '__dshcwRecordEvent',
         executionContextId: 888,
         payload: JSON.stringify({ kind: 'click', selector: '#spoofed-subframe', token: recordToken })
       }
@@ -381,7 +381,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       method: 'Runtime.bindingCalled',
       sessionId: 'sess-1',
       params: {
-        name: '__wcuRecordEvent',
+        name: '__dshcwRecordEvent',
         executionContextId: 1,
         payload: JSON.stringify({ kind: 'click', selector: '#spoofed-wrong-ctx', token: recordToken })
       }
@@ -390,7 +390,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       method: 'Runtime.bindingCalled',
       sessionId: 'sess-1',
       params: {
-        name: '__wcuRecordEvent',
+        name: '__dshcwRecordEvent',
         executionContextId: 777,
         payload: JSON.stringify({ kind: 'click', selector: '#spoofed-wrong-token', token: 'wrong-token' })
       }
@@ -402,7 +402,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
         method: 'Runtime.bindingCalled',
         sessionId: 'sess-1',
         params: {
-          name: '__wcuRecordEvent',
+          name: '__dshcwRecordEvent',
           executionContextId: 777,
           payload: JSON.stringify({ kind: 'click', selector: '#automated-ignored', token: recordToken })
         }
@@ -422,7 +422,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       method: 'Runtime.bindingCalled',
       sessionId: 'sess-1',
       params: {
-        name: '__wcuRecordEvent',
+        name: '__dshcwRecordEvent',
         executionContextId: 777,
         payload: JSON.stringify({
           token: recordToken,
@@ -440,7 +440,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       method: 'Runtime.bindingCalled',
       sessionId: 'sess-1',
       params: {
-        name: '__wcuRecordEvent',
+        name: '__dshcwRecordEvent',
         executionContextId: 777,
         payload: JSON.stringify({
           token: recordToken,
@@ -453,7 +453,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       method: 'Runtime.bindingCalled',
       sessionId: 'sess-1',
       params: {
-        name: '__wcuRecordEvent',
+        name: '__dshcwRecordEvent',
         executionContextId: 777,
         payload: JSON.stringify({
           token: recordToken,
@@ -482,8 +482,8 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
   assert.equal(cdpHandlers.size, 0, 'CDP event listener unsubscribed on stop');
   assert.equal(recordingFlags.at(-1).active, false);
   assert.ok(cdpSent.some((c) => c.method === 'Page.removeScriptToEvaluateOnNewDocument' && c.params.identifier === 'script-42'));
-  assert.ok(cdpSent.some((c) => c.method === 'Runtime.removeBinding' && c.params.name === '__wcuRecordEvent'));
-  assert.ok(cdpSent.some((c) => c.method === 'Runtime.evaluate' && c.params.contextId === 777 && String(c.params.expression).includes('__wcuRecorderCleanup')));
+  assert.ok(cdpSent.some((c) => c.method === 'Runtime.removeBinding' && c.params.name === '__dshcwRecordEvent'));
+  assert.ok(cdpSent.some((c) => c.method === 'Runtime.evaluate' && c.params.contextId === 777 && String(c.params.expression).includes('__dshcwRecorderCleanup')));
 
   const draftStr = JSON.stringify(draft);
   assert.ok(!draftStr.includes('spoofed-subframe'));
@@ -505,14 +505,14 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
   assert.equal(draft.hasRiskySteps, true);
 
   // Manual barrier halt check + signed workflowDigests/workflowSteps approval during replay:
-  await writeDraft(draft, { WCU_TEST_CASE_DIR: casesDir });
+  await writeDraft(draft, { DSHCW_TEST_CASE_DIR: casesDir });
   const savedBarrier = await saveDraftAsWorkflow(
     { draftId: draft.draftId, name: 'Barrier Case' },
-    { WCU_TEST_CASE_DIR: casesDir }
+    { DSHCW_TEST_CASE_DIR: casesDir }
   );
   assert.equal(savedBarrier.hasManualBarriers, true);
-  const barrierDef = await getCase('Barrier Case', { WCU_TEST_CASE_DIR: casesDir });
-  const barrierSync = getCaseSync('Barrier Case', { WCU_TEST_CASE_DIR: casesDir });
+  const barrierDef = await getCase('Barrier Case', { DSHCW_TEST_CASE_DIR: casesDir });
+  const barrierSync = getCaseSync('Barrier Case', { DSHCW_TEST_CASE_DIR: casesDir });
   assert.equal(barrierSync.digest, computeWorkflowDigest(barrierDef));
   const barrierRiskyIndices = new Set(
     barrierDef.steps.map((s, idx) => (s.risky === true ? idx : -1)).filter((idx) => idx >= 0)
@@ -534,11 +534,11 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
           allowed: () => true,
           deadline: Date.now() + 10000,
           check: () => {},
-          env: { WCU_TEST_CASE_DIR: casesDir },
+          env: { DSHCW_TEST_CASE_DIR: casesDir },
           approvalGrants: barrierGrants
         }
       ),
-    /WCU_POLICY_DENIED/
+    /DSHCW_POLICY_DENIED/
   );
   const barrierRun = await executeBrowserWorkflow(
     { operation: 'run', name: 'Barrier Case' },
@@ -551,7 +551,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       allowed: () => true,
       deadline: Date.now() + 10000,
       check: () => {},
-      env: { WCU_TEST_CASE_DIR: casesDir },
+      env: { DSHCW_TEST_CASE_DIR: casesDir },
       approvalGrants: barrierGrants,
       resolvedValues: { field_1: '654321' }
     }
@@ -565,12 +565,12 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     steps: [{ type: 'change', selectors: [['input[name="password"]']], value: 'IGNORED' }]
   });
   sensitiveDraft.expectedOrigin = 'https://app.example.com';
-  await writeDraft(sensitiveDraft, { WCU_TEST_CASE_DIR: casesDir });
+  await writeDraft(sensitiveDraft, { DSHCW_TEST_CASE_DIR: casesDir });
   await saveDraftAsWorkflow(
     { draftId: sensitiveDraft.draftId, name: 'Sensitive Barrier Case' },
-    { WCU_TEST_CASE_DIR: casesDir }
+    { DSHCW_TEST_CASE_DIR: casesDir }
   );
-  const sensitiveDef = await getCase('Sensitive Barrier Case', { WCU_TEST_CASE_DIR: casesDir });
+  const sensitiveDef = await getCase('Sensitive Barrier Case', { DSHCW_TEST_CASE_DIR: casesDir });
   // Also verify inline input.values is hard-rejected on v2 executeBrowserWorkflow!
   await assert.rejects(
     () =>
@@ -585,7 +585,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
           allowed: () => true,
           deadline: Date.now() + 10000,
           check: () => {},
-          env: { WCU_TEST_CASE_DIR: casesDir }
+          env: { DSHCW_TEST_CASE_DIR: casesDir }
         }
       ),
     /INVALID_TEST_CASE/
@@ -601,7 +601,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       allowed: () => true,
       deadline: Date.now() + 10000,
       check: () => {},
-      env: { WCU_TEST_CASE_DIR: casesDir },
+      env: { DSHCW_TEST_CASE_DIR: casesDir },
       policyApproved: true,
       resolvedValues: { field_1: 'SHOULD_STILL_BARRIER' }
     }
@@ -616,12 +616,12 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     steps: [{ type: 'change', selectors: [['input[name="promo"]']], value: 'IGNORED' }]
   });
   errDraft.expectedOrigin = 'https://app.example.com';
-  await writeDraft(errDraft, { WCU_TEST_CASE_DIR: casesDir });
+  await writeDraft(errDraft, { DSHCW_TEST_CASE_DIR: casesDir });
   await saveDraftAsWorkflow(
     { draftId: errDraft.draftId, name: 'Value Error Case' },
-    { WCU_TEST_CASE_DIR: casesDir }
+    { DSHCW_TEST_CASE_DIR: casesDir }
   );
-  const errDef = await getCase('Value Error Case', { WCU_TEST_CASE_DIR: casesDir });
+  const errDef = await getCase('Value Error Case', { DSHCW_TEST_CASE_DIR: casesDir });
   const errRun = await executeBrowserWorkflow(
     { operation: 'run', name: 'Value Error Case' },
     errDef,
@@ -633,7 +633,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       allowed: () => true,
       deadline: Date.now() + 10000,
       check: () => {},
-      env: { WCU_TEST_CASE_DIR: casesDir },
+      env: { DSHCW_TEST_CASE_DIR: casesDir },
       resolvedValues: { field_1: 'MY_SUPER_SECRET_INPUT_VALUE' }
     }
   );
@@ -658,7 +658,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       allowed: () => true,
       deadline: Date.now() + 10000,
       check: () => {},
-      env: { WCU_TEST_CASE_DIR: casesDir },
+      env: { DSHCW_TEST_CASE_DIR: casesDir },
       resolvedValues: { field_1: '4111111111111111' }
     }
   );
@@ -685,7 +685,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
         allowed: () => true,
         deadline: Date.now() + 10000,
         check: () => {},
-        env: { WCU_TEST_CASE_DIR: casesDir },
+        env: { DSHCW_TEST_CASE_DIR: casesDir },
         resolvedValues: { field_1: 'SHOULD_NOT_FILL' }
       }
     );
@@ -752,25 +752,25 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       steps: [{ type: 'click', selectors: [[selector]] }]
     });
     d.expectedOrigin = 'https://app.example.com';
-    await writeDraft(d, { WCU_TEST_CASE_DIR: casesDir });
-    await saveDraftAsWorkflow({ draftId: d.draftId, name: caseName }, { WCU_TEST_CASE_DIR: casesDir });
-    return getCase(caseName, { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(d, { DSHCW_TEST_CASE_DIR: casesDir });
+    await saveDraftAsWorkflow({ draftId: d.draftId, name: caseName }, { DSHCW_TEST_CASE_DIR: casesDir });
+    return getCase(caseName, { DSHCW_TEST_CASE_DIR: casesDir });
   };
   const iconOnlyDef = await saveIdClickCase('#icon-only', 'Icon Only Id Click');
   assert.equal(iconOnlyDef.risky, true);
   assert.equal(iconOnlyDef.steps[0].risky, true);
-  const iconOnlyEnv = { ...process.env, WCU_TEST_CASE_DIR: casesDir };
+  const iconOnlyEnv = { ...process.env, DSHCW_TEST_CASE_DIR: casesDir };
   const iconRunArgs = { browserTab: 't11223344', testCase: { operation: 'run', name: 'Icon Only Id Click' } };
-  const hostDecision = classifyOperation('windows_computer_use_batch', iconRunArgs, iconOnlyEnv);
+  const hostDecision = classifyOperation('dsh_control_windows_batch', iconRunArgs, iconOnlyEnv);
   assert.equal(hostDecision.kind, 'ask', 'Host pre-execute MUST ask for #icon-only workflow click');
-  const hostReqs = collectApprovalRequirements('windows_computer_use_batch', iconRunArgs, iconOnlyEnv);
+  const hostReqs = collectApprovalRequirements('dsh_control_windows_batch', iconRunArgs, iconOnlyEnv);
   assert.deepEqual(hostReqs.workflowRunEntries[0]?.riskySteps, [0], 'Signed grant MUST include step 0');
 
   let dispatchedClicks = 0;
   const iconOnlyTab = makeMockTab('agent', false, {
     describeNode: () => ({ node: { nodeName: 'BUTTON', backendNodeId: 21, attributes: ['id', 'icon-only', 'type', 'button'] } })
   });
-  // Unapproved (denied) -> WCU_APPROVAL_REQUIRED, 0 clicks:
+  // Unapproved (denied) -> DSHCW_APPROVAL_REQUIRED, 0 clicks:
   await assert.rejects(
     () =>
       executeBrowserWorkflow(
@@ -787,7 +787,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
           env: iconOnlyEnv
         }
       ),
-    /WCU_APPROVAL_REQUIRED/
+    /DSHCW_APPROVAL_REQUIRED/
   );
   assert.equal(dispatchedClicks, 0, 'Denied #icon-only click must dispatch 0 clicks');
 
@@ -798,20 +798,20 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       on: (event, fn) => { handlers.set(event, fn); return () => handlers.delete(event); },
       get: () => null
     };
-    const prevDir = process.env.WCU_TEST_CASE_DIR;
-    process.env.WCU_TEST_CASE_DIR = casesDir;
+    const prevDir = process.env.DSHCW_TEST_CASE_DIR;
+    process.env.DSHCW_TEST_CASE_DIR = casesDir;
     try {
       installHostPolicy(mockCtx, { approvalSecret, hostPorts: [], hostPortFile: '', userTabsFile: '' });
-      const execObj = { name: 'windows_computer_use_batch', arguments: { ...iconRunArgs }, agent: null };
+      const execObj = { name: 'dsh_control_windows_batch', arguments: { ...iconRunArgs }, agent: null };
       const preRes = await handlers.get('tools/pre-execute')(execObj, async () => ({ kind: 'allow' }));
       assert.equal(preRes.kind, 'ask', 'Real installHostPolicy pre-execute must prompt user for #icon-only click');
       let mintedToken = null;
       await handlers.get('tools/execute')(execObj, async () => {
-        mintedToken = execObj.arguments._wcuApproval;
+        mintedToken = execObj.arguments._dshcwApproval;
         return { ok: true };
       });
       assert.ok(mintedToken, 'Approved execute must mint signed grant');
-      const consumed = consumeGrantSnapshot(mintedToken, 'windows_computer_use_batch', iconRunArgs, approvalSecret, new Map(), Date.now(), undefined, { env: iconOnlyEnv });
+      const consumed = consumeGrantSnapshot(mintedToken, 'dsh_control_windows_batch', iconRunArgs, approvalSecret, new Map(), Date.now(), undefined, { env: iconOnlyEnv });
       assert.equal(consumed.ok, true);
       const approvedIconRes = await executeBrowserWorkflow(
         { operation: 'run', name: 'Icon Only Id Click' },
@@ -831,8 +831,8 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       assert.equal(approvedIconRes.ok, true);
       assert.equal(dispatchedClicks, 1, 'Approved #icon-only click must dispatch exactly 1 click');
     } finally {
-      if (prevDir === undefined) delete process.env.WCU_TEST_CASE_DIR;
-      else process.env.WCU_TEST_CASE_DIR = prevDir;
+      if (prevDir === undefined) delete process.env.DSHCW_TEST_CASE_DIR;
+      else process.env.DSHCW_TEST_CASE_DIR = prevDir;
     }
   }
 
@@ -916,9 +916,9 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
         { type: 'change', selectors: [['#code-input']], value: 'IGNORED' }
       ]
     });
-    await writeDraft(ariaLabelledDraft, { WCU_TEST_CASE_DIR: casesDir });
-    await saveDraftAsWorkflow({ draftId: ariaLabelledDraft.draftId, name: 'Aria Labelled Input Case' }, { WCU_TEST_CASE_DIR: casesDir });
-    const ariaLabelledDef = await getCase('Aria Labelled Input Case', { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(ariaLabelledDraft, { DSHCW_TEST_CASE_DIR: casesDir });
+    await saveDraftAsWorkflow({ draftId: ariaLabelledDraft.draftId, name: 'Aria Labelled Input Case' }, { DSHCW_TEST_CASE_DIR: casesDir });
+    const ariaLabelledDef = await getCase('Aria Labelled Input Case', { DSHCW_TEST_CASE_DIR: casesDir });
     for (const fault of [
       {
         label: 'Runtime.callFunctionOn throws',
@@ -1004,7 +1004,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     const fakeUploadPath = path.join(root, 's1-upload.txt');
     await writeFile(fakeUploadPath, 'hello', 'utf8');
     const singlePass = prepareApprovalCheck(
-      'windows_computer_use_set_value',
+      'dsh_control_windows_set_value',
       { elementId: 't1:42', value: fakeUploadPath },
       {
         env: process.env,
@@ -1030,13 +1030,13 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
       title: 'Single Snapshot Save',
       steps: [{ type: 'navigate', url: 'https://app.example.com/snap-original' }]
     });
-    await writeDraft(snapDraft, { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(snapDraft, { DSHCW_TEST_CASE_DIR: casesDir });
     // Mutate disk draft after verification to confirm saveDraftAsWorkflow uses the preloaded verified snapshot:
     const mutatedDisk = structuredClone(snapDraft);
     mutatedDisk.steps[0].urlTemplate = 'https://app.example.com/tampered-after-verify';
-    await writeDraft(mutatedDisk, { WCU_TEST_CASE_DIR: casesDir });
-    await saveDraftAsWorkflow({ draftId: snapDraft.draftId, name: 'Verified Snapshot Case' }, { WCU_TEST_CASE_DIR: casesDir }, snapDraft);
-    const savedSnapDef = await getCase('Verified Snapshot Case', { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(mutatedDisk, { DSHCW_TEST_CASE_DIR: casesDir });
+    await saveDraftAsWorkflow({ draftId: snapDraft.draftId, name: 'Verified Snapshot Case' }, { DSHCW_TEST_CASE_DIR: casesDir }, snapDraft);
+    const savedSnapDef = await getCase('Verified Snapshot Case', { DSHCW_TEST_CASE_DIR: casesDir });
     assert.equal(savedSnapDef.steps[0].urlTemplate, 'https://app.example.com/snap-original', 'saveDraftAsWorkflow must persist the preloaded verified snapshot, not a re-read mutated file');
   }
 
@@ -1050,9 +1050,9 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
         { type: 'click', selectors: [['#confirm-btn']] }
       ]
     });
-    await writeDraft(routeDraft, { WCU_TEST_CASE_DIR: casesDir });
-    await saveDraftAsWorkflow({ draftId: routeDraft.draftId, name: 'Same Origin Wrong Route' }, { WCU_TEST_CASE_DIR: casesDir });
-    const routeDef = await getCase('Same Origin Wrong Route', { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(routeDraft, { DSHCW_TEST_CASE_DIR: casesDir });
+    await saveDraftAsWorkflow({ draftId: routeDraft.draftId, name: 'Same Origin Wrong Route' }, { DSHCW_TEST_CASE_DIR: casesDir });
+    const routeDef = await getCase('Same Origin Wrong Route', { DSHCW_TEST_CASE_DIR: casesDir });
     const routeGrant = {
       workflowDigests: new Map([['Same Origin Wrong Route', routeDef.digest]]),
       workflowSteps: new Map([['Same Origin Wrong Route', new Set([1])]])
@@ -1161,9 +1161,9 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     prefixDraft.expectedRoute = 'https://app.example.com/start';
     prefixDraft.steps[0].expectedRoute = 'https://app.example.com/start';
     prefixDraft.steps[1].timeoutMs = 200;
-    await writeDraft(prefixDraft, { WCU_TEST_CASE_DIR: casesDir });
-    await saveDraftAsWorkflow({ draftId: prefixDraft.draftId, name: 'Prefix Collision Case' }, { WCU_TEST_CASE_DIR: casesDir });
-    const prefixDef = await getCase('Prefix Collision Case', { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(prefixDraft, { DSHCW_TEST_CASE_DIR: casesDir });
+    await saveDraftAsWorkflow({ draftId: prefixDraft.draftId, name: 'Prefix Collision Case' }, { DSHCW_TEST_CASE_DIR: casesDir });
+    const prefixDef = await getCase('Prefix Collision Case', { DSHCW_TEST_CASE_DIR: casesDir });
     const prefixGrant = {
       workflowDigests: new Map([['Prefix Collision Case', prefixDef.digest]]),
       workflowSteps: new Map([['Prefix Collision Case', new Set([0, 2])]])
@@ -1202,9 +1202,9 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     });
     conflictDraft.expectedOrigin = 'https://app.example.com';
     conflictDraft.expectedRoute = 'https://app.example.com/intended';
-    await writeDraft(conflictDraft, { WCU_TEST_CASE_DIR: casesDir });
-    await saveDraftAsWorkflow({ draftId: conflictDraft.draftId, name: 'Conflict Selector Case' }, { WCU_TEST_CASE_DIR: casesDir });
-    const conflictDef = await getCase('Conflict Selector Case', { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(conflictDraft, { DSHCW_TEST_CASE_DIR: casesDir });
+    await saveDraftAsWorkflow({ draftId: conflictDraft.draftId, name: 'Conflict Selector Case' }, { DSHCW_TEST_CASE_DIR: casesDir });
+    const conflictDef = await getCase('Conflict Selector Case', { DSHCW_TEST_CASE_DIR: casesDir });
     const conflictGrant = {
       workflowDigests: new Map([['Conflict Selector Case', conflictDef.digest]]),
       workflowSteps: new Map([['Conflict Selector Case', new Set([0])]])
@@ -1250,7 +1250,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     assert.throws(() => sanitizeUrlForWorkflow('https://app.example.com/%ZZbad'), /INVALID_WORKFLOW_URL/);
 
     // Recorder never leaks title on start(), neutralizes parameter keys to field_1, and turns unsafe encoded navigation into manual_barrier:
-    const privRecorder = new WorkflowRecorder({ env: { WCU_TEST_CASE_DIR: casesDir } });
+    const privRecorder = new WorkflowRecorder({ env: { DSHCW_TEST_CASE_DIR: casesDir } });
     const privTab = makeMockTab('agent', false, { url: 'https://app.example.com/form', domTitle: `Private ${MARK}` });
     const privStart = await privRecorder.start({ lane: { ...mockLane, findTab: async () => privTab }, browserTab: 't11223344' });
     assert.equal(Object.hasOwn(privStart, 'title'), false, 'start_record must NOT echo page title to model');
@@ -1263,7 +1263,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
         method: 'Runtime.bindingCalled',
         sessionId: 'sess-1',
         params: {
-          name: '__wcuRecordEvent',
+          name: '__dshcwRecordEvent',
           executionContextId: 777,
           payload: JSON.stringify({
             token: privToken,
@@ -1301,9 +1301,9 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     });
     assert.equal(missDraft.steps[1].inputKey, 'field_1');
     assert.ok(!JSON.stringify(summarizeDraft(missDraft)).includes(MARK));
-    await writeDraft(missDraft, { WCU_TEST_CASE_DIR: casesDir });
-    await saveDraftAsWorkflow({ draftId: missDraft.draftId, name: 'Private Marker Case' }, { WCU_TEST_CASE_DIR: casesDir });
-    const missDef = await getCase('Private Marker Case', { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(missDraft, { DSHCW_TEST_CASE_DIR: casesDir });
+    await saveDraftAsWorkflow({ draftId: missDraft.draftId, name: 'Private Marker Case' }, { DSHCW_TEST_CASE_DIR: casesDir });
+    const missDef = await getCase('Private Marker Case', { DSHCW_TEST_CASE_DIR: casesDir });
     assert.ok(!JSON.stringify(summarizeWorkflowForModel(missDef)).includes(MARK), 'show v2 must NOT leak synthetic marker');
     const missGrant = {
       workflowDigests: new Map([['Private Marker Case', missDef.digest]]),
@@ -1334,7 +1334,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
   // Concurrent WorkflowRecorder.stop() calls MUST yield one single draftId (no duplicate drafts)
   // and Page.navigatedWithinDocument transitions MUST update route/query-redaction state:
   {
-    const concRec = new WorkflowRecorder({ env: { WCU_TEST_CASE_DIR: casesDir } });
+    const concRec = new WorkflowRecorder({ env: { DSHCW_TEST_CASE_DIR: casesDir } });
     const concTab = makeMockTab('agent', false, { url: 'https://app.example.com/spa' });
     await concRec.start({ lane: { ...mockLane, findTab: async () => concTab }, browserTab: 't11223344' });
     const spaToken = /const TOKEN = "([^"]+)"/.exec(
@@ -1350,7 +1350,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
         method: 'Runtime.bindingCalled',
         sessionId: 'sess-1',
         params: {
-          name: '__wcuRecordEvent',
+          name: '__dshcwRecordEvent',
           executionContextId: 777,
           payload: JSON.stringify({ token: spaToken, kind: 'click', tag: 'button', selector: '#delete-item' })
         }
@@ -1375,9 +1375,9 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
     testCase: {
       operation: 'import_devtools',
       draftId: 'draft-secret-id-1234',
-      importRef: 'wcu-ref-0123456789abcdef0123456789abcdef',
-      valuesRef: 'wcu-ref-fedcba9876543210fedcba9876543210',
-      intentRef: 'wcu-ref-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      importRef: 'dshcw-ref-0123456789abcdef0123456789abcdef',
+      valuesRef: 'dshcw-ref-fedcba9876543210fedcba9876543210',
+      intentRef: 'dshcw-ref-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       devtoolsPath: 'C:\\secret\\devtools.json',
       valuesPath: 'C:\\secret\\values.json',
       devtoolsJson: { title: 'Login', steps: [{ type: 'change', value: 'SecretPass123!' }] },
@@ -1389,7 +1389,7 @@ const ledgerFile = path.join(root, 'approval-ledger.json');
   assert.ok(!redactedText.includes('654321'));
   assert.ok(!redactedText.includes('998877'));
   assert.ok(!redactedText.includes('draft-secret-id-1234'));
-  assert.ok(!redactedText.includes('wcu-ref-012345'));
+  assert.ok(!redactedText.includes('dshcw-ref-012345'));
   assert.ok(!redactedText.includes('devtools.json'));
   assert.ok(!redactedText.includes('values.json'));
   assert.equal(redacted.testCase.values, '<test inputs omitted>');
@@ -1473,23 +1473,23 @@ const client = new McpTestClient(process.execPath, [path.resolve(import.meta.dir
   env: {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_TEST_CASE_DIR: casesDir,
-    WCU_EXPERIENCE_DIR: experienceDir,
-    WCU_LEARNING_MODE: 'auto',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_COMPUTER_USE_ENABLED: '0',
-    WCU_BROWSER_ENABLED: '1',
-    WCU_BROWSER_APP: 'chrome',
-    WCU_BROWSER_PROFILE: path.join(root, 'browser'),
-    WCU_TOOL_MODE: 'full',
-    WCU_APPROVAL_SECRET: approvalSecret,
-    WCU_APPROVAL_LEDGER: ledgerFile
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_TEST_CASE_DIR: casesDir,
+    DSHCW_EXPERIENCE_DIR: experienceDir,
+    DSHCW_LEARNING_MODE: 'auto',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_COMPUTER_USE_ENABLED: '0',
+    DSHCW_BROWSER_ENABLED: '1',
+    DSHCW_BROWSER_APP: 'chrome',
+    DSHCW_BROWSER_PROFILE: path.join(root, 'browser'),
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_APPROVAL_SECRET: approvalSecret,
+    DSHCW_APPROVAL_LEDGER: ledgerFile
   }
 });
 
 async function invoke(name, args = {}, expectError = false) {
-  const result = await client.call('windows_computer_use_' + name, args);
+  const result = await client.call('dsh_control_windows_' + name, args);
   const text = result.content[0].text;
   assert.equal(Boolean(result.isError), expectError, text);
   let data = null;
@@ -1500,7 +1500,7 @@ async function invoke(name, args = {}, expectError = false) {
 try {
   await client.init();
 
-  const refEnv = { ...process.env, WCU_TEST_CASE_DIR: casesDir };
+  const refEnv = { ...process.env, DSHCW_TEST_CASE_DIR: casesDir };
   const mintWithEnv = (tool, args) =>
     mintGrant(tool, args, approvalSecret, Date.now(), { env: refEnv });
 
@@ -1528,7 +1528,7 @@ try {
       { encoding: 'utf8', env: refEnv, windowsHide: true }
     )
   );
-  assert.match(cliImportOut.importRef, /^wcu-ref-/);
+  assert.match(cliImportOut.importRef, /^dshcw-ref-/);
   assert.ok(!JSON.stringify(cliImportOut).includes('RAW_USER_DO_NOT_SAVE'));
   assert.ok(!JSON.stringify(cliImportOut).includes('Order Checkout Secret Title'));
 
@@ -1556,7 +1556,7 @@ try {
   assert.equal(draftList.some((d) => d.draftId === imported.draftId), true);
   assert.equal(draftList.every((d) => !Object.hasOwn(d, 'title')), true, 'list_drafts must not expose page/import titles');
 
-  // save_draft WITHOUT user confirmation or intentRef MUST fail closed with WCU_APPROVAL_REQUIRED!
+  // save_draft WITHOUT user confirmation or intentRef MUST fail closed with DSHCW_APPROVAL_REQUIRED!
   const unapprovedSave = await invoke(
     'batch',
     {
@@ -1569,7 +1569,7 @@ try {
     },
     true
   );
-  assert.match(unapprovedSave.raw, /WCU_APPROVAL_REQUIRED/);
+  assert.match(unapprovedSave.raw, /DSHCW_APPROVAL_REQUIRED/);
 
   // Confirm & promote draft via signed host approval grant:
   const saveArgs = {
@@ -1580,7 +1580,7 @@ try {
       description: 'Submit checkout order'
     }
   };
-  const saved = (await invoke('batch', { ...saveArgs, _wcuApproval: mintWithEnv('batch', saveArgs) })).data;
+  const saved = (await invoke('batch', { ...saveArgs, _dshcwApproval: mintWithEnv('batch', saveArgs) })).data;
   assert.equal(saved.saved, 'Live Checkout Workflow');
   assert.equal(saved.hasRiskySteps, true);
   assert.equal((await invoke('batch', { testCase: { operation: 'list_drafts' } })).data.drafts.some((d) => d.draftId === imported.draftId), false);
@@ -1595,12 +1595,12 @@ try {
   assert.ok(!JSON.stringify(shown).includes('SECRET_URL_TOKEN'));
 
   // Sync risk metadata & digest check used by policy.mjs:
-  const syncMeta = getCaseSync('Live Checkout Workflow', { WCU_TEST_CASE_DIR: casesDir });
+  const syncMeta = getCaseSync('Live Checkout Workflow', { DSHCW_TEST_CASE_DIR: casesDir });
   assert.equal(syncMeta.version, 2);
   assert.equal(syncMeta.hasRiskySteps, true);
   assert.equal(syncMeta.digest, shown.definition.digest);
 
-  // Open a headless tab: start_record WITHOUT confirmation fails closed with WCU_APPROVAL_REQUIRED,
+  // Open a headless tab: start_record WITHOUT confirmation fails closed with DSHCW_APPROVAL_REQUIRED,
   // and WITH trusted local intentRef proceeds to check visible browser requirement (and single-use rejects replay).
   const opened = (await invoke('set_value', { elementId: 'new-tab', value: baseUrl })).data;
   const tabId = opened.opened.id;
@@ -1609,7 +1609,7 @@ try {
     { browserTab: tabId, testCase: { operation: 'start_record' } },
     true
   );
-  assert.match(recUnapproved.raw, /WCU_APPROVAL_REQUIRED/);
+  assert.match(recUnapproved.raw, /DSHCW_APPROVAL_REQUIRED/);
   const recIntent = await createIntentRef({ operation: 'start_record', browserTab: tabId, env: refEnv });
   const recHeadlessErr = await invoke(
     'batch',
@@ -1617,13 +1617,13 @@ try {
     true
   );
   assert.match(recHeadlessErr.raw, /WORKFLOW_RECORDING_REQUIRES_VISIBLE_BROWSER/);
-  // Replaying consumed intentRef fails closed with WCU_APPROVAL_REQUIRED:
+  // Replaying consumed intentRef fails closed with DSHCW_APPROVAL_REQUIRED:
   const recReplayErr = await invoke(
     'batch',
     { browserTab: tabId, testCase: { operation: 'start_record', intentRef: recIntent.intentRef } },
     true
   );
-  assert.match(recReplayErr.raw, /WCU_APPROVAL_REQUIRED/);
+  assert.match(recReplayErr.raw, /DSHCW_APPROVAL_REQUIRED/);
 
   // Inline model-supplied `values` on v2 run MUST be rejected!
   const inlineValArgs = {
@@ -1636,7 +1636,7 @@ try {
   };
   const inlineValRes = await invoke(
     'batch',
-    { ...inlineValArgs, _wcuApproval: mintWithEnv('batch', inlineValArgs) },
+    { ...inlineValArgs, _dshcwApproval: mintWithEnv('batch', inlineValArgs) },
     true
   );
   assert.match(inlineValRes.raw, /INVALID_TEST_CASE/);
@@ -1652,7 +1652,7 @@ try {
       { encoding: 'utf8', env: refEnv, windowsHide: true }
     )
   );
-  assert.match(cliValuesOut.valuesRef, /^wcu-ref-/);
+  assert.match(cliValuesOut.valuesRef, /^dshcw-ref-/);
   assert.ok(!JSON.stringify(cliValuesOut).includes('alice_runtime'));
   assert.ok(!JSON.stringify(cliValuesOut).includes('SAVE_COUPON_20'));
 
@@ -1669,7 +1669,7 @@ try {
     },
     true
   );
-  assert.match(unapprovedRun.data?.reason ?? unapprovedRun.raw, /WCU_APPROVAL_REQUIRED/);
+  assert.match(unapprovedRun.data?.reason ?? unapprovedRun.raw, /DSHCW_APPROVAL_REQUIRED/);
   assert.equal(submissions.length, 0);
 
   // Mint single-use approval grant and execute workflow against real headless Chromium using valuesRef!
@@ -1682,7 +1682,7 @@ try {
     }
   };
   const grant = mintWithEnv('batch', runArgs);
-  const approvedRun = await invoke('batch', { ...runArgs, _wcuApproval: grant });
+  const approvedRun = await invoke('batch', { ...runArgs, _dshcwApproval: grant });
   assert.equal(approvedRun.data.ok, true);
   assert.equal(approvedRun.data.completed, 5);
   assert.equal(submissions.length, 1);
@@ -1703,11 +1703,11 @@ try {
   assert.ok(!callsLog.includes('SECRET_URL_TOKEN'));
 
   // Replaying the same single-use grant fails:
-  const replayGrant = await invoke('batch', { ...runArgs, _wcuApproval: grant }, true);
+  const replayGrant = await invoke('batch', { ...runArgs, _dshcwApproval: grant }, true);
   assert.match(replayGrant.raw, /invalid, expired or already used approval grant/);
 
   // Replaying the consumed valuesRef with a fresh grant also fails (single-use ref):
-  const replayRefRun = await invoke('batch', { ...runArgs, _wcuApproval: mintWithEnv('batch', runArgs) }, true);
+  const replayRefRun = await invoke('batch', { ...runArgs, _dshcwApproval: mintWithEnv('batch', runArgs) }, true);
   assert.match(replayRefRun.raw, /WORKFLOW_REF_INVALID/);
 
   // Live DOM <input type="password"> ALWAYS halts with WORKFLOW_MANUAL_BARRIER even if marked non-sensitive and valuesRef provided!
@@ -1720,7 +1720,7 @@ try {
   });
   livePasswordDraft.steps[1].sensitive = false;
   livePasswordDraft.parameters[0].sensitive = false;
-  await writeDraft(livePasswordDraft, { WCU_TEST_CASE_DIR: casesDir });
+  await writeDraft(livePasswordDraft, { DSHCW_TEST_CASE_DIR: casesDir });
   const savePwIntent = await createIntentRef({
     operation: 'save_draft',
     draftId: livePasswordDraft.draftId,
@@ -1768,7 +1768,7 @@ try {
     });
     otpDraft.steps[1].sensitive = false;
     otpDraft.parameters[0].sensitive = false;
-    await writeDraft(otpDraft, { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(otpDraft, { DSHCW_TEST_CASE_DIR: casesDir });
     const otpSaveIntent = await createIntentRef({ operation: 'save_draft', draftId: otpDraft.draftId, name: wfName, env: refEnv });
     await invoke('batch', { testCase: { operation: 'save_draft', draftId: otpDraft.draftId, name: wfName, intentRef: otpSaveIntent.intentRef } });
     const otpRef = await createValuesRef({ name: wfName, values: { field_1: 'OTP_654321' }, env: refEnv });
@@ -1796,11 +1796,11 @@ try {
     assert.ok(!JSON.stringify(queryDraft).includes('project=first'));
     assert.equal(queryDraft.steps[0].queryOrHashRedacted, true);
     assert.equal(queryDraft.steps[1].queryOrHashRedacted, true);
-    await writeDraft(queryDraft, { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(queryDraft, { DSHCW_TEST_CASE_DIR: casesDir });
     const qIntent = await createIntentRef({ operation: 'save_draft', draftId: queryDraft.draftId, name: 'Query Project Workflow', env: refEnv });
     await invoke('batch', { testCase: { operation: 'save_draft', draftId: queryDraft.draftId, name: 'Query Project Workflow', intentRef: qIntent.intentRef } });
     const qArgs = { browserTab: tabId, testCase: { operation: 'run', name: 'Query Project Workflow' } };
-    const qRes = await invoke('batch', { ...qArgs, _wcuApproval: mintWithEnv('batch', qArgs) }, true);
+    const qRes = await invoke('batch', { ...qArgs, _dshcwApproval: mintWithEnv('batch', qArgs) }, true);
     assert.equal(qRes.data.ok, false);
     assert.equal(qRes.data.reason, 'WORKFLOW_MANUAL_BARRIER');
     assert.equal(qRes.data.barrier, 'REDACTED_QUERY_OR_HASH_URL');
@@ -1814,12 +1814,12 @@ try {
     cleanClickDraft.expectedOrigin = `http://127.0.0.1:${port}`;
     cleanClickDraft.expectedRoute = baseUrl;
     cleanClickDraft.steps[0].expectedRoute = baseUrl;
-    await writeDraft(cleanClickDraft, { WCU_TEST_CASE_DIR: casesDir });
+    await writeDraft(cleanClickDraft, { DSHCW_TEST_CASE_DIR: casesDir });
     const cIntent = await createIntentRef({ operation: 'save_draft', draftId: cleanClickDraft.draftId, name: 'Clean Checkout Click', env: refEnv });
     await invoke('batch', { testCase: { operation: 'save_draft', draftId: cleanClickDraft.draftId, name: 'Clean Checkout Click', intentRef: cIntent.intentRef } });
     const queryTab = (await invoke('set_value', { elementId: 'new-tab', value: `${baseUrl}?project=second` })).data.opened.id;
     const cArgs = { browserTab: queryTab, testCase: { operation: 'run', name: 'Clean Checkout Click' } };
-    const cRes = await invoke('batch', { ...cArgs, _wcuApproval: mintWithEnv('batch', cArgs) }, true);
+    const cRes = await invoke('batch', { ...cArgs, _dshcwApproval: mintWithEnv('batch', cArgs) }, true);
     assert.equal(cRes.data.ok, false);
     assert.equal(cRes.data.reason, 'WORKFLOW_PAGE_DRIFT');
     assert.equal(submissions.length, beforeSub, 'Clean route click must NOT fire on /checkout?project=second');
@@ -1846,7 +1846,7 @@ try {
   };
   const tablessRun = await invoke(
     'batch',
-    { ...tablessRunArgs, _wcuApproval: mintWithEnv('batch', tablessRunArgs) },
+    { ...tablessRunArgs, _dshcwApproval: mintWithEnv('batch', tablessRunArgs) },
     true
   );
   assert.match(tablessRun.raw, /INVALID_ARGUMENTS: browser workflow run requires one explicit browserTab/);
@@ -1857,16 +1857,16 @@ try {
     steps: [{ type: 'click', selectors: [['[data-testid="pay-btn"]']] }]
   });
   driftDraft.expectedOrigin = `http://127.0.0.1:${port}`;
-  await writeDraft(driftDraft, { WCU_TEST_CASE_DIR: casesDir });
+  await writeDraft(driftDraft, { DSHCW_TEST_CASE_DIR: casesDir });
   await saveDraftAsWorkflow(
     { draftId: driftDraft.draftId, name: 'Drift Click Case' },
-    { WCU_TEST_CASE_DIR: casesDir }
+    { DSHCW_TEST_CASE_DIR: casesDir }
   );
   const driftTab = (await invoke('set_value', { elementId: 'new-tab', value: otherOriginUrl })).data.opened.id;
   const driftArgs = { browserTab: driftTab, testCase: { operation: 'run', name: 'Drift Click Case' } };
   const driftRes = await invoke(
     'batch',
-    { ...driftArgs, _wcuApproval: mintWithEnv('batch', driftArgs) },
+    { ...driftArgs, _dshcwApproval: mintWithEnv('batch', driftArgs) },
     true
   );
   assert.equal(driftRes.data.ok, false);

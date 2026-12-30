@@ -21,10 +21,10 @@ import {
   createHandoffHttpHandler,
 } from '../mcp/handoff-store.mjs';
 
-assert.equal(HANDOFF_ROUTE, '/dsh-computer-use-win/api/handoff');
-assert.equal(HANDOFF_STREAM_ROUTE, '/dsh-computer-use-win/api/handoff/stream');
+assert.equal(HANDOFF_ROUTE, '/dsh-control-windows/api/handoff');
+assert.equal(HANDOFF_STREAM_ROUTE, '/dsh-control-windows/api/handoff/stream');
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-handoff-store-test-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-handoff-store-test-'));
 
 try {
   // 1. Missing control file defaults to inactive privacy curtain.
@@ -467,12 +467,12 @@ try {
       handler(req, res);
     });
 
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1' } })).status, 403, 'Missing remoteAddress');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1' }, socket: { remoteAddress: '10.0.0.2' } })).status, 403, 'Non-loopback IP');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1', 'x-forwarded-for': '127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'x-forwarded-for rejected');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1', forwarded: 'for=127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'forwarded rejected');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Missing x-wcu-request header');
-  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1', 'sec-fetch-site': 'cross-site' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Cross-site rejected');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1' } })).status, 403, 'Missing remoteAddress');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1' }, socket: { remoteAddress: '10.0.0.2' } })).status, 403, 'Non-loopback IP');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1', 'x-forwarded-for': '127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'x-forwarded-for rejected');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1', forwarded: 'for=127.0.0.1' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'forwarded rejected');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Missing x-dshcw-request header');
+  assert.equal((await invokeDirect({ method: 'GET', headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1', 'sec-fetch-site': 'cross-site' }, socket: { remoteAddress: '127.0.0.1' } })).status, 403, 'Cross-site rejected');
 
   // 7b. Real HTTP server for GET, POST, and SSE stream.
   const server = http.createServer((req, res) => handler(req, res));
@@ -480,7 +480,7 @@ try {
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
   try {
-    const getRes = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, { headers: { 'x-wcu-request': '1' } });
+    const getRes = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, { headers: { 'x-dshcw-request': '1' } });
     assert.equal(getRes.status, 200);
     assert.equal(getRes.headers.get('cache-control'), 'no-store');
     const getJson = await getRes.json();
@@ -489,7 +489,7 @@ try {
 
     // Open SSE stream and verify initial snapshot + live push on POST pause.
     const sseEvents = [];
-    const sseReq = http.get(`${baseUrl}${HANDOFF_STREAM_ROUTE}`, { headers: { 'x-wcu-request': '1', accept: 'text/event-stream' } });
+    const sseReq = http.get(`${baseUrl}${HANDOFF_STREAM_ROUTE}`, { headers: { 'x-dshcw-request': '1', accept: 'text/event-stream' } });
     const sseRes = await new Promise((resolve, reject) => {
       sseReq.once('response', resolve);
       sseReq.once('error', reject);
@@ -527,7 +527,7 @@ try {
     // Trigger POST pause and confirm SSE receives live update.
     const postPause = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'pause', sessionId: 'http-sess', source: 'chat_card', reason: 'manual' }),
     });
     assert.equal(postPause.status, 200);
@@ -544,7 +544,7 @@ try {
     // Extra unexpected keys must be rejected with 400.
     const badExtra = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'stop', handoffId: pauseJson.handoff.handoffId, injected: true }),
     });
     assert.equal(badExtra.status, 400);
@@ -552,7 +552,7 @@ try {
     // Missing revision on POST complete must return 400 REVISION_REQUIRED.
     const noRevHttp = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'complete', handoffId: pauseJson.handoff.handoffId, sessionId: 'http-sess', source: 'chat_card' }),
     });
     assert.equal(noRevHttp.status, 400);
@@ -561,7 +561,7 @@ try {
     // Cross-session or omitted sessionId on POST complete must return 403 HANDOFF_SESSION_MISMATCH.
     const crossSessHttp = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'complete', handoffId: pauseJson.handoff.handoffId, revision: pauseJson.handoff.revision, sessionId: 'other-sess', source: 'chat_card' }),
     });
     assert.equal(crossSessHttp.status, 403);
@@ -569,7 +569,7 @@ try {
 
     const omitSessHttp = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'complete', handoffId: pauseJson.handoff.handoffId, revision: pauseJson.handoff.revision, source: 'extension' }),
     });
     assert.equal(omitSessHttp.status, 403);
@@ -588,7 +588,7 @@ try {
             source: 'chat_card',
           }));
         })(),
-        { method: 'POST', url: HANDOFF_ROUTE, headers: { host: '127.0.0.1:9999', 'x-wcu-request': '1' }, socket: { remoteAddress: '127.0.0.1' } },
+        { method: 'POST', url: HANDOFF_ROUTE, headers: { host: '127.0.0.1:9999', 'x-dshcw-request': '1' }, socket: { remoteAddress: '127.0.0.1' } },
       );
       const res = {
         status: 0,
@@ -604,19 +604,19 @@ try {
     // Stale revision on POST complete must return 409.
     const staleHttp = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'complete', handoffId: pauseJson.handoff.handoffId, revision: 0, sessionId: 'http-sess', source: 'chat_card' }),
     });
     assert.equal(staleHttp.status, 409);
 
     // Unsupported method returns 405.
-    const delRes = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, { method: 'DELETE', headers: { 'x-wcu-request': '1' } });
+    const delRes = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, { method: 'DELETE', headers: { 'x-dshcw-request': '1' } });
     assert.equal(delRes.status, 405);
 
     // Clean stop over HTTP.
     const stopHttp = await fetch(`${baseUrl}${HANDOFF_ROUTE}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+      headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
       body: JSON.stringify({ op: 'stop', handoffId: pauseJson.handoff.handoffId, source: 'chat_card' }),
     });
     assert.equal(stopHttp.status, 200);
@@ -650,7 +650,7 @@ try {
   await writeFile(path.join(corruptDir, 'handoff.json'), '{not-valid-json', 'utf8');
   const corruptCurtain = readPrivacyCurtain(corruptDir);
   assert.equal(corruptCurtain.privacyCurtain, true, 'Corrupt handoff.json must fail closed');
-  assert.equal(corruptCurtain.error, 'WCU_PRIVACY_CURTAIN_ACTIVE');
+  assert.equal(corruptCurtain.error, 'DSHCW_PRIVACY_CURTAIN_ACTIVE');
 
   console.log(JSON.stringify({ passed: true, suite: 'handoff-store' }));
 } finally {

@@ -78,7 +78,7 @@ const summary = {};
   summary.bomAndStaticRedlines = true;
 }
 
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter6-w04-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter6-w04-'));
 try {
   // ==========================================================================
   // 2. PS 5.1 AST + Real csc.exe /warnaserror Compile + Pure Compiled C# Tests
@@ -101,26 +101,26 @@ if ($parseErrors.Count -gt 0) {
   throw "windows-uia.ps1 PS 5.1 AST errors: $msgs"
 }
 
-# 2.2 Dry-compile BOTH $script:WcuCs and $script:WcuOcrCs via csc.exe /warnaserror into os.tmpdir()
+# 2.2 Dry-compile BOTH $script:DshcwCs and $script:DshcwOcrCs via csc.exe /warnaserror into os.tmpdir()
 $fw = Get-NetFxFrameworkDir
 $csc = Join-Path $fw 'csc.exe'
-$wcuCsVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuCs' }, $true).Right.Expression.Value
-$wcuOcrVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:WcuOcrCs' }, $true).Right.Expression.Value
+$dshcwCsVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwCs' }, $true).Right.Expression.Value
+$dshcwOcrVal = [string]$ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.VariablePath.UserPath -eq 'script:DshcwOcrCs' }, $true).Right.Expression.Value
 
-$nativeCs = Join-Path $ScratchDir 'wcu_native.cs'
-$nativeDll = Join-Path $ScratchDir 'wcu_native.dll'
-[IO.File]::WriteAllText($nativeCs, $wcuCsVal, [Text.Encoding]::UTF8)
+$nativeCs = Join-Path $ScratchDir 'dshcw_native.cs'
+$nativeDll = Join-Path $ScratchDir 'dshcw_native.dll'
+[IO.File]::WriteAllText($nativeCs, $dshcwCsVal, [Text.Encoding]::UTF8)
 $cOut1 = & $csc /nologo /warnaserror /target:library /optimize+ /codepage:65001 "/out:$nativeDll" $nativeCs 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuCs csc /warnaserror failed: " + ($cOut1 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwCs csc /warnaserror failed: " + ($cOut1 -join '; ')) }
 
-$ocrCs = Join-Path $ScratchDir 'wcu_ocr.cs'
-$ocrDll = Join-Path $ScratchDir 'wcu_ocr.dll'
-[IO.File]::WriteAllText($ocrCs, $wcuOcrVal, [Text.Encoding]::UTF8)
+$ocrCs = Join-Path $ScratchDir 'dshcw_ocr.cs'
+$ocrDll = Join-Path $ScratchDir 'dshcw_ocr.dll'
+[IO.File]::WriteAllText($ocrCs, $dshcwOcrVal, [Text.Encoding]::UTF8)
 $wd = Join-Path $env:SystemRoot 'System32\WinMetadata'
 $winmds = @('Windows.Media.winmd','Windows.Storage.winmd','Windows.Graphics.winmd','Windows.Foundation.winmd','Windows.Globalization.winmd') | ForEach-Object { '/r:' + (Join-Path $wd $_) }
 $fRefs = @('System.Runtime.dll','System.dll','System.Runtime.WindowsRuntime.dll') | ForEach-Object { '/r:' + (Join-Path $fw $_) }
 $cOut2 = & $csc (@('/nologo','/warnaserror','/target:library','/optimize+','/codepage:65001',"/out:$ocrDll") + $winmds + $fRefs + @($ocrCs)) 2>&1
-if ($LASTEXITCODE -ne 0) { throw ("WcuOcrCs csc /warnaserror failed: " + ($cOut2 -join '; ')) }
+if ($LASTEXITCODE -ne 0) { throw ("DshcwOcrCs csc /warnaserror failed: " + ($cOut2 -join '; ')) }
 
 [void][Reflection.Assembly]::LoadFrom($nativeDll)
 if ($PSVersionTable.PSEdition -ne 'Core') {
@@ -351,8 +351,8 @@ Assert-True $rkSub.HasShellPipe 'Detects $() subshell substitution'
 
 @{
   astZeroErrors = $true
-  cscWcuCsZeroWarnings = $true
-  cscWcuOcrCsZeroWarnings = $true
+  cscDshcwCsZeroWarnings = $true
+  cscDshcwOcrCsZeroWarnings = $true
   zeroAmbiguousGetMethod = $true
   h01ResponsiveConfirm = $true
   cursor7Kinds = $true
@@ -373,10 +373,10 @@ Assert-True $rkSub.HasShellPipe 'Detects $() subshell substitution'
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );
@@ -965,7 +965,7 @@ public static class WindowsComputerUseNative {
   public static IntPtr WindowFromPoint(POINT p) { return new IntPtr(Front); }
 }
 
-public static class WcuInputHold {
+public static class DshcwInputHold {
   public static string GuardNote = "guarded";
   public static int ArmGuardCalls = 0;
   public static bool ArmGuard(long[] hwnds, long[] pids) { ArmGuardCalls++; return true; }
@@ -1009,15 +1009,15 @@ $script:ElementGeneration = [long]1
 $script:WindowCache = @{}
 $script:WindowObservations = @{}
 $script:ObservationOwner = $null
-$script:WcuLowDisruption = $false
-$script:WcuHolding = $false
-$script:WcuSeries = 'i6-test'
+$script:DshcwLowDisruption = $false
+$script:DshcwHolding = $false
+$script:DshcwSeries = 'i6-test'
 $script:TakeoverProcessId = 0
 $script:NativeEditClass = '^(?!RichEditD2DPT$)(Edit|RichEdit\w*|WindowsForms10\.EDIT\..*|WindowsForms10\.RichEdit\w*\..*)$'
 $script:BatchBorrowedForeground = $null
 $script:ConvertTreeCalls = 0
 function Convert-Tree { $script:ConvertTreeCalls++; throw 'MUST_NOT_CALL_CONVERT_TREE' }
-function Test-Failsafe { if ([WindowsComputerUseNative]::StopFlag) { throw 'WCU_USER_STOPPED: user requested stop' } }
+function Test-Failsafe { if ([WindowsComputerUseNative]::StopFlag) { throw 'DSHCW_USER_STOPPED: user requested stop' } }
 function Has-WindowTarget { param($o) return ($null -ne (Get-Prop $o 'nativeWindowHandle' $null) -or $null -ne (Get-Prop $o 'hwnd' $null) -or $null -ne (Get-Prop $o 'windowTitle' $null)) }
 function Get-ProcessImageBaseName { param([int]$ProcessId) return '' }
 function Test-IsImProcess { return $false }
@@ -1312,7 +1312,7 @@ Assert-True (-not $bfRes.confirmOverwriteDetected) 'No overwrite dialog on clean
 # Readback mismatch MUST fail closed without clicking confirmButton
 $wDlg.Visible = $true; $wEdit.ReadbackMutateMismatch = $true
 $bmBeforeMismatch = [WindowsComputerUseNative]::BmClickCalls
-Assert-Throws { Invoke-BridgeFillAndConfirm -InputObject ([pscustomobject]@{ nativeWindowHandle = 4000; path = 'D:\Downloads\out.txt' }) -KnownFolderOverrides $kfOv } 'WCU_BRIDGE_READBACK_MISMATCH' 'Readback mismatch throws fail-closed error'
+Assert-Throws { Invoke-BridgeFillAndConfirm -InputObject ([pscustomobject]@{ nativeWindowHandle = 4000; path = 'D:\Downloads\out.txt' }) -KnownFolderOverrides $kfOv } 'DSHCW_BRIDGE_READBACK_MISMATCH' 'Readback mismatch throws fail-closed error'
 Assert-Eq ([WindowsComputerUseNative]::BmClickCalls) $bmBeforeMismatch 'ZERO BM_CLICK calls when readback fails'
 
 # Post-click confirm_overwrite modal detection
@@ -1346,13 +1346,13 @@ Assert-Eq ([WindowsComputerUseNative]::ProbeTimeouts.Count) 2 'Ran exactly 2 pro
 Assert-Eq ([WindowsComputerUseNative]::ProbeTimeouts[0]) 500 'First probe 500ms'
 Assert-Eq ([WindowsComputerUseNative]::ProbeTimeouts[1]) 1500 'Confirmation probe 1500ms'
 
-# Truly hung window fails closed with WCU_TARGET_UNRESPONSIVE without retry
+# Truly hung window fails closed with DSHCW_TARGET_UNRESPONSIVE without retry
 [WindowsComputerUseNative]::ProbeTimeouts.Clear()
 $qTrueHung = New-Object 'System.Collections.Generic.Queue[string]'
 $qTrueHung.Enqueue('hung')
 [WindowsComputerUseNative]::ProbeStatuses[5000] = $qTrueHung
 [void][WindowsComputerUseNative]::HungWindows.Add(5000)
-Assert-Throws { Assert-NativeInputTarget 5000 } 'WCU_TARGET_UNRESPONSIVE' 'Truly hung window throws WCU_TARGET_UNRESPONSIVE'
+Assert-Throws { Assert-NativeInputTarget 5000 } 'DSHCW_TARGET_UNRESPONSIVE' 'Truly hung window throws DSHCW_TARGET_UNRESPONSIVE'
 Assert-Eq ([WindowsComputerUseNative]::ProbeTimeouts.Count) 1 'Truly hung skips 1500ms confirmation retry'
 $res.h01ResponsiveRetry = $true
 
@@ -1798,7 +1798,7 @@ $mbOk = Invoke-DesktopMicroBatch -InputObject ([pscustomobject]@{
   )
 }) -StepExecutor {
   param($act, $argsObj, $idx)
-  $ranActions.Add(($act + ':' + $argsObj['_wcuBatchIntermediate']))
+  $ranActions.Add(($act + ':' + $argsObj['_dshcwBatchIntermediate']))
   return [ordered]@{ ok = $true; action = $act }
 }
 Assert-True ($mbOk.ok -and -not $mbOk.aborted) '3-step micro-batch succeeds'
@@ -1899,10 +1899,10 @@ $res | ConvertTo-Json -Compress
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
       },
     },
   );

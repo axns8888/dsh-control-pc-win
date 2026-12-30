@@ -10,7 +10,7 @@ import * as learning from './experience.mjs';
 import { overlayLocale, systemLocale } from './overlay-strings.mjs';
 
 function isDesktopTool(name = '') {
-  return /^(?:mcp__wincu__)?windows_computer_use_(?!health$|tools$)[a-z_]+$/.test(name);
+  return /^(?:mcp__dshcw__)?dsh_control_windows_(?!health$|tools$)[a-z_]+$/.test(name);
 }
 
 function isTrustedRequestHeaders(request) {
@@ -18,7 +18,7 @@ function isTrustedRequestHeaders(request) {
   const host = headers.host;
   if (host !== undefined && !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(String(host))) return false;
   if (headers['sec-fetch-site'] === 'cross-site') return false;
-  if (headers['x-wcu-request'] !== '1') return false;
+  if (headers['x-dshcw-request'] !== '1') return false;
   const origin = headers.origin;
   if (origin === undefined) return true;
   if (host === undefined) return false;
@@ -85,7 +85,7 @@ function exactKeys(obj, allowed) {
   return Object.keys(obj).every((key) => allowed.includes(key));
 }
 
-export const EXPERIENCE_ROUTE = '/dsh-computer-use-win/api/experience';
+export const EXPERIENCE_ROUTE = '/dsh-control-windows/api/experience';
 export const REVIEW_TIMEOUT_MS = 120000;
 export const REVIEW_MAX_TOKENS = 1500;
 // A failed review is not retried at every turn end.
@@ -127,7 +127,7 @@ export async function reviewWithModel(ctx, route, input, signal, locale = 'zh', 
     system: learning.reviewSystemPrompt(locale),
     messages: [
       // DSH v4 producer-owned source namespace (consistent with learned-index.mjs & dsh-plugin.mjs).
-      { id: randomUUID(), role: 'user', source: { kind: 'plugin:windows-computer-use', form: 'learning-review' }, content: [{ type: 'text', text: input }] }
+      { id: randomUUID(), role: 'user', source: { kind: 'plugin:dsh-control-windows', form: 'learning-review' }, content: [{ type: 'text', text: input }] }
     ]
   };
   let text = '',
@@ -146,15 +146,15 @@ export async function reviewWithModel(ctx, route, input, signal, locale = 'zh', 
 // experience notes (must never increment failure streaks or debit note scores).
 export const NON_EXPERIENCE_ERRORS = Object.freeze(
   new Set([
-    'WCU_APPROVAL_REQUIRED',
-    'WCU_POLICY_DENIED',
+    'DSHCW_APPROVAL_REQUIRED',
+    'DSHCW_POLICY_DENIED',
     'TOOL_DISABLED_IN_SETTINGS',
     'COMPUTER_USE_CANCELLED',
     'COMPUTER_USE_BUSY',
     'WORKFLOW_DISABLED',
     'WORKFLOW_MANUAL_BARRIER',
-    'WCU_PRIVACY_CURTAIN_ACTIVE',
-    'WCU_HANDOFF_PAUSED',
+    'DSHCW_PRIVACY_CURTAIN_ACTIVE',
+    'DSHCW_HANDOFF_PAUSED',
     'USER_CANCELLED',
     'APPROVAL_DENIED'
   ])
@@ -600,7 +600,7 @@ function normalizeRecoveryStep(raw, fallbackAppKey = '', seqTainted = false) {
   if (raw.kind === 'shown') return null;
   const rawTool = String(raw.tool ?? raw.action ?? '')
     .trim()
-    .replace(/^(?:mcp__wincu__)?windows_computer_use_/i, '');
+    .replace(/^(?:mcp__dshcw__)?dsh_control_windows_/i, '');
   if (!rawTool || rawTool === '…' || !SAFE_RECOVERY_TOOL_RE.test(rawTool)) return null;
   const tool = rawTool.toLowerCase();
 
@@ -941,7 +941,7 @@ export function installLearner(
   };
   const warn = (error) => {
     try {
-      ctx.logger?.warn?.('dsh-computer-use-win: self-learning: %s', error?.message ?? error);
+      ctx.logger?.warn?.('dsh-control-windows: self-learning: %s', error?.message ?? error);
     } catch {}
   };
 

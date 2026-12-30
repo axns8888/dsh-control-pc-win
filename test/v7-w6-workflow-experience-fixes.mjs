@@ -55,8 +55,8 @@ function makeEnv(root) {
     ...process.env,
     DSH_HOME: root,
     LOCALAPPDATA: path.join(root, 'localappdata'),
-    WCU_EXPERIENCE_DIR: path.join(root, 'experience'),
-    WCU_TEST_CASE_DIR: path.join(root, 'workflows')
+    DSHCW_EXPERIENCE_DIR: path.join(root, 'experience'),
+    DSHCW_TEST_CASE_DIR: path.join(root, 'workflows')
   };
 }
 
@@ -69,7 +69,7 @@ async function callHttp(handler, method, body, { origin = 'http://127.0.0.1:4321
     headers: {
       host: '127.0.0.1:4321',
       origin,
-      'x-wcu-request': '1',
+      'x-dshcw-request': '1',
       ...(body !== undefined ? { 'content-type': 'application/json' } : {})
     },
     async *[Symbol.asyncIterator]() {
@@ -95,7 +95,7 @@ function makeAllowAll() {
   return () => true;
 }
 
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-wf-exp-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-wf-exp-'));
 try {
   // =========================================================================
   // Suite 1: EXP-01 / EXP-02 — WPS key unification, legacy migration & recall
@@ -352,16 +352,16 @@ try {
     assert.ok(invoiceHits.some((h) => Array.isArray(h.appKeys) && h.appKeys.includes(quotaApp)), 'Querying 5th note term must recall the app');
 
     // 3c) Non-experience error exclusion (unit + end-to-end learner)
-    assert.equal(isNonExperienceError('WCU_APPROVAL_REQUIRED: needs user approval'), true);
+    assert.equal(isNonExperienceError('DSHCW_APPROVAL_REQUIRED: needs user approval'), true);
     assert.equal(isNonExperienceError('COMPUTER_USE_CANCELLED: user cancelled'), true);
-    assert.equal(isNonExperienceError('WCU_POLICY_DENIED: blocked'), true);
+    assert.equal(isNonExperienceError('DSHCW_POLICY_DENIED: blocked'), true);
     assert.equal(isNonExperienceError('TOOL_DISABLED_IN_SETTINGS: click'), true);
-    assert.ok(NON_EXPERIENCE_ERRORS.has('WCU_APPROVAL_REQUIRED'));
+    assert.ok(NON_EXPERIENCE_ERRORS.has('DSHCW_APPROVAL_REQUIRED'));
 
     assert.equal(
       resolvePerAppOutcome(
         quotaApp,
-        [{ kind: 'call', app: quotaApp, ok: false, error: 'WCU_APPROVAL_REQUIRED' }],
+        [{ kind: 'call', app: quotaApp, ok: false, error: 'DSHCW_APPROVAL_REQUIRED' }],
         'failed'
       ),
       'stopped'
@@ -384,12 +384,12 @@ try {
       'real execution error must still count as failed'
     );
 
-    const prevExpDir = process.env.WCU_EXPERIENCE_DIR;
+    const prevExpDir = process.env.DSHCW_EXPERIENCE_DIR;
     const prevDshHome = process.env.DSH_HOME;
-    const prevTestCaseDir = process.env.WCU_TEST_CASE_DIR;
+    const prevTestCaseDir = process.env.DSHCW_TEST_CASE_DIR;
     process.env.DSH_HOME = env.DSH_HOME;
-    process.env.WCU_EXPERIENCE_DIR = env.WCU_EXPERIENCE_DIR;
-    process.env.WCU_TEST_CASE_DIR = env.WCU_TEST_CASE_DIR;
+    process.env.DSHCW_EXPERIENCE_DIR = env.DSHCW_EXPERIENCE_DIR;
+    process.env.DSHCW_TEST_CASE_DIR = env.DSHCW_TEST_CASE_DIR;
     try {
       const learnerApp = 'web:approve.example.com';
       const protectedNote = (
@@ -422,7 +422,7 @@ try {
       }
       // Step 1: tool returns notes shown for learnerApp (success)
       const exec1 = {
-        name: 'windows_computer_use_snapshot',
+        name: 'dsh_control_windows_snapshot',
         arguments: {},
         agent: { session: sess, phase: { kind: 'running', turn: 1 } }
       };
@@ -440,9 +440,9 @@ try {
           ]
         }));
       }
-      // Step 2: tool fails with WCU_APPROVAL_REQUIRED (non-experience error)
+      // Step 2: tool fails with DSHCW_APPROVAL_REQUIRED (non-experience error)
       const exec2 = {
-        name: 'windows_computer_use_click',
+        name: 'dsh_control_windows_click',
         arguments: {},
         agent: { session: sess, phase: { kind: 'running', turn: 1 } }
       };
@@ -453,7 +453,7 @@ try {
             {
               type: 'text',
               text: JSON.stringify({
-                error: 'WCU_APPROVAL_REQUIRED: user declined approval',
+                error: 'DSHCW_APPROVAL_REQUIRED: user declined approval',
                 browser: { url: 'https://approve.example.com/home' }
               })
             }
@@ -461,7 +461,7 @@ try {
         }));
       }
       for (const fn of handlers['session/event'] ?? []) {
-        fn(sess, { type: 'turn/end', data: { turn: 1, reason: { kind: 'error', message: 'WCU_APPROVAL_REQUIRED' } } });
+        fn(sess, { type: 'turn/end', data: { turn: 1, reason: { kind: 'error', message: 'DSHCW_APPROVAL_REQUIRED' } } });
       }
       await learner.settled();
       const afterApprovalDecline = await learning.readApp(learnerApp, env);
@@ -471,10 +471,10 @@ try {
     } finally {
       if (prevDshHome === undefined) delete process.env.DSH_HOME;
       else process.env.DSH_HOME = prevDshHome;
-      if (prevExpDir === undefined) delete process.env.WCU_EXPERIENCE_DIR;
-      else process.env.WCU_EXPERIENCE_DIR = prevExpDir;
-      if (prevTestCaseDir === undefined) delete process.env.WCU_TEST_CASE_DIR;
-      else process.env.WCU_TEST_CASE_DIR = prevTestCaseDir;
+      if (prevExpDir === undefined) delete process.env.DSHCW_EXPERIENCE_DIR;
+      else process.env.DSHCW_EXPERIENCE_DIR = prevExpDir;
+      if (prevTestCaseDir === undefined) delete process.env.DSHCW_TEST_CASE_DIR;
+      else process.env.DSHCW_TEST_CASE_DIR = prevTestCaseDir;
     }
   }
 

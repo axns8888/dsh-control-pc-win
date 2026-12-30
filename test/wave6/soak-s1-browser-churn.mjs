@@ -58,7 +58,7 @@ if (process.platform !== 'win32') {
   throw new Error('Wave 6 Soak S1 browser churn suite requires Windows.');
 }
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SERVER_PATH = fileURLToPath(new URL('../../mcp/server.mjs', import.meta.url));
 const SUITE_ID = 'soak-s1-browser-churn';
@@ -648,31 +648,31 @@ if (config.showHelp) {
 
 const isNightly = config.mode === 'nightly';
 const budgets = Object.freeze({
-  maxPeakRssMb: envBudget('WCU_SOAK_S1_MAX_PEAK_RSS_MB', 1792),
-  maxPeakPrivateMb: envBudget('WCU_SOAK_S1_MAX_PEAK_PRIVATE_MB', 1280),
-  maxPrivateSlopeMbPer100Ops: envBudget('WCU_SOAK_S1_MAX_PRIVATE_SLOPE_MB_PER_100', isNightly ? 1.5 : 85.0),
-  maxTailMedianDeltaMb: envBudget('WCU_SOAK_S1_MAX_TAIL_MEDIAN_DELTA_MB', isNightly ? 20 : 80),
-  maxHandleDelta: envBudget('WCU_SOAK_S1_MAX_HANDLE_DELTA', 500),
-  maxSteadyHandleDelta: envBudget('WCU_SOAK_S1_MAX_STEADY_HANDLE_DELTA', 350),
-  maxHandleSlopePer100Ops: envBudget('WCU_SOAK_S1_MAX_HANDLE_SLOPE_PER_100', isNightly ? 40 : 800),
-  maxGdiDelta: envBudget('WCU_SOAK_S1_MAX_GDI_DELTA', 96),
-  maxSteadyGdiDelta: envBudget('WCU_SOAK_S1_MAX_STEADY_GDI_DELTA', 64),
-  maxGdiTailMedianDelta: envBudget('WCU_SOAK_S1_MAX_GDI_TAIL_MEDIAN_DELTA', 25),
-  maxUserDelta: envBudget('WCU_SOAK_S1_MAX_USER_DELTA', 32),
-  maxSteadyUserDelta: envBudget('WCU_SOAK_S1_MAX_STEADY_USER_DELTA', 15),
-  maxUserTailMedianDelta: envBudget('WCU_SOAK_S1_MAX_USER_TAIL_MEDIAN_DELTA', 15),
-  maxMcpNodePeakRssMb: envBudget('WCU_SOAK_S1_MAX_MCP_PEAK_RSS_MB', 384),
-  maxMcpNodePeakPrivateMb: envBudget('WCU_SOAK_S1_MAX_MCP_PEAK_PRIVATE_MB', 384),
-  maxMcpNodePrivateSlopeMbPer100Ops: envBudget('WCU_SOAK_S1_MAX_MCP_PRIVATE_SLOPE_MB_PER_100', isNightly ? 1.5 : 20.0),
-  maxMcpNodeTailMedianDeltaMb: envBudget('WCU_SOAK_S1_MAX_MCP_TAIL_MEDIAN_DELTA_MB', isNightly ? 15 : 20),
-  maxMcpNodeHandleDelta: envBudget('WCU_SOAK_S1_MAX_MCP_HANDLE_DELTA', 150),
-  maxMcpNodeSteadyHandleDelta: envBudget('WCU_SOAK_S1_MAX_MCP_STEADY_HANDLE_DELTA', 100),
-  maxMcpNodeHandleSlopePer100Ops: envBudget('WCU_SOAK_S1_MAX_MCP_HANDLE_SLOPE_PER_100', 40),
-  maxMcpNodeSteadyGdiDelta: envBudget('WCU_SOAK_S1_MAX_MCP_STEADY_GDI_DELTA', 10),
-  maxMcpNodeSteadyUserDelta: envBudget('WCU_SOAK_S1_MAX_MCP_STEADY_USER_DELTA', 10),
+  maxPeakRssMb: envBudget('DSHCW_SOAK_S1_MAX_PEAK_RSS_MB', 1792),
+  maxPeakPrivateMb: envBudget('DSHCW_SOAK_S1_MAX_PEAK_PRIVATE_MB', 1280),
+  maxPrivateSlopeMbPer100Ops: envBudget('DSHCW_SOAK_S1_MAX_PRIVATE_SLOPE_MB_PER_100', isNightly ? 1.5 : 85.0),
+  maxTailMedianDeltaMb: envBudget('DSHCW_SOAK_S1_MAX_TAIL_MEDIAN_DELTA_MB', isNightly ? 20 : 80),
+  maxHandleDelta: envBudget('DSHCW_SOAK_S1_MAX_HANDLE_DELTA', 500),
+  maxSteadyHandleDelta: envBudget('DSHCW_SOAK_S1_MAX_STEADY_HANDLE_DELTA', 350),
+  maxHandleSlopePer100Ops: envBudget('DSHCW_SOAK_S1_MAX_HANDLE_SLOPE_PER_100', isNightly ? 40 : 800),
+  maxGdiDelta: envBudget('DSHCW_SOAK_S1_MAX_GDI_DELTA', 96),
+  maxSteadyGdiDelta: envBudget('DSHCW_SOAK_S1_MAX_STEADY_GDI_DELTA', 64),
+  maxGdiTailMedianDelta: envBudget('DSHCW_SOAK_S1_MAX_GDI_TAIL_MEDIAN_DELTA', 25),
+  maxUserDelta: envBudget('DSHCW_SOAK_S1_MAX_USER_DELTA', 32),
+  maxSteadyUserDelta: envBudget('DSHCW_SOAK_S1_MAX_STEADY_USER_DELTA', 15),
+  maxUserTailMedianDelta: envBudget('DSHCW_SOAK_S1_MAX_USER_TAIL_MEDIAN_DELTA', 15),
+  maxMcpNodePeakRssMb: envBudget('DSHCW_SOAK_S1_MAX_MCP_PEAK_RSS_MB', 384),
+  maxMcpNodePeakPrivateMb: envBudget('DSHCW_SOAK_S1_MAX_MCP_PEAK_PRIVATE_MB', 384),
+  maxMcpNodePrivateSlopeMbPer100Ops: envBudget('DSHCW_SOAK_S1_MAX_MCP_PRIVATE_SLOPE_MB_PER_100', isNightly ? 1.5 : 20.0),
+  maxMcpNodeTailMedianDeltaMb: envBudget('DSHCW_SOAK_S1_MAX_MCP_TAIL_MEDIAN_DELTA_MB', isNightly ? 15 : 20),
+  maxMcpNodeHandleDelta: envBudget('DSHCW_SOAK_S1_MAX_MCP_HANDLE_DELTA', 150),
+  maxMcpNodeSteadyHandleDelta: envBudget('DSHCW_SOAK_S1_MAX_MCP_STEADY_HANDLE_DELTA', 100),
+  maxMcpNodeHandleSlopePer100Ops: envBudget('DSHCW_SOAK_S1_MAX_MCP_HANDLE_SLOPE_PER_100', 40),
+  maxMcpNodeSteadyGdiDelta: envBudget('DSHCW_SOAK_S1_MAX_MCP_STEADY_GDI_DELTA', 10),
+  maxMcpNodeSteadyUserDelta: envBudget('DSHCW_SOAK_S1_MAX_MCP_STEADY_USER_DELTA', 10),
 });
 
-const rawRoot = await mkdtemp(path.join(os.tmpdir(), `wcu-soak-s1-${config.mode}-`));
+const rawRoot = await mkdtemp(path.join(os.tmpdir(), `dshcw-soak-s1-${config.mode}-`));
 await mkdir(rawRoot, { recursive: true });
 makePrivateTemp(rawRoot);
 const root = (realpathSync.native ?? realpathSync)(rawRoot);
@@ -748,28 +748,28 @@ const testEnv = {
   TMP: root,
   DSH_HOME: dshHome,
   LOCALAPPDATA: localAppData,
-  WCU_CONTROL_DIR: controlDir,
-  WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-  WCU_ACTIVITY_FILE: activityFile,
-  WCU_BROWSER_ENABLED: '1',
-  WCU_COMPUTER_USE_ENABLED: '0',
-  WCU_TOOL_MODE: 'full',
-  WCU_BROWSER_HEADLESS: '1',
-  WCU_BROWSER_SIGNIN: '0',
-  WCU_BROWSER_ATTACH_USER: '0',
-  WCU_BROWSER_DOWNLOADS: downloadsDir,
-  WCU_ALLOWED_FILE_ROOTS: downloadsDir,
-  WCU_ARTIFACT_ALLOWED_ROOTS: downloadsDir,
-  WCU_BROWSER_PROFILE: browserProfileDir,
-  WCU_TEST_NO_TAKEOVER: '1',
-  WCU_INDICATOR: '0',
-  WCU_IMAGE_MODE: 'file',
+  DSHCW_CONTROL_DIR: controlDir,
+  DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+  DSHCW_ACTIVITY_FILE: activityFile,
+  DSHCW_BROWSER_ENABLED: '1',
+  DSHCW_COMPUTER_USE_ENABLED: '0',
+  DSHCW_TOOL_MODE: 'full',
+  DSHCW_BROWSER_HEADLESS: '1',
+  DSHCW_BROWSER_SIGNIN: '0',
+  DSHCW_BROWSER_ATTACH_USER: '0',
+  DSHCW_BROWSER_DOWNLOADS: downloadsDir,
+  DSHCW_ALLOWED_FILE_ROOTS: downloadsDir,
+  DSHCW_ARTIFACT_ALLOWED_ROOTS: downloadsDir,
+  DSHCW_BROWSER_PROFILE: browserProfileDir,
+  DSHCW_TEST_NO_TAKEOVER: '1',
+  DSHCW_INDICATOR: '0',
+  DSHCW_IMAGE_MODE: 'file',
   PSExecutionPolicyPreference: process.env.PSExecutionPolicyPreference || 'Bypass',
 };
-delete testEnv.WCU_BROWSER_EXTENSION_PIPE;
-delete testEnv.WCU_ENABLED_TOOLS;
-delete testEnv.WCU_BROWSER_CDP_URL;
-delete testEnv.WCU_BROWSER_BIDI_URL;
+delete testEnv.DSHCW_BROWSER_EXTENSION_PIPE;
+delete testEnv.DSHCW_ENABLED_TOOLS;
+delete testEnv.DSHCW_BROWSER_CDP_URL;
+delete testEnv.DSHCW_BROWSER_BIDI_URL;
 
 if (config.timeseriesPath) {
   await mkdir(path.dirname(config.timeseriesPath), { recursive: true });

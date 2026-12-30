@@ -1,4 +1,4 @@
-// Loopback HTTP GUI API for browser workflows (/dsh-computer-use-win/api/workflows).
+// Loopback HTTP GUI API for browser workflows (/dsh-control-windows/api/workflows).
 // Reuses existing repository security primitives:
 //   - isTrustedLocalExperienceRequest / trustedRequest (4-gate loopback guard)
 //   - withLock (OS-kernel exclusive file lock)
@@ -242,7 +242,7 @@ function normalizeDesktopAppKeyLocal({ processName = '', windowClass = '', windo
   return explicitSub ? `win:${base}#${explicitSub}` : `win:${base}`;
 }
 
-export const WORKFLOWS_ROUTE = '/dsh-computer-use-win/api/workflows';
+export const WORKFLOWS_ROUTE = '/dsh-control-windows/api/workflows';
 
 const REGULAR_BODY_LIMIT = 64 * 1024;
 const IMPORT_BODY_LIMIT = 512 * 1024;
@@ -264,7 +264,7 @@ const VALID_DESKTOP_V2_STEP_TYPES = new Set([
 ]);
 const VALID_ALL_DRAFT_STEP_TYPES = new Set([...VALID_V2_STEP_TYPES, ...VALID_DESKTOP_V2_STEP_TYPES]);
 const SUPPORTED_V2_WORKFLOW_KINDS = new Set(['browser_workflow', 'desktop_workflow', 'mixed_workflow']);
-const PREVIEW_TOKEN_RE = /^wcu-preview-[a-f0-9]{48}$/;
+const PREVIEW_TOKEN_RE = /^dshcw-preview-[a-f0-9]{48}$/;
 const LOCAL_PATH_LEAK_RE = /(?:file:\/\/|[A-Za-z]:\\|\\\\[^\\\s]+\\|(?:^|["'\s])\/(?:Users|home)\/)/i;
 const TRUST_EXEMPTION_KEYS = new Set([
   'trusted',
@@ -1609,7 +1609,7 @@ function isValidTraceSessionId(sessionId) {
 
 function normalizeTraceAction(raw) {
   return String(raw ?? '')
-    .replace(/^(?:mcp__[^_]+__)?windows_computer_use_/, '')
+    .replace(/^(?:mcp__[^_]+__)?dsh_control_windows_/, '')
     .trim()
     .toLowerCase();
 }
@@ -3259,7 +3259,7 @@ export function createWorkflowHttpHandler({
     if (typeof locale === 'string' && locale.trim()) {
       return normalizeWorkflowLocale(locale);
     }
-    const headerLocale = request?.headers?.['x-wcu-locale'];
+    const headerLocale = request?.headers?.['x-dshcw-locale'];
     if (typeof headerLocale === 'string' && headerLocale.trim()) {
       return normalizeWorkflowLocale(headerLocale);
     }
@@ -3450,7 +3450,7 @@ export function createWorkflowHttpHandler({
 
         const resolvedTraceFile = traceFile
           || (controlDir ? path.join(controlDir, 'turn-trace.jsonl') : '')
-          || (env?.WCU_CONTROL_DIR ? path.join(env.WCU_CONTROL_DIR, 'turn-trace.jsonl') : '');
+          || (env?.DSHCW_CONTROL_DIR ? path.join(env.DSHCW_CONTROL_DIR, 'turn-trace.jsonl') : '');
 
         let steps = hasExplicitTrace ? body.traceSteps : [];
         if (!hasExplicitTrace && resolvedTraceFile && isValidTraceSessionId(sessionId)) {
@@ -4084,7 +4084,7 @@ export function createWorkflowHttpHandler({
         if (previewTokens.size >= MAX_PREVIEW_TOKENS) {
           previewTokens.delete(previewTokens.keys().next().value);
         }
-        const previewToken = `wcu-preview-${randomBytes(24).toString('hex')}`;
+        const previewToken = `dshcw-preview-${randomBytes(24).toString('hex')}`;
         const expiresAtMs = now() + PREVIEW_TTL_MS;
         previewTokens.set(previewToken, {
           format: body.format,

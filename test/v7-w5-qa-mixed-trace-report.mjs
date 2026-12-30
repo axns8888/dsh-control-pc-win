@@ -167,7 +167,7 @@ function assertStrictZeroXssAndZeroExternalHtml(html, { expectedImages, forbidde
   }
 
   // 7. Every targetBox coordinate strictly within [0%, 100%] and non-overflowing
-  const boxes = [...html.matchAll(/class="wcu-target-box" style="left:([^%]+)%;top:([^%]+)%;width:([^%]+)%;height:([^%]+)%"/g)];
+  const boxes = [...html.matchAll(/class="dshcw-target-box" style="left:([^%]+)%;top:([^%]+)%;width:([^%]+)%;height:([^%]+)%"/g)];
   for (const m of boxes) {
     const [l, t, w, h] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
     assert.ok(
@@ -195,7 +195,7 @@ async function startLoopbackServer(handler) {
   };
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-qa-mixed-report-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-qa-mixed-report-'));
 const casesDir = path.join(root, 'test-cases');
 const controlDir = path.join(root, 'control');
 const expDir = path.join(root, 'experience');
@@ -204,10 +204,10 @@ await mkdir(controlDir, { recursive: true });
 
 const env = {
   ...process.env,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_CONTROL_DIR: controlDir,
-  WCU_EXPERIENCE_DIR: expDir,
-  WCU_LEARNED_INDEX_FILE: indexFile,
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_CONTROL_DIR: controlDir,
+  DSHCW_EXPERIENCE_DIR: expDir,
+  DSHCW_LEARNED_INDEX_FILE: indexFile,
 };
 
 const results = {};
@@ -618,7 +618,7 @@ try {
       assert.equal(redactedText.includes(leak), false, `readRedactedTurnTrace leaked: ${leak}`);
     }
 
-    // 1B. Real HTTP loopback POST /dsh-computer-use-win/api/workflows { op: 'draft-from-turn' }
+    // 1B. Real HTTP loopback POST /dsh-control-windows/api/workflows { op: 'draft-from-turn' }
     const wfHandler = createWorkflowHttpHandler({
       env,
       traceFile,
@@ -637,7 +637,7 @@ try {
       ]) {
         const rej = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify(badBody),
         });
         assert.equal(rej.status, 400, `Expected 400 for ${JSON.stringify(badBody)}, got ${rej.status}`);
@@ -649,7 +649,7 @@ try {
       // Cross-session read of otherSession MUST NOT see targetSession steps
       const otherResp = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'draft-from-turn', sessionId: otherSession, turnId: 1 }),
       });
       assert.equal(otherResp.status, 200);
@@ -666,7 +666,7 @@ try {
       assert.equal(noHeaderResp.status, 403);
       const fwdResp = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1', 'x-forwarded-for': '10.0.0.8' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1', 'x-forwarded-for': '10.0.0.8' },
         body: JSON.stringify({ op: 'draft-from-turn', sessionId: targetSession, turnId: 1 }),
       });
       assert.equal(fwdResp.status, 403);
@@ -674,7 +674,7 @@ try {
       // Compile target mixed turn via HTTP
       const compileResp = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'draft-from-turn',
           sessionId: targetSession,
@@ -952,7 +952,7 @@ try {
       const execStep = (toolName, args, delayMs, resultObj) =>
         actHandlers['tools/execute'](
           {
-            name: `mcp__wincu__windows_computer_use_${toolName}`,
+            name: `mcp__dshcw__dsh_control_windows_${toolName}`,
             arguments: args,
             agent,
             signal: new AbortController().signal,
@@ -1116,7 +1116,7 @@ try {
               ok: false,
               privacyCurtain: true,
               screenshot: { path: privacyValidPng },
-              error: 'WCU_PRIVACY_CURTAIN_ACTIVE',
+              error: 'DSHCW_PRIVACY_CURTAIN_ACTIVE',
               v7: {
                 v: 1,
                 backend: 'uia',
@@ -1180,12 +1180,12 @@ try {
         // Simulate SeriesRow lightweight `calls` payload (missing screenshots, durationMs, targetBox, v7, artifacts;
         // and even attempting to spoof privacyCurtain: false on step 5!)
         const lightweightSeriesCalls = [
-          { id: 'c1', seq: 1, name: 'mcp__wincu__windows_computer_use_click', args: { browserTab: 't1', elementId: 't1:10', xss: xssScript }, status: 'completed' },
-          { id: 'c2', seq: 2, name: 'mcp__wincu__windows_computer_use_snapshot', args: { windowTitle: `Excel ${xssImg}` }, status: 'completed' },
-          { id: 'c3', seq: 3, name: 'mcp__wincu__windows_computer_use_click', args: { browserTab: 't1', elementId: 't1:44', url: xssJsUrl }, status: 'completed' },
-          { id: 'c4', seq: 4, name: 'mcp__wincu__windows_computer_use_set_value', args: { elementId: 'uia:rt:88', value: 'CLIENT_LEAK_SECRET_44' }, status: 'failed' },
-          { id: 'c5', seq: 5, name: 'mcp__wincu__windows_computer_use_type_text', args: { text: 'CLIENT_PRIVACY_SECRET_55' }, status: 'completed', privacyCurtain: false },
-          { id: 'c6', seq: 6, name: 'mcp__wincu__windows_computer_use_set_value', args: { elementId: 'uia:rt:99', value: '$artifact:art_rpt01' }, status: 'completed' },
+          { id: 'c1', seq: 1, name: 'mcp__dshcw__dsh_control_windows_click', args: { browserTab: 't1', elementId: 't1:10', xss: xssScript }, status: 'completed' },
+          { id: 'c2', seq: 2, name: 'mcp__dshcw__dsh_control_windows_snapshot', args: { windowTitle: `Excel ${xssImg}` }, status: 'completed' },
+          { id: 'c3', seq: 3, name: 'mcp__dshcw__dsh_control_windows_click', args: { browserTab: 't1', elementId: 't1:44', url: xssJsUrl }, status: 'completed' },
+          { id: 'c4', seq: 4, name: 'mcp__dshcw__dsh_control_windows_set_value', args: { elementId: 'uia:rt:88', value: 'CLIENT_LEAK_SECRET_44' }, status: 'failed' },
+          { id: 'c5', seq: 5, name: 'mcp__dshcw__dsh_control_windows_type_text', args: { text: 'CLIENT_PRIVACY_SECRET_55' }, status: 'completed', privacyCurtain: false },
+          { id: 'c6', seq: 6, name: 'mcp__dshcw__dsh_control_windows_set_value', args: { elementId: 'uia:rt:99', value: '$artifact:art_rpt01' }, status: 'completed' },
         ];
 
         const forbiddenLeaks = [
@@ -1206,7 +1206,7 @@ try {
         // 2A. Chinese offline HTML export (with saveToDisk: true)
         const zhResp = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({
             sessionId: reportSession,
             turnId: String(reportTurn),
@@ -1277,28 +1277,28 @@ try {
 
         // Verify pure-CSS lane & status filters, cross-lane artifact strip, and first-anomaly anchor
         for (const id of [
-          'wcu-f-all', 'wcu-f-observed', 'wcu-f-sent', 'wcu-f-unconfirmed', 'wcu-f-blocked',
-          'wcu-l-all', 'wcu-l-browser', 'wcu-l-desktop', 'wcu-l-bridge',
+          'dshcw-f-all', 'dshcw-f-observed', 'dshcw-f-sent', 'dshcw-f-unconfirmed', 'dshcw-f-blocked',
+          'dshcw-l-all', 'dshcw-l-browser', 'dshcw-l-desktop', 'dshcw-l-bridge',
         ]) {
           assert.ok(zhHtml.includes(`id="${id}"`), `Missing pure-CSS filter radio: ${id}`);
         }
-        assert.ok(zhHtml.includes('#wcu-l-browser:checked~.wcu-layout .wcu-step:not([data-lane="browser"])'));
-        assert.ok(zhHtml.includes('#wcu-l-desktop:checked~.wcu-layout .wcu-step:not([data-lane="desktop"])'));
-        assert.ok(zhHtml.includes('#wcu-l-bridge:checked~.wcu-layout .wcu-step:not([data-lane="bridge"]):not([data-bridge="true"])'));
-        assert.ok(zhHtml.includes('data-wcu-artifact-strip="true"'));
+        assert.ok(zhHtml.includes('#dshcw-l-browser:checked~.dshcw-layout .dshcw-step:not([data-lane="browser"])'));
+        assert.ok(zhHtml.includes('#dshcw-l-desktop:checked~.dshcw-layout .dshcw-step:not([data-lane="desktop"])'));
+        assert.ok(zhHtml.includes('#dshcw-l-bridge:checked~.dshcw-layout .dshcw-step:not([data-lane="bridge"]):not([data-bridge="true"])'));
+        assert.ok(zhHtml.includes('data-dshcw-artifact-strip="true"'));
         assert.ok(zhHtml.includes('传递的文件 (2)'));
         assert.ok(zhHtml.includes('report.pdf'));
         assert.ok(zhHtml.includes('dropper.exe'));
         assert.ok(zhHtml.includes('文件已核验'));
         assert.ok(zhHtml.includes('可执行风险'));
-        assert.ok(zhHtml.includes('data-wcu-first-anomaly="step-3"'));
+        assert.ok(zhHtml.includes('data-dshcw-first-anomaly="step-3"'));
         assert.ok(zhHtml.includes('直达首个异常步 (#3)'));
         assert.ok(zhHtml.includes('已净化 6 处不可见字符'));
 
         // 2B. English offline HTML export via same HTTP handler + SeriesRow merge
         const enResp = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({
             sessionId: reportSession,
             turnId: String(reportTurn),
@@ -1341,7 +1341,7 @@ try {
         // 2C. SeriesRow fallback turnId (same session enriches; DIFFERENT session gets 0 cross-session screenshots!)
         const sameSessFallback = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({
             sessionId: reportSession,
             turnId: 'ui-series-node-fallback',
@@ -1358,7 +1358,7 @@ try {
 
         const crossSessResp = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({
             sessionId: 'sess-cross-attacker',
             turnId: String(reportTurn),
@@ -1376,10 +1376,10 @@ try {
 
         // 2D. HTTP handler security boundaries: non-trusted, wrong method, extra keys, unsupported format
         assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 403);
-        assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-wcu-request': '1', 'x-forwarded-for': '127.0.0.2' }, body: '{}' })).status, 403);
-        assert.equal((await fetch(url, { method: 'GET', headers: { 'x-wcu-request': '1' } })).status, 405);
-        assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-wcu-request': '1' }, body: JSON.stringify({ format: 'pdf' }) })).status, 400);
-        assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-wcu-request': '1' }, body: JSON.stringify({ evilUnexpectedKey: true }) })).status, 400);
+        assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-dshcw-request': '1', 'x-forwarded-for': '127.0.0.2' }, body: '{}' })).status, 403);
+        assert.equal((await fetch(url, { method: 'GET', headers: { 'x-dshcw-request': '1' } })).status, 405);
+        assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' }, body: JSON.stringify({ format: 'pdf' }) })).status, 400);
+        assert.equal((await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' }, body: JSON.stringify({ evilUnexpectedKey: true }) })).status, 400);
 
         // 2D. Direct negative targetBox edge clamping (without negative viewport origin AND crossing top-left boundary)
         // + rejection of outside-dir PNG & SVG in buildOfflineTurnReport

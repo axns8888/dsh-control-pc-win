@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { TakeoverControl } from '../mcp/takeover.mjs';
-const previous=process.env.WCU_TEST_STOP_GROUP;
+const previous=process.env.DSHCW_TEST_STOP_GROUP;
 const controls=[];
 function control(group){
-  process.env.WCU_TEST_STOP_GROUP=group;
+  process.env.DSHCW_TEST_STOP_GROUP=group;
   const result=new TakeoverControl({testMode:true,config:{indicatorEnabled:false,cursorIndicatorEnabled:false}});
   result.disabledForTest=false;controls.push(result);return result;
 }
-const group=`Local\\DSH-WCU-Test-Stop-${randomUUID()}`;
+const group=`Local\\DSH-DSHCW-Test-Stop-${randomUUID()}`;
 try {
   const a=control(group);await a.command('status');
   const b=control(group);await b.command('status');
@@ -30,6 +30,6 @@ try {
   assert.equal((await newcomer.command('status')).cancelled,false,'A new helper starts at the current generation');
   console.log(`PASS real cross-process stop broadcast (${Date.now()-stoppedAt} ms including newcomer startup), group isolation and cancellation retention`);
 } finally {
-  if(previous===undefined)delete process.env.WCU_TEST_STOP_GROUP;else process.env.WCU_TEST_STOP_GROUP=previous;
+  if(previous===undefined)delete process.env.DSHCW_TEST_STOP_GROUP;else process.env.DSHCW_TEST_STOP_GROUP=previous;
   await Promise.all(controls.map(c=>c.close()));
 }

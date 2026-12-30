@@ -121,7 +121,7 @@ assert.equal(deltas.apply(fourth.treeId, key, truncated).delta.fallback, 'trunca
 assert.equal(deltas.entries.size, 2, 'old trees are forgotten');
 
 // Through the tools, with a fake backend serving the fixtures.
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-observation-budget-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-observation-budget-'));
 await copyExtensionFixture(root);
 await cp(new URL('../mcp', import.meta.url), path.join(root, 'mcp'), { recursive: true, filter: source => !/^FILE_(LOG|INDEX|HISTORY)\./.test(path.basename(String(source))) && !String(source).endsWith('.file-log.lock') });
 await mkdir(path.join(root, 'scripts'));
@@ -134,22 +134,22 @@ await writeFile(path.join(root, 'scripts/windows-uia.ps1'), `param([switch]$Pers
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 [Console]::WriteLine((@{type='ready';protocol=1;pid=$PID}|ConvertTo-Json -Compress))
 while($null -ne ($line=[Console]::In.ReadLine())) {
-  [IO.File]::AppendAllText($env:WCU_FAKE_LOG, $line + [char]10)
+  [IO.File]::AppendAllText($env:DSHCW_FAKE_LOG, $line + [char]10)
   $r=$line | ConvertFrom-Json
-  $file = if ($r.action -eq 'ocr') { $env:WCU_FAKE_OCR } elseif ([IO.File]::Exists($env:WCU_FAKE_FLAG)) { $env:WCU_FAKE_TREE2 } else { $env:WCU_FAKE_TREE }
+  $file = if ($r.action -eq 'ocr') { $env:DSHCW_FAKE_OCR } elseif ([IO.File]::Exists($env:DSHCW_FAKE_FLAG)) { $env:DSHCW_FAKE_TREE2 } else { $env:DSHCW_FAKE_TREE }
   $body = [IO.File]::ReadAllText($file)
   [Console]::WriteLine('{"id":' + $r.id + ',' + $body.Substring(1))
 }
 `);
-const clientEnv = { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_LANE: 'off', WCU_FAKE_LOG: log, WCU_FAKE_FLAG: flag,
-  WCU_FAKE_TREE: fixtures.tree, WCU_FAKE_TREE2: fixtures.tree2, WCU_FAKE_OCR: fixtures.ocr, WCU_SETTINGS_JSON: undefined };
-const makeClient = mode => new McpTestClient(process.execPath, [path.join(root, 'mcp/server.mjs')], { env: { ...clientEnv, WCU_TOOL_MODE: mode } });
+const clientEnv = { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_LANE: 'off', DSHCW_FAKE_LOG: log, DSHCW_FAKE_FLAG: flag,
+  DSHCW_FAKE_TREE: fixtures.tree, DSHCW_FAKE_TREE2: fixtures.tree2, DSHCW_FAKE_OCR: fixtures.ocr, DSHCW_SETTINGS_JSON: undefined };
+const makeClient = mode => new McpTestClient(process.execPath, [path.join(root, 'mcp/server.mjs')], { env: { ...clientEnv, DSHCW_TOOL_MODE: mode } });
 const client = makeClient('full');
 let lazy;
 const data = result => { assert.ok(!result.isError, result.content[0].text); return JSON.parse(result.content[0].text); };
 try {
   await client.init();
-  const call = (name, args) => client.call('windows_computer_use_' + name, args);
+  const call = (name, args) => client.call('dsh_control_windows_' + name, args);
   const plain = data(await call('accessibility_tree', { nativeWindowHandle: 4242 }));
   assert.equal(plain.detailLevel, 'compact');
   assert.equal(plain.budget, undefined, 'without the new arguments nothing changes');
@@ -194,7 +194,7 @@ try {
   assert.match((await call('accessibility_tree', { nativeWindowHandle: 4242, maxBytes: 100 })).content[0].text, /INVALID_ARGUMENTS/);
   lazy = makeClient('lazy');
   await lazy.init();
-  const lazyCall = (name, args) => lazy.call('windows_computer_use_' + name, args);
+  const lazyCall = (name, args) => lazy.call('dsh_control_windows_' + name, args);
   assert.ok(!(await lazyCall('tools', { operation: 'enable', names: ['accessibility_tree', 'snapshot', 'ocr'] })).isError);
   const target = { nativeWindowHandle: 4242 };
   for (const [tool, options] of [['accessibility_tree', target], ['snapshot', { ...target, includeScreenshot: false }], ['ocr', target]]) {

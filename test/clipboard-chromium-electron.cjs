@@ -1,6 +1,6 @@
 const {app,BrowserWindow}=require('electron');
 const {spawn}=require('node:child_process');const fs=require('node:fs'),path=require('node:path');const assert=require('node:assert/strict');
-const root=process.env.WCU_CLIPBOARD_TEST_ROOT;
+const root=process.env.DSHCW_CLIPBOARD_TEST_ROOT;
 app.setPath('userData',path.join(root,'user-data'));app.commandLine.appendSwitch('disable-gpu');
 app.whenReady().then(async()=>{
   const win=new BrowserWindow({show:false,webPreferences:{offscreen:true,backgroundThrottling:false}});

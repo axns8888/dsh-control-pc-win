@@ -52,7 +52,7 @@ function assertThrowsCode(fn, expectedCode, label) {
   return caught;
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-w5-artifact-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w5-artifact-'));
 const allowedDir = path.join(tempRoot, 'allowed');
 const allowedSubDir = path.join(allowedDir, 'nested');
 const siblingPrefixDir = path.join(tempRoot, 'allowed_evil');

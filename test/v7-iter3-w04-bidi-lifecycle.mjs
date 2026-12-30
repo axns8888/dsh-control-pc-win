@@ -375,7 +375,7 @@ await test('P0-4: probeFocusedTarget & set_value passthrough infra/policy/cancel
     { err: new Error('BROWSER_BIDI_ERROR: no such handle: handle expired'), expectRe: /^BROWSER_ELEMENT_STALE:/ },
     { err: new Error('BROWSER_TIMEOUT: script.callFunction timed out'), expectRe: /^BROWSER_TIMEOUT:/ },
     { err: new Error('BROWSER_DISCONNECTED: BiDi socket closed'), expectRe: /^BROWSER_DISCONNECTED:/ },
-    { err: new Error('WCU_POLICY_DENIED: blocked by policy'), expectRe: /^WCU_POLICY_DENIED:/ },
+    { err: new Error('DSHCW_POLICY_DENIED: blocked by policy'), expectRe: /^DSHCW_POLICY_DENIED:/ },
     { err: new Error('BROWSER_POLICY_BLOCKED: url denied'), expectRe: /^BROWSER_POLICY_BLOCKED:/ },
     { err: new Error('COMPUTER_USE_CANCELLED: cancelled'), expectRe: /^COMPUTER_USE_CANCELLED:/ },
   ];
@@ -702,7 +702,7 @@ await test('B12 P1: hammingDistanceHex64 delegates to visualControls.hammingDist
 });
 
 await test('P1-7: launchGecko releases owner lock if mkdirSync(downloadDir) fails, invokes Windows taskkill /T /F on hung stop, and kept-profile shutdown waits >1500ms', async () => {
-  const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-iter3-gecko-'));
+  const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-iter3-gecko-'));
   try {
     const exe = path.join(root, 'firefox.exe');
     writeFileSync(exe, 'fixture');
@@ -763,7 +763,7 @@ await test('P1-7: launchGecko releases owner lock if mkdirSync(downloadDir) fail
       }
       return undefined;
     };
-    const lane = new BidiBrowserLane({ env: { WCU_BROWSER_SIGNIN: '1' }, connection: fakeConn });
+    const lane = new BidiBrowserLane({ env: { DSHCW_BROWSER_SIGNIN: '1' }, connection: fakeConn });
     lane.owned = {
       keep: true,
       exit: fakeExit,
@@ -916,7 +916,7 @@ await test('P1-1: browser-profile-lock uses bigint lstat, reaps multiple dead PI
   assert.ok(lstatCalls.length >= 4);
   assert.ok(lstatCalls.every(call => call.includes('bigint: true')), `all lstatSync calls must pass { bigint: true }: ${lstatCalls.join(', ')}`);
 
-  const dir = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-iter3-lock-'));
+  const dir = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-iter3-lock-'));
   try {
     const lock = path.join(dir, 'kept-test.dsh-lock');
 
@@ -962,7 +962,7 @@ await test('P1-1: browser-profile-lock uses bigint lstat, reaps multiple dead PI
 // ============================================================================
 
 await test('P1-3: browser-detection resolves symlinked executables via realpathSync (Chromium, Gecko, Chrome++)', () => {
-  const dir = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-iter3-detect-'));
+  const dir = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-iter3-detect-'));
   try {
     // Chromium real dir with version subfolder + symlink in separate shims/ dir
     const realChromeDir = path.join(dir, 'apps', 'chrome', 'current');
@@ -1008,7 +1008,7 @@ await test('P1-3: browser-detection resolves symlinked executables via realpathS
 });
 
 await test('P1-7/P1-8: browser-signin-store custom Gecko firefoxUnsupported, sync isFileBusy symlink rejection, and 2500ms lockfile/parent.lock polling', async () => {
-  const dir = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-iter3-signin-'));
+  const dir = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-iter3-signin-'));
   try {
     const geckoDir = path.join(dir, 'custom-gecko');
     const chromeDir = path.join(dir, 'custom-chrome');

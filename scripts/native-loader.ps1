@@ -2,9 +2,9 @@
 # uses APIs shared by .NET Framework and modern .NET. The other packaged
 # helpers target .NET Framework and still need a separate Core build.
 # Keep in step with mcp/data-paths.mjs & mcp/harness-brand.mjs. This lookup never creates any root.
-$script:WcuReservedNames = @('con','prn','aux','nul','com1','com2','com3','com4','com5','com6','com7','com8','com9','lpt1','lpt2','lpt3','lpt4','lpt5','lpt6','lpt7','lpt8','lpt9')
+$script:DshcwReservedNames = @('con','prn','aux','nul','com1','com2','com3','com4','com5','com6','com7','com8','com9','lpt1','lpt2','lpt3','lpt4','lpt5','lpt6','lpt7','lpt8','lpt9')
 
-function Test-WcuNoReparsePrefix {
+function Test-DshcwNoReparsePrefix {
   param([string]$TargetPath)
   $full = [IO.Path]::GetFullPath($TargetPath)
   $root = [IO.Path]::GetPathRoot($full)
@@ -16,63 +16,63 @@ function Test-WcuNoReparsePrefix {
     $item = Get-Item -LiteralPath $cur -Force -ErrorAction SilentlyContinue
     if ($null -eq $item) { break }
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-      throw "INVALID_WCU_DATA_DIR: Data root prefix '$cur' must not be a symlink or junction."
+      throw "INVALID_DSHCW_DATA_DIR: Data root prefix '$cur' must not be a symlink or junction."
     }
   }
 }
 
-function Resolve-WcuValidatedDataDir {
+function Resolve-DshcwValidatedDataDir {
   param([string]$Raw)
   if ([string]::IsNullOrEmpty($Raw)) { return '' }
   if ($Raw -cne $Raw.Trim() -or $Raw -match '[\x00-\x1F\x7F]') {
-    throw 'INVALID_WCU_DATA_DIR: WCU_DATA_DIR must not contain control characters or surrounding whitespace.'
+    throw 'INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR must not contain control characters or surrounding whitespace.'
   }
   if ($Raw.StartsWith('\\') -or $Raw.StartsWith('//')) {
-    throw 'INVALID_WCU_DATA_DIR: UNC and Windows device paths are not allowed.'
+    throw 'INVALID_DSHCW_DATA_DIR: UNC and Windows device paths are not allowed.'
   }
   if ($Raw -notmatch '^[A-Za-z]:[\\/]') {
-    throw 'INVALID_WCU_DATA_DIR: WCU_DATA_DIR must be a full local drive path.'
+    throw 'INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR must be a full local drive path.'
   }
   $rest = $Raw.Substring(2)
   if ($rest.Contains(':')) {
-    throw 'INVALID_WCU_DATA_DIR: Alternate Data Streams (:) are not allowed.'
+    throw 'INVALID_DSHCW_DATA_DIR: Alternate Data Streams (:) are not allowed.'
   }
   $segments = @($rest -split '[\\/]+' | Where-Object { $_ })
   if ($segments.Count -eq 0) {
-    throw 'INVALID_WCU_DATA_DIR: WCU_DATA_DIR cannot be a bare drive root.'
+    throw 'INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR cannot be a bare drive root.'
   }
   foreach ($seg in $segments) {
     if ($seg -eq '.' -or $seg -eq '..' -or $seg -match '[*?"<>|]' -or $seg -match '[. ]$') {
-      throw "INVALID_WCU_DATA_DIR: Illegal path segment '$seg'."
+      throw "INVALID_DSHCW_DATA_DIR: Illegal path segment '$seg'."
     }
     $base = ($seg -split '\.')[0].ToLowerInvariant()
-    if ($script:WcuReservedNames -contains $base) {
-      throw "INVALID_WCU_DATA_DIR: Reserved Windows device name '$seg' is not allowed."
+    if ($script:DshcwReservedNames -contains $base) {
+      throw "INVALID_DSHCW_DATA_DIR: Reserved Windows device name '$seg' is not allowed."
     }
   }
   $normalized = [IO.Path]::GetFullPath($Raw).TrimEnd('\')
-  Test-WcuNoReparsePrefix $normalized
+  Test-DshcwNoReparsePrefix $normalized
   return $normalized
 }
 
-function Resolve-WcuValidatedHarnessId {
+function Resolve-DshcwValidatedHarnessId {
   param([string]$Raw)
   if ([string]::IsNullOrEmpty($Raw)) { return '' }
-  if ($Raw -cnotmatch '^[a-z][a-z0-9-]{0,31}$' -or ($script:WcuReservedNames -contains $Raw)) {
+  if ($Raw -cnotmatch '^[a-z][a-z0-9-]{0,31}$' -or ($script:DshcwReservedNames -contains $Raw)) {
     throw "INVALID_HARNESS_ID: '$Raw' is not a valid harness identifier."
   }
   return $Raw
 }
 
-function Get-WcuDataPath {
-  $explicit = Resolve-WcuValidatedDataDir $env:WCU_DATA_DIR
+function Get-DshcwDataPath {
+  $explicit = Resolve-DshcwValidatedDataDir $env:DSHCW_DATA_DIR
   if ($explicit) { return $explicit }
-  if ($env:WCU_DSH_HOST -cne '1') {
-    $harnessId = Resolve-WcuValidatedHarnessId $env:WCU_HARNESS_ID
+  if ($env:DSHCW_DSH_HOST -cne '1') {
+    $harnessId = Resolve-DshcwValidatedHarnessId $env:DSHCW_HARNESS_ID
     if ($harnessId -and $harnessId -cne 'dsh') {
       $local = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $env:USERPROFILE 'AppData\Local' }
       $isolated = Join-Path (Join-Path (Join-Path $local 'win-computer-use') 'harnesses') $harnessId
-      Test-WcuNoReparsePrefix $isolated
+      Test-DshcwNoReparsePrefix $isolated
       return $isolated
     }
   }
@@ -80,18 +80,18 @@ function Get-WcuDataPath {
   if (-not $dshHome -or [IO.Path]::GetPathRoot($dshHome).Length -lt 3) {
     $dshHome = Join-Path $env:USERPROFILE '.dsh'
   }
-  $root = Join-Path $dshHome 'dsh-computer-use-win'
+  $root = Join-Path $dshHome 'dsh-control-windows'
   if (Get-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue) { return $root }
   $parent = Get-Item -LiteralPath $dshHome -Force -ErrorAction SilentlyContinue
   if ($parent -and ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) -and -not [IO.Directory]::Exists($dshHome)) { return $root }
   $local = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $env:USERPROFILE 'AppData\Local' }
-  $old = Join-Path $local 'dsh-computer-use-win'
+  $old = Join-Path $local 'dsh-control-windows'
   if (Get-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue) { return $old }
   return $root
 }
 
-function Get-WcuDataRoot {
-  $physical = Get-WcuDataPath
+function Get-DshcwDataRoot {
+  $physical = Get-DshcwDataPath
   # Resolve junctions even when the plugin's own subfolder does not yet exist.
   for ($hops = 0; $hops -lt 32; $hops++) {
     $prefix = $physical
@@ -122,7 +122,7 @@ $script:CachedNativeManifest = $null
 function Import-PackagedHelper {
   param([string]$Name, [string]$Source, [string]$Root = $PSScriptRoot, [switch]$IgnoreDisable)
   if ($PSVersionTable.PSEdition -eq 'Core' -and ($Name -cne 'native' -or $PSVersionTable.PSVersion -lt [version]'7.4')) { return $false }
-  if (-not $IgnoreDisable -and $env:WCU_DISABLE_PRECOMPILED -eq '1') { return $false }
+  if (-not $IgnoreDisable -and $env:DSHCW_DISABLE_PRECOMPILED -eq '1') { return $false }
   try {
     $manifestPath = Join-Path $Root 'native/manifest.json'
     if (-not [IO.File]::Exists($manifestPath)) { return $false }
@@ -138,7 +138,7 @@ function Import-PackagedHelper {
     if ($manifest.schemaVersion -ne 1 -or $manifest.runtime -ne 'netfx-clr4') { throw 'Unsupported native manifest or runtime.' }
     $entry = $manifest.helpers.$Name
     if ($null -eq $entry -or $entry.sourceHash -cne (Get-NativeSourceHash $Source)) { throw 'Helper source changed; rebuild native artifacts.' }
-    if ($Name -cnotmatch '^(native|ocr|clipboard|takeover)$' -or $entry.file -cne "wcu-$Name-netfx.dll") { throw 'Invalid helper filename.' }
+    if ($Name -cnotmatch '^(native|ocr|clipboard|takeover)$' -or $entry.file -cne "dshcw-$Name-netfx.dll") { throw 'Invalid helper filename.' }
     $file = Join-Path (Join-Path $Root 'native') $entry.file
     if ([IO.File]::GetAttributes($file) -band [IO.FileAttributes]::ReparsePoint) { throw 'Native helper DLL is a reparse point.' }
     $bytes = [IO.File]::ReadAllBytes($file)
@@ -147,7 +147,7 @@ function Import-PackagedHelper {
     finally { $sha.Dispose() }
     if ($actual -cne $entry.sha256) { throw 'Helper binary integrity check failed.' }
     [void][Reflection.Assembly]::Load($bytes)
-    if ($env:WCU_BACKEND_TRACE -eq '1') { [Console]::Error.WriteLine('precompiled=' + $Name) }
+    if ($env:DSHCW_BACKEND_TRACE -eq '1') { [Console]::Error.WriteLine('precompiled=' + $Name) }
     return $true
   } catch {
     [Console]::Error.WriteLine('Precompiled ' + $Name + ' unavailable: ' + $_.Exception.Message + ' Falling back to source.')
@@ -183,7 +183,7 @@ function Get-HelperCacheDir {
     if (-not [IO.Path]::IsPathRooted($configured)) { throw 'The configured TEMP path must be absolute.' }
     $dir = [IO.Path]::GetFullPath($configured)
   } else {
-    $dir = Join-Path (Get-WcuDataRoot) 'native-cache'
+    $dir = Join-Path (Get-DshcwDataRoot) 'native-cache'
     if (-not [IO.Directory]::Exists($dir)) {
       $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
       try {
@@ -241,8 +241,8 @@ function Remove-StaleHelperParts {
   param([string]$Directory)
   $cutoff = [DateTime]::UtcNow.AddHours(-1)
   try {
-    foreach ($file in [System.IO.Directory]::EnumerateFiles($Directory, 'wcu-*.dll*')) {
-      if ([System.IO.Path]::GetFileName($file) -cmatch '^wcu-(native|ocr|clipboard|wgc|takeover)-[a-z0-9-]+\.\d+\.[0-9a-f]{32}\.dll(\.cs)?$' -and [System.IO.File]::GetLastWriteTimeUtc($file) -lt $cutoff) { [IO.File]::Delete($file) }
+    foreach ($file in [System.IO.Directory]::EnumerateFiles($Directory, 'dshcw-*.dll*')) {
+      if ([System.IO.Path]::GetFileName($file) -cmatch '^dshcw-(native|ocr|clipboard|wgc|takeover)-[a-z0-9-]+\.\d+\.[0-9a-f]{32}\.dll(\.cs)?$' -and [System.IO.File]::GetLastWriteTimeUtc($file) -lt $cutoff) { [IO.File]::Delete($file) }
     }
   } catch { }
 }
@@ -297,7 +297,7 @@ function Import-HelperAssembly {
   $directory = [IO.Path]::GetDirectoryName($Path)
   Assert-PrivateHelperPath $directory -Directory
   $digestFile = $Path + '.sha256'
-  $mutex = [Threading.Mutex]::new($false, ('Local\DSH-WCU-Helper-' + (Get-NativeSourceHash $Path.ToUpperInvariant())))
+  $mutex = [Threading.Mutex]::new($false, ('Local\DSH-DSHCW-Helper-' + (Get-NativeSourceHash $Path.ToUpperInvariant())))
   $owned = $false
   $partial = $Path -replace '\.dll$', (".$PID." + [Guid]::NewGuid().ToString('N') + '.dll')
   try {

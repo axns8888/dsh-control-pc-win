@@ -129,7 +129,7 @@ assert.deepEqual(unit.atOk.at, { x: -320, y: 480 });
 assert.equal(unit.atFail.at, undefined, 'Failed cursor sampling must omit at');
 
 // 2. Live MCP server schema & health contract verification (no physical input)
-const env = { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_LANE: 'off' };
+const env = { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_LANE: 'off' };
 const client = new McpTestClient(process.execPath, [path.join(root, 'mcp', 'server.mjs')], { env });
 let liveHealth;
 try {
@@ -137,11 +137,11 @@ try {
   const listed = (await client.request('tools/list')).tools;
   const byName = new Map(listed.map(t => [t.name, t]));
   for (const short of ['click', 'double_click', 'move', 'drag', 'scroll', 'element_info', 'move_window']) {
-    const tool = byName.get(`windows_computer_use_${short}`);
+    const tool = byName.get(`dsh_control_windows_${short}`);
     assert.ok(tool, `Missing tool ${short}`);
     assert.match(tool.description, /physical/i, `${short} advertised description must mention physical pixels`);
     assert.match(tool.description, /not DPI-scaled/i, `${short} advertised description must state not DPI-scaled`);
-    const described = JSON.parse((await client.call('windows_computer_use_tools', { operation: 'describe', names: [short] })).content[0].text);
+    const described = JSON.parse((await client.call('dsh_control_windows_tools', { operation: 'describe', names: [short] })).content[0].text);
     assert.match(described.description, /physical/i, `${short} full description must mention physical pixels`);
     if (short !== 'drag') {
       assert.match(described.inputSchema.properties.x.description, /physical/i, `${short}.x schema must mention physical pixels`);
@@ -153,10 +153,10 @@ try {
       assert.match(described.description, /CSS/i, `${short} must contrast browserTab CSS viewport pixels`);
     }
   }
-  const healthTool = byName.get('windows_computer_use_health');
+  const healthTool = byName.get('dsh_control_windows_health');
   assert.match(healthTool.description, /dpiScale/i);
 
-  const healthResp = await client.call('windows_computer_use_health', {});
+  const healthResp = await client.call('dsh_control_windows_health', {});
   assert.notEqual(healthResp.isError, true, JSON.stringify(healthResp));
   liveHealth = JSON.parse(healthResp.content[0].text);
   assert.equal(liveHealth.coordinateSpace, 'physical-pixels');

@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, normalizeSettings } from '../mcp/settings.mjs';
 assert.equal(normalizeSettings({stopShortcut:'Alt+Ctrl+K'}).stopShortcut,'Ctrl+Alt+K');
 for(const stopShortcut of ['Esc','Ctrl','Ctrl+Ctrl+K','F25','Ctrl+😀',null])assert.throws(()=>normalizeSettings({stopShortcut}));
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-takeover-native-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-takeover-native-'));
 const configFile = path.join(root, 'settings.json'), stateFile = path.join(root, 'state.json');
 async function saveConfig(value) {
   const temporary = configFile + '.test-pending';
@@ -30,7 +30,7 @@ async function saveConfig(value) {
 await saveConfig({ ...DEFAULT_SETTINGS, indicatorEnabled: false, indicatorIdleMs: 200 });
 const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 // Where helpers keep DSH's window as it was while they shrink it.
-const hostMarker=path.join(root,'host-window.txt');process.env.WCU_HOST_WINDOW_MARKER=hostMarker;
+const hostMarker=path.join(root,'host-window.txt');process.env.DSHCW_HOST_WINDOW_MARKER=hostMarker;
 // Settings are watched concurrently; publish complete JSON with an atomic rename.
 const control = new TakeoverControl({ powershell, configFile, stateFile, testMode: true });
 control.disabledForTest = false;
@@ -45,17 +45,17 @@ try {
     const flag=path.join(root,'host-step-back');
     const host=spawn(powershell,['-NoProfile','-ExecutionPolicy','Bypass','-File',fileURLToPath(new URL('./takeover-host-window.ps1',import.meta.url)),'-Flag',flag],{windowsHide:true,stdio:['ignore','pipe','pipe']});
     let out='',err='';host.stdout.on('data',data=>{out+=data});host.stderr.on('data',data=>{err+=data});
-    const saved={pid:process.env.WCU_HOST_UI_PID,exe:process.env.WCU_HOST_UI_EXE};let onTopShown=false;
+    const saved={pid:process.env.DSHCW_HOST_UI_PID,exe:process.env.DSHCW_HOST_UI_EXE};let onTopShown=false;
     const until=async(test,what,ms=3000,detail=()=>'')=>{const end=Date.now()+ms;for(;;){const value=await test();if(value)return value;if(Date.now()>end)throw Error(what+' '+detail());await pause(30);}};
     try{
-      const line=()=>/WCU_TEST_HOST (\{.*\})/.exec(out);
+      const line=()=>/DSHCW_TEST_HOST (\{.*\})/.exec(out);
       await until(()=>line()||host.exitCode!==null,'The test host window did not start',20000);
       if(!line())throw Error('The test host window did not start: '+out+err);
       const {hwnd,exe}=JSON.parse(line()[1]);
       const window=()=>control.command('test_window',{hwnd});
       const before=await window();
       assert.equal(before.topmost,false);
-      process.env.WCU_HOST_UI_PID=String(host.pid);process.env.WCU_HOST_UI_EXE=exe;
+      process.env.DSHCW_HOST_UI_PID=String(host.pid);process.env.DSHCW_HOST_UI_EXE=exe;
       await saveConfig({...DEFAULT_SETTINGS,desktopTarget:'quiet',indicatorEnabled:false,cursorIndicatorEnabled:false,indicatorIdleMs:200,compactWindowEnabled:true});await control.sync();
       // Less disruption: the user keeps working on the screen, so the window stays as it is.
       await control.begin();await pause(400);
@@ -103,7 +103,7 @@ try {
       assert.equal(after.topmost,false,'No longer on top after the turn');
       for(const side of ['x','y','width','height'])assert.ok(Math.abs(after[side]-before[side])<=2,`Back in place (${side}): `+JSON.stringify({before,after}));
     }finally{
-      for(const [name,value] of [['WCU_HOST_UI_PID',saved.pid],['WCU_HOST_UI_EXE',saved.exe]])if(value===undefined)delete process.env[name];else process.env[name]=value;
+      for(const [name,value] of [['DSHCW_HOST_UI_PID',saved.pid],['DSHCW_HOST_UI_EXE',saved.exe]])if(value===undefined)delete process.env[name];else process.env[name]=value;
       if(host.exitCode===null)host.kill();
     }
     await saveConfig({ ...DEFAULT_SETTINGS, indicatorEnabled: false, indicatorIdleMs: 200 });await control.sync();
@@ -115,18 +115,18 @@ try {
     const flag=path.join(root,'host-step-back-max');
     const host=spawn(powershell,['-NoProfile','-ExecutionPolicy','Bypass','-File',fileURLToPath(new URL('./takeover-host-window.ps1',import.meta.url)),'-Flag',flag,'-Maximized'],{windowsHide:true,stdio:['ignore','pipe','pipe']});
     let out='',err='';host.stdout.on('data',data=>{out+=data});host.stderr.on('data',data=>{err+=data});
-    const saved={pid:process.env.WCU_HOST_UI_PID,exe:process.env.WCU_HOST_UI_EXE};
+    const saved={pid:process.env.DSHCW_HOST_UI_PID,exe:process.env.DSHCW_HOST_UI_EXE};
     const until=async(test,what,ms=3000)=>{const end=Date.now()+ms;for(;;){const value=await test();if(value)return value;if(Date.now()>end)throw Error(what);await pause(30);}};
     const others=[];
     try{
-      const line=()=>/WCU_TEST_HOST (\{.*\})/.exec(out);
+      const line=()=>/DSHCW_TEST_HOST (\{.*\})/.exec(out);
       await until(()=>line()||host.exitCode!==null,'The test host window did not start',20000);
       if(!line())throw Error('The test host window did not start: '+out+err);
       const {hwnd,exe}=JSON.parse(line()[1]);
       const window=()=>control.command('test_window',{hwnd});
       await until(async()=>(await window()).zoomed,'The test host window must start maximized');
       const before=await window();
-      process.env.WCU_HOST_UI_PID=String(host.pid);process.env.WCU_HOST_UI_EXE=exe;
+      process.env.DSHCW_HOST_UI_PID=String(host.pid);process.env.DSHCW_HOST_UI_EXE=exe;
       await saveConfig({...DEFAULT_SETTINGS,desktopTarget:'fast',indicatorEnabled:false,cursorIndicatorEnabled:false,indicatorIdleMs:200,compactWindowEnabled:true});await control.sync();
       await control.begin();
       await until(async()=>{const status=await control.command('status');return status.hostCompactWindow===hwnd&&!(await window()).zoomed;},'The maximized DSH window must shrink');
@@ -164,7 +164,7 @@ try {
       for(const side of ['x','y','width','height'])assert.ok(Math.abs(recovered[side]-before[side])<=2,`Back in place (${side}): `+JSON.stringify({before,recovered}));
     }finally{
       for(const other of others)await other.close().catch(()=>{});
-      for(const [name,value] of [['WCU_HOST_UI_PID',saved.pid],['WCU_HOST_UI_EXE',saved.exe]])if(value===undefined)delete process.env[name];else process.env[name]=value;
+      for(const [name,value] of [['DSHCW_HOST_UI_PID',saved.pid],['DSHCW_HOST_UI_EXE',saved.exe]])if(value===undefined)delete process.env[name];else process.env[name]=value;
       if(host.exitCode===null)host.kill();
     }
     await saveConfig({ ...DEFAULT_SETTINGS, indicatorEnabled: false, indicatorIdleMs: 200 });await control.sync();
@@ -303,7 +303,7 @@ try {
   const probeExit=new Promise((resolve,reject)=>{probe.once('error',reject);probe.once('close',code=>resolve(code));});
   try{
     const readyUntil=Date.now()+15000;
-    while(!probeOutput.includes('WCU_PROBE_READY')){if(probe.exitCode!==null||Date.now()>readyUntil)throw Error('Cancellation probe did not become ready: '+probeError);await new Promise(r=>setTimeout(r,20));}
+    while(!probeOutput.includes('DSHCW_PROBE_READY')){if(probe.exitCode!==null||Date.now()>readyUntil)throw Error('Cancellation probe did not become ready: '+probeError);await new Promise(r=>setTimeout(r,20));}
     const blockStarted=Date.now(),blocked=control.command('test_block_ui_stop',{milliseconds:1500});
     await new Promise(r=>setTimeout(r,180));probe.stdin.end('check\n');
     const status=await Promise.race([probeExit,new Promise(resolve=>setTimeout(()=>resolve('timeout'),800))]);

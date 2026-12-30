@@ -459,7 +459,7 @@ function bidiResourceType(params) {
 
 const fail = (code, detail) => { throw new Error(`${code}: ${detail}`); };
 const check = request => { if (request?.cancelled) fail('COMPUTER_USE_CANCELLED', 'cancelled'); };
-const BIDI_PASSTHROUGH_ERROR_RE = /^(?:BROWSER_ELEMENT_STALE\b|BROWSER_TIMEOUT\b|BROWSER_DISCONNECTED\b|WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED\b)/;
+const BIDI_PASSTHROUGH_ERROR_RE = /^(?:BROWSER_ELEMENT_STALE\b|BROWSER_TIMEOUT\b|BROWSER_DISCONNECTED\b|DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED\b)/;
 function isBidiPassthroughError(error) {
   const code = typeof error?.code === 'string' ? error.code : '';
   const msg = String(error?.message ?? '');
@@ -1662,9 +1662,9 @@ export function geckoStartError(kind, { executable, code, error, stderr = '', la
 // The Windows default browser first when it is a Firefox-family one (its
 // ProgId), then App Paths; do not require firefox.exe or browserName=firefox.
 export async function discoverGecko(env = process.env, progId, query = regQuery) {
-  if (env.WCU_BROWSER_EXE) {
-    const app = geckoApplication(env.WCU_BROWSER_EXE);
-    if (!app) fail('BROWSER_ENGINE_MISMATCH', 'WCU_BROWSER_EXE has no Firefox-family application.ini ID');
+  if (env.DSHCW_BROWSER_EXE) {
+    const app = geckoApplication(env.DSHCW_BROWSER_EXE);
+    if (!app) fail('BROWSER_ENGINE_MISMATCH', 'DSHCW_BROWSER_EXE has no Firefox-family application.ini ID');
     return app;
   }
   const candidates = [];
@@ -1818,7 +1818,7 @@ export async function launchGecko({ executable, root, downloadDir, headless = tr
   let effectiveDownloadDir;
   let child;
   try {
-    effectiveDownloadDir = path.resolve(downloadDir || env.WCU_BROWSER_DOWNLOADS || path.join(pluginDataRoot(env), 'downloads'));
+    effectiveDownloadDir = path.resolve(downloadDir || env.DSHCW_BROWSER_DOWNLOADS || path.join(pluginDataRoot(env), 'downloads'));
     mkdirSync(effectiveDownloadDir, { recursive: true });
     const prefs = {
       ...FIREFOX_PREFS,
@@ -1945,7 +1945,7 @@ export class BidiBrowserLane {
     this.env = env; this.connection = connection; this.executable = executable; this.progId = progId; this.trace = trace;
     this.key = 'b' + randomBytes(8).toString('hex'); this.tabs = new Map(); this.contexts = new Map(); this.childContextToParent = new Map(); this.treeBaselines = new Map();
     this.nextId = 0; this._dialogSeq = 0; this.queue = Promise.resolve(); this.stopping = false; this.seriesActive = () => false;
-    this.downloadDir = path.resolve(env.WCU_BROWSER_DOWNLOADS || path.join(pluginDataRoot(env), 'downloads'));
+    this.downloadDir = path.resolve(env.DSHCW_BROWSER_DOWNLOADS || path.join(pluginDataRoot(env), 'downloads'));
     this.downloadDirConfigured = false;
     this.downloadEventsSupported = false;
     this.onVerifiedDownload = null;
@@ -2626,28 +2626,28 @@ export class BidiBrowserLane {
   async ensure(request) {
     check(request);
     if (this.stopping) fail('BROWSER_DISCONNECTED', 'lane is stopping');
-    if (this.env.WCU_BROWSER_LANE === 'off') fail('BROWSER_LANE_UNAVAILABLE', 'browser lane is disabled');
+    if (this.env.DSHCW_BROWSER_LANE === 'off') fail('BROWSER_LANE_UNAVAILABLE', 'browser lane is disabled');
     if (this.launching) { const connection = await this.launching; check(request); return connection; }
     if (this.connection?.closed) fail('BROWSER_DISCONNECTED', 'restart lane after disconnect; mutation replay is unsafe');
     if (this.connection) return this.connection;
     this.launching ??= (async () => {
-      let endpoint = this.env.WCU_BROWSER_BIDI_URL;
+      let endpoint = this.env.DSHCW_BROWSER_BIDI_URL;
       if (!endpoint) {
-        if (this.env.WCU_BROWSER_SIGNIN === '1' && this.env.WCU_BROWSER_SIGNIN_MODE === 'allowlist') {
+        if (this.env.DSHCW_BROWSER_SIGNIN === '1' && this.env.DSHCW_BROWSER_SIGNIN_MODE === 'allowlist') {
           fail('BROWSER_SIGNIN_ALLOWLIST_UNSUPPORTED_IN_FIREFOX', 'Site-selected Keep sign-ins (allowlist) is only supported on Chromium browsers (Chrome, Edge, or custom Chromium); choose Chrome or Edge, or switch Keep sign-ins scope to All sites / turn Keep sign-ins off.');
         }
         this.executable ??= await discoverGecko(this.env, this.progId);
-        if (!this.executable) fail('BROWSER_LANE_UNAVAILABLE', 'no registered Firefox-family application found; set WCU_BROWSER_EXE');
+        if (!this.executable) fail('BROWSER_LANE_UNAVAILABLE', 'no registered Firefox-family application found; set DSHCW_BROWSER_EXE');
         // Always headless: a visible Gecko window that never takes the
         // foreground is not verified yet. Settings turn 显示浏览器窗口 off for
         // Firefox, and health and list_windows report visible:false.
         mkdirSync(this.downloadDir, { recursive: true });
         this.owned = await launchGecko({
           executable: this.executable.path,
-          root: this.env.WCU_BROWSER_PROFILE || path.join(pluginDataRoot(this.env), 'agent-browser'),
+          root: this.env.DSHCW_BROWSER_PROFILE || path.join(pluginDataRoot(this.env), 'agent-browser'),
           downloadDir: this.downloadDir,
           headless: true,
-          keep: this.env.WCU_BROWSER_SIGNIN === '1',
+          keep: this.env.DSHCW_BROWSER_SIGNIN === '1',
           trace: this.trace,
           env: this.env,
         });
@@ -2989,7 +2989,7 @@ export class BidiBrowserLane {
       }
       return { reason: 'quiet', transientNotices: [] };
     } catch (error) {
-      if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
+      if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
       if (!tab.dialog && !tab.closed) await this.untilPrompt(tab, () => delay(20));
       return { reason: 'fallback_delay', transientNotices: [] };
     }
@@ -3045,7 +3045,7 @@ export class BidiBrowserLane {
       const res = await this.untilPrompt(tab, () => this.call(tab, domDocumentState, [], undefined, request, timeoutMs));
       if (res && typeof res === 'object' && typeof res.url === 'string') live = res;
     } catch (error) {
-      if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
+      if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
       // Navigation/context swap during script evaluation may throw; fall back to browsingContext.getTree below.
     }
     if (tab.dialog) {
@@ -3161,7 +3161,7 @@ export class BidiBrowserLane {
   }
   async batchState(args = {}, request) {
     check(request);
-    if (this.env.WCU_BROWSER_LANE === 'off') fail('BROWSER_LANE_UNAVAILABLE', 'browser lane is disabled');
+    if (this.env.DSHCW_BROWSER_LANE === 'off') fail('BROWSER_LANE_UNAVAILABLE', 'browser lane is disabled');
     const budget = Number.isFinite(args?.timeoutMs) ? Math.max(1, Math.min(15000, Math.floor(args.timeoutMs))) : 15000;
     const deadlineAt = Date.now() + budget;
     const rem = () => {
@@ -3689,7 +3689,7 @@ export class BidiBrowserLane {
         rootTreeNode = tree.contexts.find(c => c && c.context === tab.context) ?? null;
       }
     } catch (error) {
-      if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
+      if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
       treeFetchFailed = true;
       if (totalIframes > 0) {
         const reason = isBidiTimeoutError(error) ? 'frame_timeout' : 'frame_read_failed';
@@ -3764,7 +3764,7 @@ export class BidiBrowserLane {
             }
             return { child, res, entries: validation.entries };
           } catch (error) {
-            if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
+            if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
             return { child, res: null, failReason: isBidiTimeoutError(error) ? 'frame_timeout' : 'frame_read_failed' };
           }
         });
@@ -4038,7 +4038,7 @@ export class BidiBrowserLane {
     try {
       extracted = await this.untilPrompt(tab, () => this.call(tab, domExtractContent, [{ maxChars: 24000 }], undefined, request));
     } catch (error) {
-      if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
+      if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
       extracted = null;
     }
     if (tab.dialog) return this.dialogResult(tab, action);
@@ -4326,7 +4326,7 @@ export class BidiBrowserLane {
       try {
         cur = await this.readDocumentState(tab, request);
       } catch (error) {
-        if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
+        if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(error?.message ?? ''))) throw error;
         if (tab.closed) fail('BROWSER_TAB_CLOSED', 'The page closed during scroll_until.');
         if (tab.dialog) fail('BROWSER_DIALOG_OPEN', `a JavaScript ${tab.dialog.type} opened during scroll_until`);
         return { changed: true, result: makePageChangedResult(null, scrollsDone) };
@@ -4379,7 +4379,7 @@ export class BidiBrowserLane {
           else await this.call(tab, scrollPageBy, [0, deltaY], undefined, request);
         });
       } catch (error) {
-        if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED|BROWSER_ELEMENT_STALE)/.test(String(error?.message ?? ''))) throw error;
+        if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED|BROWSER_ELEMENT_STALE)/.test(String(error?.message ?? ''))) throw error;
         const navAfterErr = await detectNavChange(scrollsPerformed + 1);
         if (navAfterErr.changed) return navAfterErr.result;
         throw error;
@@ -4547,7 +4547,7 @@ export class BidiBrowserLane {
     return result;
   }
   async runPage(action, args, request) {
-    if (this.env.WCU_BROWSER_LANE === 'off') fail('BROWSER_LANE_UNAVAILABLE', 'browser lane is disabled');
+    if (this.env.DSHCW_BROWSER_LANE === 'off') fail('BROWSER_LANE_UNAVAILABLE', 'browser lane is disabled');
     const baseConflictKeys = action === 'element_info'
       ? ['windowTitle', 'processId', 'nativeWindowHandle']
       : ['windowTitle', 'processId', 'nativeWindowHandle', 'x', 'y'];
@@ -4634,7 +4634,7 @@ export class BidiBrowserLane {
             try {
               result.screenshot = await this.screenshot(tab, args.maxWidth, request, shotOpts);
             } catch (captureError) {
-              if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(captureError?.message ?? ''))) throw captureError;
+              if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(captureError?.message ?? ''))) throw captureError;
               result.meta.captureError = captureError?.message || String(captureError);
             }
           }
@@ -4656,7 +4656,7 @@ export class BidiBrowserLane {
           try {
             result.screenshot = await this.screenshot(tab, args.maxWidth, request, shotOpts);
           } catch (captureError) {
-            if (/^(?:WCU_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(captureError?.message ?? ''))) throw captureError;
+            if (/^(?:DSHCW_|BROWSER_POLICY|COMPUTER_USE_CANCELLED)/.test(String(captureError?.message ?? ''))) throw captureError;
             result.meta.captureError = captureError?.message || String(captureError);
           }
         }
@@ -6235,9 +6235,9 @@ export class BidiBrowserLane {
     };
   }
   async annotateWindows(result) {
-    if (this.env.WCU_BROWSER_LANE === 'off') return result;
+    if (this.env.DSHCW_BROWSER_LANE === 'off') return result;
     if (this.launching) await this.launching;
-    if (this.env.WCU_BROWSER_BIDI_URL) await this.ensure();
+    if (this.env.DSHCW_BROWSER_BIDI_URL) await this.ensure();
     if (this.connection && !this.connection.closed) await this.refresh();
     result.browserLane = {
       browsers: this.connection && !this.connection.closed ? [{
@@ -6250,23 +6250,23 @@ export class BidiBrowserLane {
         newTab: `${this.key}:new-tab`,
         tabs: [...this.tabs.values()].map(tab => this.describe(tab)),
       }] : [],
-      use: 'set_value elementId new-tab with URL opens a background Gecko tab. DOM outline is heuristic. The Firefox that the plugin starts is headless (no window); WCU_BROWSER_BIDI_URL connects an explicitly configured endpoint.',
+      use: 'set_value elementId new-tab with URL opens a background Gecko tab. DOM outline is heuristic. The Firefox that the plugin starts is headless (no window); DSHCW_BROWSER_BIDI_URL connects an explicitly configured endpoint.',
     };
     for (const window of result.windows ?? []) if (this.owned?.child.pid && window.processId === this.owned.child.pid && window.className === 'MozillaWindowClass') window.browser = this.key;
     return result;
   }
   async health() {
-    if (!this.env.WCU_BROWSER_BIDI_URL) this.executable ??= await discoverGecko(this.env, this.progId);
+    if (!this.env.DSHCW_BROWSER_BIDI_URL) this.executable ??= await discoverGecko(this.env, this.progId);
     return {
-      enabled: this.env.WCU_BROWSER_LANE !== 'off',
+      enabled: this.env.DSHCW_BROWSER_LANE !== 'off',
       app: 'firefox',
       resolvedApp: 'firefox',
       backend: 'bidi',
       experimental: true,
       agentBrowser: this.executable?.path ?? null,
-      configuredEndpoint: Boolean(this.env.WCU_BROWSER_BIDI_URL),
-      visible: this.env.WCU_BROWSER_BIDI_URL ? null : false,
-      keepSignIns: this.env.WCU_BROWSER_SIGNIN === '1',
+      configuredEndpoint: Boolean(this.env.DSHCW_BROWSER_BIDI_URL),
+      visible: this.env.DSHCW_BROWSER_BIDI_URL ? null : false,
+      keepSignIns: this.env.DSHCW_BROWSER_SIGNIN === '1',
       connected: this.connection && !this.connection.closed ? [{ id: this.key, source: this.owned ? 'agent' : 'configured' }] : [],
       capabilities: {
         fileUpload: true,
@@ -6274,7 +6274,7 @@ export class BidiBrowserLane {
         screenshotResize: true,
         screenshotSkipIfUnchanged: true,
         mutationNetworkSettle: true,
-        downloadDirIsolation: Boolean(this.connection ? this.downloadDirConfigured : !this.env.WCU_BROWSER_BIDI_URL),
+        downloadDirIsolation: Boolean(this.connection ? this.downloadDirConfigured : !this.env.DSHCW_BROWSER_BIDI_URL),
         downloadStart: this.connection ? Boolean(this.downloadEventsSupported && this.downloadDirConfigured) : 'requires_bidi_download_events',
       },
       limitations: ['automatic Firefox launch runs headless because visible startup can take keyboard focus on Windows', 'DOM outline', 'one session per browser; no sharing or reconnect broker', 'no indicator'],
@@ -6286,7 +6286,7 @@ export class BidiBrowserLane {
     if (this.connection && !this.connection.closed && this.owned) {
       // browser.close asks Gecko to flush cookies. Always restrict to our child.
       await this.connection.send('browser.close', {}, 3000).catch(() => {});
-      const graceMs = (this.owned.keep || this.env.WCU_BROWSER_SIGNIN === '1') ? 8000 : 1500;
+      const graceMs = (this.owned.keep || this.env.DSHCW_BROWSER_SIGNIN === '1') ? 8000 : 1500;
       const ac = new AbortController();
       try {
         await Promise.race([this.owned.exit, delay(graceMs, undefined, { ref: false, signal: ac.signal }).catch(() => {})]);

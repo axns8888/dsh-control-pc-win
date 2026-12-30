@@ -5,13 +5,13 @@ import { DESKTOP_ONLY_TOOLS, pruneToolSchemaForComponents } from './catalog.mjs'
 import { assertNoReparsePointsOnPrefix, pluginDataRoot } from './data-paths.mjs';
 import { trustedRequest } from './diagnostics.mjs';
 import { validateExplicitDataDir } from './harness-brand.mjs';
-import { isWincuTool } from './policy.mjs';
+import { isDshcwTool } from './policy.mjs';
 import { buildServerInstructions, enabledToolsForSettings, normalizeSettings } from './settings.mjs';
 
-export const SESSION_TOOLS_ROUTE = '/dsh-computer-use-win/api/session-tools';
+export const SESSION_TOOLS_ROUTE = '/dsh-control-windows/api/session-tools';
 export const LAST_CHAT_CHOICE_FILENAME = 'last-chat-choice.json';
-export const WINCU_OPS_SUBCOMMANDS = Object.freeze(['doctor', 'pause', 'resume', 'workflows', 'wf']);
-export const DESKTOP_ENGINES = Object.freeze(['wincu', 'official']);
+export const DSHCW_OPS_SUBCOMMANDS = Object.freeze(['doctor', 'pause', 'resume', 'workflows', 'wf']);
+export const DESKTOP_ENGINES = Object.freeze(['dshcw', 'official']);
 export const OFFICIAL_CUA_PROMPT_SECTION = 'computer-use:dsh-cua';
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_LAST_CHOICE_BYTES = 128 * 1024;
@@ -31,7 +31,7 @@ export const isOfficialCuaTool = name => {
 export const normalizeDesktopEngine = value => {
   const s = String(value ?? '').trim().toLowerCase();
   if (s === 'official' || s === 'deepseek' || s === 'cua' || s === 'builtin') return 'official';
-  if (s === 'wincu' || s === 'plugin' || s === 'enhanced') return 'wincu';
+  if (s === 'dshcw' || s === 'plugin' || s === 'enhanced') return 'dshcw';
   return null;
 };
 
@@ -40,7 +40,7 @@ export function normalizeLastChatChoice(raw) {
   if (typeof raw.computerUse !== 'boolean' || typeof raw.browser !== 'boolean' || typeof raw.controlEnabled !== 'boolean') {
     return null;
   }
-  const desktopEngine = normalizeDesktopEngine(raw.desktopEngine) ?? 'wincu';
+  const desktopEngine = normalizeDesktopEngine(raw.desktopEngine) ?? 'dshcw';
   const updatedAt = Number.isSafeInteger(raw.updatedAt) && raw.updatedAt > 0 ? raw.updatedAt : 0;
   return {
     schemaVersion: 1,
@@ -57,7 +57,7 @@ function normalizeSessionBaselineEntry(raw) {
   if (typeof raw.computerUse !== 'boolean' || typeof raw.browser !== 'boolean' || typeof raw.controlEnabled !== 'boolean') {
     return null;
   }
-  const desktopEngine = normalizeDesktopEngine(raw.desktopEngine) ?? 'wincu';
+  const desktopEngine = normalizeDesktopEngine(raw.desktopEngine) ?? 'dshcw';
   const pinnedAt = Number.isSafeInteger(raw.pinnedAt) && raw.pinnedAt > 0 ? raw.pinnedAt : 0;
   return {
     computerUse: raw.computerUse,
@@ -215,12 +215,12 @@ export function clearLastChatChoice(options = {}) {
 
 function makeRawOverride(computerUse, browser, desktopEngine = null, controlEnabled) {
   const out = { computerUse, browser };
-  if (desktopEngine === 'wincu' || desktopEngine === 'official') out.desktopEngine = desktopEngine;
+  if (desktopEngine === 'dshcw' || desktopEngine === 'official') out.desktopEngine = desktopEngine;
   if (typeof controlEnabled === 'boolean') out.controlEnabled = controlEnabled;
   return out;
 }
 
-export function parseWincuOpsSubcommand(rawArgs) {
+export function parseDshcwOpsSubcommand(rawArgs) {
   const trimmed = String(rawArgs ?? '').trim();
   if (!trimmed) return null;
   const match = /^([a-zA-Z_-]+)(?:\s+([\s\S]*))?$/.exec(trimmed);
@@ -239,14 +239,14 @@ export function parseWincuOpsSubcommand(rawArgs) {
   return null;
 }
 
-export const parseWincuOpsCommand = parseWincuOpsSubcommand;
+export const parseDshcwOpsCommand = parseDshcwOpsSubcommand;
 
-export function formatWincuCommandBlock(payload) {
+export function formatDshcwCommandBlock(payload) {
   const json = JSON.stringify(payload ?? {}).replaceAll('-->', '--\\u003e');
-  return `<!--wcu-cmd:v1:${json}-->`;
+  return `<!--dshcw-cmd:v1:${json}-->`;
 }
 
-export const shortWincuName = name => String(name ?? '').replace(/^(?:mcp__[^_]+__|web:)?windows_computer_use_/, '');
+export const shortDshcwName = name => String(name ?? '').replace(/^(?:mcp__[^_]+__|web:)?dsh_control_windows_/, '');
 
 // Per-conversation choices apply only while the chat switch is turned on in
 // settings. Turned off, every conversation follows the settings; the choices
@@ -264,7 +264,7 @@ export const chatStartsOn = (globalSettings = {}) => globalSettings?.chatDefault
 export function effectiveSessionView(override, globalSettings = {}, fallback, { officialCuaAvailable = false } = {}) {
   const globalComputerUse = Boolean(globalSettings?.computerUseEnabled ?? true);
   const globalBrowser = Boolean(globalSettings?.browserEnabled ?? true);
-  const globalDesktopEngine = normalizeDesktopEngine(globalSettings?.desktopEngine) ?? 'wincu';
+  const globalDesktopEngine = normalizeDesktopEngine(globalSettings?.desktopEngine) ?? 'dshcw';
   const officialAvailable = Boolean(officialCuaAvailable);
   const active = sessionChoicesActive(globalSettings);
   const overrideComputerUse = typeof override?.computerUse === 'boolean' ? override.computerUse : null;
@@ -276,35 +276,35 @@ export function effectiveSessionView(override, globalSettings = {}, fallback, { 
   const defaultBrowser = typeof fallback?.browser === 'boolean' ? fallback.browser : startsOn;
   const defaultDesktopEngine = normalizeDesktopEngine(fallback?.desktopEngine) ?? globalDesktopEngine;
   const desktopEngine = active ? (overrideDesktopEngine ?? defaultDesktopEngine) : globalDesktopEngine;
-  // Keep the last CUWin combination independent of both the master and the selected engine.
-  const savedWincuDesktop = overrideComputerUse ?? defaultComputerUse;
-  const savedWincuBrowser = overrideBrowser ?? defaultBrowser;
+  // Keep the last DshControlPcWin combination independent of both the master and the selected engine.
+  const savedDshcwDesktop = overrideComputerUse ?? defaultComputerUse;
+  const savedDshcwBrowser = overrideBrowser ?? defaultBrowser;
   const inherited = overrideComputerUse === null && overrideBrowser === null && !overrideDesktopEngine
     ? fallback?.controlEnabled : undefined;
   const master = override?.controlEnabled ?? inherited;
   const enabled = !active || (typeof master === 'boolean' ? master
-    : (desktopEngine === 'official' ? savedWincuDesktop : savedWincuDesktop || savedWincuBrowser));
-  const wantsDesktop = enabled && (!active || desktopEngine === 'official' || savedWincuDesktop);
+    : (desktopEngine === 'official' ? savedDshcwDesktop : savedDshcwDesktop || savedDshcwBrowser));
+  const wantsDesktop = enabled && (!active || desktopEngine === 'official' || savedDshcwDesktop);
   let effectiveDesktopEngine = 'none';
   if (wantsDesktop) {
     if (desktopEngine === 'official') {
       // Losing the selected provider is not consent to give another provider control.
       effectiveDesktopEngine = officialAvailable ? 'official' : 'none';
     } else if (globalComputerUse) {
-      effectiveDesktopEngine = 'wincu';
+      effectiveDesktopEngine = 'dshcw';
     } else if (!active && officialAvailable) {
-      // When the chat switch is hidden and the user disabled CUWin desktop globally,
+      // When the chat switch is hidden and the user disabled DshControlPcWin desktop globally,
       // never interfere with DSH's own built-in CUA.
       effectiveDesktopEngine = 'official';
     }
   }
-  const wincuDesktop = effectiveDesktopEngine === 'wincu';
+  const dshcwDesktop = effectiveDesktopEngine === 'dshcw';
   const officialDesktop = effectiveDesktopEngine === 'official';
   return {
-    computerUse: wincuDesktop || officialDesktop,
+    computerUse: dshcwDesktop || officialDesktop,
     // Keep the saved browser flag for the return trip, never grant both engines.
-    enabled, savedWincuDesktop, savedWincuBrowser,
-    browser: enabled && desktopEngine === 'wincu' && !officialDesktop && globalBrowser && (!active || savedWincuBrowser),
+    enabled, savedDshcwDesktop, savedDshcwBrowser,
+    browser: enabled && desktopEngine === 'dshcw' && !officialDesktop && globalBrowser && (!active || savedDshcwBrowser),
     globalComputerUse,
     globalBrowser,
     // The recorded choices themselves, so a client that shows the switch can
@@ -320,7 +320,7 @@ export function effectiveSessionView(override, globalSettings = {}, fallback, { 
     globalDesktopEngine,
     overrideDesktopEngine,
     defaultDesktopEngine,
-    wincuDesktop,
+    dshcwDesktop,
     officialDesktop,
     officialCuaAvailable: officialAvailable,
     paused: !active,
@@ -334,10 +334,10 @@ function parseBoolToken(token) {
   return undefined;
 }
 
-export function parseWincuCommandArgs(rawArgs, currentState = {}, globalSettings) {
+export function parseDshcwCommandArgs(rawArgs, currentState = {}, globalSettings) {
   const trimmed = String(rawArgs ?? '').trim();
   if (!trimmed) return null;
-  if (parseWincuOpsSubcommand(trimmed)) return null;
+  if (parseDshcwOpsSubcommand(trimmed)) return null;
   const baseCU = currentState?.computerUse === null || typeof currentState?.computerUse === 'boolean' ? currentState.computerUse : null;
   const baseBR = currentState?.browser === null || typeof currentState?.browser === 'boolean' ? currentState.browser : null;
   const baseEngine = normalizeDesktopEngine(currentState?.desktopEngine);
@@ -398,17 +398,17 @@ export function parseWincuCommandArgs(rawArgs, currentState = {}, globalSettings
     const next = !(currentCU || currentBR);
     return makeRawOverride(next, next, baseEngine);
   }
-  if (lower === 'official' || lower === 'wincu') {
+  if (lower === 'official' || lower === 'dshcw') {
     return hasMaster ? makeRawOverride(baseCU, baseBR, lower, true) : makeRawOverride(true, baseBR, lower);
   }
 
-  const engineMatch = /^(?:engine|desktop-engine|desktopengine)\s+(wincu|official|deepseek|cua|builtin|plugin|enhanced)$/i.exec(trimmed);
+  const engineMatch = /^(?:engine|desktop-engine|desktopengine)\s+(dshcw|official|deepseek|cua|builtin|plugin|enhanced)$/i.exec(trimmed);
   if (engineMatch) {
     const engine = normalizeDesktopEngine(engineMatch[1]);
     return engine ? makeRawOverride(baseCU, baseBR, engine, master) : null;
   }
 
-  const desktopEngineMatch = /^(?:desktop|computer-use|computeruse|cu)\s+(wincu|official|deepseek|cua|builtin|plugin|enhanced)$/i.exec(trimmed);
+  const desktopEngineMatch = /^(?:desktop|computer-use|computeruse|cu)\s+(dshcw|official|deepseek|cua|builtin|plugin|enhanced)$/i.exec(trimmed);
   if (desktopEngineMatch) {
     const engine = normalizeDesktopEngine(desktopEngineMatch[1]);
     return engine ? makeRawOverride(hasMaster && engine === 'official' ? baseCU : true, baseBR, engine, hasMaster ? true : undefined) : null;
@@ -461,7 +461,7 @@ function replayCommand(event, state, settings, fallback) {
   const predatesDefault = settings?.chatDefault === 'off' && Number.isFinite(event.time)
     && (!settings.chatDefaultSince || event.time < settings.chatDefaultSince);
   const defaults = predatesDefault ? { computerUse: true, browser: true, controlEnabled: true } : fallback;
-  return parseWincuCommandArgs(event.data.args, defaults ? {
+  return parseDshcwCommandArgs(event.data.args, defaults ? {
     ...state,
     defaultComputerUse: defaults.computerUse,
     defaultBrowser: defaults.browser,
@@ -470,7 +470,7 @@ function replayCommand(event, state, settings, fallback) {
   } : state, settings);
 }
 
-export function foldWincuSessionEvents(events, globalSettings = {}, { excludeCommandId, excludeOpenSlashCommands, fallback } = {}) {
+export function foldDshcwSessionEvents(events, globalSettings = {}, { excludeCommandId, excludeOpenSlashCommands, fallback } = {}) {
   const doneKinds = new Map();
   for (const event of events ?? []) {
     if (event?.type === 'command/done' && event?.data?.commandId) {
@@ -479,12 +479,12 @@ export function foldWincuSessionEvents(events, globalSettings = {}, { excludeCom
   }
   let state = { computerUse: null, browser: null };
   for (const event of events ?? []) {
-    if (event?.type !== 'command/run' || event?.data?.name !== 'wincu') continue;
-    if (parseWincuOpsSubcommand(event?.data?.args)) continue;
+    if (event?.type !== 'command/run' || event?.data?.name !== 'dshcw') continue;
+    if (parseDshcwOpsSubcommand(event?.data?.args)) continue;
     const cid = event?.data?.commandId;
     if (excludeCommandId && cid === excludeCommandId) continue;
     if (cid && doneKinds.has(cid) && doneKinds.get(cid) !== 'success') continue;
-    if (excludeOpenSlashCommands && cid && !String(cid).startsWith('wcu-http-') && !doneKinds.has(cid)) continue;
+    if (excludeOpenSlashCommands && cid && !String(cid).startsWith('dshcw-http-') && !doneKinds.has(cid)) continue;
     const next = replayCommand(event, state, globalSettings, fallback);
     if (!next) continue;
     state = makeRawOverride(
@@ -497,7 +497,7 @@ export function foldWincuSessionEvents(events, globalSettings = {}, { excludeCom
   return state;
 }
 
-export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}), { isOfficialCuaAvailable = () => false, getPriorCuwinUsage = () => false } = {}) {
+export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}), { isOfficialCuaAvailable = () => false, getPriorDshControlPcWinUsage = () => false } = {}) {
   const MAX_TRACKED_COMMANDS = 64;
   const chainByState = new WeakMap();
   const createChain = () => ({
@@ -541,30 +541,30 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
   const viewSchema = {
     parse(value) {
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
-        throw new TypeError('wincu session projection view must be an object');
+        throw new TypeError('dshcw session projection view must be an object');
       }
       for (const field of ['computerUse', 'browser', 'globalComputerUse', 'globalBrowser']) {
         if (typeof value[field] !== 'boolean') {
-          throw new TypeError(`wincu session projection "${field}" must be a boolean`);
+          throw new TypeError(`dshcw session projection "${field}" must be a boolean`);
         }
       }
       for (const field of ['overrideComputerUse', 'overrideBrowser', 'overrideControlEnabled']) {
         if (value[field] !== undefined && value[field] !== null && typeof value[field] !== 'boolean') {
-          throw new TypeError(`wincu session projection "${field}" must be a boolean or null`);
+          throw new TypeError(`dshcw session projection "${field}" must be a boolean or null`);
         }
       }
-      for (const key of ['enabled', 'savedWincuDesktop', 'savedWincuBrowser', 'priorCuwinUsage']) {
+      for (const key of ['enabled', 'savedDshcwDesktop', 'savedDshcwBrowser', 'priorDshControlPcWinUsage']) {
         if (value[key] !== undefined && typeof value[key] !== 'boolean') throw new TypeError('Expected boolean for ' + key);
       }
-      const desktopEngine = normalizeDesktopEngine(value.desktopEngine) ?? 'wincu';
-      const effectiveDesktopEngine = value.effectiveDesktopEngine === 'official' || value.effectiveDesktopEngine === 'wincu' || value.effectiveDesktopEngine === 'none'
+      const desktopEngine = normalizeDesktopEngine(value.desktopEngine) ?? 'dshcw';
+      const effectiveDesktopEngine = value.effectiveDesktopEngine === 'official' || value.effectiveDesktopEngine === 'dshcw' || value.effectiveDesktopEngine === 'none'
         ? value.effectiveDesktopEngine
         : (value.computerUse ? desktopEngine : 'none');
       const overrideDesktopEngine = value.overrideDesktopEngine === undefined || value.overrideDesktopEngine === null
         ? null
         : normalizeDesktopEngine(value.overrideDesktopEngine);
       const officialCuaAvailable = typeof value.officialCuaAvailable === 'boolean' ? value.officialCuaAvailable : false;
-      const wincuDesktop = typeof value.wincuDesktop === 'boolean' ? value.wincuDesktop : (effectiveDesktopEngine === 'wincu');
+      const dshcwDesktop = typeof value.dshcwDesktop === 'boolean' ? value.dshcwDesktop : (effectiveDesktopEngine === 'dshcw');
       const officialDesktop = typeof value.officialDesktop === 'boolean' ? value.officialDesktop : (effectiveDesktopEngine === 'official');
       return {
         computerUse: value.computerUse,
@@ -575,24 +575,24 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
         overrideBrowser: value.overrideBrowser ?? null,
         overrideControlEnabled: value.overrideControlEnabled ?? null,
         enabled: value.enabled ?? (value.computerUse || value.browser),
-        savedWincuDesktop: value.savedWincuDesktop ?? value.overrideComputerUse ?? wincuDesktop,
-        savedWincuBrowser: value.savedWincuBrowser ?? value.overrideBrowser ?? value.browser,
-        priorCuwinUsage: value.priorCuwinUsage === true,
+        savedDshcwDesktop: value.savedDshcwDesktop ?? value.overrideComputerUse ?? dshcwDesktop,
+        savedDshcwBrowser: value.savedDshcwBrowser ?? value.overrideBrowser ?? value.browser,
+        priorDshControlPcWinUsage: value.priorDshControlPcWinUsage === true,
         desktopEngine,
         effectiveDesktopEngine,
         overrideDesktopEngine,
         officialCuaAvailable,
-        wincuDesktop,
+        dshcwDesktop,
         officialDesktop,
       };
     },
   };
   const view = (state) => {
     const stateView = effectiveSessionView(state, getGlobalSettings() ?? {}, undefined, { officialCuaAvailable: Boolean(isOfficialCuaAvailable?.()) });
-    return viewSchema.parse({ ...stateView, priorCuwinUsage: getPriorCuwinUsage() === true });
+    return viewSchema.parse({ ...stateView, priorDshControlPcWinUsage: getPriorDshControlPcWinUsage() === true });
   };
   return {
-    key: 'wincu',
+    key: 'dshcw',
     stateVersion: 1,
     // DSH 0.1 reads schema/view. DSH 0.2 persists raw overrides and publishes wire views.
     schema: viewSchema,
@@ -601,18 +601,18 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
     stateSchema: {
       parse(value) {
         if (!value || typeof value !== 'object' || Array.isArray(value)) {
-          throw new TypeError('Expected wincu session overrides');
+          throw new TypeError('Expected dshcw session overrides');
         }
         for (const field of ['computerUse', 'browser']) {
           if (value[field] !== null && typeof value[field] !== 'boolean') {
-            throw new TypeError(`Expected boolean or null for wincu session override "${field}"`);
+            throw new TypeError(`Expected boolean or null for dshcw session override "${field}"`);
           }
         }
         let desktopEngine = null;
         if (value.desktopEngine !== undefined && value.desktopEngine !== null) {
           desktopEngine = normalizeDesktopEngine(value.desktopEngine);
           if (!desktopEngine) {
-            throw new TypeError('Expected "wincu", "official", or null for wincu session override "desktopEngine"');
+            throw new TypeError('Expected "dshcw", "official", or null for dshcw session override "desktopEngine"');
           }
         }
         if (value.controlEnabled !== undefined && typeof value.controlEnabled !== 'boolean') throw new TypeError('Invalid controlEnabled');
@@ -679,8 +679,8 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
         return state;
       }
 
-      if (event?.type !== 'command/run' || event?.data?.name !== 'wincu') return state;
-      if (parseWincuOpsSubcommand(event?.data?.args)) return state;
+      if (event?.type !== 'command/run' || event?.data?.name !== 'dshcw') return state;
+      if (parseDshcwOpsSubcommand(event?.data?.args)) return state;
 
       const cid = typeof event?.data?.commandId === 'string' ? event.data.commandId : '';
       // Bare command/run without commandId (legacy logs and contract fixtures) has no
@@ -695,10 +695,10 @@ export function createSessionToolsProjectionUnit(getGlobalSettings = () => ({}),
       if (!parsed) return state;
 
       const chain = getChain(state);
-      const isHttp = cid.startsWith('wcu-http-');
+      const isHttp = cid.startsWith('dshcw-http-');
       // When showChatControls is off, defer slash command/run (with commandId) until
       // command/done distinguishes historical succeeded commands (kind === 'success')
-      // from newly refused commands (kind !== 'success'). HTTP wcu-http-* choices
+      // from newly refused commands (kind !== 'success'). HTTP dshcw-http-* choices
       // remain eagerly applied for paused-choice persistence.
       if (!sessionChoicesActive(global) && !isHttp) {
         trackWithCap(chain.deferredRuns, cid, {
@@ -738,7 +738,7 @@ function sessionLanes(state, defaults) {
   const usePlugin = !officialDesktop && state?.desktopEngine !== 'official';
   return {
     officialDesktop,
-    wincuDesktop: usePlugin && Boolean(state?.wincuDesktop ?? state?.computerUse ?? defaults?.computerUseEnabled),
+    dshcwDesktop: usePlugin && Boolean(state?.dshcwDesktop ?? state?.computerUse ?? defaults?.computerUseEnabled),
     browser: usePlugin && Boolean(state?.browser ?? defaults?.browserEnabled),
   };
 }
@@ -751,27 +751,27 @@ function batchTargetText(text, desktop, browser) {
 }
 
 export function sessionToolDefinitions(tools, state = {}) {
-  const { wincuDesktop, browser, officialDesktop } = sessionLanes(state);
+  const { dshcwDesktop, browser, officialDesktop } = sessionLanes(state);
   const hasOfficialTools = Array.isArray(tools) && tools.some(t => isOfficialCuaTool(t?.name));
-  if (wincuDesktop && browser && !hasOfficialTools) return tools;
+  if (dshcwDesktop && browser && !hasOfficialTools) return tools;
   const result = [];
   for (const tool of tools) {
     if (isOfficialCuaTool(tool?.name)) {
       if (officialDesktop) result.push(tool);
       continue;
     }
-    if (!isWincuTool(tool?.name)) { result.push(tool); continue; }
-    if (wincuDesktop && browser) { result.push(tool); continue; }
-    const short = shortWincuName(tool.name);
-    if (!wincuDesktop && (!browser || DESKTOP_ONLY_TOOLS.has(short))) continue;
+    if (!isDshcwTool(tool?.name)) { result.push(tool); continue; }
+    if (dshcwDesktop && browser) { result.push(tool); continue; }
+    const short = shortDshcwName(tool.name);
+    if (!dshcwDesktop && (!browser || DESKTOP_ONLY_TOOLS.has(short))) continue;
     const nextDesc = short === 'batch'
-      ? batchTargetText(tool.description, wincuDesktop, browser)
+      ? batchTargetText(tool.description, dshcwDesktop, browser)
       : tool.description;
     result.push(short === 'tools' ? tool : {
       ...tool,
       ...(nextDesc !== tool.description ? { description: nextDesc } : {}),
       parameters: pruneToolSchemaForComponents(tool.parameters, short, {
-        computerUseEnabled: wincuDesktop, browserEnabled: browser,
+        computerUseEnabled: dshcwDesktop, browserEnabled: browser,
       }),
     });
   }
@@ -781,7 +781,7 @@ export function sessionToolDefinitions(tools, state = {}) {
 export function filterAssemblyForSession(assembly, { sessionState, globalSettings = {}, sdkSectionText } = {}) {
   if (!assembly || typeof assembly !== 'object') return assembly;
   const normalizedGlobal = normalizeSettings(globalSettings);
-  const { wincuDesktop, browser, officialDesktop } = sessionLanes(sessionState, normalizedGlobal);
+  const { dshcwDesktop, browser, officialDesktop } = sessionLanes(sessionState, normalizedGlobal);
   const tools = Array.isArray(assembly.tools) ? assembly.tools : [];
   const sections = Array.isArray(assembly.sections) ? assembly.sections : [];
   const hasOfficialTools = tools.some(t => isOfficialCuaTool(t?.name));
@@ -789,13 +789,13 @@ export function filterAssemblyForSession(assembly, { sessionState, globalSetting
   const officialCuaAvailable = Boolean(sessionState?.officialCuaAvailable || hasOfficialTools || hasOfficialPromptSection);
   const stripOfficial = !officialDesktop && (hasOfficialTools || hasOfficialPromptSection);
   // DSH 0.3 renders the SDK before the assemble hook, without tools.sdkSection().
-  if (wincuDesktop !== browser) {
+  if (dshcwDesktop !== browser) {
     const sdk = sdkSectionText ?? sections.find(sec => sec?.name === 'tools:sdk')?.text;
-    const trimmed = batchTargetText(sdk, wincuDesktop, browser);
+    const trimmed = batchTargetText(sdk, dshcwDesktop, browser);
     if (trimmed !== sdk) sdkSectionText = trimmed;
   }
-  const needsCoexistenceGuidance = officialCuaAvailable && (wincuDesktop || browser);
-  if ((wincuDesktop || browser) && wincuDesktop === normalizedGlobal.computerUseEnabled
+  const needsCoexistenceGuidance = officialCuaAvailable && (dshcwDesktop || browser);
+  if ((dshcwDesktop || browser) && dshcwDesktop === normalizedGlobal.computerUseEnabled
     && browser === normalizedGlobal.browserEnabled
     && sdkSectionText === undefined
     && !stripOfficial
@@ -803,19 +803,19 @@ export function filterAssemblyForSession(assembly, { sessionState, globalSetting
     return assembly;
   }
 
-  const nextTools = sessionToolDefinitions(tools, { wincuDesktop, browser, officialDesktop, officialCuaAvailable });
+  const nextTools = sessionToolDefinitions(tools, { dshcwDesktop, browser, officialDesktop, officialCuaAvailable });
 
-  const hasMcpWincu = sections.some(sec => sec?.name === 'mcp:wincu');
+  const hasMcpDshcw = sections.some(sec => sec?.name === 'mcp:dshcw');
   const hasSdkSection = typeof sdkSectionText === 'string' && sections.some(sec => sec?.name === 'tools:sdk');
   let nextSections;
-  if (!wincuDesktop && !browser && !hasSdkSection && !stripOfficial) {
-    nextSections = sections.filter(sec => sec?.name !== 'mcp:wincu');
-  } else if (hasMcpWincu || hasSdkSection || stripOfficial) {
+  if (!dshcwDesktop && !browser && !hasSdkSection && !stripOfficial) {
+    nextSections = sections.filter(sec => sec?.name !== 'mcp:dshcw');
+  } else if (hasMcpDshcw || hasSdkSection || stripOfficial) {
     let globalInstructions = '';
     let sessionInstructions = '';
-    if (hasMcpWincu && (wincuDesktop || browser)) {
+    if (hasMcpDshcw && (dshcwDesktop || browser)) {
       const globalAllowed = enabledToolsForSettings(normalizedGlobal);
-      const sessionSettings = { ...normalizedGlobal, computerUseEnabled: wincuDesktop, browserEnabled: browser };
+      const sessionSettings = { ...normalizedGlobal, computerUseEnabled: dshcwDesktop, browserEnabled: browser };
       const sessionAllowed = enabledToolsForSettings(sessionSettings);
       globalInstructions = buildServerInstructions(normalizedGlobal, globalAllowed);
       sessionInstructions = buildServerInstructions(sessionSettings, sessionAllowed, {
@@ -830,11 +830,11 @@ export function filterAssemblyForSession(assembly, { sessionState, globalSetting
         nextSections.push({ ...sec, text: sdkSectionText });
         continue;
       }
-      if (sec?.name !== 'mcp:wincu') {
+      if (sec?.name !== 'mcp:dshcw') {
         nextSections.push(sec);
         continue;
       }
-      if (!wincuDesktop && !browser) continue;
+      if (!dshcwDesktop && !browser) continue;
       const text = typeof sec.text === 'string' ? sec.text : '';
       if (globalInstructions && text.includes(globalInstructions)) {
         if (sessionInstructions) {
@@ -860,18 +860,18 @@ const STATUS_TEXT = {
   en: {
     line: parts => `Session capabilities — ${parts.join(', ')}.`,
     desktop: 'Desktop control', browser: 'Browser control', on: 'ON', off: 'OFF', offGlobal: 'OFF (disabled globally)',
-    engineWincu: 'CUWin Plugin', engineOfficial: 'DSH Official',
+    engineDshcw: 'DshControlPcWin Plugin', engineOfficial: 'DSH Official',
     paused: ' This chat uses the global settings.',
-    disabledToggle: 'This chat uses the global settings. Choose an initial state under "New chat" in Computer Use settings to change capabilities per conversation. Operational commands (/wincu doctor|pause|resume|workflows) remain available.',
-    usage: 'Usage: /wincu [on|off|toggle|desktop on|off|wincu|official|browser on|off|engine wincu|official]',
+    disabledToggle: 'This chat uses the global settings. Choose an initial state under "New chat" in Computer Use settings to change capabilities per conversation. Operational commands (/dshcw doctor|pause|resume|workflows) remain available.',
+    usage: 'Usage: /dshcw [on|off|toggle|desktop on|off|dshcw|official|browser on|off|engine dshcw|official]',
   },
   zh: {
     line: parts => `本对话：${parts.join(' · ')}`,
     desktop: '桌面操控', browser: '浏览器操控', on: '开', off: '关', offGlobal: '关（设置中已关闭）',
-    engineWincu: 'CUWin 插件', engineOfficial: 'DSH 官方',
+    engineDshcw: 'DshControlPcWin 插件', engineOfficial: 'DSH 官方',
     paused: '。本对话沿用全局设置',
-    disabledToggle: '本对话沿用全局设置，暂不支持在对话内单独开关能力。请在电脑操控设置的“新对话默认”中选择初始状态；仍可使用 /wincu doctor|pause|resume|workflows。',
-    usage: '用法：/wincu doctor|pause|resume|workflows，或 /wincu on|off|toggle、/wincu desktop on|off|wincu|official、/wincu browser on|off',
+    disabledToggle: '本对话沿用全局设置，暂不支持在对话内单独开关能力。请在电脑操控设置的“新对话默认”中选择初始状态；仍可使用 /dshcw doctor|pause|resume|workflows。',
+    usage: '用法：/dshcw doctor|pause|resume|workflows，或 /dshcw on|off|toggle、/dshcw desktop on|off|dshcw|official、/dshcw browser on|off',
   },
 };
 const statusText = locale => STATUS_TEXT[/^zh/i.test(String(locale ?? '')) ? 'zh' : 'en'];
@@ -886,15 +886,15 @@ export function formatSessionToolsStatus(view = {}, globalSettings = {}, locale)
   const officialAvail = Boolean(view?.officialCuaAvailable);
   const globalCU = Boolean(globalSettings.computerUseEnabled ?? true) || officialAvail;
   const globalBR = Boolean(globalSettings.browserEnabled ?? true);
-  const effEngine = view?.effectiveDesktopEngine ?? (view?.officialDesktop ? 'official' : (computerUse ? (normalizeDesktopEngine(view?.desktopEngine) ?? 'wincu') : 'none'));
+  const effEngine = view?.effectiveDesktopEngine ?? (view?.officialDesktop ? 'official' : (computerUse ? (normalizeDesktopEngine(view?.desktopEngine) ?? 'dshcw') : 'none'));
   const engineTag = !computerUse ? ''
     : effEngine === 'official' ? text.engineOfficial
-      : (officialAvail ? text.engineWincu : '');
+      : (officialAvail ? text.engineDshcw : '');
   const parts = [statusPart(text, text.desktop, computerUse, globalCU, engineTag), statusPart(text, text.browser, browser, globalBR)];
   return text.line(parts) + (sessionChoicesActive(globalSettings) ? '' : text.paused);
 }
 
-export const wincuUsageText = locale => statusText(locale).usage;
+export const dshcwUsageText = locale => statusText(locale).usage;
 export const chatControlsDisabledText = locale => statusText(locale).disabledToggle;
 
 async function drainRequest(request) {
@@ -950,9 +950,9 @@ export function createSessionToolsHandler({
   getSessionTools,
   setSessionTools,
   getDefaultFallback,
-  getGlobalDefaults = () => ({ computerUseEnabled: true, browserEnabled: true, desktopEngine: 'wincu' }),
+  getGlobalDefaults = () => ({ computerUseEnabled: true, browserEnabled: true, desktopEngine: 'dshcw' }),
   isOfficialCuaAvailable = () => false,
-  getPriorCuwinUsage = () => false,
+  getPriorDshControlPcWinUsage = () => false,
 } = {}) {
   return async (request, response) => {
     const send = (status, body, extraHeaders = {}) => {
@@ -977,7 +977,7 @@ export function createSessionToolsHandler({
     const defaults = getGlobalDefaults() ?? {};
     const globalComputerUse = Boolean(defaults.computerUseEnabled ?? true);
     const globalBrowser = Boolean(defaults.browserEnabled ?? true);
-    const globalDesktopEngine = normalizeDesktopEngine(defaults.desktopEngine) ?? 'wincu';
+    const globalDesktopEngine = normalizeDesktopEngine(defaults.desktopEngine) ?? 'dshcw';
     const officialCuaAvailable = Boolean(isOfficialCuaAvailable?.());
 
     if (method === 'GET') {
@@ -1003,7 +1003,7 @@ export function createSessionToolsHandler({
         globalBrowser,
         globalDesktopEngine,
         officialCuaAvailable: typeof state?.officialCuaAvailable === 'boolean' ? state.officialCuaAvailable : officialCuaAvailable,
-        priorCuwinUsage: getPriorCuwinUsage() === true,
+        priorDshControlPcWinUsage: getPriorDshControlPcWinUsage() === true,
         ...overrideFields(state),
       });
     }
@@ -1046,7 +1046,7 @@ export function createSessionToolsHandler({
       globalBrowser: typeof updated?.globalBrowser === 'boolean' ? updated.globalBrowser : globalBrowser,
       globalDesktopEngine: normalizeDesktopEngine(updated?.globalDesktopEngine) ?? globalDesktopEngine,
       officialCuaAvailable: typeof updated?.officialCuaAvailable === 'boolean' ? updated.officialCuaAvailable : officialCuaAvailable,
-      priorCuwinUsage: getPriorCuwinUsage() === true,
+      priorDshControlPcWinUsage: getPriorDshControlPcWinUsage() === true,
       ...overrideFields(updated),
     });
   };
@@ -1060,7 +1060,7 @@ function overrideFields(state) {
   for (const key of ['overrideComputerUse', 'overrideBrowser', 'overrideControlEnabled']) {
     if (state?.[key] === null || typeof state?.[key] === 'boolean') fields[key] = state[key];
   }
-  for (const key of ['defaultComputerUse', 'defaultBrowser', 'defaultControlEnabled', 'enabled', 'savedWincuDesktop', 'savedWincuBrowser']) {
+  for (const key of ['defaultComputerUse', 'defaultBrowser', 'defaultControlEnabled', 'enabled', 'savedDshcwDesktop', 'savedDshcwBrowser']) {
     if (typeof state?.[key] === 'boolean') fields[key] = state[key];
   }
   if (state?.overrideDesktopEngine === null || normalizeDesktopEngine(state?.overrideDesktopEngine)) {
@@ -1072,10 +1072,10 @@ function overrideFields(state) {
   if (normalizeDesktopEngine(state?.desktopEngine)) {
     fields.desktopEngine = normalizeDesktopEngine(state.desktopEngine);
   }
-  if (state?.effectiveDesktopEngine === 'wincu' || state?.effectiveDesktopEngine === 'official' || state?.effectiveDesktopEngine === 'none') {
+  if (state?.effectiveDesktopEngine === 'dshcw' || state?.effectiveDesktopEngine === 'official' || state?.effectiveDesktopEngine === 'none') {
     fields.effectiveDesktopEngine = state.effectiveDesktopEngine;
   }
-  if (typeof state?.wincuDesktop === 'boolean') fields.wincuDesktop = state.wincuDesktop;
+  if (typeof state?.dshcwDesktop === 'boolean') fields.dshcwDesktop = state.dshcwDesktop;
   if (typeof state?.officialDesktop === 'boolean') fields.officialDesktop = state.officialDesktop;
   if (typeof state?.paused === 'boolean') fields.paused = state.paused;
   return fields;

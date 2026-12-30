@@ -17,7 +17,7 @@ import { compileWithCsc, cscPath } from '../mcp/browser-extension-install.mjs';
 import { browserExtensionDiagnostics } from '../mcp/diagnostics.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-extension-pipe-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-extension-pipe-'));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const until = async (check, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) { const value = await check(); if (value) return value; } throw new Error('timed out'); };
 const children = [];
@@ -113,7 +113,7 @@ try {
 for (kind of hosts) {
   // 1. The right secret on both sides: the host says connected, and messages pass both ways.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('good', pipe, secret);
     const browsers = [], statuses = [];
@@ -143,7 +143,7 @@ for (kind of hosts) {
   // a hello but cannot pose as DSH: nothing it sends reaches the extension,
   // and the host reports server_auth_failed.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('squatted', pipe, secret);
     let hellos = 0;
@@ -174,7 +174,7 @@ for (kind of hosts) {
   }
   // 3. A host with another secret is turned away, and both hosts report auth_denied.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const { secretFile } = await hostFolder('server', pipe, randomBytes(32));
     const strangerSecret = randomBytes(32);
     const { folder, secretFile: strangerSecretFile } = await hostFolder('stranger', pipe, strangerSecret);
@@ -195,7 +195,7 @@ for (kind of hosts) {
   // 4. The pipe is still held by a stopping server: the new one takes over
   // once it is free, and EADDRINUSE retries are deduplicated.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('handover', pipe, secret);
     const old = net.createServer(stream => stream.destroy());
@@ -215,7 +215,7 @@ for (kind of hosts) {
   // clears the stale error once DSH starts listening without leaking old repeats
   // onto the connected event.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('recover', pipe, secret);
     const host = startHost(folder, { product: 'Chrome/140.0.0.0' });
@@ -248,7 +248,7 @@ for (kind of hosts) {
   // without crashing, recovers once restored, and the server's handshake timer
   // from the earlier closed socket does NOT fire a stale hello_timeout.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('bad-secret', pipe, null);
     await mkdir(secretFile);
@@ -281,7 +281,7 @@ for (kind of hosts) {
   // 7. Read-only named pipe (Windows 0x120089): both hosts distinguish
   // access_denied from waiting_for_dsh and capture the OS error code.
   if (process.platform === 'win32') {
-    const pipeId = `wcu-ro-154-${randomBytes(6).toString('hex')}`;
+    const pipeId = `dshcw-ro-154-${randomBytes(6).toString('hex')}`;
     const pipe = `\\\\.\\pipe\\${pipeId}`;
     const { folder, secretFile } = await hostFolder('readonly', pipe, randomBytes(32));
     const roServer = await startReadOnlyPipe(pipeId);
@@ -322,7 +322,7 @@ for (kind of hosts) {
   // 9. Empty 0-byte secret and missing secret: both report secret_unreadable
   // with EINVAL / ENOENT without crashing.
   for (const [label, createEmpty, expectedCode] of [['empty-secret', true, 'EINVAL'], ['missing-secret', false, 'ENOENT']]) {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const { folder, secretFile } = await hostFolder(label, pipe, null);
     if (createEmpty) await writeFile(secretFile, Buffer.alloc(0));
     const serverSecretFile = path.join(folder, 'server-secret');
@@ -338,7 +338,7 @@ for (kind of hosts) {
   // 10. Non-object JSON and out-of-order handshake frames behave identically on
   // both C# and Node hosts without crashing.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const { folder } = await hostFolder('handshake-order', pipe, randomBytes(32));
     let turn = 0;
     const quirky = net.createServer(stream => {
@@ -368,7 +368,7 @@ for (kind of hosts) {
   }
   // 11. Extension never sends extension-hello: both hosts report extension_hello_timeout.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const { folder, secretFile } = await hostFolder('hello-timeout', pipe, randomBytes(32));
     const server = serveExtension({ pipe, secretFile, onBrowser: () => assert.fail('Must not connect') });
     const host = startHost(folder, { hello: false });
@@ -380,7 +380,7 @@ for (kind of hosts) {
   // 12. Oversized diagnostic log rotation: tail-read bounds memory, drops bogus
   // oversized lines, and keeps the log under 16 KiB.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('rotate', pipe, secret);
     const logPath = path.join(folder, 'host-diagnostics-edge.log');
@@ -403,7 +403,7 @@ for (kind of hosts) {
   // lock is held, wroteUnknownStatus stays set and retries cleanup on the next
   // diagnostic transition once the lock is released.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('unknown-cleanup', pipe, secret);
     const host = startHost(folder, { hello: false });
@@ -436,7 +436,7 @@ for (kind of hosts) {
   // and Chrome access_denied (or waiting_for_dsh) do not overwrite each other.
   {
     kind = hosts.includes('exe') ? 'exe' : 'node';
-    const goodPipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const goodPipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const secret = randomBytes(32);
     const { folder, secretFile } = await hostFolder('dual-browser', goodPipe, secret);
     const server = serveExtension({ pipe: goodPipe, secretFile, onBrowser: () => { } });
@@ -445,7 +445,7 @@ for (kind of hosts) {
     // Second browser (Chrome) shares the same host directory while hitting a
     // read-only pipe in a separate host process (config switched after Edge loaded it).
     let roServer = null;
-    const badPipeId = `wcu-dual-ro-${randomBytes(6).toString('hex')}`;
+    const badPipeId = `dshcw-dual-ro-${randomBytes(6).toString('hex')}`;
     const badPipe = `\\\\.\\pipe\\${badPipeId}`;
     if (process.platform === 'win32') roServer = await startReadOnlyPipe(badPipeId);
     await writeFile(path.join(folder, 'host-config.json'), JSON.stringify({ pipe: badPipe, secretFile }));
@@ -461,7 +461,7 @@ for (kind of hosts) {
   }
   // 14. Server-side diagnostics: secret_unreadable, hello_invalid, and hello_timeout.
   {
-    const pipe = `\\\\.\\pipe\\wcu-extension-pipe-${randomBytes(6).toString('hex')}`;
+    const pipe = `\\\\.\\pipe\\dshcw-extension-pipe-${randomBytes(6).toString('hex')}`;
     const badSecretDir = path.join(root, 'server-secret-dir');
     await mkdir(badSecretDir);
     const statuses = [];

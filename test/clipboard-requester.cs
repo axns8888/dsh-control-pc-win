@@ -24,7 +24,7 @@ public static class ClipboardRequesterProbe {
   finally{CloseClipboard();}
  }
  public static void Run(){
-  var original=GetProcessWindowStation();var station=CreateWindowStation("WCU-test-"+System.Guid.NewGuid().ToString("N"),0,0x37f,System.IntPtr.Zero);
+  var original=GetProcessWindowStation();var station=CreateWindowStation("DSHCW-test-"+System.Guid.NewGuid().ToString("N"),0,0x37f,System.IntPtr.Zero);
   if(station==System.IntPtr.Zero||!SetProcessWindowStation(station))throw new System.Exception("Private test station unavailable");
   System.IntPtr desktop=System.IntPtr.Zero;System.Exception failure=null;
   try{
@@ -36,7 +36,7 @@ public static class ClipboardRequesterProbe {
      using(var consumer=new System.Windows.Forms.Form()){
       var window=consumer.Handle;int pid=System.Diagnostics.Process.GetCurrentProcess().Id;
       System.Windows.Forms.Clipboard.SetText("old fixture");
-      using(var lease=new WcuClipboardLease("new fixture",true,pid)){
+      using(var lease=new DshcwClipboardLease("new fixture",true,pid)){
        lease.MarkPasteSent(System.IntPtr.Zero);
        System.Threading.Thread.Sleep(150);
        if(Read(window)!="new fixture")throw new System.Exception("Slow reader received old content");
@@ -46,7 +46,7 @@ public static class ClipboardRequesterProbe {
       }
       foreach(bool restore in new[]{true,false}){
        System.Windows.Forms.Clipboard.SetText("original before cancellation");
-       using(var lease=new WcuClipboardLease("cancelled text",restore,pid)){
+       using(var lease=new DshcwClipboardLease("cancelled text",restore,pid)){
         lease.Dispose();
         lease.Complete(1500);
         var actual=System.Windows.Forms.Clipboard.GetText();
@@ -55,7 +55,7 @@ public static class ClipboardRequesterProbe {
        }
       }
       System.Windows.Forms.Clipboard.SetText("original before monitor");
-      using(var lease=new WcuClipboardLease("monitored text",true,pid)){
+      using(var lease=new DshcwClipboardLease("monitored text",true,pid)){
        var peek=Read(System.IntPtr.Zero);
        if(!string.IsNullOrEmpty(peek))throw new System.Exception("RED-13: Anonymous monitor must not receive delayed plaintext");
        if(lease.RejectedRequestCount<1)throw new System.Exception("RED-13: Rejected anonymous monitor request was not counted");
@@ -65,7 +65,7 @@ public static class ClipboardRequesterProbe {
         throw new System.Exception("Monitor access was mistaken for dispatched paste");
       }
       System.Windows.Forms.Clipboard.Clear();
-      using(var lease=new WcuClipboardLease("cancelled on empty clipboard",true,pid)){
+      using(var lease=new DshcwClipboardLease("cancelled on empty clipboard",true,pid)){
        lease.Dispose();
        lease.Complete(1500);
        if(!lease.IsCompleted||System.Windows.Forms.Clipboard.ContainsText())
@@ -77,7 +77,7 @@ public static class ClipboardRequesterProbe {
        using(edit){
         var editWindow=edit.Handle;
         System.Windows.Forms.Clipboard.SetText("old monitor fixture");
-        using(var lease=new WcuClipboardLease("new\r\nmonitor fixture",true,pid)){
+        using(var lease=new DshcwClipboardLease("new\r\nmonitor fixture",true,pid)){
          var peek=Read(System.IntPtr.Zero);
          if(!string.IsNullOrEmpty(peek))throw new System.Exception("RED-13: Anonymous monitor must not materialize plaintext");
          if(lease.Complete(0))throw new System.Exception("An unknown monitor was mistaken for the recipient");
@@ -91,13 +91,13 @@ public static class ClipboardRequesterProbe {
       }
       System.Windows.Forms.Clipboard.SetText("old no-restore fixture");
       using(var edit=new System.Windows.Forms.TextBox())
-      using(var lease=new WcuClipboardLease("new no-restore fixture",false,pid)){
+      using(var lease=new DshcwClipboardLease("new no-restore fixture",false,pid)){
        if(!lease.TryPasteNative(edit.Handle))throw new System.Exception("Native edit was not recognized");
        lease.Complete(1000);
        if(edit.Text!="new no-restore fixture"||lease.Restored||System.Windows.Forms.Clipboard.GetText()!="new no-restore fixture")throw new System.Exception("restoreClipboard:false was not respected");
       }
       System.Windows.Forms.Clipboard.SetText("old unsupported fixture");
-      using(var lease=new WcuClipboardLease("new unsupported fixture",true,pid)){
+      using(var lease=new DshcwClipboardLease("new unsupported fixture",true,pid)){
        Read(System.IntPtr.Zero);
        if(lease.TryPasteNative(window))throw new System.Exception("A custom window must retain the keyboard paste path");
        lease.MarkPasteSent(window);

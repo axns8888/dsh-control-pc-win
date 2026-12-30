@@ -87,12 +87,12 @@ function renderSplitPng(width, height, leftColor, rightColor, splitX = Math.floo
   assert.match(installSrc, /'-WindowStyle',\s*'Hidden',\s*'-Command',\s*command/, 'probe PowerShell invocation should pass -WindowStyle Hidden');
 
   if (process.platform === 'win32') {
-    const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-w5-probe-'));
+    const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-w5-probe-'));
     try {
       const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
       const missingExe = path.join(scratch, 'does-not-exist.exe');
       const missingOut = execFileSync(ps, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', probeCmd], {
-        env: { ...process.env, WCU_BROWSER_HOST_PROBE: missingExe },
+        env: { ...process.env, DSHCW_BROWSER_HOST_PROBE: missingExe },
         encoding: 'utf8',
         windowsHide: true,
         timeout: 30000,
@@ -102,7 +102,7 @@ function renderSplitPng(width, height, leftColor, rightColor, splitX = Math.floo
       const badExe = path.join(scratch, 'not-a-pe.exe');
       writeFileSync(badExe, 'plain text fixture, not a PE binary');
       const badOut = execFileSync(ps, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', probeCmd], {
-        env: { ...process.env, WCU_BROWSER_HOST_PROBE: badExe },
+        env: { ...process.env, DSHCW_BROWSER_HOST_PROBE: badExe },
         encoding: 'utf8',
         windowsHide: true,
         timeout: 30000,
@@ -120,7 +120,7 @@ function renderSplitPng(width, height, leftColor, rightColor, splitX = Math.floo
         await compileWithCsc(stubCs, stubExe);
         assert.equal(await probeNativeHost(stubExe), null, 'probeNativeHost must return null for a valid --probe host');
         const okOut = execFileSync(ps, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', probeCmd], {
-          env: { ...process.env, WCU_BROWSER_HOST_PROBE: stubExe },
+          env: { ...process.env, DSHCW_BROWSER_HOST_PROBE: stubExe },
           encoding: 'utf8',
           windowsHide: true,
           timeout: 30000,
@@ -133,7 +133,7 @@ function renderSplitPng(width, height, leftColor, rightColor, splitX = Math.floo
         await compileWithCsc(failStubCs, failStubExe);
         assert.throws(
           () => execFileSync(ps, ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', probeCmd], {
-            env: { ...process.env, WCU_BROWSER_HOST_PROBE: failStubExe },
+            env: { ...process.env, DSHCW_BROWSER_HOST_PROBE: failStubExe },
             encoding: 'utf8',
             windowsHide: true,
             timeout: 30000,
@@ -365,9 +365,9 @@ function renderSplitPng(width, height, leftColor, rightColor, splitX = Math.floo
   assert.notEqual(afterOutsideAnim.args._visualGuard.digest, resolved.args._visualGuard.digest);
   assert.deepEqual(afterOutsideAnim.args._visualGuard.region, resolved.args._visualGuard.region);
 
-  // Mutating pixels on the RIGHT half (inside icon) MUST throw WCU_VISUAL_STALE.
+  // Mutating pixels on the RIGHT half (inside icon) MUST throw DSHCW_VISUAL_STALE.
   rightColor = [15, 240, 15];
-  await assert.rejects(visual.resolve('click', { elementId: icon.id }), /WCU_VISUAL_STALE/);
+  await assert.rejects(visual.resolve('click', { elementId: icon.id }), /DSHCW_VISUAL_STALE/);
   rightColor = [180, 190, 200];
 
   // Window move tracking (+200, -50) with pre-cropped region re-capture:

@@ -29,7 +29,7 @@ const dshPluginMod = await import(pathToFileURL(path.join(REPO_ROOT, 'mcp/dsh-pl
 const diagnosticsMod = await import(pathToFileURL(path.join(REPO_ROOT, 'mcp/diagnostics.mjs')).href);
 const policyMod = await import(pathToFileURL(path.join(REPO_ROOT, 'mcp/policy.mjs')).href);
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 export const tier4Tests = [
   {
@@ -67,7 +67,7 @@ export const tier4Tests = [
         assert.deepEqual(reconnects, [['192.168.56.40', 'winrm']]);
 
         // 3. Bridge runs hyperv-relay.mjs over stdio against loopback WinRM worker + grant re-minting.
-        await withTempDir('wcu-e2e-t4-s1-', async root => {
+        await withTempDir('dshcw-e2e-t4-s1-', async root => {
           await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true });
           await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
           await mkdir(path.join(root, 'scripts'), { recursive: true });
@@ -75,7 +75,7 @@ export const tier4Tests = [
 [Console]::WriteLine((@{type='ready';protocol=1;pid=$PID}|ConvertTo-Json -Compress))
 while($null -ne ($line=[Console]::In.ReadLine())) {
   $r = $line | ConvertFrom-Json
-  [Console]::WriteLine((@{id=$r.id;ok=$true;action=$r.action;windows=@();approved=$r.args._wcuLaunchApproved}|ConvertTo-Json -Compress))
+  [Console]::WriteLine((@{id=$r.id;ok=$true;action=$r.action;windows=@();approved=$r.args._dshcwLaunchApproved}|ConvertTo-Json -Compress))
 }
 `, 'utf8');
           await writeFile(path.join(root, 'scripts/hyperv-desktop.ps1'), `param([string]$Mode,[string]$Backend,[string]$Target)
@@ -85,7 +85,7 @@ if ($Mode -eq 'Relay') { & node '${path.join(root, 'mcp/server.mjs').replaceAll(
           const ledger = path.join(root, 'ledger.json');
           const bridge = dshPluginMod.bridgeConfig(currentSettings);
           const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/hyperv-relay.mjs')], {
-            env: { ...process.env, ...bridge.env, WCU_APPROVAL_SECRET: secret, WCU_APPROVAL_LEDGER: ledger, WCU_BROWSER_LANE: 'off' },
+            env: { ...process.env, ...bridge.env, DSHCW_APPROVAL_SECRET: secret, DSHCW_APPROVAL_LEDGER: ledger, DSHCW_BROWSER_LANE: 'off' },
           });
           try {
             await client.init();
@@ -93,7 +93,7 @@ if ($Mode -eq 'Relay') { & node '${path.join(root, 'mcp/server.mjs').replaceAll(
             assert.deepEqual(parseToolJson(await client.call(`${PFX}list_windows`, {})).windows, []);
             const launchArgs = { target: 'notepad.exe', arguments: 'safe.txt' };
             const grant = policyMod.mintGrant('launch_app', launchArgs, secret);
-            const launched = parseToolJson(await client.call(`${PFX}launch_app`, { ...launchArgs, _wcuApproval: grant }));
+            const launched = parseToolJson(await client.call(`${PFX}launch_app`, { ...launchArgs, _dshcwApproval: grant }));
             assert.equal(launched.ok, true);
             assert.equal(launched.approved, true);
           } finally {
@@ -129,7 +129,7 @@ if ($Mode -eq 'Relay') { & node '${path.join(root, 'mcp/server.mjs').replaceAll(
         const cfg = await (await fetch(`${srv.baseUrl}${hypervRelayMod.HYPERV_ROUTE}`, { method: 'POST', headers: srv.trustedHeaders() })).json();
         assert.equal(cfg.ok, true);
 
-        await withTempDir('wcu-e2e-t4-wsb-', async root => {
+        await withTempDir('dshcw-e2e-t4-wsb-', async root => {
           await cp(path.join(REPO_ROOT, 'mcp'), path.join(root, 'mcp'), { recursive: true });
           await cp(path.join(REPO_ROOT, 'package.json'), path.join(root, 'package.json'));
           await mkdir(path.join(root, 'scripts'), { recursive: true });
@@ -166,14 +166,14 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
               ...process.env,
               ...bridge.env,
               NODE_ENV: 'test',
-              WCU_WSB_TEST_EXE: shimExe,
-              WCU_E2E_WSB_SHIM_MODE: 'guest',
-              WCU_E2E_WSB_XML_FILE: xmlTraceFile,
-              WCU_E2E_WSB_TRACE_FILE: traceFile,
-              WCU_HOST_NODE: process.execPath,
-              WCU_CONFIG_FILE: hostSettingsFile,
-              WCU_ACTIVITY_FILE: hostActivityFile,
-              WCU_BROWSER_LANE: 'off',
+              DSHCW_WSB_TEST_EXE: shimExe,
+              DSHCW_E2E_WSB_SHIM_MODE: 'guest',
+              DSHCW_E2E_WSB_XML_FILE: xmlTraceFile,
+              DSHCW_E2E_WSB_TRACE_FILE: traceFile,
+              DSHCW_HOST_NODE: process.execPath,
+              DSHCW_CONFIG_FILE: hostSettingsFile,
+              DSHCW_ACTIVITY_FILE: hostActivityFile,
+              DSHCW_BROWSER_LANE: 'off',
             },
           });
           try {
@@ -198,7 +198,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           const wsbXml = await readFile(xmlTraceFile, 'utf8');
           assert.match(wsbXml, /<Configuration>/);
           assert.match(wsbXml, /<MappedFolders>/);
-          assert.match(wsbXml, /<SandboxFolder>C:\\WincuRelay<\/SandboxFolder>/i);
+          assert.match(wsbXml, /<SandboxFolder>C:\\DshcwRelay<\/SandboxFolder>/i);
           assert.match(wsbXml, /<ReadOnly>false<\/ReadOnly>/i);
           assert.match(wsbXml, /<LogonCommand>/);
           assert.match(wsbXml, /wsb-desktop\.ps1.*-Mode Guest/i);
@@ -235,22 +235,22 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         res.end('<!doctype html><html><head><title>E2E Browser Fixture</title></head><body><h1>Browser Only Heading</h1><button id="btn">Click Fixture</button></body></html>');
       });
       const fake = await createFakeUiaRoot();
-      await withTempDir('wcu-e2e-t4-browser-', async profileDir => {
+      await withTempDir('dshcw-e2e-t4-browser-', async profileDir => {
         // Measure baseline full tool list payload size vs browserOnly + lazy.
         const fullClient = new McpTestClient(process.execPath, [fake.serverPath], {
-          env: { ...process.env, WCU_TOOL_MODE: 'full', WCU_BROWSER_LANE: 'off', WCU_FAKE_SPAWN_LOG: fake.spawnLogFile },
+          env: { ...process.env, DSHCW_TOOL_MODE: 'full', DSHCW_BROWSER_LANE: 'off', DSHCW_FAKE_SPAWN_LOG: fake.spawnLogFile },
         });
         const browserOnlyClient = new McpTestClient(process.execPath, [fake.serverPath], {
           env: {
             ...process.env,
-            WCU_TOOL_MODE: 'lazy',
-            WCU_COMPUTER_USE_ENABLED: '0',
-            WCU_BROWSER_ENABLED: '1',
-            WCU_BROWSER_VISIBLE: '0',
-            WCU_BROWSER_HEADLESS: '1',
-            WCU_BROWSER_PROFILE: profileDir,
-            WCU_FAKE_SPAWN_LOG: fake.spawnLogFile,
-            WCU_SETTINGS_JSON: JSON.stringify({ computerUseEnabled: false, browserEnabled: true, toolPreset: 'lazy', browserVisible: false }),
+            DSHCW_TOOL_MODE: 'lazy',
+            DSHCW_COMPUTER_USE_ENABLED: '0',
+            DSHCW_BROWSER_ENABLED: '1',
+            DSHCW_BROWSER_VISIBLE: '0',
+            DSHCW_BROWSER_HEADLESS: '1',
+            DSHCW_BROWSER_PROFILE: profileDir,
+            DSHCW_FAKE_SPAWN_LOG: fake.spawnLogFile,
+            DSHCW_SETTINGS_JSON: JSON.stringify({ computerUseEnabled: false, browserEnabled: true, toolPreset: 'lazy', browserVisible: false }),
           },
         });
         try {
@@ -301,24 +301,24 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
     async run() {
       const host = await createDshHostFixture();
       try {
-        await until(() => host.wincuToolNames().length === 26, 20000, '26 tools');
+        await until(() => host.dshcwToolNames().length === 26, 20000, '26 tools');
         const sA = await host.createAgentSession('live-sess-A');
         const sB = await host.createAgentSession('live-sess-B');
 
-        // Turn 1: both sessions see tools and mcp:wincu section.
-        assert.equal((await host.systemPrompt.assemble({ scope: sA.agent, agent: sA.agent })).tools.some(t => t.name.startsWith('mcp__wincu__')), true);
-        assert.equal((await host.systemPrompt.assemble({ scope: sB.agent, agent: sB.agent })).tools.some(t => t.name.startsWith('mcp__wincu__')), true);
+        // Turn 1: both sessions see tools and mcp:dshcw section.
+        assert.equal((await host.systemPrompt.assemble({ scope: sA.agent, agent: sA.agent })).tools.some(t => t.name.startsWith('mcp__dshcw__')), true);
+        assert.equal((await host.systemPrompt.assemble({ scope: sB.agent, agent: sB.agent })).tools.some(t => t.name.startsWith('mcp__dshcw__')), true);
 
         // Session A toggles OFF via DSH slash command.
         const cmds = [...(host.commandRuntime?.list?.() ?? [])].map(c => c.name);
-        const wincuCmd = cmds.find(n => /wincu|computer-use/i.test(n));
-        assert.ok(wincuCmd, `Missing wincu command in [${cmds.join(', ')}]`);
-        await host.commandRuntime.execute(sA.agent, `/${wincuCmd} off`, new AbortController().signal);
+        const dshcwCmd = cmds.find(n => /dshcw|computer-use/i.test(n));
+        assert.ok(dshcwCmd, `Missing dshcw command in [${cmds.join(', ')}]`);
+        await host.commandRuntime.execute(sA.agent, `/${dshcwCmd} off`, new AbortController().signal);
 
-        // Session A has 0 wincu tools & no mcp:wincu section; Session B still executes tools cleanly!
+        // Session A has 0 dshcw tools & no mcp:dshcw section; Session B still executes tools cleanly!
         const asmAOff = await host.systemPrompt.assemble({ scope: sA.agent, agent: sA.agent });
-        assert.equal(asmAOff.tools.some(t => t.name.startsWith('mcp__wincu__')), false);
-        assert.equal(asmAOff.sections.some(sec => sec.name === 'mcp:wincu'), false);
+        assert.equal(asmAOff.tools.some(t => t.name.startsWith('mcp__dshcw__')), false);
+        assert.equal(asmAOff.sections.some(sec => sec.name === 'mcp:dshcw'), false);
         const deniedA = await host.executeTool(sA.agent, 'wait', { milliseconds: 10 });
         assert.equal(deniedA.isError, true);
 
@@ -326,7 +326,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         assert.notEqual(okB.isError, true, JSON.stringify(okB));
 
         // Session A toggles back ON via HTTP fallback route; tools reappear with zero MCP restart.
-        const onResp = await fetch(`${host.baseUrl}/dsh-computer-use-win/api/session-tools`, {
+        const onResp = await fetch(`${host.baseUrl}/dsh-control-windows/api/session-tools`, {
           method: 'POST',
           headers: { ...host.trustedHeaders(), 'content-type': 'application/json' },
           body: JSON.stringify({ sessionId: sA.session.id, computerUse: true, browser: true }),
@@ -334,8 +334,8 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         await onResp.arrayBuffer();
         assert.equal(onResp.status, 200);
         const asmAOn = await host.systemPrompt.assemble({ scope: sA.agent, agent: sA.agent });
-        assert.equal(asmAOn.tools.some(t => t.name.startsWith('mcp__wincu__')), true);
-        assert.equal(asmAOn.sections.some(sec => sec.name === 'mcp:wincu'), true);
+        assert.equal(asmAOn.tools.some(t => t.name.startsWith('mcp__dshcw__')), true);
+        assert.equal(asmAOn.sections.some(sec => sec.name === 'mcp:dshcw'), true);
       } finally {
         await host.dispose();
       }
@@ -362,9 +362,9 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         initialConfig: { indicatorEnabled: false, desktopTarget: 'quiet', toolPreset: 'custom', enabledTools: ['wait'] },
       });
       try {
-        await until(() => host.wincuToolNames().length === 1, 20000, 'legacy 1 tool');
-        await host.settingsService.update('windows-computer-use', { enabledTools: ['wait', 'health'] });
-        await until(() => host.wincuToolNames().length === 2, 15000, 'legacy 2 tools');
+        await until(() => host.dshcwToolNames().length === 1, 20000, 'legacy 1 tool');
+        await host.settingsService.update('dsh-control-windows', { enabledTools: ['wait', 'health'] });
+        await until(() => host.dshcwToolNames().length === 2, 15000, 'legacy 2 tools');
 
         // Also verify diagnostics redaction over HTTP POST handler without opening Explorer/Browser.
         const diagSrv = await createHttpTestServer(diagnosticsMod.createDiagnosticsHandler({
@@ -406,7 +406,7 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
           windowsHide: true,
           timeout: 45000,
           encoding: 'utf8',
-          env: { ...process.env, WCU_TEST_NO_TAKEOVER: '1', WCU_INDICATOR: '0', WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_VISIBLE: '0' },
+          env: { ...process.env, DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_INDICATOR: '0', DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_VISIBLE: '0' },
         });
         selfTestStdout = res.stdout;
       } catch (err) {
@@ -414,23 +414,23 @@ while($null -ne ($line=[Console]::In.ReadLine())) {
         else throw err;
       }
       const selfTest = JSON.parse(selfTestStdout.trim());
-      assert.equal(selfTest.server?.name, 'windows-computer-use');
+      assert.equal(selfTest.server?.name, 'dsh-control-windows');
       assert.equal(selfTest.tools, 25);
       assert.equal(selfTest.backend?.ok, true);
       assert.equal(selfTest.backend?.uiAutomation, true);
       const canScreenshot = selfTest.ok === true && selfTest.screenshot?.ok === true;
 
       // 2. Live stdio roundtrip with real Windows UIA backend (read-only: health, list_windows, wait, snapshot).
-      await withTempDir('wcu-e2e-t4-live-', async tmp => {
+      await withTempDir('dshcw-e2e-t4-live-', async tmp => {
         const client = new McpTestClient(process.execPath, [path.join(REPO_ROOT, 'mcp/server.mjs')], {
           env: {
             ...process.env,
             TEMP: tmp,
             TMP: tmp,
-            WCU_IMAGE_MODE: 'file',
-            WCU_TEST_NO_TAKEOVER: '1',
-            WCU_INDICATOR: '0',
-            WCU_BROWSER_LANE: 'off',
+            DSHCW_IMAGE_MODE: 'file',
+            DSHCW_TEST_NO_TAKEOVER: '1',
+            DSHCW_INDICATOR: '0',
+            DSHCW_BROWSER_LANE: 'off',
           },
         });
         let shotPath = null;

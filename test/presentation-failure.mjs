@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import {mkdtemp,writeFile} from 'node:fs/promises';import {readFileSync} from 'node:fs';import path from 'node:path';import os from 'node:os';
 import {TakeoverControl,STOPPED} from '../mcp/takeover.mjs';import {installActivity} from '../mcp/activity.mjs';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-presentation-failure-')),blocked=path.join(root,'not-a-directory');await writeFile(blocked,'fixture');
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-presentation-failure-')),blocked=path.join(root,'not-a-directory');await writeFile(blocked,'fixture');
 const control=new TakeoverControl({stateFile:path.join(blocked,'state.json')});control.disabledForTest=true;
 const oldStop=new TakeoverControl();oldStop.disabledForTest=true;oldStop.paused=true;oldStop.pauseMessage=STOPPED;oldStop.stoppedAt=Date.now()-3600000;oldStop.stopReported=false;
 await assert.rejects(oldStop.begin(),error=>error.message===STOPPED);assert.equal(oldStop.stopReported,true);await oldStop.begin();await oldStop.end();await oldStop.close();
@@ -13,7 +13,7 @@ const handlers={},disposers=[],warnings=[];
 const ctx={on:(name,fn)=>handlers[name]=fn,effect:fn=>disposers.push(fn()),logger:{warn:error=>warnings.push(String(error)),error:error=>warnings.push(String(error))}};
 installActivity(ctx,path.join(blocked,'activity.json'));
 try{
- const exec={name:'mcp__wincu__windows_computer_use_click',arguments:{x:1,y:1},agent:{session:{id:'fixture'},phase:{kind:'running',turn:1}},signal:new AbortController().signal};
+ const exec={name:'mcp__dshcw__dsh_control_windows_click',arguments:{x:1,y:1},agent:{session:{id:'fixture'},phase:{kind:'running',turn:1}},signal:new AbortController().signal};
  const result=await handlers['tools/execute'](exec,async()=>({ok:true,sentinel:'action completed'}));
  assert.equal(result.sentinel,'action completed');assert.ok(warnings.length);
 }finally{for(const dispose of disposers.reverse())dispose?.();}
@@ -30,7 +30,7 @@ const heartbeat=()=>JSON.parse(readFileSync(heartbeatFile,'utf8'));
 let finish;
 try{
  const session={id:'heartbeat'};
- const pending=heartbeatHandlers['tools/execute']({name:'windows_computer_use_wait',agent:{session,phase:{kind:'running',turn:1}}},()=>new Promise(resolve=>finish=resolve));
+ const pending=heartbeatHandlers['tools/execute']({name:'dsh_control_windows_wait',agent:{session,phase:{kind:'running',turn:1}}},()=>new Promise(resolve=>finish=resolve));
  const first=heartbeat().expiresAt;
  const deadline=Date.now()+2500;
  while(heartbeat().expiresAt<=first&&Date.now()<deadline)await new Promise(r=>setTimeout(r,40));

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { importDevtoolsFromFile, importDevtoolsRecording } from './devtools-importer.mjs';
 import { cleanTextHint, computeDraftDigest, computeWorkflowDigest, getDraft, summarizeDraft, testCasesRoot } from './workflow-recorder.mjs';
 
-export const WORKFLOW_REF_RE = /^wcu-ref-[a-f0-9]{32,64}$/;
+export const WORKFLOW_REF_RE = /^dshcw-ref-[a-f0-9]{32,64}$/;
 export const DEFAULT_REF_TTL_MS = 5 * 60 * 1000;
 export const MAX_REF_TTL_MS = 15 * 60 * 1000;
 const MAX_REF_BYTES = 512 * 1024;
@@ -38,7 +38,7 @@ function refFilePath(refId, env = process.env) {
 }
 
 function newRefId() {
-  return `wcu-ref-${randomBytes(24).toString('hex')}`;
+  return `dshcw-ref-${randomBytes(24).toString('hex')}`;
 }
 
 export function sweepExpiredRefsSync(env = process.env, now = Date.now()) {

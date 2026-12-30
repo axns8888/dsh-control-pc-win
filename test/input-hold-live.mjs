@@ -21,7 +21,7 @@ if (!process.env.CI && !process.argv.includes('--live')) {
   process.exit(0);
 }
 const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
-const dir = await mkdtemp(path.join(os.tmpdir(), 'wcu-hold-live-'));
+const dir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-hold-live-'));
 const checkout = fileURLToPath(new URL('../', import.meta.url));
 
 const fixtureScript = path.join(dir, 'fixture.ps1');
@@ -58,8 +58,8 @@ function New-Box([string]$Title, [int]$X) {
   $form.Controls.Add($edit)
   return ,@($form, $edit)
 }
-$user = New-Box 'WCU hold user' 40
-$target = New-Box 'WCU hold target' 520
+$user = New-Box 'DSHCW hold user' 40
+$target = New-Box 'DSHCW hold target' 520
 $target[0].Show(); $user[0].Show()
 $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 50
 $script:last = 0
@@ -151,10 +151,10 @@ try {
   } else {
     client = new McpTestClient(process.execPath, [path.join(checkout, 'mcp/server.mjs')], {
       cwd: checkout,
-      env: { ...process.env, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BROWSER_LANE: 'off', WCU_WORK_MODE: 'quiet', WCU_SETTINGS_JSON: undefined, WCU_INDICATOR: '0' },
+      env: { ...process.env, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BROWSER_LANE: 'off', DSHCW_WORK_MODE: 'quiet', DSHCW_SETTINGS_JSON: undefined, DSHCW_INDICATOR: '0' },
     });
     await client.init();
-    await client.call('windows_computer_use_health', {});
+    await client.call('dsh_control_windows_health', {});
     // The backend is warm. The user starts typing; DSH works meanwhile.
     const t0 = Date.now();
     const text = 'the quick brown fox jumps over the lazy dog 0123456789 '.repeat(2);
@@ -166,7 +166,7 @@ try {
     const notes = [], errors = [], stepLogs = [];
     const step = async (name, args) => {
       const startMs = Date.now() - t0;
-      const result = await client.call('windows_computer_use_' + name, args);
+      const result = await client.call('dsh_control_windows_' + name, args);
       const durMs = Date.now() - t0 - startMs;
       const body = result.content?.find(item => item.type === 'text')?.text ?? '';
       if (result.isError) errors.push(name + ': ' + body);

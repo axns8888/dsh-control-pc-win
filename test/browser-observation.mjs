@@ -8,8 +8,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {BrowserLane} from '../mcp/browser.mjs';
 const site=http.createServer((_req,res)=>{res.setHeader('content-type','text/html; charset=utf-8');res.end('<title>Observation fixture</title><button onclick="this.textContent=\'Changed once\'">Change once</button>'+Array.from({length:650},(_,i)=>`<p>Stable row ${i}</p>`).join(''));});
 await new Promise(resolve=>site.listen(0,'127.0.0.1',resolve));
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-browser-observation-'));
-const lane=new BrowserLane({env:{...process.env,WCU_BROWSER_PROFILE:root,WCU_BROWSER_HEADLESS:'1',WCU_BROWSER_SIGNIN:'0',WCU_BROWSER_APP:'edge'}});
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-browser-observation-'));
+const lane=new BrowserLane({env:{...process.env,DSHCW_BROWSER_PROFILE:root,DSHCW_BROWSER_HEADLESS:'1',DSHCW_BROWSER_SIGNIN:'0',DSHCW_BROWSER_APP:'edge'}});
 try{
   const opened=await lane.run('set_value',{elementId:'new-tab',value:`http://127.0.0.1:${site.address().port}/`},{});
   const tab=lane.tabs.get(opened.meta.opened.id);

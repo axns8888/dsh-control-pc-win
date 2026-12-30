@@ -74,7 +74,7 @@ function sha256Hex(text, html = null) {
   return h.digest('hex');
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-v7-iter5-w07-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-v7-iter5-w07-'));
 
 try {
   // ==========================================================================
@@ -1004,7 +1004,7 @@ try {
   test('R2 P0-3: HTML OTP/secrets are refused, HTML-only & dual HTML formulas are caught, and CSV / bare-CR / BOM / VT formula prefixes are flagged', () => {
     const bridge = createArtifactBridge({ allowedRoots: [tempRoot] });
 
-    // 12a. HTML-only & dual text+html sensitive OTP / password / secret payloads throw WCU_SNIPPET_SENSITIVE_FORBIDDEN
+    // 12a. HTML-only & dual text+html sensitive OTP / password / secret payloads throw DSHCW_SNIPPET_SENSITIVE_FORBIDDEN
     const htmlSensitivePayloads = [
       { label: 'HTML OTP paragraph', format: 'html', html: '<p>Your verification code is 482910</p>' },
       { label: 'HTML OTP with bold tag', format: 'html', html: '<p>Your verification code is <b>482910</b></p>' },

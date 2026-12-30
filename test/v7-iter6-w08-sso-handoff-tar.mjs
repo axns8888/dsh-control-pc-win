@@ -47,7 +47,7 @@ import {
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MCP_DIR = path.join(REPO_ROOT, 'mcp');
-const root = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter6-w08-'));
+const root = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter6-w08-'));
 const results = {};
 
 function makeToolJson(obj, { isError = false } = {}) {
@@ -60,7 +60,7 @@ function makeToolJson(obj, { isError = false } = {}) {
 function makeNavSnapshot(step) {
   return {
     role: 'tool',
-    toolName: 'mcp__wincu__windows_computer_use_snapshot',
+    toolName: 'mcp__dshcw__dsh_control_windows_snapshot',
     content: [
       {
         type: 'text',
@@ -312,14 +312,14 @@ try {
 
       // Wrong tab rejected
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_random' }, agent: agentOwner, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_random' }, agent: agentOwner, signal: sig },
         async () => makeToolJson({ ok: true, browserTab: 't_random' }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify');
 
       // Opener tab clears resuming_verify via 'fallback'
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_app' }, agent: agentOwner, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_app' }, agent: agentOwner, signal: sig },
         async () => makeToolJson({ ok: true, browserTab: 't_app', url: 'https://app.example.test/home' }),
       );
       assert.equal(store.getSnapshot().state, 'idle');
@@ -338,13 +338,13 @@ try {
       store.complete({ handoffId: recSameBrowser.handoffId, revision: recSameBrowser.revision, sessionId: 'sess-oauth-1', source: 'chat_card' });
       // Different browser (edge) rejected
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_edge_1' }, agent: agentOwner, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_edge_1' }, agent: agentOwner, signal: sig },
         async () => makeToolJson({ ok: true, browserTab: 't_edge_1', browserApp: 'edge' }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify');
       // Same browser (chrome) parent tab accepted
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_chrome_parent' }, agent: agentOwner, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_chrome_parent' }, agent: agentOwner, signal: sig },
         async () => makeToolJson({ ok: true, browserTab: 't_chrome_parent', browserApp: 'chrome' }),
       );
       assert.equal(store.getSnapshot().state, 'idle');
@@ -386,28 +386,28 @@ try {
 
         // Before target-gone proof: observing parent tab t_parent MUST NOT clear resuming_verify!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: true, browserTab: 't_parent', url: 'https://app.example.test/dashboard' }),
         );
         assert.equal(store.getSnapshot().state, 'resuming_verify', `[${tc.label}] parent tab must be rejected before target-gone proof`);
 
         // Transient error on t_popup MUST NOT unlock fallback!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: false, error: 'TIMEOUT: page busy' }, { isError: true }),
         );
         assert.equal(store.getSnapshot().current.fallbackVerifyUnlocked, undefined, `[${tc.label}] transient TIMEOUT must NOT unlock`);
 
         // Target-gone error on WRONG tab t_bogus MUST NOT unlock fallback!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_bogus' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_bogus' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: false, error: 'BROWSER_TAB_NOT_FOUND: no open browser tab t_bogus' }, { isError: true }),
         );
         assert.equal(store.getSnapshot().current.fallbackVerifyUnlocked, undefined, `[${tc.label}] wrong-tab BROWSER_TAB_NOT_FOUND must NOT unlock`);
 
         // Wrong-lane desktop error on t_popup MUST NOT unlock fallback!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: false, error: 'WINDOW_NOT_FOUND: !IsWindow' }, { isError: true }),
         );
         assert.equal(store.getSnapshot().current.fallbackVerifyUnlocked, undefined, `[${tc.label}] wrong-lane desktop error must NOT unlock browser verifyTarget`);
@@ -416,14 +416,14 @@ try {
         if (tc.throws) {
           await assert.rejects(
             () => middleware(
-              { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
+              { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
               tc.failNext,
             ),
             /Target closed/,
           );
         } else {
           await middleware(
-            { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
+            { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_popup' }, agent: agentOwner, signal: sig },
             tc.failNext,
           );
         }
@@ -437,10 +437,10 @@ try {
         let blockedWriteCalls = 0;
         for (const writeTool of ['click', 'type_text', 'set_value', 'keypress']) {
           const blocked = await middleware(
-            { name: `mcp__wincu__windows_computer_use_${writeTool}`, arguments: { browserTab: 't_parent', elementId: 't_parent:1' }, agent: agentOwner, signal: sig },
+            { name: `mcp__dshcw__dsh_control_windows_${writeTool}`, arguments: { browserTab: 't_parent', elementId: 't_parent:1' }, agent: agentOwner, signal: sig },
             async () => { blockedWriteCalls++; return makeToolJson({ ok: true }); },
           );
-          assert.equal(blocked.code, 'WCU_HANDOFF_VERIFY_REQUIRED', `[${tc.label}] write tool ${writeTool} must remain blocked`);
+          assert.equal(blocked.code, 'DSHCW_HANDOFF_VERIFY_REQUIRED', `[${tc.label}] write tool ${writeTool} must remain blocked`);
           const parsedBlocked = JSON.parse(blocked.content[0].text);
           assert.equal(parsedBlocked.fallbackVerifyUnlocked, true);
         }
@@ -448,30 +448,30 @@ try {
 
         // list_windows, untargeted empty snapshot, desktop ocr, cross-session snapshot, and failed parent snapshot MUST NOT clear!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_list_windows', arguments: {}, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_list_windows', arguments: {}, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: true, windows: [{ browserTab: 't_parent' }] }),
         );
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: {}, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: {}, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: true }),
         );
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_ocr', arguments: {}, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_ocr', arguments: {}, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: true, lines: ['Desktop text'] }),
         );
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOther, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOther, signal: sig },
           async () => makeToolJson({ ok: true, browserTab: 't_parent' }),
         );
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: false, error: 'NETWORK_ERROR' }, { isError: true }),
         );
         assert.equal(store.getSnapshot().state, 'resuming_verify', `[${tc.label}] non-qualifying observations must NOT clear resuming_verify`);
 
         // Next REAL successful read-only observation of active same-session parent tab completes resuming_verify!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't_parent' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: true, browserTab: 't_parent', url: 'https://app.example.test/dashboard' }),
         );
         const cleared = store.getSnapshot();
@@ -482,7 +482,7 @@ try {
         // Writes now succeed cleanly!
         let postWriteCalls = 0;
         const postWrite = await middleware(
-          { name: 'mcp__wincu__windows_computer_use_click', arguments: { browserTab: 't_parent', elementId: 't_parent:5' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { browserTab: 't_parent', elementId: 't_parent:5' }, agent: agentOwner, signal: sig },
           async () => { postWriteCalls++; return makeToolJson({ ok: true }); },
         );
         assert.equal(postWriteCalls, 1);
@@ -521,21 +521,21 @@ try {
 
         // Before target-gone: observing parent app window 0x1000 is rejected
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0x1000' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0x1000' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: true, nativeWindowHandle: '0x1000', windowTitle: 'Enterprise App' }),
         );
         assert.equal(store.getSnapshot().state, 'resuming_verify');
 
         // Wrong HWND WINDOW_NOT_FOUND MUST NOT unlock!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0xDEAD' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0xDEAD' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: false, error: 'WINDOW_NOT_FOUND: !IsWindow(0xDEAD)' }, { isError: true }),
         );
         assert.equal(store.getSnapshot().current.fallbackVerifyUnlocked, undefined);
 
         // Confirmed target-gone targeting 0x9000 -> unlocks fallback, keeps resuming_verify!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: dc.reqHandle }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: dc.reqHandle }, agent: agentOwner, signal: sig },
           dc.failNext,
         );
         assert.equal(store.getSnapshot().state, 'resuming_verify');
@@ -545,15 +545,15 @@ try {
         // Write still strictly blocked!
         let desktopWriteBlocked = 0;
         const blockedDesktopWrite = await middleware(
-          { name: 'mcp__wincu__windows_computer_use_click', arguments: { nativeWindowHandle: '0x1000', elementId: 'uia:1' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { nativeWindowHandle: '0x1000', elementId: 'uia:1' }, agent: agentOwner, signal: sig },
           async () => { desktopWriteBlocked++; return makeToolJson({ ok: true }); },
         );
         assert.equal(desktopWriteBlocked, 0);
-        assert.equal(blockedDesktopWrite.code, 'WCU_HANDOFF_VERIFY_REQUIRED');
+        assert.equal(blockedDesktopWrite.code, 'DSHCW_HANDOFF_VERIFY_REQUIRED');
 
         // Next real read-only observation of active parent window 0x1000 clears resuming_verify!
         await middleware(
-          { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0x1000' }, agent: agentOwner, signal: sig },
+          { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0x1000' }, agent: agentOwner, signal: sig },
           async () => makeToolJson({ ok: true, nativeWindowHandle: '0x1000', windowTitle: 'Enterprise App' }),
         );
         assert.equal(store.getSnapshot().state, 'idle');
@@ -805,7 +805,7 @@ try {
       import module from 'node:module';
       let camelLoaded = false;
       let usageHistoryLoaded = false;
-      if (process.env.WCU_PROBE_IMPORT_GRAPH === '1' && typeof module.registerHooks === 'function') {
+      if (process.env.DSHCW_PROBE_IMPORT_GRAPH === '1' && typeof module.registerHooks === 'function') {
         module.registerHooks({
           resolve(specifier, context, nextResolve) {
             if (specifier.includes('camel-taint.mjs')) camelLoaded = true;
@@ -822,17 +822,17 @@ try {
     const env = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_INDICATOR: '0',
-      WCU_BIDI_OFFLINE: '1',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_INDICATOR: '0',
+      DSHCW_BIDI_OFFLINE: '1',
     };
     const samples = [];
     // Check the import graph separately. Resolver instrumentation is not part of
     // production startup. Every timing sample still starts a fresh Node process.
     for (let i = 0; i <= 7; i++) {
       const out = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', probeCode], {
-        encoding: 'utf8', env: { ...env, WCU_PROBE_IMPORT_GRAPH: i === 0 ? '1' : '0' },
+        encoding: 'utf8', env: { ...env, DSHCW_PROBE_IMPORT_GRAPH: i === 0 ? '1' : '0' },
       }).trim());
       assert.equal(out.camelLoaded, false, 'camel-taint.mjs must NOT load during dsh-plugin.mjs cold import');
       assert.equal(out.usageHistoryLoaded, false, 'usage-history.mjs must NOT load during dsh-plugin.mjs cold import');
@@ -854,12 +854,12 @@ try {
         history.push(
           {
             role: 'assistant',
-            tool_calls: [{ id: 'ev_2', type: 'function', function: { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: JSON.stringify({ viewMode: 'content' }) } }],
+            tool_calls: [{ id: 'ev_2', type: 'function', function: { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: JSON.stringify({ viewMode: 'content' }) } }],
           },
           {
             role: 'tool',
             tool_call_id: 'ev_2',
-            name: 'mcp__wincu__windows_computer_use_snapshot',
+            name: 'mcp__dshcw__dsh_control_windows_snapshot',
             content: [{ type: 'text', text: JSON.stringify({ ok: true, action: 'snapshot', viewMode: 'content', contentMarkdown: '# KPI\nARR: $4,321,000', v7: { outcome: 'confirmed' } }) }],
           },
         );

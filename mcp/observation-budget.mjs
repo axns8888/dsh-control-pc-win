@@ -102,7 +102,7 @@ export function cutTree(result, maxBytes) {
   return { tree: materializeBfsPrefix(order, parentIndices, best), kept: best, total };
 }
 
-const SPILL_DIR = path.join(os.tmpdir(), 'dsh-wcu-observations');
+const SPILL_DIR = path.join(os.tmpdir(), 'dsh-dshcw-observations');
 const SPILL_RE = /^[a-f0-9-]{36}\.(?:json|txt)$/;
 const SPILL_TEXT_MAX_LINE_CHARS = 280;
 export const SPILL_QUOTA_DEFAULTS = Object.freeze({
@@ -4751,7 +4751,7 @@ export async function budgetDesktopOutline(result, maxBytes, {
 export const CAUSAL_BEHAVIOR_MAX_CHARS = 140;
 export const WORKING_ANCHOR_MAX_CHARS = 360;
 
-const CAUSAL_TOOL_PREFIX_RE = /^(?:mcp__[a-z0-9_-]+__|web:)?(?:windows_computer_use_|wincu_)/i;
+const CAUSAL_TOOL_PREFIX_RE = /^(?:mcp__[a-z0-9_-]+__|web:)?(?:dsh_control_windows_|dshcw_)/i;
 const CAUSAL_KEYPRESS_ACTIONS = new Set(['keypress', 'hotkey', 'key', 'send_keys', 'press_key']);
 const CAUSAL_NAVIGATE_ACTIONS = new Set(['navigate', 'goto', 'open_url', 'browser_navigate']);
 const CAUSAL_INPUT_ACTIONS = new Set(['type_text', 'set_value', 'fill', 'paste', 'write']);

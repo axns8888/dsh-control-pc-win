@@ -61,18 +61,18 @@ await test('remote/local value conversion preserves node references and Unicode'
   assert.equal(remoteValue(remote(value)).entries[0].node.sharedId, 'document-node');
   assert.deepEqual(remoteValue(localValue({ value: '中文', array: [false, null, 3] })), { value: '中文', array: [false, null, 3] });
 });
-const fixtureDir = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-bidi-unit-'));
+const fixtureDir = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-bidi-unit-'));
 try {
   await test('engine detection accepts renamed branch exe and rejects wrong App.ID', async () => {
     const exe = path.join(fixtureDir, 'vantage-custom.exe'); writeFileSync(exe, 'fixture');
     writeFileSync(path.join(fixtureDir, 'application.ini'), `[App]\nName=Vantage\nVersion=153.5.1\nID=${GECKO_APP_ID}\n[Gecko]\nID=other\n`);
-    assert.equal(geckoApplication(exe).name, 'Vantage'); assert.equal((await discoverGecko({ WCU_BROWSER_EXE: exe })).version, '153.5.1');
+    assert.equal(geckoApplication(exe).name, 'Vantage'); assert.equal((await discoverGecko({ DSHCW_BROWSER_EXE: exe })).version, '153.5.1');
     assert.equal(appForProgId('FirefoxURL-variant123'), 'firefox'); assert.equal(appForProgId('VantageURL-unknown'), null);
-    const lane = new BrowserLane({ env: { WCU_BROWSER_APP: 'chrome', WCU_BROWSER_EXE: exe, WCU_BROWSER_HEADLESS: '1' } });
+    const lane = new BrowserLane({ env: { DSHCW_BROWSER_APP: 'chrome', DSHCW_BROWSER_EXE: exe, DSHCW_BROWSER_HEADLESS: '1' } });
     assert.equal((await lane.health()).backend, 'bidi'); assert.ok(!lane.bidi.owned); await lane.shutdown();
     writeFileSync(path.join(fixtureDir, 'application.ini'), '[App]\nName=Firefox\nID=wrong\n');
-    assert.equal(geckoApplication(exe), null); await assert.rejects(discoverGecko({ WCU_BROWSER_EXE: exe }), /ENGINE_MISMATCH/);
-    const explicit = new BrowserLane({ env: { WCU_BROWSER_APP: 'firefox', WCU_BROWSER_EXE: exe } });
+    assert.equal(geckoApplication(exe), null); await assert.rejects(discoverGecko({ DSHCW_BROWSER_EXE: exe }), /ENGINE_MISMATCH/);
+    const explicit = new BrowserLane({ env: { DSHCW_BROWSER_APP: 'firefox', DSHCW_BROWSER_EXE: exe } });
     assert.equal(await explicit.bidiBackend(), null, 'Explicit non-Gecko exe keeps the CDP route'); await explicit.shutdown();
   });
   await test('the Windows default Firefox-family browser wins over App Paths order', async () => {
@@ -91,7 +91,7 @@ try {
     assert.equal((await discoverGecko({}, undefined, query)).name, 'Firefox', 'Without a default, App Paths order decides');
     assert.equal((await discoverGecko({}, 'FirefoxURL-194E8716761A8849', query)).path, vantage, 'The default ProgId comes first');
     assert.equal(queries[2], 'HKCR\\FirefoxURL-194E8716761A8849\\shell\\open\\command');
-    const lane = new BrowserLane({ env: { WCU_BROWSER_APP: 'firefox', WCU_BROWSER_HEADLESS: '1' } }); lane.progId = 'FirefoxURL-194E8716761A8849';
+    const lane = new BrowserLane({ env: { DSHCW_BROWSER_APP: 'firefox', DSHCW_BROWSER_HEADLESS: '1' } }); lane.progId = 'FirefoxURL-194E8716761A8849';
     assert.equal((await lane.bidiBackend()).progId, 'FirefoxURL-194E8716761A8849', 'Choosing Firefox passes the default ProgId on'); await lane.shutdown();
   });
 } finally { rmSync(fixtureDir, { recursive: true, force: true }); }
@@ -118,7 +118,7 @@ await test('visible launch refuses before profile or process side effects', asyn
 });
 await test('kept profiles are executable-specific; a live owner blocks, a dead owner\'s lock is taken over', async () => {
   assert.notEqual(geckoProfileName('C:/Firefox/browser.exe'), geckoProfileName('C:/Vantage/browser.exe'));
-  const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-bidi-lock-'));
+  const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-bidi-lock-'));
   try {
     const executable = path.join(root, 'fixture.exe'), profile = path.join(root, geckoProfileName(executable)), lock = path.join(profile, 'dsh-bidi-owner');
     let spawned = 0;
@@ -148,12 +148,12 @@ await test('kept profiles are executable-specific; a live owner blocks, a dead o
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 await test('owned launch has isolated flags, parses split stderr and cleanup is idempotent', async () => {
-  const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-bidi-launch-')), traces = [];
+  const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-bidi-launch-')), traces = [];
   try {
     assert.equal(FIREFOX_PREFS['app.update.disabledForTesting'], true);
     let capturedEnv;
     const owned = await launchGecko({ executable: path.join(root, 'fixture.exe'), root,
-      env: { ...process.env, moz_disable_update_processing: '', WCU_APPROVAL_SECRET: 'must-strip' },
+      env: { ...process.env, moz_disable_update_processing: '', DSHCW_APPROVAL_SECRET: 'must-strip' },
       trace: (kind, data) => traces.push({ kind, data }),
       spawnImpl: (exe, args, options) => {
         assert.ok(args.includes('-no-remote')); assert.ok(args.includes('-new-instance')); assert.ok(args.includes('-headless')); assert.equal(options.windowsHide, true);
@@ -164,14 +164,14 @@ await test('owned launch has isolated flags, parses split stderr and cleanup is 
       } });
     assert.equal(capturedEnv.MOZ_DISABLE_UPDATE_PROCESSING, '1');
     assert.equal(Object.keys(capturedEnv).filter(k => k.toUpperCase() === 'MOZ_DISABLE_UPDATE_PROCESSING').length, 1);
-    assert.equal(capturedEnv.WCU_APPROVAL_SECRET, undefined);
+    assert.equal(capturedEnv.DSHCW_APPROVAL_SECRET, undefined);
     assert.match(readFileSync(path.join(owned.profile, 'user.js'), 'utf8'), /user_pref\("app\.update\.disabledForTesting", true\);/);
     assert.equal(owned.endpoint, 'ws://127.0.0.1:1234'); assert.equal(existsSync(owned.profile), true);
     await owned.stop(); await owned.stop(); assert.equal(existsSync(owned.profile), false); assert.ok(!traces.some(t => t.kind === 'cleanupError'));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 await test('profile initialization failure releases only the newly acquired owner lock', async () => {
-  const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-bidi-init-'));
+  const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-bidi-init-'));
   try {
     const executable = path.join(root, 'never-spawn.exe'), profile = path.join(root, geckoProfileName(executable));
     mkdirSync(profile); mkdirSync(path.join(profile, 'user.js'));
@@ -183,7 +183,7 @@ await test('profile initialization failure releases only the newly acquired owne
 // waits without an error. The kept profile is checked first, and the launch
 // stops at once with the reason instead of a 20 s timeout.
 await test('a kept profile another Firefox still has open stops at once with the reason', async () => {
-  const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-bidi-busy-'));
+  const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-bidi-busy-'));
   try {
     const executable = path.join(root, 'fixture.exe'), profile = path.join(root, geckoProfileName(executable));
     let spawned = 0;
@@ -217,7 +217,7 @@ await test('a kept profile another Firefox still has open stops at once with the
 // #109: why a Firefox-family program did not start, said at once and in
 // words the user can act on.
 await test('a developer-tools policy stops the launch before it waits; failures name their cause', async () => {
-  const root = mkdtempSync(path.join(process.env.WCU_TEST_OUTPUT || os.tmpdir(), 'wcu-bidi-start-'));
+  const root = mkdtempSync(path.join(process.env.DSHCW_TEST_OUTPUT || os.tmpdir(), 'dshcw-bidi-start-'));
   try {
     const app = path.join(root, 'App'), exe = path.join(app, 'Iceweasel.exe');
     mkdirSync(path.join(app, 'distribution'), { recursive: true }); writeFileSync(exe, 'fixture');
@@ -292,7 +292,7 @@ class FakeBidi {
 }
 function fixture() { const connection = new FakeBidi(); const lane = new BidiBrowserLane({ env: {}, connection }); const tab = lane.tabFor({ context: 'context-1', url: 'https://fixture.test' }); connection.next = 1; return { connection, lane, tab }; }
 await test('explicit endpoint health is cold and does not require a local executable', async () => {
-  const lane = new BrowserLane({ env: { WCU_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234', WCU_BROWSER_APP: 'edge', WCU_BROWSER_EXE: 'missing.exe' } });
+  const lane = new BrowserLane({ env: { DSHCW_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234', DSHCW_BROWSER_APP: 'edge', DSHCW_BROWSER_EXE: 'missing.exe' } });
   const health = await lane.health(); assert.equal(health.backend, 'bidi'); assert.equal(health.configuredEndpoint, true);
   assert.equal(health.agentBrowser, null); assert.equal(lane.bidi.connection, undefined); await lane.shutdown();
 });
@@ -301,7 +301,7 @@ await test('configured endpoint ends only its own session and permits retry afte
   try {
     const rejected = new FakeBidi(); rejected.send = async function(method) { this.calls.push({ method }); throw new Error('Maximum number of active sessions'); };
     BidiConnection.open = async () => rejected;
-    const lane = new BidiBrowserLane({ env: { WCU_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234' } });
+    const lane = new BidiBrowserLane({ env: { DSHCW_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234' } });
     await assert.rejects(lane.ensure(), /Maximum number/); assert.deepEqual(rejected.calls.map(c => c.method), ['session.new']);
     assert.equal(lane.connection, null); assert.equal(lane.owned, null);
     const accepted = new FakeBidi(); BidiConnection.open = async () => accepted;
@@ -315,7 +315,7 @@ await test('failed configured session subscription releases its created session'
     const connection = new FakeBidi(), send = connection.send.bind(connection);
     connection.send = async (method, params) => { if (method === 'session.subscribe') throw new Error('subscription failed'); return send(method, params); };
     BidiConnection.open = async () => connection;
-    const lane = new BidiBrowserLane({ env: { WCU_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234' } });
+    const lane = new BidiBrowserLane({ env: { DSHCW_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234' } });
     await assert.rejects(lane.ensure(), /subscription failed/);
     assert.ok(connection.calls.some(c => c.method === 'session.end')); assert.ok(!connection.calls.some(c => c.method === 'browser.close'));
   } finally { BidiConnection.open = open; }
@@ -331,7 +331,7 @@ await test('concurrent endpoint callers wait for session initialization', async 
       return send(method, params);
     };
     BidiConnection.open = async () => connection;
-    const lane = new BidiBrowserLane({ env: { WCU_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234' } });
+    const lane = new BidiBrowserLane({ env: { DSHCW_BROWSER_BIDI_URL: 'ws://127.0.0.1:1234' } });
     const first = lane.ensure(); await Promise.resolve();
     const second = lane.annotateWindows({ windows: [] }); release();
     await Promise.all([first, second]); assert.equal(connection.calls.filter(c => c.method === 'session.new').length, 1);
@@ -432,9 +432,9 @@ await test('screenshot returns actual PNG dimensions and explicit no-resize note
   assert.deepEqual([r.screenshot.width, r.screenshot.height], [1280, 720]); assert.match(r.screenshot.note, /does not resize.*640/);
 });
 await test('disabled lane and disconnected session reject before mutation', async () => {
-  const { lane, connection, tab } = fixture(); lane.env.WCU_BROWSER_LANE = 'off';
+  const { lane, connection, tab } = fixture(); lane.env.DSHCW_BROWSER_LANE = 'off';
   await assert.rejects(lane.run('set_value', { elementId: 'new-tab', value: 'https://fixture.test' }), /UNAVAILABLE/);
-  delete lane.env.WCU_BROWSER_LANE; connection.closed = true;
+  delete lane.env.DSHCW_BROWSER_LANE; connection.closed = true;
   await assert.rejects(lane.run('tree', { browserTab: tab.key }), /DISCONNECTED/); assert.equal(connection.calls.length, 0);
 });
 await test('DOM setters reject detached/disabled/readonly without side effects', () => {
@@ -512,11 +512,11 @@ else {
   const executable = await discoverGecko(process.env);
   if (!executable) console.log('SKIP live Gecko: no registered Firefox-family executable found');
   else {
-    const root = process.env.WCU_TEST_OUTPUT || path.join(os.tmpdir(), 'wcu-bidi-live'); mkdirSync(root, { recursive: true });
+    const root = process.env.DSHCW_TEST_OUTPUT || path.join(os.tmpdir(), 'dshcw-bidi-live'); mkdirSync(root, { recursive: true });
     // Show the browser window stays on (HEADLESS 0): the started Firefox must
     // still run headless instead of failing every call.
-    const lane = new BidiBrowserLane({ executable, env: { ...process.env, WCU_BROWSER_HEADLESS: '0', WCU_BROWSER_PROFILE: root },
-      trace: process.env.WCU_BIDI_TRACE ? (kind, data) => console.log(JSON.stringify({ kind, data })) : undefined });
+    const lane = new BidiBrowserLane({ executable, env: { ...process.env, DSHCW_BROWSER_HEADLESS: '0', DSHCW_BROWSER_PROFILE: root },
+      trace: process.env.DSHCW_BIDI_TRACE ? (kind, data) => console.log(JSON.stringify({ kind, data })) : undefined });
     try {
       const html = '<meta charset="utf-8"><title>BiDi Fixture</title><h1>测试标题</h1><label>关键词<input></label><button onclick="document.querySelector(\'p\').textContent=\'已点击\'">提交</button><p>未点击</p><label>记住<input type="checkbox"></label><select aria-label="城市"><option value="bj">北京</option><option value="sh">上海</option></select><div contenteditable="true" aria-label="编辑器">原文</div><button onclick="alert(\'你好\')">弹窗</button><ul><li><a href="#one">链接一</a></li><li>纯文字</li></ul><div style="height:2000px"></div>';
       const r = await lane.run('set_value', { elementId: 'new-tab', value: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) });
@@ -548,8 +548,8 @@ else {
     // Emulate a caller-provided endpoint using another test-owned browser.
     // The lane must leave this browser alive and release only its own session.
     const owned = await launchGecko({ executable: executable.path, root, headless: true });
-    const external = new BidiBrowserLane({ env: { WCU_BROWSER_BIDI_URL: owned.endpoint } });
-    const competing = new BidiBrowserLane({ env: { WCU_BROWSER_BIDI_URL: owned.endpoint } });
+    const external = new BidiBrowserLane({ env: { DSHCW_BROWSER_BIDI_URL: owned.endpoint } });
+    const competing = new BidiBrowserLane({ env: { DSHCW_BROWSER_BIDI_URL: owned.endpoint } });
     let verify, client;
     try {
       const listing = await external.annotateWindows({ windows: [] });
@@ -569,10 +569,10 @@ else {
       const liveOrigin = `http://127.0.0.1:${liveHttp.address().port}`;
       try {
         client = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], {
-          env: { ...process.env, WCU_BROWSER_BIDI_URL: owned.endpoint, WCU_INDICATOR: '0', WCU_TEST_NO_TAKEOVER: '1', WCU_ALLOW_LOCALHOST_TEST: '1' },
+          env: { ...process.env, DSHCW_BROWSER_BIDI_URL: owned.endpoint, DSHCW_INDICATOR: '0', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_ALLOW_LOCALHOST_TEST: '1' },
         });
         const call = async (name, args) => {
-          const result = await client.call('windows_computer_use_' + name, args);
+          const result = await client.call('dsh_control_windows_' + name, args);
           assert.ok(!result.isError, JSON.stringify(result)); return result;
         };
         await client.init();

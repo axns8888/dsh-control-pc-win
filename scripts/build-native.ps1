@@ -7,7 +7,7 @@ $source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'windows-uia.ps1'), [T
 $tokens=$null;$errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
 if ($errors.Count) { throw 'Backend source did not parse.' }
-foreach ($name in @('WcuCs','WcuOcrCs')) {
+foreach ($name in @('DshcwCs','DshcwOcrCs')) {
   $definition=$ast.Find({param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.VariablePath.UserPath -eq ('script:'+$name)},$true)
   $literal = $definition.Right.Expression
   if ($literal -isnot [Management.Automation.Language.StringConstantExpressionAst] -or [string]::IsNullOrWhiteSpace($literal.Value)) {
@@ -16,8 +16,8 @@ foreach ($name in @('WcuCs','WcuOcrCs')) {
   Set-Variable -Scope Script -Name $name -Value $literal.Value
 }
 $sources=[ordered]@{
-  native=$script:WcuCs
-  ocr=$script:WcuOcrCs
+  native=$script:DshcwCs
+  ocr=$script:DshcwOcrCs
   clipboard=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'windows-clipboard.cs'),[Text.Encoding]::UTF8)
   takeover=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'windows-takeover.cs'),[Text.Encoding]::UTF8)
 }
@@ -30,7 +30,7 @@ if ($Check) {
   $manifests = @($manifest.helpers.PSObject.Properties.Name)
   $dllNames = @([IO.Directory]::EnumerateFiles($directory,'*.dll') | ForEach-Object {[IO.Path]::GetFileName($_)})
   if (@(Compare-Object @($sources.Keys) $manifests).Count -or
-      @(Compare-Object @($sources.Keys | ForEach-Object {"wcu-$_-netfx.dll"}) $dllNames).Count) { throw 'Unexpected native manifest entries or DLLs.' }
+      @(Compare-Object @($sources.Keys | ForEach-Object {"dshcw-$_-netfx.dll"}) $dllNames).Count) { throw 'Unexpected native manifest entries or DLLs.' }
   foreach ($name in $sources.Keys) {
     if (-not (Import-PackagedHelper -Name $name -Source $sources[$name] -IgnoreDisable)) { throw ('Native artifact check failed: '+$name) }
   }
@@ -38,12 +38,12 @@ if ($Check) {
   return
 }
 [void][IO.Directory]::CreateDirectory($directory)
-$temporary=Join-Path ([IO.Path]::GetTempPath()) ('wcu-native-build-'+[Guid]::NewGuid().ToString('N'))
+$temporary=Join-Path ([IO.Path]::GetTempPath()) ('dshcw-native-build-'+[Guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($temporary)
 $helpers=[ordered]@{}
 try {
 foreach ($name in $sources.Keys) {
-  $target=Join-Path $temporary ('wcu-'+$name+'-netfx.dll')
+  $target=Join-Path $temporary ('dshcw-'+$name+'-netfx.dll')
   if ($name -eq 'ocr') {
     $systemRoot=[Environment]::GetEnvironmentVariable('SystemRoot')
     $metadata=Join-Path $systemRoot 'System32/WinMetadata'
@@ -71,7 +71,7 @@ foreach ($name in $sources.Keys) {
 [IO.File]::Copy($stagedManifest,$manifestPath,$true)
 @{passed=$true;version=$pkg.version;helpers=$sources.Keys}|ConvertTo-Json -Compress
 } finally {
-  foreach ($name in $sources.Keys) { [IO.File]::Delete((Join-Path $temporary ('wcu-'+$name+'-netfx.dll'))) }
+  foreach ($name in $sources.Keys) { [IO.File]::Delete((Join-Path $temporary ('dshcw-'+$name+'-netfx.dll'))) }
   [IO.File]::Delete((Join-Path $temporary 'manifest.json'))
   [IO.File]::Delete((Join-Path $temporary 'ocr.cs'))
   try { [IO.Directory]::Delete($temporary) } catch [IO.IOException] {}

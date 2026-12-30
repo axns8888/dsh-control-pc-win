@@ -5,28 +5,28 @@ import { cp, mkdir, mkdtemp, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { McpTestClient } from './mcp-test-client.mjs';
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-batch-contract-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-batch-contract-'));
 await copyExtensionFixture(root);
 await cp(new URL('../mcp', import.meta.url), path.join(root, 'mcp'), { recursive: true, filter: source => !/^FILE_(LOG|INDEX|HISTORY)\./.test(path.basename(String(source))) && !String(source).endsWith('.file-log.lock') });
 await mkdir(path.join(root, 'scripts'));
 await writeFile(path.join(root, 'scripts/windows-uia.ps1'), `param([switch]$Persistent)
 Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1" -ErrorAction Stop
 $title='Fixture';$extra=@();$dialog=$false;$closed=$false
-$targetClass=if($env:WCU_FIXTURE_CLASS){$env:WCU_FIXTURE_CLASS}else{'Fixture'}
-[Console]::WriteLine((@{type='ready';protocol=1;pid=$PID;capabilities=@{batch_window_probe=[bool]$env:WCU_FIXTURE_PROBE}}|ConvertTo-Json -Compress));while($null -ne ($line=[Console]::In.ReadLine())){
+$targetClass=if($env:DSHCW_FIXTURE_CLASS){$env:DSHCW_FIXTURE_CLASS}else{'Fixture'}
+[Console]::WriteLine((@{type='ready';protocol=1;pid=$PID;capabilities=@{batch_window_probe=[bool]$env:DSHCW_FIXTURE_PROBE}}|ConvertTo-Json -Compress));while($null -ne ($line=[Console]::In.ReadLine())){
  $r=$line|ConvertFrom-Json
  $result=@{id=$r.id;ok=$true;action=$r.action}
  if($r.action -eq 'list_windows'){$result.windows=@($(if(-not $closed){@{nativeWindowHandle=101;processId=77;name=$title;className=$targetClass}}))+$extra;if($r.args.includeMinimized -ne $false){$result.windows+=@{nativeWindowHandle=303;processId=77;name=$title;className=$targetClass;minimized=$true}}
-   if($env:WCU_FIXTURE_REUSE){
+   if($env:DSHCW_FIXTURE_REUSE){
      $result.windows[0].processName='Demo.exe'
-     if($env:WCU_BACKGROUND_DESKTOP -eq '1'){$result.windows=@()}
-     elseif([IO.File]::Exists($env:WCU_BATCH_MARKER+'.switch')){
-       if($env:WCU_FIXTURE_REUSE -eq 'pid'){$result.windows[0].processId=99}else{$result.windows[0].className='Replaced'}
+     if($env:DSHCW_BACKGROUND_DESKTOP -eq '1'){$result.windows=@()}
+     elseif([IO.File]::Exists($env:DSHCW_BATCH_MARKER+'.switch')){
+       if($env:DSHCW_FIXTURE_REUSE -eq 'pid'){$result.windows[0].processId=99}else{$result.windows[0].className='Replaced'}
      }
    }
  }
  elseif($r.action -eq 'batch_window_probe'){
-   if(-not $env:WCU_FIXTURE_PROBE){$result.ok=$false;$result.error='unsupported'}
+   if(-not $env:DSHCW_FIXTURE_PROBE){$result.ok=$false;$result.error='unsupported'}
    else{
      $result.windows=@(@{nativeWindowHandle=101;processId=77;name=$title;className=$targetClass})
      if($r.args.knownHwnds -contains 405){$result.windows+=@{nativeWindowHandle=405;knownUnchanged=$true}}
@@ -81,7 +81,7 @@ $targetClass=if($env:WCU_FIXTURE_CLASS){$env:WCU_FIXTURE_CLASS}else{'Fixture'}
    }
  }
  else {
-  [IO.File]::AppendAllText($env:WCU_BATCH_MARKER,$r.action+':'+$r.args.value+[Environment]::NewLine)
+  [IO.File]::AppendAllText($env:DSHCW_BATCH_MARKER,$r.action+':'+$r.args.value+[Environment]::NewLine)
   if($r.action -eq 'scroll'){$bottom=$true;$result.pctBefore=20;$result.pctAfter=100}
   if($r.action -eq 'set_value'){
    if($r.args.elementId -eq 'uia:rt:body'){$bodyDraft=$r.args.value}else{$draft=$r.args.value}
@@ -93,7 +93,7 @@ $targetClass=if($env:WCU_FIXTURE_CLASS){$env:WCU_FIXTURE_CLASS}else{'Fixture'}
    if($r.args.value -eq 'error'){$result.ok=$false;$result.error='fixture error'}
    if($r.args.value -eq 'unconfirmed'){$result.activated=$false}
   }
-  if($r.action -eq 'wait'){[IO.File]::AppendAllText($env:WCU_BATCH_MARKER,'waiting'+[Environment]::NewLine);Start-Sleep -Milliseconds $r.args.milliseconds}
+  if($r.action -eq 'wait'){[IO.File]::AppendAllText($env:DSHCW_BATCH_MARKER,'waiting'+[Environment]::NewLine);Start-Sleep -Milliseconds $r.args.milliseconds}
  }
  [Console]::WriteLine(($result|ConvertTo-Json -Depth 20 -Compress))
 }
@@ -103,13 +103,13 @@ const step = value => ({ action: 'set_value', arguments: { elementId: 'fixture',
 const data = result => JSON.parse(result.content[0].text);
 async function clientCase(label, test, extra = {}) {
   const marker = path.join(root, label + '.txt');
-  const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/server.mjs')], { env: { ...process.env, ...extra, NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_BATCH_MARKER: marker, WCU_STATE_FILE:path.join(root,label+'.state.json') } });
+  const client = new McpTestClient(process.execPath, [path.join(root, 'mcp/server.mjs')], { env: { ...process.env, ...extra, NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_BATCH_MARKER: marker, DSHCW_STATE_FILE:path.join(root,label+'.state.json') } });
   try { await client.init(); await test(client, marker); reports.push(label); }
   finally { client.child.stdin.end(); const timer = setTimeout(() => client.child.kill(), 5000); if (client.child.exitCode === null) await new Promise(resolve => client.child.once('exit', resolve)); clearTimeout(timer); }
 }
-const batch = (client, steps, extra = {}) => client.call('windows_computer_use_batch', { nativeWindowHandle: 101, steps, ...extra });
+const batch = (client, steps, extra = {}) => client.call('dsh_control_windows_batch', { nativeWindowHandle: 101, steps, ...extra });
 for (const change of ['pid','class']) await clientCase('target-reuse-'+change, async (client, marker) => {
-  const listed = data(await client.call('windows_computer_use_list_windows',{}));
+  const listed = data(await client.call('dsh_control_windows_list_windows',{}));
   assert.equal(listed.windows.find(w=>w.nativeWindowHandle===101)?.processId,77);
   await writeFile(marker+'.switch','changed');
   const result = await batch(client, [
@@ -119,7 +119,7 @@ for (const change of ['pid','class']) await clientCase('target-reuse-'+change, a
   assert.match(result.content[0].text,/BATCH_TARGET_CHANGED/);
   assert.equal(data(result).readBack,undefined);
   await assert.rejects(readFile(marker),{code:'ENOENT'});
-}, {WCU_FIXTURE_REUSE:change});
+}, {DSHCW_FIXTURE_REUSE:change});
 await clientCase('unchanged-window-probe', async (client, marker) => {
   const result = data(await batch(client,[step('first'),step('second'),step('third')],{finalObservation:'none'}));
   assert.equal(result.completed,3,JSON.stringify(result));
@@ -127,7 +127,7 @@ await clientCase('unchanged-window-probe', async (client, marker) => {
   assert.equal(changed.stopReason,'newWindow');
   assert.deepEqual(changed.newWindows.map(w=>w.hwnd),[202]);
   assert.doesNotMatch(await readFile(marker,'utf8'),/not sent/);
-}, {WCU_FIXTURE_PROBE:'1'});
+}, {DSHCW_FIXTURE_PROBE:'1'});
 await clientCase('complete', async (client, marker) => {
   const result = await batch(client, [step('one'), step('two'), step('three')]);
   assert.equal(result.isError, undefined); assert.equal(data(result).completed, 3);
@@ -137,7 +137,7 @@ await clientCase('complete', async (client, marker) => {
 const reason = scenario => scenario === 'close' ? 'targetClosed' : scenario;
 await clientCase('desktop-step-readback', async (client, marker) => {
   const {tools}=await client.request('tools/list');
-  const {description}=tools.find(t=>t.name==='windows_computer_use_batch');
+  const {description}=tools.find(t=>t.name==='dsh_control_windows_batch');
   assert.ok(description.includes('readBackIds:["$step:1"]'));
   assert.match(description,/within.*expect.*state.*value.*read/i);
   const field = {action:'set_value', target:{automationId:'subject', controlType:'Edit'}, arguments:{value:'sample'}};
@@ -172,7 +172,7 @@ await clientCase('desktop-step-readback', async (client, marker) => {
   assert.equal(form.content.length,1);
   const replies=[];
   const single=async (action,input)=>{
-    const result=await client.call('windows_computer_use_'+action,{nativeWindowHandle:101,...input});
+    const result=await client.call('dsh_control_windows_'+action,{nativeWindowHandle:101,...input});
     assert.equal(result.isError,undefined,JSON.stringify(result));
     replies.push(result);
     return data(result);
@@ -323,7 +323,7 @@ await clientCase('checkpoint-needs-element-info',async(client,marker)=>{
     assert.match(r.content[0].text,/TOOL_DISABLED_IN_SETTINGS/);
   }
   assert.equal(await readFile(marker,'utf8').catch(()=>''),'');
-},{WCU_ENABLED_TOOLS:JSON.stringify(['batch','set_value','find','accessibility_tree'])});
+},{DSHCW_ENABLED_TOOLS:JSON.stringify(['batch','set_value','find','accessibility_tree'])});
 for (const scenario of ['navigation','newWindow','dialog','close','error','unconfirmed']) await clientCase(scenario, async (client, marker) => {
   const result = await batch(client, [step('one'), step(scenario), step('MUST_NOT_RUN')]);
   assert.equal(result.isError, true); assert.equal(data(result).stopReason, reason(scenario));
@@ -357,7 +357,7 @@ await clientCase('target-dialog', async (client, marker) => {
   const blocked = await batch(client, [step('dialog'), step('MUST_NOT_RUN')]);
   assert.equal(blocked.isError, true); assert.equal(data(blocked).stopReason, 'dialog', 'Another dialog of the process still stops the plan');
   assert.ok(!(await readFile(marker, 'utf8')).includes('MUST_NOT_RUN'));
-}, { WCU_FIXTURE_CLASS: '#32770' });
+}, { DSHCW_FIXTURE_CLASS: '#32770' });
 await clientCase('validate-first', async (client, marker) => {
   for (const plan of [[step('one'), { action: 'click', arguments: { x: 1.5, y: 2 } }], Array(21).fill(step('one')), [step('one'), { action: 'launch_app', arguments: { target: 'x' } }], [step('one'), { action: 'set_value', arguments: { elementId: 'x', value: 'two', nativeWindowHandle: 202 } }]]) {
     assert.equal((await batch(client, plan)).isError, true);
@@ -369,20 +369,20 @@ await clientCase('disabled-action', async (client, marker) => {
   const result = await batch(client, [step('one'), { action: 'type_text', arguments: { text: 'disabled' } }]);
   assert.equal(result.isError, true); assert.match(result.content[0].text, /TOOL_DISABLED/);
   assert.equal(await readFile(marker).then(() => true, () => false), false);
-}, { WCU_ENABLED_TOOLS: JSON.stringify(['batch','set_value','accessibility_tree']) });
+}, { DSHCW_ENABLED_TOOLS: JSON.stringify(['batch','set_value','accessibility_tree']) });
 await clientCase('cancel-partial-and-concurrency', async (client, marker) => {
   const id = client.next;
   const pending = batch(client, [step('one'), { action: 'wait', arguments: { milliseconds: 5000 } }, step('MUST_NOT_RUN')]);
   const deadline = Date.now() + 5000;
   while (!(await readFile(marker, 'utf8').catch(() => '')).includes('waiting')) { assert.ok(Date.now() < deadline); await new Promise(resolve => setTimeout(resolve, 30)); }
   assert.ok(JSON.parse(await readFile(path.join(root,'cancel-partial-and-concurrency.state.json'),'utf8')).active>=2,'A batch holds an outer lease, including gaps between actions, so settings cannot reconnect midway');
-  const other = await client.call('windows_computer_use_wait', { milliseconds: 1 });
+  const other = await client.call('dsh_control_windows_wait', { milliseconds: 1 });
   assert.equal(other.isError, true); assert.match(other.content[0].text, /COMPUTER_USE_BUSY/);
   client.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: id } }) + '\n');
   const result = await pending;
   assert.equal(result.isError, true); assert.equal(data(result).stopReason, 'cancelled');
   assert.equal(data(result).completed, 1); assert.ok(!(await readFile(marker, 'utf8')).includes('MUST_NOT_RUN'));
   assert.equal(JSON.parse(await readFile(path.join(root,'cancel-partial-and-concurrency.state.json'),'utf8')).active,0);
-  assert.equal((await client.call('windows_computer_use_wait', { milliseconds: 1 })).isError, undefined, 'The batch must release its lease after cancellation');
+  assert.equal((await client.call('dsh_control_windows_wait', { milliseconds: 1 })).isError, undefined, 'The batch must release its lease after cancellation');
 });
 console.log(JSON.stringify({ passed: true, cases: reports, root }));

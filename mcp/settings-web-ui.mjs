@@ -1,4 +1,4 @@
-// Static assets for the hardened localhost Standalone Settings Web UI (wcu-settings web).
+// Static assets for the hardened localhost Standalone Settings Web UI (dshcw-settings web).
 //
 // Security invariants (Tier-A A3):
 //   - SHELL_HTML contains ZERO embedded user/settings data, ZERO pairCode, ZERO inline <script>/<style>,
@@ -16,138 +16,138 @@ export const SHELL_HTML = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Computer Use Win — 设置</title>
+  <title>dsh-control-windows — 设置</title>
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <main class="wcu-page">
-    <header class="wcu-header">
-      <div class="wcu-title-row">
-        <div class="wcu-title-left">
+  <main class="dshcw-page">
+    <header class="dshcw-header">
+      <div class="dshcw-title-row">
+        <div class="dshcw-title-left">
           <h1 id="page-title">电脑操控</h1>
-          <span id="harness-badge" class="wcu-badge wcu-badge-accent hidden"></span>
-          <span id="version-badge" class="wcu-version"></span>
+          <span id="harness-badge" class="dshcw-badge dshcw-badge-accent hidden"></span>
+          <span id="version-badge" class="dshcw-version"></span>
         </div>
-        <div class="wcu-title-actions">
-          <button id="btn-check-update" type="button" class="wcu-btn wcu-btn-sm">检查更新</button>
-          <button id="btn-theme" type="button" class="wcu-btn wcu-btn-sm" aria-label="切换浅色或深色主题">深色</button>
-          <button id="btn-lang" type="button" class="wcu-btn wcu-btn-sm" aria-label="切换为英文">EN</button>
-          <button id="btn-shutdown" type="button" class="wcu-btn wcu-btn-sm wcu-btn-ghost">关闭设置服务</button>
+        <div class="dshcw-title-actions">
+          <button id="btn-check-update" type="button" class="dshcw-btn dshcw-btn-sm">检查更新</button>
+          <button id="btn-theme" type="button" class="dshcw-btn dshcw-btn-sm" aria-label="切换浅色或深色主题">深色</button>
+          <button id="btn-lang" type="button" class="dshcw-btn dshcw-btn-sm" aria-label="切换为英文">EN</button>
+          <button id="btn-shutdown" type="button" class="dshcw-btn dshcw-btn-sm dshcw-btn-ghost">关闭设置服务</button>
         </div>
       </div>
-      <p id="page-subtitle" class="wcu-subtitle">独立 MCP 本地设置面板 · 可直接调整桌面、浏览器、浮窗与客户端偏好</p>
+      <p id="page-subtitle" class="dshcw-subtitle">独立 MCP 本地设置面板 · 可直接调整桌面、浏览器、浮窗与客户端偏好</p>
     </header>
 
-    <section id="pair-box" class="wcu-section hidden" aria-labelledby="pair-heading">
-      <div class="wcu-section-head">
+    <section id="pair-box" class="dshcw-section hidden" aria-labelledby="pair-heading">
+      <div class="dshcw-section-head">
         <h2 id="pair-heading">输入一次性配对码</h2>
       </div>
-      <p id="pair-hint" class="wcu-hint">请粘贴终端显示的一次性配对码以连接本地设置服务。</p>
-      <div class="wcu-inline-row">
-        <input id="pair-input" type="password" autocomplete="off" class="wcu-input wcu-grow" placeholder="粘贴一次性配对码">
-        <button id="btn-pair" type="button" class="wcu-btn wcu-btn-primary">连接</button>
+      <p id="pair-hint" class="dshcw-hint">请粘贴终端显示的一次性配对码以连接本地设置服务。</p>
+      <div class="dshcw-inline-row">
+        <input id="pair-input" type="password" autocomplete="off" class="dshcw-input dshcw-grow" placeholder="粘贴一次性配对码">
+        <button id="btn-pair" type="button" class="dshcw-btn dshcw-btn-primary">连接</button>
       </div>
     </section>
 
-    <div id="status-bar" class="wcu-status hidden" role="status" aria-live="polite"></div>
+    <div id="status-bar" class="dshcw-status hidden" role="status" aria-live="polite"></div>
 
-    <section id="corrupt-recovery-box" class="wcu-section wcu-recovery-card hidden" aria-labelledby="corrupt-recovery-title">
-      <div class="wcu-section-head">
+    <section id="corrupt-recovery-box" class="dshcw-section dshcw-recovery-card hidden" aria-labelledby="corrupt-recovery-title">
+      <div class="dshcw-section-head">
         <h2 id="corrupt-recovery-title">配置文件已损坏</h2>
       </div>
-      <p id="corrupt-recovery-desc" class="wcu-hint">检测到本机配置文件格式损坏，无法加载。可先备份原始损坏文件再恢复默认设置，或手工修复后重新读取。</p>
-      <div id="corrupt-recovery-actions" class="wcu-inline-row">
-        <button id="btn-corrupt-recover" type="button" class="wcu-btn wcu-btn-primary" data-wcu-corrupt-recover="true" aria-expanded="false">恢复默认并备份损坏配置</button>
-        <button id="btn-corrupt-reload" type="button" class="wcu-btn">重新读取</button>
+      <p id="corrupt-recovery-desc" class="dshcw-hint">检测到本机配置文件格式损坏，无法加载。可先备份原始损坏文件再恢复默认设置，或手工修复后重新读取。</p>
+      <div id="corrupt-recovery-actions" class="dshcw-inline-row">
+        <button id="btn-corrupt-recover" type="button" class="dshcw-btn dshcw-btn-primary" data-dshcw-corrupt-recover="true" aria-expanded="false">恢复默认并备份损坏配置</button>
+        <button id="btn-corrupt-reload" type="button" class="dshcw-btn">重新读取</button>
       </div>
-      <div id="corrupt-confirm-box" class="wcu-doctor-confirm-box hidden" data-wcu-corrupt-confirm-box="true" role="group">
-        <p id="corrupt-confirm-text" class="wcu-doctor-confirm-text"></p>
-        <div class="wcu-doctor-confirm-actions">
-          <button id="btn-corrupt-confirm" type="button" class="wcu-btn wcu-btn-sm wcu-btn-primary" data-wcu-corrupt-confirm-btn="true">确认备份并恢复默认</button>
-          <button id="btn-corrupt-cancel" type="button" class="wcu-btn wcu-btn-sm" data-wcu-corrupt-cancel-btn="true">取消</button>
+      <div id="corrupt-confirm-box" class="dshcw-doctor-confirm-box hidden" data-dshcw-corrupt-confirm-box="true" role="group">
+        <p id="corrupt-confirm-text" class="dshcw-doctor-confirm-text"></p>
+        <div class="dshcw-doctor-confirm-actions">
+          <button id="btn-corrupt-confirm" type="button" class="dshcw-btn dshcw-btn-sm dshcw-btn-primary" data-dshcw-corrupt-confirm-btn="true">确认备份并恢复默认</button>
+          <button id="btn-corrupt-cancel" type="button" class="dshcw-btn dshcw-btn-sm" data-dshcw-corrupt-cancel-btn="true">取消</button>
         </div>
       </div>
     </section>
 
     <div id="settings-root" class="hidden">
       <!-- 1. Visual Environment Check -->
-      <div id="doctor-region" class="wcu-region" role="region" aria-labelledby="doctor-title">
-        <div class="wcu-doctor-head">
-          <span id="doctor-title" class="wcu-region-title">环境检查</span>
-          <span id="doctor-summary" class="wcu-doctor-summary">正在检查…</span>
-          <div class="wcu-doctor-tools">
-            <button id="btn-copy-doctor" type="button" class="wcu-btn wcu-btn-sm">复制诊断信息</button>
-            <button id="btn-doctor" type="button" class="wcu-btn wcu-btn-sm">重新检查</button>
-            <button id="btn-toggle-doctor" type="button" class="wcu-btn wcu-btn-sm" aria-expanded="true">收起</button>
+      <div id="doctor-region" class="dshcw-region" role="region" aria-labelledby="doctor-title">
+        <div class="dshcw-doctor-head">
+          <span id="doctor-title" class="dshcw-region-title">环境检查</span>
+          <span id="doctor-summary" class="dshcw-doctor-summary">正在检查…</span>
+          <div class="dshcw-doctor-tools">
+            <button id="btn-copy-doctor" type="button" class="dshcw-btn dshcw-btn-sm">复制诊断信息</button>
+            <button id="btn-doctor" type="button" class="dshcw-btn dshcw-btn-sm">重新检查</button>
+            <button id="btn-toggle-doctor" type="button" class="dshcw-btn dshcw-btn-sm" aria-expanded="true">收起</button>
           </div>
         </div>
-        <div id="doctor-list" class="wcu-doctor-list"></div>
-        <details id="doctor-raw-wrap" class="wcu-detail wcu-doctor-raw">
+        <div id="doctor-list" class="dshcw-doctor-list"></div>
+        <details id="doctor-raw-wrap" class="dshcw-detail dshcw-doctor-raw">
           <summary id="doctor-raw-summary">查看脱敏 JSON 原文</summary>
-          <pre id="doctor-out" class="wcu-pre"></pre>
+          <pre id="doctor-out" class="dshcw-pre"></pre>
         </details>
       </div>
 
       <!-- 2. Core Capabilities & Browser -->
-      <section class="wcu-section" aria-labelledby="sec-caps-title">
-        <div class="wcu-section-head">
+      <section class="dshcw-section" aria-labelledby="sec-caps-title">
+        <div class="dshcw-section-head">
           <h2 id="sec-caps-title">总开关与浏览器</h2>
-          <span id="sec-caps-tag" class="wcu-tag">修改后需重启 MCP</span>
+          <span id="sec-caps-tag" class="dshcw-tag">修改后需重启 MCP</span>
         </div>
-        <div id="sec-caps-grid" class="wcu-grid"></div>
-        <div id="sec-browser-lane" class="wcu-lane">
-          <div class="wcu-lane-head">
+        <div id="sec-caps-grid" class="dshcw-grid"></div>
+        <div id="sec-browser-lane" class="dshcw-lane">
+          <div class="dshcw-lane-head">
             <h3 id="browser-lane-title">本地浏览器</h3>
-            <span id="browser-lane-rec" class="wcu-tag wcu-tag-accent">推荐</span>
-            <span id="browser-lane-note" class="wcu-lane-note">连接本地浏览器，保留现有登录状态</span>
+            <span id="browser-lane-rec" class="dshcw-tag dshcw-tag-accent">推荐</span>
+            <span id="browser-lane-note" class="dshcw-lane-note">连接本地浏览器，保留现有登录状态</span>
           </div>
-          <div id="host-pref-browser" class="wcu-host-list hidden"></div>
-          <details id="browser-fallback-wrap" class="wcu-detail">
+          <div id="host-pref-browser" class="dshcw-host-list hidden"></div>
+          <details id="browser-fallback-wrap" class="dshcw-detail">
             <summary id="browser-fallback-summary">装不了扩展？查看远程调试连接</summary>
-            <div id="sec-browser-fallback" class="wcu-fallback-box"></div>
+            <div id="sec-browser-fallback" class="dshcw-fallback-box"></div>
           </details>
         </div>
       </section>
 
       <!-- 3. Work Mode, Tools & Task Notes -->
-      <section class="wcu-section" aria-labelledby="sec-work-title">
-        <div class="wcu-section-head">
+      <section class="dshcw-section" aria-labelledby="sec-work-title">
+        <div class="dshcw-section-head">
           <h2 id="sec-work-title">工作方式与工具</h2>
         </div>
-        <div id="sec-work-grid" class="wcu-grid"></div>
-        <div id="host-pref-work" class="wcu-host-list hidden"></div>
+        <div id="sec-work-grid" class="dshcw-grid"></div>
+        <div id="host-pref-work" class="dshcw-host-list hidden"></div>
       </section>
 
       <!-- 4. Takeover Indicator & Progress Overlay -->
-      <section class="wcu-section" aria-labelledby="sec-takeover-title">
-        <div class="wcu-section-head">
+      <section class="dshcw-section" aria-labelledby="sec-takeover-title">
+        <div class="dshcw-section-head">
           <h2 id="sec-takeover-title">接管提示与进度浮窗</h2>
-          <span id="sec-takeover-tag" class="wcu-tag wcu-tag-ok">保存后生效</span>
+          <span id="sec-takeover-tag" class="dshcw-tag dshcw-tag-ok">保存后生效</span>
         </div>
-        <div id="sec-takeover-main" class="wcu-grid"></div>
-        <details id="takeover-more-wrap" class="wcu-detail">
+        <div id="sec-takeover-main" class="dshcw-grid"></div>
+        <details id="takeover-more-wrap" class="dshcw-detail">
           <summary id="takeover-more-summary">更多外观与浮窗选项</summary>
-          <div id="sec-takeover-more" class="wcu-fields"></div>
+          <div id="sec-takeover-more" class="dshcw-fields"></div>
         </details>
       </section>
 
       <!-- Optional extra host preferences bucket -->
-      <section id="sec-host-extra" class="wcu-section hidden" aria-labelledby="sec-host-extra-title">
-        <div class="wcu-section-head">
+      <section id="sec-host-extra" class="dshcw-section hidden" aria-labelledby="sec-host-extra-title">
+        <div class="dshcw-section-head">
           <h2 id="sec-host-extra-title">客户端专属偏好</h2>
         </div>
-        <div id="host-pref-extra" class="wcu-host-list"></div>
+        <div id="host-pref-extra" class="dshcw-host-list"></div>
       </section>
 
       <!-- 5. Manual Resume & Recovery -->
-      <section class="wcu-section wcu-section-subtle" aria-labelledby="sec-recovery-title">
-        <details id="recovery-wrap" class="wcu-detail">
+      <section class="dshcw-section dshcw-section-subtle" aria-labelledby="sec-recovery-title">
+        <details id="recovery-wrap" class="dshcw-detail">
           <summary id="sec-recovery-title">停止后允许继续操控</summary>
-          <p id="recovery-hint" class="wcu-hint">按 Esc 或自定义停止快捷键停止后，如需让运行中的实例继续操控，可向指定实例 PID 或当前客户端全部已停止实例发送恢复请求。</p>
-          <div class="wcu-inline-row wcu-recovery-row">
-            <input id="resume-pid" type="text" inputmode="numeric" autocomplete="off" placeholder="输入实例 PID" class="wcu-input wcu-pid-input">
-            <button id="btn-resume-pid" type="button" class="wcu-btn wcu-btn-sm">允许指定 PID 继续操控</button>
-            <button id="btn-resume-all" type="button" class="wcu-btn wcu-btn-sm">允许当前客户端全部实例继续操控</button>
+          <p id="recovery-hint" class="dshcw-hint">按 Esc 或自定义停止快捷键停止后，如需让运行中的实例继续操控，可向指定实例 PID 或当前客户端全部已停止实例发送恢复请求。</p>
+          <div class="dshcw-inline-row dshcw-recovery-row">
+            <input id="resume-pid" type="text" inputmode="numeric" autocomplete="off" placeholder="输入实例 PID" class="dshcw-input dshcw-pid-input">
+            <button id="btn-resume-pid" type="button" class="dshcw-btn dshcw-btn-sm">允许指定 PID 继续操控</button>
+            <button id="btn-resume-all" type="button" class="dshcw-btn dshcw-btn-sm">允许当前客户端全部实例继续操控</button>
           </div>
         </details>
       </section>
@@ -157,15 +157,15 @@ export const SHELL_HTML = `<!doctype html>
       <div id="restart-fields" class="hidden"></div>
 
       <!-- Sticky Save Bar -->
-      <footer id="save-bar" class="wcu-savebar" role="region" aria-label="保存操作栏">
-        <div class="wcu-savebar-inner">
-          <div class="wcu-savebar-meta">
-            <span id="dirty-summary" class="wcu-dirty-text">本机设置已保存</span>
-            <span id="dirty-restart-pill" class="wcu-tag wcu-tag-warn hidden">含需重启项</span>
+      <footer id="save-bar" class="dshcw-savebar" role="region" aria-label="保存操作栏">
+        <div class="dshcw-savebar-inner">
+          <div class="dshcw-savebar-meta">
+            <span id="dirty-summary" class="dshcw-dirty-text">本机设置已保存</span>
+            <span id="dirty-restart-pill" class="dshcw-tag dshcw-tag-warn hidden">含需重启项</span>
           </div>
-          <div class="wcu-savebar-actions">
-            <button id="btn-reset" type="button" class="wcu-btn wcu-btn-ghost">恢复操控默认设置</button>
-            <button id="btn-save" type="button" class="wcu-btn wcu-btn-primary">保存设置</button>
+          <div class="dshcw-savebar-actions">
+            <button id="btn-reset" type="button" class="dshcw-btn dshcw-btn-ghost">恢复操控默认设置</button>
+            <button id="btn-save" type="button" class="dshcw-btn dshcw-btn-primary">保存设置</button>
           </div>
         </div>
       </footer>
@@ -177,235 +177,235 @@ export const SHELL_HTML = `<!doctype html>
 `;
 
 export const SHELL_CSS = `:root{
-  --wcu-bg:#f4f5f8;
-  --wcu-card:#ffffff;
-  --wcu-card-stroke:rgba(15,23,42,.12);
-  --wcu-sunken:#f1f3f7;
-  --wcu-control:#ffffff;
-  --wcu-fg:#111827;
-  --wcu-muted:#525866;
-  --wcu-subtle:#717784;
-  --wcu-line:rgba(15,23,42,.09);
-  --wcu-line-strong:rgba(15,23,42,.18);
-  --wcu-hover:rgba(15,23,42,.05);
-  --wcu-accent:#3b6ee8;
-  --wcu-accent-soft:rgba(59,110,232,.1);
-  --wcu-accent-stroke:rgba(59,110,232,.42);
-  --wcu-primary:#111318;
-  --wcu-primary-fg:#ffffff;
-  --wcu-ok:#157347;
-  --wcu-ok-soft:rgba(21,115,71,.1);
-  --wcu-warn:#9a5500;
-  --wcu-warn-soft:rgba(154,85,0,.1);
-  --wcu-err:#c62828;
-  --wcu-err-soft:rgba(198,40,40,.1);
-  --wcu-shadow:0 8px 28px rgba(15,23,42,.08);
+  --dshcw-bg:#f4f5f8;
+  --dshcw-card:#ffffff;
+  --dshcw-card-stroke:rgba(15,23,42,.12);
+  --dshcw-sunken:#f1f3f7;
+  --dshcw-control:#ffffff;
+  --dshcw-fg:#111827;
+  --dshcw-muted:#525866;
+  --dshcw-subtle:#717784;
+  --dshcw-line:rgba(15,23,42,.09);
+  --dshcw-line-strong:rgba(15,23,42,.18);
+  --dshcw-hover:rgba(15,23,42,.05);
+  --dshcw-accent:#3b6ee8;
+  --dshcw-accent-soft:rgba(59,110,232,.1);
+  --dshcw-accent-stroke:rgba(59,110,232,.42);
+  --dshcw-primary:#111318;
+  --dshcw-primary-fg:#ffffff;
+  --dshcw-ok:#157347;
+  --dshcw-ok-soft:rgba(21,115,71,.1);
+  --dshcw-warn:#9a5500;
+  --dshcw-warn-soft:rgba(154,85,0,.1);
+  --dshcw-err:#c62828;
+  --dshcw-err-soft:rgba(198,40,40,.1);
+  --dshcw-shadow:0 8px 28px rgba(15,23,42,.08);
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --wcu-bg:#14161a;
-    --wcu-card:#1c1f26;
-    --wcu-card-stroke:rgba(255,255,255,.11);
-    --wcu-sunken:#232731;
-    --wcu-control:#171a20;
-    --wcu-fg:#eceff4;
-    --wcu-muted:#a8b0be;
-    --wcu-subtle:#949dad;
-    --wcu-line:rgba(255,255,255,.11);
-    --wcu-line-strong:rgba(255,255,255,.20);
-    --wcu-hover:rgba(255,255,255,.07);
-    --wcu-accent:#5a8df8;
-    --wcu-accent-soft:rgba(90,141,248,.14);
-    --wcu-accent-stroke:rgba(90,141,248,.48);
-    --wcu-primary:#eceff4;
-    --wcu-primary-fg:#111318;
-    --wcu-ok:#4ade80;
-    --wcu-ok-soft:rgba(74,222,128,.12);
-    --wcu-warn:#fbbf24;
-    --wcu-warn-soft:rgba(251,191,36,.12);
-    --wcu-err:#f87171;
-    --wcu-err-soft:rgba(248,113,113,.12);
-    --wcu-shadow:0 12px 32px rgba(0,0,0,.38);
+    --dshcw-bg:#14161a;
+    --dshcw-card:#1c1f26;
+    --dshcw-card-stroke:rgba(255,255,255,.11);
+    --dshcw-sunken:#232731;
+    --dshcw-control:#171a20;
+    --dshcw-fg:#eceff4;
+    --dshcw-muted:#a8b0be;
+    --dshcw-subtle:#949dad;
+    --dshcw-line:rgba(255,255,255,.11);
+    --dshcw-line-strong:rgba(255,255,255,.20);
+    --dshcw-hover:rgba(255,255,255,.07);
+    --dshcw-accent:#5a8df8;
+    --dshcw-accent-soft:rgba(90,141,248,.14);
+    --dshcw-accent-stroke:rgba(90,141,248,.48);
+    --dshcw-primary:#eceff4;
+    --dshcw-primary-fg:#111318;
+    --dshcw-ok:#4ade80;
+    --dshcw-ok-soft:rgba(74,222,128,.12);
+    --dshcw-warn:#fbbf24;
+    --dshcw-warn-soft:rgba(251,191,36,.12);
+    --dshcw-err:#f87171;
+    --dshcw-err-soft:rgba(248,113,113,.12);
+    --dshcw-shadow:0 12px 32px rgba(0,0,0,.38);
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --wcu-bg:#14161a;
-  --wcu-card:#1c1f26;
-  --wcu-card-stroke:rgba(255,255,255,.11);
-  --wcu-sunken:#232731;
-  --wcu-control:#171a20;
-  --wcu-fg:#eceff4;
-  --wcu-muted:#a8b0be;
-  --wcu-subtle:#949dad;
-  --wcu-line:rgba(255,255,255,.11);
-  --wcu-line-strong:rgba(255,255,255,.20);
-  --wcu-hover:rgba(255,255,255,.07);
-  --wcu-accent:#5a8df8;
-  --wcu-accent-soft:rgba(90,141,248,.14);
-  --wcu-accent-stroke:rgba(90,141,248,.48);
-  --wcu-primary:#eceff4;
-  --wcu-primary-fg:#111318;
-  --wcu-ok:#4ade80;
-  --wcu-ok-soft:rgba(74,222,128,.12);
-  --wcu-warn:#fbbf24;
-  --wcu-warn-soft:rgba(251,191,36,.12);
-  --wcu-err:#f87171;
-  --wcu-err-soft:rgba(248,113,113,.12);
-  --wcu-shadow:0 12px 32px rgba(0,0,0,.38);
+  --dshcw-bg:#14161a;
+  --dshcw-card:#1c1f26;
+  --dshcw-card-stroke:rgba(255,255,255,.11);
+  --dshcw-sunken:#232731;
+  --dshcw-control:#171a20;
+  --dshcw-fg:#eceff4;
+  --dshcw-muted:#a8b0be;
+  --dshcw-subtle:#949dad;
+  --dshcw-line:rgba(255,255,255,.11);
+  --dshcw-line-strong:rgba(255,255,255,.20);
+  --dshcw-hover:rgba(255,255,255,.07);
+  --dshcw-accent:#5a8df8;
+  --dshcw-accent-soft:rgba(90,141,248,.14);
+  --dshcw-accent-stroke:rgba(90,141,248,.48);
+  --dshcw-primary:#eceff4;
+  --dshcw-primary-fg:#111318;
+  --dshcw-ok:#4ade80;
+  --dshcw-ok-soft:rgba(74,222,128,.12);
+  --dshcw-warn:#fbbf24;
+  --dshcw-warn-soft:rgba(251,191,36,.12);
+  --dshcw-err:#f87171;
+  --dshcw-err-soft:rgba(248,113,113,.12);
+  --dshcw-shadow:0 12px 32px rgba(0,0,0,.38);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{
   margin:0;
-  background:var(--wcu-bg);
-  color:var(--wcu-fg);
+  background:var(--dshcw-bg);
+  color:var(--dshcw-fg);
   font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
   -webkit-font-smoothing:antialiased;
 }
 .hidden{display:none!important}
-.wcu-page{max-width:680px;margin:0 auto;padding:22px 18px 96px}
-.wcu-header{margin-bottom:14px}
-.wcu-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.wcu-title-left{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
-.wcu-title-left h1{margin:0;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
-.wcu-version{font-size:12.5px;color:var(--wcu-subtle);font-weight:500}
-.wcu-title-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.wcu-subtitle{margin:5px 0 0;font-size:12.5px;color:var(--wcu-muted)}
-.wcu-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:500;background:transparent;border:1px solid var(--wcu-line-strong);color:var(--wcu-muted)}
-.wcu-badge-accent{background:transparent;color:var(--wcu-accent);border:1px solid var(--wcu-accent-stroke)}
+.dshcw-page{max-width:680px;margin:0 auto;padding:22px 18px 96px}
+.dshcw-header{margin-bottom:14px}
+.dshcw-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dshcw-title-left{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.dshcw-title-left h1{margin:0;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+.dshcw-version{font-size:12.5px;color:var(--dshcw-subtle);font-weight:500}
+.dshcw-title-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dshcw-subtitle{margin:5px 0 0;font-size:12.5px;color:var(--dshcw-muted)}
+.dshcw-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:500;background:transparent;border:1px solid var(--dshcw-line-strong);color:var(--dshcw-muted)}
+.dshcw-badge-accent{background:transparent;color:var(--dshcw-accent);border:1px solid var(--dshcw-accent-stroke)}
 
-.wcu-region,.wcu-section{
-  background:var(--wcu-card);
-  border:1px solid var(--wcu-card-stroke);
+.dshcw-region,.dshcw-section{
+  background:var(--dshcw-card);
+  border:1px solid var(--dshcw-card-stroke);
   border-radius:16px;
   padding:14px 16px;
   margin-bottom:12px;
 }
-.wcu-section-subtle{padding:10px 16px}
-.wcu-section-head{
+.dshcw-section-subtle{padding:10px 16px}
+.dshcw-section-head{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;min-height:24px;
 }
-.wcu-section-head h2,.wcu-region-title{margin:0;font-size:15px;font-weight:600;line-height:1.4;color:var(--wcu-fg)}
-.wcu-tag{
+.dshcw-section-head h2,.dshcw-region-title{margin:0;font-size:15px;font-weight:600;line-height:1.4;color:var(--dshcw-fg)}
+.dshcw-tag{
   display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;
-  border:1px solid var(--wcu-line-strong);background:transparent;font-size:11px;line-height:1;color:var(--wcu-muted);white-space:nowrap;
+  border:1px solid var(--dshcw-line-strong);background:transparent;font-size:11px;line-height:1;color:var(--dshcw-muted);white-space:nowrap;
 }
-.wcu-tag-accent{color:var(--wcu-muted);border-color:var(--wcu-line-strong);background:transparent;font-weight:500}
-.wcu-tag-ok{color:var(--wcu-ok);border-color:color-mix(in srgb,var(--wcu-ok) 45%,transparent);background:transparent}
-.wcu-tag-warn{color:var(--wcu-warn);border-color:color-mix(in srgb,var(--wcu-warn) 45%,transparent);background:transparent}
-.wcu-hint{margin:4px 0 0;font-size:12px;line-height:1.55;color:var(--wcu-subtle)}
+.dshcw-tag-accent{color:var(--dshcw-muted);border-color:var(--dshcw-line-strong);background:transparent;font-weight:500}
+.dshcw-tag-ok{color:var(--dshcw-ok);border-color:color-mix(in srgb,var(--dshcw-ok) 45%,transparent);background:transparent}
+.dshcw-tag-warn{color:var(--dshcw-warn);border-color:color-mix(in srgb,var(--dshcw-warn) 45%,transparent);background:transparent}
+.dshcw-hint{margin:4px 0 0;font-size:12px;line-height:1.55;color:var(--dshcw-subtle)}
 
 /* Status banner */
-.wcu-status{
+.dshcw-status{
   margin-bottom:12px;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5;
-  background:var(--wcu-accent-soft);border:1px solid var(--wcu-accent-stroke);color:var(--wcu-fg);
+  background:var(--dshcw-accent-soft);border:1px solid var(--dshcw-accent-stroke);color:var(--dshcw-fg);
 }
-.wcu-status.err{background:var(--wcu-err-soft);border-color:color-mix(in srgb,var(--wcu-err) 50%,transparent);color:var(--wcu-err)}
-.wcu-status.ok{background:var(--wcu-ok-soft);border-color:color-mix(in srgb,var(--wcu-ok) 45%,transparent);color:var(--wcu-ok)}
-.wcu-recovery-card{border-color:color-mix(in srgb,var(--wcu-err) 45%,transparent)}
-.wcu-field-error{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--wcu-err)}
-.wcu-input[aria-invalid="true"]{border-color:var(--wcu-err)}
+.dshcw-status.err{background:var(--dshcw-err-soft);border-color:color-mix(in srgb,var(--dshcw-err) 50%,transparent);color:var(--dshcw-err)}
+.dshcw-status.ok{background:var(--dshcw-ok-soft);border-color:color-mix(in srgb,var(--dshcw-ok) 45%,transparent);color:var(--dshcw-ok)}
+.dshcw-recovery-card{border-color:color-mix(in srgb,var(--dshcw-err) 45%,transparent)}
+.dshcw-field-error{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--dshcw-err)}
+.dshcw-input[aria-invalid="true"]{border-color:var(--dshcw-err)}
 
 /* Buttons */
-.wcu-btn{
+.dshcw-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--wcu-line-strong);
-  background:var(--wcu-control);color:var(--wcu-fg);font:500 13px/1 inherit;cursor:pointer;white-space:nowrap;
+  height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--dshcw-line-strong);
+  background:var(--dshcw-control);color:var(--dshcw-fg);font:500 13px/1 inherit;cursor:pointer;white-space:nowrap;
   transition:background .14s,border-color .14s,opacity .14s;
 }
-.wcu-btn:hover:not(:disabled){background:var(--wcu-hover)}
-.wcu-btn:focus-visible{outline:2px solid var(--wcu-accent);outline-offset:2px}
-.wcu-btn:disabled{opacity:.45;cursor:not-allowed}
-.wcu-btn-sm{height:28px;padding:0 10px;border-radius:8px;font-size:12px}
-.wcu-btn-primary{background:var(--wcu-primary);border-color:transparent;color:var(--wcu-primary-fg);font-weight:600}
-.wcu-btn-primary:hover:not(:disabled){background:var(--wcu-primary);opacity:.88}
-.wcu-btn-ghost{background:transparent;border-color:transparent;color:var(--wcu-muted)}
-.wcu-btn-ghost:hover:not(:disabled){background:var(--wcu-hover);color:var(--wcu-fg)}
-.wcu-btn-accent{background:var(--wcu-accent);border-color:transparent;color:#fff;font-weight:600}
-.wcu-btn-accent:hover:not(:disabled){background:var(--wcu-accent);opacity:.9}
+.dshcw-btn:hover:not(:disabled){background:var(--dshcw-hover)}
+.dshcw-btn:focus-visible{outline:2px solid var(--dshcw-accent);outline-offset:2px}
+.dshcw-btn:disabled{opacity:.45;cursor:not-allowed}
+.dshcw-btn-sm{height:28px;padding:0 10px;border-radius:8px;font-size:12px}
+.dshcw-btn-primary{background:var(--dshcw-primary);border-color:transparent;color:var(--dshcw-primary-fg);font-weight:600}
+.dshcw-btn-primary:hover:not(:disabled){background:var(--dshcw-primary);opacity:.88}
+.dshcw-btn-ghost{background:transparent;border-color:transparent;color:var(--dshcw-muted)}
+.dshcw-btn-ghost:hover:not(:disabled){background:var(--dshcw-hover);color:var(--dshcw-fg)}
+.dshcw-btn-accent{background:var(--dshcw-accent);border-color:transparent;color:#fff;font-weight:600}
+.dshcw-btn-accent:hover:not(:disabled){background:var(--dshcw-accent);opacity:.9}
 
 /* Doctor Panel */
-.wcu-doctor-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.wcu-doctor-summary{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--wcu-muted)}
-.wcu-doctor-summary[data-status]::before{content:'';width:8px;height:8px;border-radius:999px;flex:none;background:currentColor}
-.wcu-doctor-summary[data-status="ok"]{color:var(--wcu-ok)}
-.wcu-doctor-summary[data-status="warn"]{color:var(--wcu-warn)}
-.wcu-doctor-summary[data-status="error"]{color:var(--wcu-err)}
-.wcu-doctor-tools{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
-.wcu-doctor-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.wcu-doctor-layer{
-  padding:10px 12px;border-radius:12px;border:1px solid var(--wcu-line);background:var(--wcu-sunken);
+.dshcw-doctor-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dshcw-doctor-summary{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dshcw-muted)}
+.dshcw-doctor-summary[data-status]::before{content:'';width:8px;height:8px;border-radius:999px;flex:none;background:currentColor}
+.dshcw-doctor-summary[data-status="ok"]{color:var(--dshcw-ok)}
+.dshcw-doctor-summary[data-status="warn"]{color:var(--dshcw-warn)}
+.dshcw-doctor-summary[data-status="error"]{color:var(--dshcw-err)}
+.dshcw-doctor-tools{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.dshcw-doctor-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dshcw-doctor-layer{
+  padding:10px 12px;border-radius:12px;border:1px solid var(--dshcw-line);background:var(--dshcw-sunken);
 }
-.wcu-doctor-layer-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.wcu-doctor-badge{
+.dshcw-doctor-layer-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dshcw-doctor-badge{
   display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
   font-size:11.5px;font-weight:600;border:1px solid currentColor;
 }
-.wcu-doctor-badge[data-status="ok"]{color:var(--wcu-ok);background:var(--wcu-ok-soft)}
-.wcu-doctor-badge[data-status="warn"]{color:var(--wcu-warn);background:var(--wcu-warn-soft)}
-.wcu-doctor-badge[data-status="error"]{color:var(--wcu-err);background:var(--wcu-err-soft)}
-.wcu-doctor-name{font-size:13px;font-weight:600;color:var(--wcu-fg)}
-.wcu-doctor-detail{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--wcu-muted);overflow-wrap:anywhere}
-.wcu-doctor-layer-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
-.wcu-doctor-confirm-box{
+.dshcw-doctor-badge[data-status="ok"]{color:var(--dshcw-ok);background:var(--dshcw-ok-soft)}
+.dshcw-doctor-badge[data-status="warn"]{color:var(--dshcw-warn);background:var(--dshcw-warn-soft)}
+.dshcw-doctor-badge[data-status="error"]{color:var(--dshcw-err);background:var(--dshcw-err-soft)}
+.dshcw-doctor-name{font-size:13px;font-weight:600;color:var(--dshcw-fg)}
+.dshcw-doctor-detail{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--dshcw-muted);overflow-wrap:anywhere}
+.dshcw-doctor-layer-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.dshcw-doctor-confirm-box{
   margin-top:8px;padding:9px 11px;border-radius:10px;
-  border:1px solid var(--wcu-line-strong);background:var(--wcu-control);
+  border:1px solid var(--dshcw-line-strong);background:var(--dshcw-control);
   display:flex;flex-direction:column;gap:8px;
 }
-.wcu-doctor-confirm-text{margin:0;font-size:12px;line-height:1.55;color:var(--wcu-fg);overflow-wrap:anywhere}
-.wcu-doctor-confirm-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.wcu-doctor-raw{margin-top:8px}
-.wcu-pre{
-  margin:6px 0 0;padding:10px 12px;border-radius:10px;background:var(--wcu-control);
-  border:1px solid var(--wcu-line);font:12px/1.5 Consolas,"Cascadia Mono",monospace;
-  color:var(--wcu-muted);overflow:auto;white-space:pre-wrap;
+.dshcw-doctor-confirm-text{margin:0;font-size:12px;line-height:1.55;color:var(--dshcw-fg);overflow-wrap:anywhere}
+.dshcw-doctor-confirm-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dshcw-doctor-raw{margin-top:8px}
+.dshcw-pre{
+  margin:6px 0 0;padding:10px 12px;border-radius:10px;background:var(--dshcw-control);
+  border:1px solid var(--dshcw-line);font:12px/1.5 Consolas,"Cascadia Mono",monospace;
+  color:var(--dshcw-muted);overflow:auto;white-space:pre-wrap;
 }
 
 /* Grid & Setting Tiles */
-.wcu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
-@media (max-width:600px){.wcu-grid{grid-template-columns:1fr}}
-.wcu-tile{
+.dshcw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+@media (max-width:600px){.dshcw-grid{grid-template-columns:1fr}}
+.dshcw-tile{
   display:flex;align-items:flex-start;gap:11px;min-width:0;
   padding:8px 10px;border-radius:12px;border:1px solid transparent;transition:background .14s,border-color .14s;
 }
-.wcu-tile:hover{background:var(--wcu-hover)}
-.wcu-tile-wide{grid-column:1/-1}
-.wcu-tile-art{
-  flex:none;width:44px;height:36px;border-radius:9px;background:var(--wcu-sunken);
-  border:1px solid var(--wcu-line);display:flex;align-items:center;justify-content:center;color:var(--wcu-accent);
+.dshcw-tile:hover{background:var(--dshcw-hover)}
+.dshcw-tile-wide{grid-column:1/-1}
+.dshcw-tile-art{
+  flex:none;width:44px;height:36px;border-radius:9px;background:var(--dshcw-sunken);
+  border:1px solid var(--dshcw-line);display:flex;align-items:center;justify-content:center;color:var(--dshcw-accent);
 }
-.wcu-tile-art svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.wcu-tile-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.wcu-tile-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
-.wcu-tile-label-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.wcu-tile-label{font-size:13.5px;font-weight:600;color:var(--wcu-fg);cursor:pointer;line-height:1.35}
-.wcu-tile-desc{margin:0;font-size:12px;line-height:1.45;color:var(--wcu-subtle)}
+.dshcw-tile-art svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dshcw-tile-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dshcw-tile-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+.dshcw-tile-label-wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.dshcw-tile-label{font-size:13.5px;font-weight:600;color:var(--dshcw-fg);cursor:pointer;line-height:1.35}
+.dshcw-tile-desc{margin:0;font-size:12px;line-height:1.45;color:var(--dshcw-subtle)}
 
 /* Host preference featured card inside Browser Lane */
-.wcu-lane{margin-top:12px;padding-top:12px;border-top:1px solid var(--wcu-line)}
-.wcu-lane-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-.wcu-lane-head h3{margin:0;font-size:13.5px;font-weight:600;color:var(--wcu-fg)}
-.wcu-lane-note{font-size:12px;color:var(--wcu-subtle)}
-.wcu-host-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
-.wcu-host-card{
+.dshcw-lane{margin-top:12px;padding-top:12px;border-top:1px solid var(--dshcw-line)}
+.dshcw-lane-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.dshcw-lane-head h3{margin:0;font-size:13.5px;font-weight:600;color:var(--dshcw-fg)}
+.dshcw-lane-note{font-size:12px;color:var(--dshcw-subtle)}
+.dshcw-host-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.dshcw-host-card{
   display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;
-  background:var(--wcu-sunken);border:1px solid var(--wcu-line-strong);transition:border-color .15s,background .15s;
+  background:var(--dshcw-sunken);border:1px solid var(--dshcw-line-strong);transition:border-color .15s,background .15s;
 }
-.wcu-host-card[data-checked="true"]{border-color:var(--wcu-accent-stroke);background:var(--wcu-accent-soft)}
-.wcu-host-card .wcu-tile-art{background:var(--wcu-control)}
-.wcu-host-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
-.wcu-fallback-box{
-  margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--wcu-sunken);border:1px solid var(--wcu-line);
+.dshcw-host-card[data-checked="true"]{border-color:var(--dshcw-accent-stroke);background:var(--dshcw-accent-soft)}
+.dshcw-host-card .dshcw-tile-art{background:var(--dshcw-control)}
+.dshcw-host-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.dshcw-fallback-box{
+  margin-top:6px;padding:10px 12px;border-radius:12px;background:var(--dshcw-sunken);border:1px solid var(--dshcw-line);
 }
-.wcu-risk-note{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--wcu-subtle)}
+.dshcw-risk-note{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--dshcw-subtle)}
 
 /* Pill Switch (DSH exact style) */
 input[type="checkbox"][role="switch"]{
   appearance:none;-webkit-appearance:none;flex:none;
   width:38px;height:22px;margin:0;border-radius:999px;
-  background:var(--wcu-line-strong);position:relative;cursor:pointer;
+  background:var(--dshcw-line-strong);position:relative;cursor:pointer;
   transition:background .15s;border:0;
 }
 input[type="checkbox"][role="switch"]::after{
@@ -413,84 +413,84 @@ input[type="checkbox"][role="switch"]::after{
   border-radius:50%;background:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.28);
   transition:transform .15s;
 }
-input[type="checkbox"][role="switch"]:checked{background:var(--wcu-accent)}
+input[type="checkbox"][role="switch"]:checked{background:var(--dshcw-accent)}
 input[type="checkbox"][role="switch"]:checked::after{transform:translateX(16px)}
-input[type="checkbox"][role="switch"]:focus-visible{outline:2px solid var(--wcu-accent);outline-offset:2px}
-input[type="checkbox"][role="switch"]:disabled{opacity:1;cursor:not-allowed;background:color-mix(in srgb,var(--wcu-fg) 14%,var(--wcu-card));box-shadow:inset 0 0 0 1px var(--wcu-line)}
+input[type="checkbox"][role="switch"]:focus-visible{outline:2px solid var(--dshcw-accent);outline-offset:2px}
+input[type="checkbox"][role="switch"]:disabled{opacity:1;cursor:not-allowed;background:color-mix(in srgb,var(--dshcw-fg) 14%,var(--dshcw-card));box-shadow:inset 0 0 0 1px var(--dshcw-line)}
 input[type="checkbox"][role="switch"]:disabled::after{opacity:.72}
-input[type="checkbox"][role="switch"]:checked:disabled{background:color-mix(in srgb,var(--wcu-accent) 52%,var(--wcu-card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wcu-accent) 68%,transparent)}
+input[type="checkbox"][role="switch"]:checked:disabled{background:color-mix(in srgb,var(--dshcw-accent) 52%,var(--dshcw-card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dshcw-accent) 68%,transparent)}
 input[type="checkbox"][role="switch"]:checked:disabled::after{opacity:.94}
 :root[data-theme="dark"] input[type="checkbox"][role="switch"]:disabled{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 :root[data-theme="dark"] input[type="checkbox"][role="switch"]:disabled::after{background:#b8bcc6;opacity:.85}
 :root[data-theme="dark"] input[type="checkbox"][role="switch"]:checked:disabled{background:#34569e;box-shadow:inset 0 0 0 1px #5f87e6}
 :root[data-theme="dark"] input[type="checkbox"][role="switch"]:checked:disabled::after{background:#e5ecff;opacity:1}
-:root[data-theme="dark"] .wcu-tile-art{background:#252a35;border-color:rgba(255,255,255,.14)}
+:root[data-theme="dark"] .dshcw-tile-art{background:#252a35;border-color:rgba(255,255,255,.14)}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) input[type="checkbox"][role="switch"]:disabled{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
   :root:not([data-theme="light"]) input[type="checkbox"][role="switch"]:disabled::after{background:#b8bcc6;opacity:.85}
   :root:not([data-theme="light"]) input[type="checkbox"][role="switch"]:checked:disabled{background:#34569e;box-shadow:inset 0 0 0 1px #5f87e6}
   :root:not([data-theme="light"]) input[type="checkbox"][role="switch"]:checked:disabled::after{background:#e5ecff;opacity:1}
-  :root:not([data-theme="light"]) .wcu-tile-art{background:#252a35;border-color:rgba(255,255,255,.14)}
+  :root:not([data-theme="light"]) .dshcw-tile-art{background:#252a35;border-color:rgba(255,255,255,.14)}
 }
 
 /* Controls */
-.wcu-input,.wcu-select{
+.dshcw-input,.dshcw-select{
   width:100%;min-height:32px;padding:5px 10px;border-radius:8px;
-  border:1px solid var(--wcu-line-strong);background:var(--wcu-control);color:var(--wcu-fg);
+  border:1px solid var(--dshcw-line-strong);background:var(--dshcw-control);color:var(--dshcw-fg);
   font:inherit;font-size:13px;
 }
-.wcu-select{cursor:pointer}
-.wcu-input:focus-visible,.wcu-select:focus-visible{outline:2px solid var(--wcu-accent);outline-offset:1px}
-.wcu-inline-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-.wcu-grow{flex:1;min-width:160px}
-.wcu-pid-input{width:140px}
+.dshcw-select{cursor:pointer}
+.dshcw-input:focus-visible,.dshcw-select:focus-visible{outline:2px solid var(--dshcw-accent);outline-offset:1px}
+.dshcw-inline-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dshcw-grow{flex:1;min-width:160px}
+.dshcw-pid-input{width:140px}
 
 /* Shortcut & Opacity widgets */
-.wcu-shortcut-row{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;margin-top:4px}
-.wcu-shortcut-row .wcu-input{flex:1;min-width:76px;padding:4px 8px;min-height:28px;font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
-.wcu-shortcut-row .wcu-btn-sm{padding:0 8px;height:28px;font-size:11.5px;flex:none}
-.wcu-shortcut-row .wcu-input[data-recording="true"]{border-color:var(--wcu-accent);box-shadow:0 0 0 2px var(--wcu-accent-soft)}
-.wcu-opacity-row{display:flex;align-items:center;gap:8px;margin-top:2px}
-.wcu-opacity-row input[type="range"]{flex:1;accent-color:var(--wcu-accent);cursor:pointer}
-.wcu-opacity-row input[type="number"]{width:68px;text-align:center}
+.dshcw-shortcut-row{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;margin-top:4px}
+.dshcw-shortcut-row .dshcw-input{flex:1;min-width:76px;padding:4px 8px;min-height:28px;font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+.dshcw-shortcut-row .dshcw-btn-sm{padding:0 8px;height:28px;font-size:11.5px;flex:none}
+.dshcw-shortcut-row .dshcw-input[data-recording="true"]{border-color:var(--dshcw-accent);box-shadow:0 0 0 2px var(--dshcw-accent-soft)}
+.dshcw-opacity-row{display:flex;align-items:center;gap:8px;margin-top:2px}
+.dshcw-opacity-row input[type="range"]{flex:1;accent-color:var(--dshcw-accent);cursor:pointer}
+.dshcw-opacity-row input[type="number"]{width:68px;text-align:center}
 
 /* Collapsible details & secondary fields grid */
-.wcu-detail>summary{
+.dshcw-detail>summary{
   cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;
-  padding:8px 0 2px;font-size:13px;font-weight:600;color:var(--wcu-fg);user-select:none;
+  padding:8px 0 2px;font-size:13px;font-weight:600;color:var(--dshcw-fg);user-select:none;
 }
-.wcu-detail>summary::-webkit-details-marker{display:none}
-.wcu-detail>summary::before{
+.dshcw-detail>summary::-webkit-details-marker{display:none}
+.dshcw-detail>summary::before{
   content:"";width:0;height:0;border-style:solid;border-width:4.5px 0 4.5px 6px;
   border-color:transparent transparent transparent currentColor;opacity:.55;transition:transform .15s;
 }
-.wcu-detail[open]>summary::before{transform:rotate(90deg)}
-.wcu-fields{
+.dshcw-detail[open]>summary::before{transform:rotate(90deg)}
+.dshcw-fields{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;
-  margin-top:10px;padding-top:10px;border-top:1px solid var(--wcu-line);
+  margin-top:10px;padding-top:10px;border-top:1px solid var(--dshcw-line);
 }
-@media (max-width:600px){.wcu-fields{grid-template-columns:1fr}}
-.wcu-field-row{display:flex;flex-direction:column;gap:5px;min-width:0}
-.wcu-field-row-inline{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
-.wcu-field-row label,.wcu-field-row-inline label{font-size:12.5px;font-weight:600;color:var(--wcu-fg);cursor:pointer}
-.wcu-recovery-row{margin-top:10px}
+@media (max-width:600px){.dshcw-fields{grid-template-columns:1fr}}
+.dshcw-field-row{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dshcw-field-row-inline{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+.dshcw-field-row label,.dshcw-field-row-inline label{font-size:12.5px;font-weight:600;color:var(--dshcw-fg);cursor:pointer}
+.dshcw-recovery-row{margin-top:10px}
 
 /* Sticky Save Bar */
-.wcu-savebar{
+.dshcw-savebar{
   position:fixed;left:0;right:0;bottom:0;z-index:20;
   padding:10px 16px;
-  background:color-mix(in srgb,var(--wcu-card) 92%,transparent);
+  background:color-mix(in srgb,var(--dshcw-card) 92%,transparent);
   backdrop-filter:blur(10px);
-  border-top:1px solid var(--wcu-card-stroke);
-  box-shadow:var(--wcu-shadow);
+  border-top:1px solid var(--dshcw-card-stroke);
+  box-shadow:var(--dshcw-shadow);
 }
-.wcu-savebar-inner{
+.dshcw-savebar-inner{
   max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
-.wcu-savebar-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.wcu-dirty-text{font-size:13px;font-weight:500;color:var(--wcu-muted)}
-.wcu-dirty-text[data-dirty="true"]{color:var(--wcu-fg);font-weight:600}
-.wcu-savebar-actions{display:flex;align-items:center;gap:8px}
+.dshcw-savebar-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dshcw-dirty-text{font-size:13px;font-weight:500;color:var(--dshcw-muted)}
+.dshcw-dirty-text[data-dirty="true"]{color:var(--dshcw-fg);font-weight:600}
+.dshcw-savebar-actions{display:flex;align-items:center;gap:8px}
 `;
 
 export const SHELL_JS = `(() => {
@@ -506,8 +506,8 @@ export const SHELL_JS = `(() => {
   let defaultIndicatorTexts = null;
   let hostPrefs = null;
   let hostLoadedValues = {};
-  let harnessNamespace = 'wincu';
-  let harnessDisplayName = 'Computer Use Win';
+  let harnessNamespace = 'dshcw';
+  let harnessDisplayName = 'dsh-control-windows';
   let packageVersion = '';
   let lastDoctor = null;
   let doctorExpanded = true;
@@ -525,7 +525,7 @@ export const SHELL_JS = `(() => {
 
   const COPY = {
     zh: {
-      docTitle: 'Computer Use Win — 设置',
+      docTitle: 'dsh-control-windows — 设置',
       pageTitle: '电脑操控',
       subtitle: '独立 MCP 本地设置面板 · 可直接调整桌面、浏览器、浮窗与客户端偏好',
       checkUpdate: '检查更新',
@@ -614,14 +614,14 @@ export const SHELL_JS = `(() => {
       resumedPid: '已向 PID {pid} 发送恢复请求。',
       resumedAll: '已向当前客户端全部已停止实例发送恢复请求。',
       keyConflict: '浮窗锁定快捷键不能与停止快捷键相同。',
-      extMissingHint: '未找到扩展连接文件（可选）。如需操控本地浏览器，请安装 Computer Use Win 浏览器连接扩展。',
+      extMissingHint: '未找到扩展连接文件（可选）。如需操控本地浏览器，请安装 dsh-control-windows 浏览器连接扩展。',
       aclResetBtn: '重设数据目录权限',
       aclResetRunning: '正在重设…',
-      aclResetConfirm: '仅将 CUWin 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），完成后自动重新检查。',
-      aclResetConfirmUnresolved: '检测到未解析的账户 SID，请先确认它不是离线域账户。确认后仅将 CUWin 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），并重新检查。',
+      aclResetConfirm: '仅将 DshControlPcWin 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），完成后自动重新检查。',
+      aclResetConfirmUnresolved: '检测到未解析的账户 SID，请先确认它不是离线域账户。确认后仅将 DshControlPcWin 数据目录自身权限收紧为仅当前用户、SYSTEM 与管理员可访问（移除 Codex 沙箱等其他用户组的继承授权，被移除授权的工具将无法再读取该目录；绝不修改父目录 AppData 或用户目录权限），并重新检查。',
       aclResetConfirmBtn: '确认重设权限',
       aclResetCancelBtn: '取消',
-      aclResetDone: '已收紧 CUWin 数据目录权限并重新检查。',
+      aclResetDone: '已收紧 DshControlPcWin 数据目录权限并重新检查。',
       httpError: '请求失败（HTTP {status}）。',
       errors: {
         PAIR_CODE_EXPIRED_OR_USED: '配对码已失效或已使用，请在终端重新启动设置服务获取新配对码。',
@@ -643,8 +643,8 @@ export const SHELL_JS = `(() => {
         STANDALONE_SETTINGS_BACKUP_FAILED: '创建损坏配置文件备份失败，已中止恢复且未修改原文件，请检查磁盘空间和目录权限。',
         INVALID_EXPECTED_CORRUPT_HASH: '配置文件校验摘要无效，请刷新页面后重试。',
         RECOVERY_ERROR: '恢复配置文件失败，请重试。',
-        INVALID_WCU_DATA_DIR: '数据目录路径未通过安全检查（不支持符号链接或目录联接），已拒绝访问。',
-        WCU_DATA_ROOT_ACL_FAILED: '数据目录未通过私有 NTFS 权限校验，已拒绝写入。',
+        INVALID_DSHCW_DATA_DIR: '数据目录路径未通过安全检查（不支持符号链接或目录联接），已拒绝访问。',
+        DSHCW_DATA_ROOT_ACL_FAILED: '数据目录未通过私有 NTFS 权限校验，已拒绝写入。',
         STANDALONE_SETTINGS_UNKNOWN_KEY: '包含不支持在此处修改的设置项。',
         STANDALONE_SETTINGS_INVALID_VALUE: '部分设置项的值无效，请检查后重试。',
         STANDALONE_SETTINGS_INVALID_PAYLOAD: '提交的设置数据格式无效。',
@@ -669,10 +669,10 @@ export const SHELL_JS = `(() => {
         CONFIRMATION_REQUIRED: '需要明确确认后才能重设数据目录权限。',
         STORAGE_REPARSE_POINT_DENIED: '检测到符号链接或目录联接（Reparse Point），已拒绝修改权限。',
         STORAGE_ACL_DENIED: '数据目录未通过私有 NTFS 权限校验，请检查目录所有者与权限。',
-        WCU_ACL_RESET_FAILED: '重设 CUWin 数据目录权限失败，请检查权限后重试。',
-        WCU_ACL_RESET_TIMEOUT: '重设 CUWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
-        WCU_ACL_RESET_OWNER_DENIED: '数据目录所有者不是当前账户或本机管理员，已拒绝重设权限，请先核对目录归属。',
-        WCU_ACL_RESET_UNSAFE_PATH: '目标目录不符合 CUWin 自身私有数据目录安全边界，已拒绝重设权限。',
+        DSHCW_ACL_RESET_FAILED: '重设 DshControlPcWin 数据目录权限失败，请检查权限后重试。',
+        DSHCW_ACL_RESET_TIMEOUT: '重设 DshControlPcWin 数据目录权限超时（超过 45 秒）；该操作具有幂等性，不会修改父目录，可安全重试。',
+        DSHCW_ACL_RESET_OWNER_DENIED: '数据目录所有者不是当前账户或本机管理员，已拒绝重设权限，请先核对目录归属。',
+        DSHCW_ACL_RESET_UNSAFE_PATH: '目标目录不符合 DshControlPcWin 自身私有数据目录安全边界，已拒绝重设权限。',
         ELOOP: '检测到符号链接、目录联接或硬链接，已拒绝修改权限。',
         UNSUPPORTED_FIELD: '请求包含不支持的字段，已拒绝处理。',
       },
@@ -720,7 +720,7 @@ export const SHELL_JS = `(() => {
       },
     },
     en: {
-      docTitle: 'Computer Use Win — Settings',
+      docTitle: 'dsh-control-windows — Settings',
       pageTitle: 'Computer Use',
       subtitle: 'Standalone MCP local settings · Adjust desktop, browser, overlay, and client preferences',
       checkUpdate: 'Check for updates',
@@ -809,14 +809,14 @@ export const SHELL_JS = `(() => {
       resumedPid: 'Resume request sent to PID {pid}.',
       resumedAll: 'Resume request sent to all stopped instances for this client.',
       keyConflict: 'Overlay lock shortcut must differ from the stop shortcut.',
-      extMissingHint: 'Extension connection files not found (optional). Install Computer Use Win Browser Connector to control your local browser.',
+      extMissingHint: 'Extension connection files not found (optional). Install dsh-control-windows Browser Connector to control your local browser.',
       aclResetBtn: 'Reset folder permissions',
       aclResetRunning: 'Resetting…',
-      aclResetConfirm: 'Tighten the CUWin data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
-      aclResetConfirmUnresolved: 'An unresolved SID was detected—verify it is not an offline domain account first. Confirming will tighten the CUWin data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
+      aclResetConfirm: 'Tighten the DshControlPcWin data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
+      aclResetConfirmUnresolved: 'An unresolved SID was detected—verify it is not an offline domain account first. Confirming will tighten the DshControlPcWin data folder so only your account, SYSTEM, and Administrators can access it (removes inherited access for groups like the Codex sandbox, which will no longer be able to read this folder; never modifies parent AppData or profile folders), then recheck.',
       aclResetConfirmBtn: 'Confirm reset',
       aclResetCancelBtn: 'Cancel',
-      aclResetDone: 'CUWin data folder permissions tightened and rechecked.',
+      aclResetDone: 'DshControlPcWin data folder permissions tightened and rechecked.',
       httpError: 'Request failed (HTTP {status}).',
       errors: {
         PAIR_CODE_EXPIRED_OR_USED: 'Pairing code expired or already used. Restart the settings service in your terminal to get a new code.',
@@ -838,8 +838,8 @@ export const SHELL_JS = `(() => {
         STANDALONE_SETTINGS_BACKUP_FAILED: 'Failed to back up the corrupt settings file. Recovery was aborted without modifying the original file.',
         INVALID_EXPECTED_CORRUPT_HASH: 'Invalid settings file digest parameter. Refresh and try again.',
         RECOVERY_ERROR: 'Failed to recover the corrupt settings file. Try again.',
-        INVALID_WCU_DATA_DIR: 'Data folder path failed safety checks (symlinks and junctions are not allowed).',
-        WCU_DATA_ROOT_ACL_FAILED: 'Data folder failed private NTFS permission verification; write was blocked.',
+        INVALID_DSHCW_DATA_DIR: 'Data folder path failed safety checks (symlinks and junctions are not allowed).',
+        DSHCW_DATA_ROOT_ACL_FAILED: 'Data folder failed private NTFS permission verification; write was blocked.',
         STANDALONE_SETTINGS_UNKNOWN_KEY: 'Contains a setting that cannot be changed here.',
         STANDALONE_SETTINGS_INVALID_VALUE: 'One or more setting values are invalid. Check your inputs and try again.',
         STANDALONE_SETTINGS_INVALID_PAYLOAD: 'Submitted settings data is invalid.',
@@ -864,10 +864,10 @@ export const SHELL_JS = `(() => {
         CONFIRMATION_REQUIRED: 'Explicit confirmation is required before resetting folder permissions.',
         STORAGE_REPARSE_POINT_DENIED: 'Refused to modify permissions because a symlink or junction (reparse point) was detected.',
         STORAGE_ACL_DENIED: 'Data folder failed the private NTFS permission check. Inspect ownership and permissions.',
-        WCU_ACL_RESET_FAILED: 'Failed to reset CUWin data folder permissions. Check permissions and try again.',
-        WCU_ACL_RESET_TIMEOUT: 'Resetting CUWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
-        WCU_ACL_RESET_OWNER_DENIED: 'Refused to reset permissions because the data folder is not owned by your account or local Administrators.',
-        WCU_ACL_RESET_UNSAFE_PATH: 'Refused to reset permissions because the target path is outside the allowed CUWin private data folder boundary.',
+        DSHCW_ACL_RESET_FAILED: 'Failed to reset DshControlPcWin data folder permissions. Check permissions and try again.',
+        DSHCW_ACL_RESET_TIMEOUT: 'Resetting DshControlPcWin data folder permissions timed out (exceeded 45 s); this operation is idempotent and never modifies parent folders, so it is safe to retry.',
+        DSHCW_ACL_RESET_OWNER_DENIED: 'Refused to reset permissions because the data folder is not owned by your account or local Administrators.',
+        DSHCW_ACL_RESET_UNSAFE_PATH: 'Refused to reset permissions because the target path is outside the allowed DshControlPcWin private data folder boundary.',
         ELOOP: 'Refused to modify permissions because a symlink, junction, or hard link was detected.',
         UNSUPPORTED_FIELD: 'Request contains an unsupported field and was rejected.',
       },
@@ -942,7 +942,7 @@ export const SHELL_JS = `(() => {
     statusEl.textContent = msg;
     const isErr = tone === true || tone === 'err';
     const isOk = tone === 'ok';
-    statusEl.className = isErr ? 'wcu-status err' : (isOk ? 'wcu-status ok' : 'wcu-status');
+    statusEl.className = isErr ? 'dshcw-status err' : (isOk ? 'dshcw-status ok' : 'dshcw-status');
   }
 
   function makeSvgIcon(iconKey) {
@@ -996,7 +996,7 @@ export const SHELL_JS = `(() => {
 
   async function api(method, url, body) {
     const headers = {};
-    if (sessionToken) headers['X-WCU-Token'] = sessionToken;
+    if (sessionToken) headers['X-DSHCW-Token'] = sessionToken;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const res = await fetch(url, {
       method,
@@ -1126,7 +1126,7 @@ export const SHELL_JS = `(() => {
       ctrl.setAttribute('role', 'switch');
     } else if (meta.type === 'enum') {
       ctrl = document.createElement('select');
-      ctrl.className = 'wcu-select';
+      ctrl.className = 'dshcw-select';
       if (meta.nullable) {
         const emptyOpt = document.createElement('option');
         emptyOpt.value = '';
@@ -1144,13 +1144,13 @@ export const SHELL_JS = `(() => {
     } else if (meta.type === 'integer') {
       ctrl = document.createElement('input');
       ctrl.type = 'number';
-      ctrl.className = 'wcu-input';
+      ctrl.className = 'dshcw-input';
       ctrl.min = String(meta.min);
       ctrl.max = String(meta.max);
     } else {
       ctrl = document.createElement('input');
       ctrl.type = 'text';
-      ctrl.className = 'wcu-input';
+      ctrl.className = 'dshcw-input';
       if (meta.maxLength) ctrl.maxLength = meta.maxLength;
     }
     applyControlValue(ctrl, key, meta, val);
@@ -1170,20 +1170,20 @@ export const SHELL_JS = `(() => {
   function buildFieldErrorEl(key) {
     const errEl = document.createElement('p');
     errEl.id = 'err-' + key;
-    errEl.className = 'wcu-field-error hidden';
+    errEl.className = 'dshcw-field-error hidden';
     errEl.setAttribute('role', 'alert');
     return errEl;
   }
 
   function buildShortcutRow(key, ctrl) {
     const row = document.createElement('div');
-    row.className = 'wcu-shortcut-row';
+    row.className = 'dshcw-shortcut-row';
     const defaultPh = key === 'stopShortcut' ? tr().stopShortcutPlaceholder : 'Ctrl+Alt+P';
     ctrl.placeholder = defaultPh;
     row.appendChild(ctrl);
     const recBtn = document.createElement('button');
     recBtn.type = 'button';
-    recBtn.className = 'wcu-btn wcu-btn-sm';
+    recBtn.className = 'dshcw-btn dshcw-btn-sm';
     recBtn.textContent = tr().recordKey;
     recBtn.addEventListener('click', () => {
       ctrl.dataset.recording = 'true';
@@ -1192,7 +1192,7 @@ export const SHELL_JS = `(() => {
     });
     const clrBtn = document.createElement('button');
     clrBtn.type = 'button';
-    clrBtn.className = 'wcu-btn wcu-btn-sm wcu-btn-ghost';
+    clrBtn.className = 'dshcw-btn dshcw-btn-sm dshcw-btn-ghost';
     clrBtn.textContent = tr().clearKey;
     clrBtn.addEventListener('click', () => {
       ctrl.value = '';
@@ -1230,30 +1230,30 @@ export const SHELL_JS = `(() => {
     const meta = fieldMeta[key];
     if (!meta) return null;
     const tile = document.createElement('div');
-    tile.className = 'wcu-tile';
+    tile.className = 'dshcw-tile';
 
     const art = document.createElement('div');
-    art.className = 'wcu-tile-art';
+    art.className = 'dshcw-tile-art';
     const svg = makeSvgIcon(key);
     if (svg) art.appendChild(svg);
     tile.appendChild(art);
 
     const main = document.createElement('div');
-    main.className = 'wcu-tile-main';
+    main.className = 'dshcw-tile-main';
 
     const head = document.createElement('div');
-    head.className = 'wcu-tile-head';
+    head.className = 'dshcw-tile-head';
     const labelWrap = document.createElement('div');
-    labelWrap.className = 'wcu-tile-label-wrap';
+    labelWrap.className = 'dshcw-tile-label-wrap';
     const label = document.createElement('label');
-    label.className = 'wcu-tile-label';
+    label.className = 'dshcw-tile-label';
     label.setAttribute('for', 'f-' + key);
     label.textContent = fieldLabel(key);
     labelWrap.appendChild(label);
 
     if (showApplyTag) {
       const tag = document.createElement('span');
-      tag.className = meta.apply === 'hot' ? 'wcu-tag wcu-tag-ok' : 'wcu-tag';
+      tag.className = meta.apply === 'hot' ? 'dshcw-tag dshcw-tag-ok' : 'dshcw-tag';
       tag.textContent = meta.apply === 'hot' ? tr().tagHot : tr().tagRestart;
       labelWrap.appendChild(tag);
     }
@@ -1278,7 +1278,7 @@ export const SHELL_JS = `(() => {
     const descText = fieldDesc(key);
     if (descText) {
       const desc = document.createElement('p');
-      desc.className = 'wcu-tile-desc';
+      desc.className = 'dshcw-tile-desc';
       desc.textContent = descText;
       main.appendChild(desc);
     }
@@ -1292,9 +1292,9 @@ export const SHELL_JS = `(() => {
     const ctrl = buildControl(key, meta, values[key]);
     if (meta.type === 'boolean') {
       const wrap = document.createElement('div');
-      wrap.className = 'wcu-field-row';
+      wrap.className = 'dshcw-field-row';
       const top = document.createElement('div');
-      top.className = 'wcu-field-row-inline';
+      top.className = 'dshcw-field-row-inline';
       const label = document.createElement('label');
       label.setAttribute('for', 'f-' + key);
       label.textContent = fieldLabel(key);
@@ -1304,14 +1304,14 @@ export const SHELL_JS = `(() => {
       const descText = fieldDesc(key);
       if (descText) {
         const desc = document.createElement('p');
-        desc.className = 'wcu-tile-desc';
+        desc.className = 'dshcw-tile-desc';
         desc.textContent = descText;
         wrap.appendChild(desc);
       }
       return wrap;
     }
     const wrap = document.createElement('div');
-    wrap.className = 'wcu-field-row';
+    wrap.className = 'dshcw-field-row';
     const label = document.createElement('label');
     label.setAttribute('for', 'f-' + key);
     label.textContent = fieldLabel(key);
@@ -1319,7 +1319,7 @@ export const SHELL_JS = `(() => {
 
     if (key === 'progressOverlayOpacity' && meta.type === 'integer') {
       const row = document.createElement('div');
-      row.className = 'wcu-opacity-row';
+      row.className = 'dshcw-opacity-row';
       const range = document.createElement('input');
       range.type = 'range';
       range.id = 'f-' + key + '-range';
@@ -1350,7 +1350,7 @@ export const SHELL_JS = `(() => {
     const descText = fieldDesc(key);
     if (descText) {
       const desc = document.createElement('p');
-      desc.className = 'wcu-tile-desc';
+      desc.className = 'dshcw-tile-desc';
       desc.textContent = descText;
       wrap.appendChild(desc);
     }
@@ -1377,28 +1377,28 @@ export const SHELL_JS = `(() => {
       if (bucket === slots.extra && extraSec) extraSec.classList.remove('hidden');
 
       const card = document.createElement('div');
-      card.className = 'wcu-host-card';
+      card.className = 'dshcw-host-card';
       const checked = overrideValues && Object.hasOwn(overrideValues, item.id)
         ? Boolean(overrideValues[item.id])
         : Boolean(hostLoadedValues[item.id]);
       card.dataset.checked = checked ? 'true' : 'false';
 
       const art = document.createElement('div');
-      art.className = 'wcu-tile-art';
+      art.className = 'dshcw-tile-art';
       const svg = makeSvgIcon('hostBrowser');
       if (svg) art.appendChild(svg);
       card.appendChild(art);
 
       const main = document.createElement('div');
-      main.className = 'wcu-tile-main';
+      main.className = 'dshcw-tile-main';
 
       const head = document.createElement('div');
-      head.className = 'wcu-tile-head';
+      head.className = 'dshcw-tile-head';
 
       const labelWrap = document.createElement('div');
-      labelWrap.className = 'wcu-tile-label-wrap';
+      labelWrap.className = 'dshcw-tile-label-wrap';
       const label = document.createElement('label');
-      label.className = 'wcu-tile-label';
+      label.className = 'dshcw-tile-label';
       label.setAttribute('for', 'hp-' + item.id);
       label.textContent = (lang === 'en' && item.labelEn) ? item.labelEn : item.label;
       labelWrap.appendChild(label);
@@ -1406,7 +1406,7 @@ export const SHELL_JS = `(() => {
       const badgeText = (lang === 'en' && item.badgeEn) ? item.badgeEn : item.badge;
       if (badgeText) {
         const badge = document.createElement('span');
-        badge.className = 'wcu-tag wcu-tag-accent';
+        badge.className = 'dshcw-tag dshcw-tag-accent';
         badge.textContent = badgeText;
         labelWrap.appendChild(badge);
       }
@@ -1429,7 +1429,7 @@ export const SHELL_JS = `(() => {
       const descText = (lang === 'en' && item.descriptionEn) ? item.descriptionEn : item.description;
       if (descText) {
         const p = document.createElement('p');
-        p.className = 'wcu-tile-desc';
+        p.className = 'dshcw-tile-desc';
         p.textContent = descText;
         main.appendChild(p);
       }
@@ -1445,7 +1445,7 @@ export const SHELL_JS = `(() => {
       const meta = fieldMeta[key];
       if (!meta) continue;
       const wrap = document.createElement('div');
-      wrap.className = 'wcu-field-row';
+      wrap.className = 'dshcw-field-row';
       const label = document.createElement('label');
       label.setAttribute('for', 'f-' + key);
       label.textContent = fieldLabel(key);
@@ -1481,18 +1481,18 @@ export const SHELL_JS = `(() => {
     for (const k of capsKeys) {
       const tile = buildTile(k, values, false);
       if (tile) {
-        if (k === 'browserVisible') tile.className = 'wcu-tile wcu-tile-wide';
+        if (k === 'browserVisible') tile.className = 'dshcw-tile dshcw-tile-wide';
         capsGrid.appendChild(tile);
       }
     }
     if (fieldMeta.browserAttachUser) {
       const tile = buildTile('browserAttachUser', values, true);
       if (tile) {
-        tile.className = 'wcu-tile wcu-tile-wide';
+        tile.className = 'dshcw-tile dshcw-tile-wide';
         fallbackBox.appendChild(tile);
       }
       const risk = document.createElement('p');
-      risk.className = 'wcu-risk-note';
+      risk.className = 'dshcw-risk-note';
       risk.textContent = tr().browserAttachRisk;
       fallbackBox.appendChild(risk);
     }
@@ -1631,7 +1631,7 @@ export const SHELL_JS = `(() => {
       summary.textContent = tr().invalidInputSummary;
       summary.dataset.dirty = 'true';
       if (pill) pill.classList.add('hidden');
-      if (saveBtn) saveBtn.className = 'wcu-btn wcu-btn-accent';
+      if (saveBtn) saveBtn.className = 'dshcw-btn dshcw-btn-accent';
       return;
     }
     const patch = collectPatch();
@@ -1644,21 +1644,21 @@ export const SHELL_JS = `(() => {
       summary.textContent = fmt(tr().syncedText, { v: currentVersion });
       summary.dataset.dirty = 'false';
       if (pill) pill.classList.add('hidden');
-      if (saveBtn) saveBtn.className = 'wcu-btn wcu-btn-primary';
+      if (saveBtn) saveBtn.className = 'dshcw-btn dshcw-btn-primary';
     } else {
       summary.textContent = fmt(tr().dirtyText, { n: total });
       summary.dataset.dirty = 'true';
       if (pill) {
         pill.classList.remove('hidden');
         if (restartCount > 0) {
-          pill.className = 'wcu-tag wcu-tag-warn';
+          pill.className = 'dshcw-tag dshcw-tag-warn';
           pill.textContent = fmt(tr().dirtyRestartPill, { n: restartCount });
         } else {
-          pill.className = 'wcu-tag wcu-tag-ok';
+          pill.className = 'dshcw-tag dshcw-tag-ok';
           pill.textContent = tr().dirtyHotPill;
         }
       }
-      if (saveBtn) saveBtn.className = 'wcu-btn wcu-btn-accent';
+      if (saveBtn) saveBtn.className = 'dshcw-btn dshcw-btn-accent';
     }
   }
 
@@ -1708,13 +1708,13 @@ export const SHELL_JS = `(() => {
       if (c.code === 'STORAGE_REPARSE_POINT_DENIED') {
         const target = c.ruleHint && c.ruleHint.target ? c.ruleHint.target : 'root';
         return lang === 'en'
-          ? ('Browser bridge registration (com.dsh.computer_use) blocked: symlink or junction (reparse point) detected on ' + target + '. Use a real private NTFS folder (see README [WCU-ACL]; existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified).')
-          : ('浏览器桥接注册（com.dsh.computer_use）被阻止：检测到 ' + target + ' 为符号链接或目录联接（Reparse Point），请改用真实私有 NTFS 目录（详见 README [WCU-ACL]；未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限）。');
+          ? ('Browser bridge registration (com.dsh.control_windows) blocked: symlink or junction (reparse point) detected on ' + target + '. Use a real private NTFS folder (see README [DSHCW-ACL]; existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified).')
+          : ('浏览器桥接注册（com.dsh.control_windows）被阻止：检测到 ' + target + ' 为符号链接或目录联接（Reparse Point），请改用真实私有 NTFS 目录（详见 README [DSHCW-ACL]；未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限）。');
       }
       if (c.code === 'STORAGE_ACL_CHECK_FAILED') {
         return lang === 'en'
-          ? ('Private NTFS permission check for the extension data folder could not complete (' + (c.error || 'timed out or failed') + '). Inspect with icacls in PowerShell/cmd or retry; see README [WCU-ACL].')
-          : ('扩展数据目录的私有 NTFS 权限检查未能完成（' + (c.error || '执行超时或出错') + '），请在 PowerShell/cmd 中用 icacls 核对或重试，详见 README [WCU-ACL]。');
+          ? ('Private NTFS permission check for the extension data folder could not complete (' + (c.error || 'timed out or failed') + '). Inspect with icacls in PowerShell/cmd or retry; see README [DSHCW-ACL].')
+          : ('扩展数据目录的私有 NTFS 权限检查未能完成（' + (c.error || '执行超时或出错') + '），请在 PowerShell/cmd 中用 icacls 核对或重试，详见 README [DSHCW-ACL]。');
       }
       if (c.code === 'STORAGE_ACL_DENIED') {
         const hint = c.ruleHint && typeof c.ruleHint === 'object' ? c.ruleHint : null;
@@ -1738,33 +1738,33 @@ export const SHELL_JS = `(() => {
           const srcZh = hint.ruleSource === 'inherited' ? '继承' : '显式';
           const isLocalGroup = !hint.unresolvedSid && (p === 'local group: CodexSandboxUsers' || p === 'local group SID');
           if (lang === 'en') {
-            return 'Browser bridge registration (com.dsh.computer_use) blocked by private NTFS permission check: '
+            return 'Browser bridge registration (com.dsh.control_windows) blocked by private NTFS permission check: '
               + (hint.ruleSource || 'inherited') + ' Allow rule on ' + target + ' for ' + principalText + rightsPart
               + (isLocalGroup
-                ? '. Confirm "Reset folder permissions" below, or manually remove this grant on the CUWin data folder only (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [WCU-ACL]).'
-                : '. Inspect with icacls in PowerShell/cmd, or confirm "Reset folder permissions" below (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [WCU-ACL]).');
+                ? '. Confirm "Reset folder permissions" below, or manually remove this grant on the DshControlPcWin data folder only (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).'
+                : '. Inspect with icacls in PowerShell/cmd, or confirm "Reset folder permissions" below (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).');
           }
-          return '浏览器桥接注册（com.dsh.computer_use）因私有 NTFS 目录权限检查被阻止：检测到 ' + target + ' 存在' + srcZh + ' Allow 规则（' + principalText + rightsPart + '）。'
+          return '浏览器桥接注册（com.dsh.control_windows）因私有 NTFS 目录权限检查被阻止：检测到 ' + target + ' 存在' + srcZh + ' Allow 规则（' + principalText + rightsPart + '）。'
             + (isLocalGroup
-              ? '可在确认后点击「重设数据目录权限」，或仅对 CUWin 数据目录手工移除该授权（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [WCU-ACL]）。'
-              : '可在 PowerShell/cmd 中运行 icacls 核对，或在确认后点击「重设数据目录权限」（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [WCU-ACL]）。');
+              ? '可在确认后点击「重设数据目录权限」，或仅对 DshControlPcWin 数据目录手工移除该授权（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。'
+              : '可在 PowerShell/cmd 中运行 icacls 核对，或在确认后点击「重设数据目录权限」（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。');
         }
         if (hint && hint.kind === 'owner') {
           const target = hint.target || 'root';
           const ownerText = (hint.principal || hint.unresolvedSid) ? formatAclPrincipal(hint) : '';
           if (lang === 'en') {
-            return 'Browser bridge registration (com.dsh.computer_use) blocked: untrusted owner'
+            return 'Browser bridge registration (com.dsh.control_windows) blocked: untrusted owner'
               + (ownerText ? (' (' + ownerText + ')') : '')
               + ' on ' + target
-              + '. The CUWin data folder must be owned by your account or local Administrators; inspect ownership with icacls or move to a private NTFS folder (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [WCU-ACL]).';
+              + '. The DshControlPcWin data folder must be owned by your account or local Administrators; inspect ownership with icacls or move to a private NTFS folder (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified; see README [DSHCW-ACL]).';
           }
-          return '浏览器桥接注册（com.dsh.computer_use）被阻止：' + target + ' 的所有者不受信任'
+          return '浏览器桥接注册（com.dsh.control_windows）被阻止：' + target + ' 的所有者不受信任'
             + (ownerText ? ('（' + ownerText + '）') : '')
-            + '，CUWin 数据目录须归属当前账户或本机管理员；请在 PowerShell/cmd 中使用 icacls 核对归属或改用私有 NTFS 目录（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [WCU-ACL]）。';
+            + '，DshControlPcWin 数据目录须归属当前账户或本机管理员；请在 PowerShell/cmd 中使用 icacls 核对归属或改用私有 NTFS 目录（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。';
         }
         return lang === 'en'
-          ? ('Browser bridge registration (com.dsh.computer_use) blocked by private NTFS ACL check: ' + (c.error || 'see README [WCU-ACL]') + ' (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified).')
-          : ('浏览器桥接注册（com.dsh.computer_use）因私有 NTFS 目录权限检查被阻止，可在 PowerShell/cmd 中用 icacls 检查，或在确认后点击「重设数据目录权限」（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [WCU-ACL]）。');
+          ? ('Browser bridge registration (com.dsh.control_windows) blocked by private NTFS ACL check: ' + (c.error || 'see README [DSHCW-ACL]') + ' (existing folder permissions are never auto-modified without confirmation, and parent AppData or profile folders are never modified).')
+          : ('浏览器桥接注册（com.dsh.control_windows）因私有 NTFS 目录权限检查被阻止，可在 PowerShell/cmd 中用 icacls 检查，或在确认后点击「重设数据目录权限」（未经确认不会自动修改已有目录权限，绝不修改父目录 AppData 或用户目录权限；详见 README [DSHCW-ACL]）。');
       }
       if (c.error) {
         return lang === 'en'
@@ -1868,26 +1868,26 @@ export const SHELL_JS = `(() => {
       const canResetAcl = isResettableStorageAclCheck(c);
 
       const card = document.createElement('div');
-      card.className = 'wcu-doctor-layer';
+      card.className = 'dshcw-doctor-layer';
       const row = document.createElement('div');
-      row.className = 'wcu-doctor-layer-row';
+      row.className = 'dshcw-doctor-layer-row';
       const badge = document.createElement('span');
-      badge.className = 'wcu-doctor-badge';
+      badge.className = 'dshcw-doctor-badge';
       badge.dataset.status = status;
       badge.textContent = status === 'ok' ? tr().statusOk : (status === 'warn' ? tr().statusWarn : tr().statusErr);
       const name = document.createElement('span');
-      name.className = 'wcu-doctor-name';
+      name.className = 'dshcw-doctor-name';
       name.textContent = tr().doctorNames[c.id] || c.id;
       row.appendChild(badge);
       row.appendChild(name);
       if (canResetAcl) {
         const actions = document.createElement('div');
-        actions.className = 'wcu-doctor-layer-actions';
+        actions.className = 'dshcw-doctor-layer-actions';
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
-        resetBtn.className = 'wcu-btn wcu-btn-sm';
-        resetBtn.dataset.wcuAclReset = 'true';
-        resetBtn.setAttribute?.('data-wcu-acl-reset', 'true');
+        resetBtn.className = 'dshcw-btn dshcw-btn-sm';
+        resetBtn.dataset.dshcwAclReset = 'true';
+        resetBtn.setAttribute?.('data-dshcw-acl-reset', 'true');
         resetBtn.setAttribute?.('aria-expanded', aclConfirmOpen ? 'true' : 'false');
         resetBtn.disabled = aclResetBusy;
         resetBtn.textContent = aclResetBusy ? tr().aclResetRunning : tr().aclResetBtn;
@@ -1902,31 +1902,31 @@ export const SHELL_JS = `(() => {
       card.appendChild(row);
 
       const detail = document.createElement('p');
-      detail.className = 'wcu-doctor-detail';
+      detail.className = 'dshcw-doctor-detail';
       detail.textContent = describeDoctorCheck(c);
       card.appendChild(detail);
 
       if (canResetAcl && aclConfirmOpen) {
         const isUnresolved = Boolean(c.ruleHint?.unresolvedSid || c.ruleHint?.principal === 'unresolved SID');
         const box = document.createElement('div');
-        box.className = 'wcu-doctor-confirm-box';
-        box.dataset.wcuAclConfirmBox = 'true';
-        box.setAttribute?.('data-wcu-acl-confirm-box', 'true');
+        box.className = 'dshcw-doctor-confirm-box';
+        box.dataset.dshcwAclConfirmBox = 'true';
+        box.setAttribute?.('data-dshcw-acl-confirm-box', 'true');
         box.setAttribute?.('role', 'group');
 
         const prompt = document.createElement('p');
-        prompt.className = 'wcu-doctor-confirm-text';
+        prompt.className = 'dshcw-doctor-confirm-text';
         prompt.textContent = isUnresolved ? tr().aclResetConfirmUnresolved : tr().aclResetConfirm;
         box.appendChild(prompt);
 
         const btnRow = document.createElement('div');
-        btnRow.className = 'wcu-doctor-confirm-actions';
+        btnRow.className = 'dshcw-doctor-confirm-actions';
 
         const confirmBtn = document.createElement('button');
         confirmBtn.type = 'button';
-        confirmBtn.className = 'wcu-btn wcu-btn-sm wcu-btn-primary';
-        confirmBtn.dataset.wcuAclConfirmBtn = 'true';
-        confirmBtn.setAttribute?.('data-wcu-acl-confirm-btn', 'true');
+        confirmBtn.className = 'dshcw-btn dshcw-btn-sm dshcw-btn-primary';
+        confirmBtn.dataset.dshcwAclConfirmBtn = 'true';
+        confirmBtn.setAttribute?.('data-dshcw-acl-confirm-btn', 'true');
         confirmBtn.disabled = aclResetBusy;
         confirmBtn.textContent = aclResetBusy ? tr().aclResetRunning : tr().aclResetConfirmBtn;
         confirmBtn.addEventListener('click', () => {
@@ -1935,9 +1935,9 @@ export const SHELL_JS = `(() => {
 
         const cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
-        cancelBtn.className = 'wcu-btn wcu-btn-sm';
-        cancelBtn.dataset.wcuAclCancelBtn = 'true';
-        cancelBtn.setAttribute?.('data-wcu-acl-cancel-btn', 'true');
+        cancelBtn.className = 'dshcw-btn dshcw-btn-sm';
+        cancelBtn.dataset.dshcwAclCancelBtn = 'true';
+        cancelBtn.setAttribute?.('data-dshcw-acl-cancel-btn', 'true');
         cancelBtn.disabled = aclResetBusy;
         cancelBtn.textContent = tr().aclResetCancelBtn;
         cancelBtn.addEventListener('click', () => {
@@ -2398,7 +2398,7 @@ export const SHELL_JS = `(() => {
         const el = $('hp-' + id);
         if (el) {
           el.checked = v;
-          const card = el.closest?.('.wcu-host-card');
+          const card = el.closest?.('.dshcw-host-card');
           if (card) card.dataset.checked = v ? 'true' : 'false';
         }
       }

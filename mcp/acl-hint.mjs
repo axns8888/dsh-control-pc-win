@@ -99,17 +99,17 @@ export function sanitizeAclRuleHint(raw, { includeRawSid = false } = {}) {
 }
 
 export const STORAGE_CHECK_ERROR_CODES = Object.freeze([
-  'WCU_STORAGE_ACL_DENIED',
-  'WCU_STORAGE_REPARSE_POINT',
-  'WCU_STORAGE_PATH_NOT_DIRECTORY',
-  'WCU_STORAGE_CHECK_CONCURRENT',
-  'WCU_STORAGE_ROOT_VANISHED',
-  'WCU_STORAGE_CHECK_ACCESS_DENIED',
-  'WCU_STORAGE_CHECK_TIMEOUT',
-  'WCU_STORAGE_CHECK_ERROR',
+  'DSHCW_STORAGE_ACL_DENIED',
+  'DSHCW_STORAGE_REPARSE_POINT',
+  'DSHCW_STORAGE_PATH_NOT_DIRECTORY',
+  'DSHCW_STORAGE_CHECK_CONCURRENT',
+  'DSHCW_STORAGE_ROOT_VANISHED',
+  'DSHCW_STORAGE_CHECK_ACCESS_DENIED',
+  'DSHCW_STORAGE_CHECK_TIMEOUT',
+  'DSHCW_STORAGE_CHECK_ERROR',
 ]);
 
-const STORAGE_CHECK_TAG_RE = /\[WCU-STORAGE-CHECK:([A-Z_]+)\]/;
+const STORAGE_CHECK_TAG_RE = /\[DSHCW-STORAGE-CHECK:([A-Z_]+)\]/;
 
 export function parseSanitizedAclRuleHint(text, { includeRawSid = false } = {}) {
   if (typeof text !== 'string' || !text.trim()) return null;
@@ -181,7 +181,7 @@ export function classifyStorageSecurityError(input, { includeRawSid = false } = 
       return {
         kind: 'reparse_point',
         category: 'reparse_point',
-        errorCode: 'WCU_STORAGE_REPARSE_POINT',
+        errorCode: 'DSHCW_STORAGE_REPARSE_POINT',
         ruleHint: parsedHint?.kind === 'reparse_point' ? parsedHint : null,
       };
     }
@@ -189,65 +189,65 @@ export function classifyStorageSecurityError(input, { includeRawSid = false } = 
       return {
         kind: 'acl_violation',
         category: tag === 'ACL_OWNER' ? 'acl_owner' : 'acl_allow_rule',
-        errorCode: 'WCU_STORAGE_ACL_DENIED',
+        errorCode: 'DSHCW_STORAGE_ACL_DENIED',
         ruleHint: parsedHint && parsedHint.kind !== 'reparse_point' ? parsedHint : null,
       };
     }
     if (tag === 'PATH_NOT_DIRECTORY') {
-      return { kind: 'check_failed', category: 'path_not_directory', errorCode: 'WCU_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null };
+      return { kind: 'check_failed', category: 'path_not_directory', errorCode: 'DSHCW_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null };
     }
     if (tag === 'CONCURRENT_MODIFICATION') {
-      return { kind: 'check_failed', category: 'concurrent_modification', errorCode: 'WCU_STORAGE_CHECK_CONCURRENT', ruleHint: null };
+      return { kind: 'check_failed', category: 'concurrent_modification', errorCode: 'DSHCW_STORAGE_CHECK_CONCURRENT', ruleHint: null };
     }
     if (tag === 'ROOT_VANISHED') {
-      return { kind: 'check_failed', category: 'root_vanished', errorCode: 'WCU_STORAGE_ROOT_VANISHED', ruleHint: null };
+      return { kind: 'check_failed', category: 'root_vanished', errorCode: 'DSHCW_STORAGE_ROOT_VANISHED', ruleHint: null };
     }
     if (tag === 'ACCESS_DENIED') {
-      return { kind: 'check_failed', category: 'access_denied', errorCode: 'WCU_STORAGE_CHECK_ACCESS_DENIED', ruleHint: null };
+      return { kind: 'check_failed', category: 'access_denied', errorCode: 'DSHCW_STORAGE_CHECK_ACCESS_DENIED', ruleHint: null };
     }
-    return { kind: 'check_failed', category: 'script_error', errorCode: 'WCU_STORAGE_CHECK_ERROR', ruleHint: null };
+    return { kind: 'check_failed', category: 'script_error', errorCode: 'DSHCW_STORAGE_CHECK_ERROR', ruleHint: null };
   }
 
   if (killed || code === 'ETIMEDOUT' || signal === 'SIGTERM') {
-    return { kind: 'check_failed', category: 'timeout', errorCode: 'WCU_STORAGE_CHECK_TIMEOUT', ruleHint: null };
+    return { kind: 'check_failed', category: 'timeout', errorCode: 'DSHCW_STORAGE_CHECK_TIMEOUT', ruleHint: null };
   }
 
   if (
     code === 'ELOOP' ||
     parsedHint?.kind === 'reparse_point' ||
-    /Reparse\s+point\s+is\s+not\s+allowed\b|Refusing\s+symlink\s+or\s+junction\b|Hard\s+link\s+is\s+not\s+allowed\b|\[WCU-ACL-(?:REPARSE|HARDLINK)-DENIED\]|must\s+not\s+be\s+a\s+symlink\s+or\s+junction\b|reparse\s*point/i.test(combined)
+    /Reparse\s+point\s+is\s+not\s+allowed\b|Refusing\s+symlink\s+or\s+junction\b|Hard\s+link\s+is\s+not\s+allowed\b|\[DSHCW-ACL-(?:REPARSE|HARDLINK)-DENIED\]|must\s+not\s+be\s+a\s+symlink\s+or\s+junction\b|reparse\s*point/i.test(combined)
   ) {
     return {
       kind: 'reparse_point',
       category: 'reparse_point',
-      errorCode: 'WCU_STORAGE_REPARSE_POINT',
+      errorCode: 'DSHCW_STORAGE_REPARSE_POINT',
       ruleHint: parsedHint?.kind === 'reparse_point' ? parsedHint : null,
     };
   }
 
-  // Non-directory path errors also carry the README [WCU-ACL] suffix, so classify them
+  // Non-directory path errors also carry the README [DSHCW-ACL] suffix, so classify them
   // BEFORE legacy ACL phrasing and never route them to ACL reset flows.
   if (/Ancestor\s+path\s+must\s+be\s+a\s+directory|Root\s+path\s+must\s+be\s+a\s+directory|Expected\s+directory\s+at\b/i.test(combined)) {
-    return { kind: 'check_failed', category: 'path_not_directory', errorCode: 'WCU_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null };
+    return { kind: 'check_failed', category: 'path_not_directory', errorCode: 'DSHCW_STORAGE_PATH_NOT_DIRECTORY', ruleHint: null };
   }
 
   if (parsedHint && (parsedHint.kind === 'allow_rule' || parsedHint.kind === 'owner')) {
     return {
       kind: 'acl_violation',
       category: parsedHint.kind === 'owner' ? 'acl_owner' : 'acl_allow_rule',
-      errorCode: 'WCU_STORAGE_ACL_DENIED',
+      errorCode: 'DSHCW_STORAGE_ACL_DENIED',
       ruleHint: parsedHint,
     };
   }
 
   if (/Check\s+(?:explicit|inherited)\s+Allow\s+rule\s+on\b/i.test(combined)) {
-    return { kind: 'acl_violation', category: 'acl_allow_rule', errorCode: 'WCU_STORAGE_ACL_DENIED', ruleHint: null };
+    return { kind: 'acl_violation', category: 'acl_allow_rule', errorCode: 'DSHCW_STORAGE_ACL_DENIED', ruleHint: null };
   }
   if (/Check\s+owner\s+on\b|The\s+plugin\s+data\s+folder\s+must\s+be\s+owned\s+by\s+your\s+account/i.test(combined)) {
-    return { kind: 'acl_violation', category: 'acl_owner', errorCode: 'WCU_STORAGE_ACL_DENIED', ruleHint: null };
+    return { kind: 'acl_violation', category: 'acl_owner', errorCode: 'DSHCW_STORAGE_ACL_DENIED', ruleHint: null };
   }
 
-  return { kind: 'check_failed', category: 'unknown', errorCode: 'WCU_STORAGE_CHECK_ERROR', ruleHint: null };
+  return { kind: 'check_failed', category: 'unknown', errorCode: 'DSHCW_STORAGE_CHECK_ERROR', ruleHint: null };
 }
 
 export function formatAclPrincipalLabel(ruleHint, { isEn = false } = {}) {
@@ -273,18 +273,18 @@ export function formatAclRuleHintText(ruleHint, { isEn = false } = {}) {
     const srcZh = ruleHint.ruleSource === 'inherited' ? '继承' : '显式';
     if (ruleHint.unresolvedSid) {
       return isEn
-        ? `Detected ${ruleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. An unresolved SID may be a deleted or offline domain account; verify with icacls before changing permissions per README [WCU-ACL] (existing ACLs are never auto-modified without confirmation).`
-        : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。无法解析的 SID 可能是已删除或离线域账户，请先用 icacls 核验主体身份后再按 README [WCU-ACL] 处理（未经确认不会自动修改已有目录权限）。`;
+        ? `Detected ${ruleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. An unresolved SID may be a deleted or offline domain account; verify with icacls before changing permissions per README [DSHCW-ACL] (existing ACLs are never auto-modified without confirmation).`
+        : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。无法解析的 SID 可能是已删除或离线域账户，请先用 icacls 核验主体身份后再按 README [DSHCW-ACL] 处理（未经确认不会自动修改已有目录权限）。`;
     }
     return isEn
-      ? `Detected ${ruleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. Click "Reset folder permissions" and confirm to tighten the CUWin folder, or handle manually per README [WCU-ACL] (existing ACLs are never auto-modified without confirmation, and parent AppData folders are never modified).`
-      : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。可点击「重设数据目录权限」按提示确认收紧 CUWin 目录权限，或按 README [WCU-ACL] 手动处理（未经确认不会自动修改已有目录权限，绝不修改 AppData 等父目录）。`;
+      ? `Detected ${ruleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. Click "Reset folder permissions" and confirm to tighten the DshControlPcWin folder, or handle manually per README [DSHCW-ACL] (existing ACLs are never auto-modified without confirmation, and parent AppData folders are never modified).`
+      : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。可点击「重设数据目录权限」按提示确认收紧 DshControlPcWin 目录权限，或按 README [DSHCW-ACL] 手动处理（未经确认不会自动修改已有目录权限，绝不修改 AppData 等父目录）。`;
   }
   if (ruleHint.kind === 'owner') {
     const principalDesc = formatAclPrincipalLabel(ruleHint, { isEn }) || (isEn ? 'untrusted owner' : '非受信任所有者');
     return isEn
-      ? `Untrusted owner on ${target} (${principalDesc}). The CUWin data folder must be owned by your account or local Administrators; see README [WCU-ACL].`
-      : `${target} 的所有者不受信任（${principalDesc}）。CUWin 数据目录须归属当前账户或本机管理员，详见 README [WCU-ACL]。`;
+      ? `Untrusted owner on ${target} (${principalDesc}). The DshControlPcWin data folder must be owned by your account or local Administrators; see README [DSHCW-ACL].`
+      : `${target} 的所有者不受信任（${principalDesc}）。DshControlPcWin 数据目录须归属当前账户或本机管理员，详见 README [DSHCW-ACL]。`;
   }
   return '';
 }

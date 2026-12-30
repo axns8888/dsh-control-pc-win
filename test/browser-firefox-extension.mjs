@@ -54,15 +54,15 @@ function createLoopbackSocketPair() {
 // ---------------------------------------------------------------------------
 async function runOfflineTests() {
   // 1. Assemble + AMO manifest + static security audit
-  const auditDir = mkdtempSync(path.join(os.tmpdir(), 'wcu-fx-audit-'));
+  const auditDir = mkdtempSync(path.join(os.tmpdir(), 'dshcw-fx-audit-'));
   let audit;
   try {
     audit = assembleFirefoxExtension(auditDir);
-    for (const [locale, expected] of [['zh_CN', 'Computer Use Win 浏览器连接扩展'], ['en', 'Computer Use Win Browser Connector']]) {
+    for (const [locale, expected] of [['zh_CN', 'dsh-control-windows 浏览器连接扩展'], ['en', 'dsh-control-windows Browser Connector']]) {
       const messages = JSON.parse(readFileSync(path.join(auditDir, '_locales', locale, 'messages.json'), 'utf8'));
       assert.equal(messages.name.message, expected);
       assert.match(messages.description.message, /DeepSeek Harness/);
-      assert.doesNotMatch(JSON.stringify(messages), /\bDSH\b|\bCUWin\b|\bWinCU\b/i);
+assert.doesNotMatch(JSON.stringify(messages), /\bDSH\b(?!-control-)|\bDshControlPcWin\b|\bWinCU\b/i);
       if (locale === 'zh_CN') {
         assert.equal(messages.popup_cancel_lock_title.message, '连接已锁定');
         assert.equal(messages.popup_cancel_lock_body.message, '浏览器操控已停止。解除锁定后可继续。');
@@ -92,7 +92,7 @@ async function runOfflineTests() {
     const fxPopupHtml = readFileSync(path.join(ROOT, 'extension-firefox', 'popup.html'), 'utf8');
     const fxPopupJs = readFileSync(path.join(ROOT, 'extension-firefox', 'popup.js'), 'utf8');
     const fxLibraryJs = readFileSync(path.join(ROOT, 'extension-firefox', 'library.js'), 'utf8');
-    assert.doesNotMatch(fxLibraryJs, /DSH Desktop|\/wincu doctor/i, 'extension-firefox/library.js must remain client-agnostic without DSH Desktop or /wincu doctor');
+    assert.doesNotMatch(fxLibraryJs, /DSH Desktop|\/dshcw doctor/i, 'extension-firefox/library.js must remain client-agnostic without DSH Desktop or /dshcw doctor');
     for (const [label, src] of [['popup.html', fxPopupHtml], ['popup.js', fxPopupJs], ['library.js', fxLibraryJs]]) {
       assert.doesNotMatch(src, debuggerBarRe, `extension-firefox/${label} must not contain debugger-bar wording`);
     }
@@ -103,7 +103,7 @@ async function runOfflineTests() {
     assert.match(fxLibraryJs, /cancelLockBody:\s*'Browser control stopped\. Unlock to continue\.'/);
     assert.match(fxLibraryJs, /resumeCancelBtn:\s*'Unlock connection'/);
 
-    const startIdx = fxPopupJs.indexOf("const BRAND_PREFIX = 'Computer Use Win';");
+    const startIdx = fxPopupJs.indexOf("const BRAND_PREFIX = 'dsh-control-windows';");
     const callSnippet = "renderExtensionName($('extension-name'), text('name'));";
     const endIdx = fxPopupJs.indexOf(callSnippet, startIdx);
     assert.ok(startIdx >= 0 && endIdx > startIdx, 'extension-firefox/popup.js must define and call renderExtensionName');
@@ -120,16 +120,16 @@ async function runOfflineTests() {
       return nodes;
     };
     for (const [fullName, expectedSuffix] of [
-      ['Computer Use Win 浏览器连接扩展', '浏览器连接扩展'],
-      ['Computer Use Win Browser Connector', 'Browser Connector'],
+      ['dsh-control-windows 浏览器连接扩展', '浏览器连接扩展'],
+      ['dsh-control-windows Browser Connector', 'Browser Connector'],
     ]) {
       const nodes = runSplit(fullName);
       assert.equal(nodes.length, 3, `Expected 2 spans + space for "${fullName}"`);
-      assert.deepEqual(nodes[0], { tagName: 'SPAN', textContent: 'Computer Use Win' });
+      assert.deepEqual(nodes[0], { tagName: 'SPAN', textContent: 'dsh-control-windows' });
       assert.equal(nodes[1], ' ');
       assert.deepEqual(nodes[2], { tagName: 'SPAN', textContent: expectedSuffix });
     }
-    for (const unsplit of ['Computer Use Win', 'Custom Brand', 'Computer Use Windows']) {
+    for (const unsplit of ['dsh-control-windows', 'Custom Brand', 'dshcwdows']) {
       assert.deepEqual(runSplit(unsplit), [unsplit], `Must keep "${unsplit}" unsplit as single text node`);
     }
   }
@@ -634,8 +634,8 @@ async function runOfflineTests() {
 
   // Verify Codex P2-1 (b3869b6): multi-client broker propagates DSH.capabilitiesUpdated to existing AND late-joining Secondaries!
   {
-    const brokerRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-fx-broker-cap-'));
-    const brokerPipe = `\\\\.\\pipe\\wcu-fx-broker-cap-${randomBytes(5).toString('hex')}`;
+    const brokerRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-fx-broker-cap-'));
+    const brokerPipe = `\\\\.\\pipe\\dshcw-fx-broker-cap-${randomBytes(5).toString('hex')}`;
     const brokerSecretPath = path.join(brokerRoot, 'secret');
     const brokerSecret = randomBytes(32);
     writeFileSync(brokerSecretPath, brokerSecret, { flag: 'wx' });
@@ -749,8 +749,8 @@ async function runOfflineTests() {
 
   // Verify Codex P2 (a901f0d) / R7: revoking while ZERO Secondaries are connected still updates cache for the FIRST late Secondary!
   {
-    const brokerRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-fx-broker-zero-'));
-    const brokerPipe = `\\\\.\\pipe\\wcu-fx-broker-zero-${randomBytes(5).toString('hex')}`;
+    const brokerRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-fx-broker-zero-'));
+    const brokerPipe = `\\\\.\\pipe\\dshcw-fx-broker-zero-${randomBytes(5).toString('hex')}`;
     const brokerSecretPath = path.join(brokerRoot, 'secret');
     const brokerSecret = randomBytes(32);
     writeFileSync(brokerSecretPath, brokerSecret, { flag: 'wx' });
@@ -854,7 +854,7 @@ async function runOfflineTests() {
 // ---------------------------------------------------------------------------
 function findLocalFirefox() {
   const candidates = [
-    process.env.WCU_TEST_FIREFOX_EXE,
+    process.env.DSHCW_TEST_FIREFOX_EXE,
     path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Mozilla Firefox', 'firefox.exe'),
     path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Mozilla Firefox', 'firefox.exe'),
   ].filter(Boolean);
@@ -864,13 +864,13 @@ function findLocalFirefox() {
 async function runLiveFirefoxTest(firefoxExe) {
   const { launchGecko, BidiConnection } = await import('../mcp/browser-bidi.mjs');
   const id = randomBytes(6).toString('hex');
-  const hostName = `com.dsh.computer_use.fxtest_${id}`;
+  const hostName = `com.dsh.control_windows.fxtest_${id}`;
   const regKey = `HKCU\\Software\\Mozilla\\NativeMessagingHosts\\${hostName}`;
   const regBin = path.win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe');
   const runReg = (...args) => execFileSync(regBin, args, { windowsHide: true, encoding: 'utf8', stdio: 'pipe' });
 
-  const root = mkdtempSync(path.join(os.tmpdir(), 'wcu-fx-live-'));
-  const pipe = `\\\\.\\pipe\\wcu-fx-live-${id}`;
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dshcw-fx-live-'));
+  const pipe = `\\\\.\\pipe\\dshcw-fx-live-${id}`;
   const secretFile = path.join(root, 'secret');
   const stateFile = path.join(root, 'browser-extension.json');
   const seenFile = path.join(root, 'seen.json');
@@ -898,7 +898,7 @@ async function runLiveFirefoxTest(firefoxExe) {
     assembleFirefoxExtension(addonDir);
     const bgPath = path.join(addonDir, 'background.js');
     const patchedBg = readFileSync(bgPath, 'utf8').replace(
-      "const HOST = 'com.dsh.computer_use';",
+      "const HOST = 'com.dsh.control_windows';",
       `const HOST = '${hostName}';`,
     );
     assert.ok(patchedBg.includes(hostName), 'Test copy background.js must bind isolated native host');
@@ -922,7 +922,7 @@ async function runLiveFirefoxTest(firefoxExe) {
     }
     writeFileSync(nativeManifest, JSON.stringify({
       name: hostName,
-      description: 'CUWin Firefox 0.2.0 live E2E test host',
+  description: 'dsh-control-windows Firefox 0.2.0 live E2E test host',
       path: programPath,
       type: 'stdio',
       allowed_extensions: ['computer-use-win@computeruse.win'],
@@ -1078,12 +1078,12 @@ async function runLiveFirefoxTest(firefoxExe) {
             <tr hidden><td>隐藏草稿</td></tr>
           </table><output>待选择</output>
           <p>零件<span>编号</span> <span>G</span><span>2</span><br>成品</p>
-          <a download="cuwin-quote.csv" href="/quote.csv">下载报价单</a></main>`);
+          <a download="dsh-control-windows-quote.csv" href="/quote.csv">下载报价单</a></main>`);
         return;
       }
       if (req.url === '/quote.csv') {
         res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8',
-          'Content-Disposition': 'attachment; filename="cuwin-quote.csv"' });
+          'Content-Disposition': 'attachment; filename="dsh-control-windows-quote.csv"' });
         res.end('型号,价格\nA-17,123.50\n');
         return;
       }
@@ -1283,7 +1283,7 @@ async function runLiveFirefoxTest(firefoxExe) {
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(`<!doctype html>
-<html><head><meta charset="utf-8"><title>CUWin Firefox 0.2.0 Live Test</title></head>
+<html><head><meta charset="utf-8"><title>DshControlPcWin Firefox 0.2.0 Live Test</title></head>
 <body>
   <h1>订单工作台</h1>
   <label>关键词 <input id="kw" type="text" aria-label="关键词" placeholder="输入关键词"></label>
@@ -1369,12 +1369,12 @@ async function runLiveFirefoxTest(firefoxExe) {
     lane = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_EXTENSION_PIPE: pipe,
-        WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-        WCU_BROWSER_EXTENSION_STATE_FILE: stateFile,
-        WCU_BROWSER_EXTENSION_SEEN_FILE: seenFile,
-        WCU_BROWSER_PROFILE: path.join(root, 'agent-profile'),
-        WCU_BROWSER_DOWNLOADS: path.join(root, 'downloads'),
+        DSHCW_BROWSER_EXTENSION_PIPE: pipe,
+        DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+        DSHCW_BROWSER_EXTENSION_STATE_FILE: stateFile,
+        DSHCW_BROWSER_EXTENSION_SEEN_FILE: seenFile,
+        DSHCW_BROWSER_PROFILE: path.join(root, 'agent-profile'),
+        DSHCW_BROWSER_DOWNLOADS: path.join(root, 'downloads'),
       },
     });
     await lane.extensionReady;
@@ -1623,7 +1623,7 @@ async function runLiveFirefoxTest(firefoxExe) {
         { action: 'click', arguments: { elementId: goEl } },
         { action: 'expect', arguments: { text: '火狐中文测试 | true | desc | #1' } },
         { action: 'expect', arguments: { urlContains: '127.0.0.1' } },
-        { action: 'expect', arguments: { titleContains: 'CUWin Firefox 0.2.0' } },
+        { action: 'expect', arguments: { titleContains: 'DshControlPcWin Firefox 0.2.0' } },
       ],
     });
     assert.equal(batchRes.meta.stepsCompleted, 7);
@@ -1640,14 +1640,14 @@ async function runLiveFirefoxTest(firefoxExe) {
     await assert.rejects(
       lane.run('batch', {
         browserTab: tabKey,
-        steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'CUWin Firefox', value: 'mismatched_test_42' } }],
+        steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'DshControlPcWin Firefox', value: 'mismatched_test_42' } }],
       }),
       /EXPECT_FAILED/,
       'Combined expect with matching text/title MUST still enforce ref value mismatch',
     );
     const combinedMatch = await lane.run('batch', {
       browserTab: tabKey,
-      steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'CUWin Firefox', value: '火狐中文测试' } }],
+      steps: [{ action: 'expect', arguments: { elementId: kwEl, text: '关键词', titleContains: 'DshControlPcWin Firefox', value: '火狐中文测试' } }],
     });
     assert.equal(combinedMatch.meta.stepsCompleted, 1);
 
@@ -1767,8 +1767,8 @@ async function runLiveFirefoxTest(firefoxExe) {
       enableBrokerMux: true,
       env: {
         ...lane.env,
-        WCU_BROWSER_EXTENSION_STATE_FILE: path.join(root, 'second-state.json'),
-        WCU_BROWSER_EXTENSION_SEEN_FILE: path.join(root, 'second-seen.json'),
+        DSHCW_BROWSER_EXTENSION_STATE_FILE: path.join(root, 'second-state.json'),
+        DSHCW_BROWSER_EXTENSION_SEEN_FILE: path.join(root, 'second-seen.json'),
       },
     });
     try {
@@ -1812,7 +1812,7 @@ async function runLiveFirefoxTest(firefoxExe) {
       targetId: fxBrowser.getTab(tabKey).targetId, url: origin + '/quote.csv',
     }), /PERMISSION_REQUIRED/);
     tasks.downloadConsent = true;
-    const csv = path.join(root, 'downloads', 'cuwin-quote.csv');
+    const csv = path.join(root, 'downloads', 'dsh-control-windows-quote.csv');
     try {
       await lane.run('click', { elementId: await field('下载报价单') });
       await poll(() => existsSync(csv) && readFileSync(csv, 'utf8') === '型号,价格\nA-17,123.50\n', 'CSV download', 60);
@@ -2055,14 +2055,14 @@ async function runLiveFirefoxTest(firefoxExe) {
     mcp = new McpTestClient(process.execPath, [path.join(ROOT, 'mcp', 'server.mjs')], {
       env: {
         ...process.env,
-        WCU_INDICATOR: '0',
-        WCU_BROWSER_EXTENSION_PIPE: pipe,
-        WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
-        WCU_BROWSER_EXTENSION_STATE_FILE: stateFile,
-        WCU_BROWSER_EXTENSION_SEEN_FILE: seenFile,
-        WCU_BROWSER_PROFILE: path.join(root, 'agent-profile'),
-        WCU_BROWSER_DOWNLOADS: path.join(root, 'downloads'),
-        WCU_DATA_DIR: path.join(root, 'mcp-data'),
+        DSHCW_INDICATOR: '0',
+        DSHCW_BROWSER_EXTENSION_PIPE: pipe,
+        DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+        DSHCW_BROWSER_EXTENSION_STATE_FILE: stateFile,
+        DSHCW_BROWSER_EXTENSION_SEEN_FILE: seenFile,
+        DSHCW_BROWSER_PROFILE: path.join(root, 'agent-profile'),
+        DSHCW_BROWSER_DOWNLOADS: path.join(root, 'downloads'),
+        DSHCW_DATA_DIR: path.join(root, 'mcp-data'),
       },
     });
     await mcp.init(20000);
@@ -2075,7 +2075,7 @@ async function runLiveFirefoxTest(firefoxExe) {
       }
     };
     const mcpFxId = await poll(async () => {
-      const res = await mcp.call('windows_computer_use_list_windows', {});
+      const res = await mcp.call('dsh_control_windows_list_windows', {});
       const text = res?.content?.map(c => c.text || '').join('\n') || '';
       const m = /"(b[0-9a-f]{16})"\s*[^}]*"transport"\s*:\s*"webext"|"transport"\s*:\s*"webext"[^}]*"id"\s*:\s*"(b[0-9a-f]{16})"/.exec(text);
       if (m) return m[1] || m[2];
@@ -2084,7 +2084,7 @@ async function runLiveFirefoxTest(firefoxExe) {
       return hit?.id || null;
     }, 'MCP server sees connected Firefox 0.2.0 extension', 80, 200);
 
-    const mcpOpen = await mcp.call('windows_computer_use_set_value', {
+    const mcpOpen = await mcp.call('dsh_control_windows_set_value', {
       elementId: `${mcpFxId}:new-tab`,
       value: `${origin}/`,
     });
@@ -2092,7 +2092,7 @@ async function runLiveFirefoxTest(firefoxExe) {
     const mcpTabKey = mcpOpen?.structuredContent?.opened?.id || parseMcpMeta(mcpOpen)?.opened?.id;
     assert.match(String(mcpTabKey || ''), /^t[0-9a-f]{12}$/);
 
-    const mcpBatch = await mcp.call('windows_computer_use_batch', {
+    const mcpBatch = await mcp.call('dsh_control_windows_batch', {
       browserTab: mcpTabKey,
       steps: [
         { action: 'set_value', arguments: { target: { text: '关键词', controlType: 'textbox' }, value: 'MCP批处理通过' } },
@@ -2105,7 +2105,7 @@ async function runLiveFirefoxTest(firefoxExe) {
     const mcpBatchOk = mcpBatch?.structuredContent?.ok === true || /"ok"\s*:\s*true/.test(mcpBatchText);
     assert.equal(mcpBatchOk, true, `Expected MCP server batch ok=true, got: ${mcpBatchText.slice(0, 400)}`);
 
-    // Verify Codex P1-1: all 4 standard public MCP windows_computer_use_wait_for calls + unsupported network_idle rejection!
+    // Verify Codex P1-1: all 4 standard public MCP dsh_control_windows_wait_for calls + unsupported network_idle rejection!
     const assertWaitOk = (res, label) => {
       assert.notEqual(res.isError, true, `MCP wait_for (${label}) failed: ${JSON.stringify(res)}`);
       const txt = res?.content?.map(c => c.text || '').join('\n') || '';
@@ -2113,51 +2113,51 @@ async function runLiveFirefoxTest(firefoxExe) {
       const obs = res?.structuredContent?.verification === 'observed' || /"verification"\s*:\s*"observed"/.test(txt);
       assert.equal(ok && obs, true, `Expected ok+observed for wait_for(${label}), got: ${txt.slice(0, 300)}`);
     };
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '订单工作台', timeoutMs: 2000 }), 'text');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'element', query: '查询', controlType: 'button', timeoutMs: 2000 }), 'element');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NoSuchText123', appear: false, timeoutMs: 2000 }), 'text-disappear');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'url', query: '127.0.0.1', timeoutMs: 2000 }), 'url');
-    const netIdleWait = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'network_idle', timeoutMs: 500 });
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '订单工作台', timeoutMs: 2000 }), 'text');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'element', query: '查询', controlType: 'button', timeoutMs: 2000 }), 'element');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NoSuchText123', appear: false, timeoutMs: 2000 }), 'text-disappear');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'url', query: '127.0.0.1', timeoutMs: 2000 }), 'url');
+    const netIdleWait = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'network_idle', timeoutMs: 500 });
     assert.equal(netIdleWait.isError, true, 'network_idle must fail explicitly on Firefox WebExtension tabs');
 
     // Verify Codex P1-2 (d7d9110): public MCP accessibility_tree (action:'tree') + snapshot(viewMode:'content') with secret redaction!
-    const treeDefault = await mcp.call('windows_computer_use_accessibility_tree', { browserTab: mcpTabKey });
+    const treeDefault = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: mcpTabKey });
     assert.notEqual(treeDefault.isError, true, `MCP accessibility_tree default failed: ${JSON.stringify(treeDefault)}`);
     const treeDefaultText = treeDefault?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(treeDefaultText.includes('关键词') && !treeDefaultText.includes('NESTED-OTP-554433') && !treeDefaultText.includes('super-secret-value'));
 
-    const treeContent = await mcp.call('windows_computer_use_accessibility_tree', { browserTab: mcpTabKey, viewMode: 'content' });
+    const treeContent = await mcp.call('dsh_control_windows_accessibility_tree', { browserTab: mcpTabKey, viewMode: 'content' });
     assert.notEqual(treeContent.isError, true, `MCP accessibility_tree viewMode:content failed: ${JSON.stringify(treeContent)}`);
     const treeContentText = treeContent?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(treeContentText.includes('TextEndD7'), 'accessibility_tree(viewMode:content) must include full paragraph tail TextEndD7');
     assert.ok(!treeContentText.includes('NESTED-OTP-554433') && !treeContentText.includes('super-secret-value') && !treeContentText.includes('OTP-998877'));
 
-    const snapContent = await mcp.call('windows_computer_use_snapshot', { browserTab: mcpTabKey, viewMode: 'content' });
+    const snapContent = await mcp.call('dsh_control_windows_snapshot', { browserTab: mcpTabKey, viewMode: 'content' });
     assert.notEqual(snapContent.isError, true, `MCP snapshot viewMode:content failed: ${JSON.stringify(snapContent)}`);
     const snapContentText = snapContent?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(snapContentText.includes('TextEndD7'), 'snapshot(viewMode:content) must return content mode including TextEndD7');
     assert.ok(!snapContentText.includes('NESTED-OTP-554433') && !snapContentText.includes('super-secret-value') && !snapContentText.includes('OTP-998877'));
 
     // Verify Codex P1-1 (d7d9110): wait_for(text) matches both head and tail of long paragraph, does NOT falsely observe disappear while present, respects sensitive redaction, and observes disappear after real removal!
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextStart', timeoutMs: 2000 }), 'long-para-start');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextEndD7', timeoutMs: 2000 }), 'long-para-tail');
-    const tailStillThere = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextEndD7', appear: false, timeoutMs: 350 });
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextStart', timeoutMs: 2000 }), 'long-para-start');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextEndD7', timeoutMs: 2000 }), 'long-para-tail');
+    const tailStillThere = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextEndD7', appear: false, timeoutMs: 350 });
     const tailStillTxt = tailStillThere?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(tailStillThere?.structuredContent?.verification === 'timeout' || /"verification"\s*:\s*"timeout"/.test(tailStillTxt), `Visible TextEndD7 must NOT report disappeared: ${tailStillTxt.slice(0, 300)}`);
-    const sensWait = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NESTED-OTP-554433', timeoutMs: 250 });
+    const sensWait = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NESTED-OTP-554433', timeoutMs: 250 });
     const sensWaitTxt = sensWait?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(sensWait?.structuredContent?.verification === 'timeout' || /"verification"\s*:\s*"timeout"/.test(sensWaitTxt), 'wait_for(text) must never match sensitive OTP text');
-    const hideParaRes = await mcp.call('windows_computer_use_batch', {
+    const hideParaRes = await mcp.call('dsh_control_windows_batch', {
       browserTab: mcpTabKey,
       steps: [{ action: 'click', arguments: { target: { text: 'HideLongPara', controlType: 'button' } } }],
     });
     assert.notEqual(hideParaRes.isError, true, `HideLongPara failed: ${JSON.stringify(hideParaRes)}`);
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextEndD7', appear: false, timeoutMs: 2000 }), 'long-para-tail-disappeared');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'TextEndD7', appear: false, timeoutMs: 2000 }), 'long-para-tail-disappeared');
 
     // Verify Codex P1-2 & P2-1: real MCP batch nth:1/2/3/out-of-range + match:'all' rejection (0 writes) + nth:52 on 55-button page!
     tapLog.length = 0;
     for (const [n, expectedTag] of [[1, 'A'], [2, 'B'], [3, 'C']]) {
-      const nthRes = await mcp.call('windows_computer_use_batch', {
+      const nthRes = await mcp.call('dsh_control_windows_batch', {
         browserTab: mcpTabKey,
         steps: [{ action: 'click', arguments: { target: { text: 'TapTest', controlType: 'button', nth: n } } }],
       });
@@ -2165,12 +2165,12 @@ async function runLiveFirefoxTest(firefoxExe) {
       await poll(() => tapLog.includes(expectedTag), `TapTest nth=${n} (${expectedTag}) clicked`, 40, 50);
     }
     assert.deepEqual(tapLog, ['A', 'B', 'C']);
-    const nthOob = await mcp.call('windows_computer_use_batch', {
+    const nthOob = await mcp.call('dsh_control_windows_batch', {
       browserTab: mcpTabKey,
       steps: [{ action: 'click', arguments: { target: { text: 'TapTest', controlType: 'button', nth: 4 } } }],
     });
     assert.equal(nthOob.isError, true, 'Out-of-range nth=4 must fail');
-    const matchAllRes = await mcp.call('windows_computer_use_batch', {
+    const matchAllRes = await mcp.call('dsh_control_windows_batch', {
       browserTab: mcpTabKey,
       steps: [{ action: 'click', arguments: { target: { text: 'TapTest', controlType: 'button', match: 'all' } } }],
     });
@@ -2180,8 +2180,8 @@ async function runLiveFirefoxTest(firefoxExe) {
     assert.deepEqual(tapLog, ['A', 'B', 'C'], 'Rejected nth=4 and match="all" must produce 0 clicks');
 
     // Verify nth=50 (max schema nth) on a 55-button page!
-    await mcp.call('windows_computer_use_set_value', { elementId: `${mcpTabKey}:address`, value: `${origin}/many-nth` });
-    const nth50 = await mcp.call('windows_computer_use_batch', {
+    await mcp.call('dsh_control_windows_set_value', { elementId: `${mcpTabKey}:address`, value: `${origin}/many-nth` });
+    const nth50 = await mcp.call('dsh_control_windows_batch', {
       browserTab: mcpTabKey,
       steps: [{ action: 'click', arguments: { target: { text: 'ManyTap', controlType: 'button', nth: 50 } } }],
     });
@@ -2189,38 +2189,38 @@ async function runLiveFirefoxTest(firefoxExe) {
     await poll(() => tapLog.includes('many-50'), 'ManyTap nth=50 clicked', 40, 50);
 
     // Verify Codex P1 (b3869b6): inline adjacency, display:contents, 7-level Shadow DOM, >400-char exact suffix, and huge-page inconclusive!
-    await mcp.call('windows_computer_use_set_value', { elementId: `${mcpTabKey}:address`, value: `${origin}/text-edge` });
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '订单已完成', timeoutMs: 2000 }), 'inline-no-fake-space');
-    const fakeSpaceRes = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '订单 已完成', timeoutMs: 250 });
+    await mcp.call('dsh_control_windows_set_value', { elementId: `${mcpTabKey}:address`, value: `${origin}/text-edge` });
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '订单已完成', timeoutMs: 2000 }), 'inline-no-fake-space');
+    const fakeSpaceRes = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '订单 已完成', timeoutMs: 250 });
     const fakeSpaceTxt = fakeSpaceRes?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(fakeSpaceRes?.structuredContent?.verification === 'timeout' || /"verification"\s*:\s*"timeout"/.test(fakeSpaceTxt), 'Inline <span>订单</span><b>已完成</b> must NOT match invented space');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'Packed Today', timeoutMs: 2000 }), 'inline-real-space');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '完成付款', timeoutMs: 2000 }), 'inline-block-adj');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'ContentsVisibleText', timeoutMs: 2000 }), 'display-contents');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'ActualShadowStatus', timeoutMs: 2000 }), 'shadow-without-slot');
-    const unslottedRes = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NotDisplayedLightDom', timeoutMs: 250 });
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'Packed Today', timeoutMs: 2000 }), 'inline-real-space');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '完成付款', timeoutMs: 2000 }), 'inline-block-adj');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'ContentsVisibleText', timeoutMs: 2000 }), 'display-contents');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'ActualShadowStatus', timeoutMs: 2000 }), 'shadow-without-slot');
+    const unslottedRes = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NotDisplayedLightDom', timeoutMs: 250 });
     const unslottedTxt = unslottedRes?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(unslottedRes?.structuredContent?.verification === 'timeout' || /"verification"\s*:\s*"timeout"/.test(unslottedTxt), 'Unslotted light DOM must NOT be reported as visible');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '状态配送中结束', timeoutMs: 2000 }), 'slotted-flat-tree-order');
-    const slotFallbackRes = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '暂无订单', timeoutMs: 250 });
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '状态配送中结束', timeoutMs: 2000 }), 'slotted-flat-tree-order');
+    const slotFallbackRes = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: '暂无订单', timeoutMs: 250 });
     const slotFallbackTxt = slotFallbackRes?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(slotFallbackRes?.structuredContent?.verification === 'timeout' || /"verification"\s*:\s*"timeout"/.test(slotFallbackTxt), 'Slot fallback text must NOT match when nodes are assigned');
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'DeepShadow7Visible', timeoutMs: 2000 }), 'deep-shadow-7');
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'DeepShadow7Visible', timeoutMs: 2000 }), 'deep-shadow-7');
     const longReal = `${'abcD'.repeat(100)}RealSuffix`;
     const longWrong = `${'abcD'.repeat(100)}WrongSuffix`;
-    assertWaitOk(await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: longReal, timeoutMs: 2000 }), 'long-query-real-suffix');
-    const longWrongRes = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: longWrong, timeoutMs: 250 });
+    assertWaitOk(await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: longReal, timeoutMs: 2000 }), 'long-query-real-suffix');
+    const longWrongRes = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: longWrong, timeoutMs: 250 });
     const longWrongTxt = longWrongRes?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(longWrongRes?.structuredContent?.verification === 'timeout' || /"verification"\s*:\s*"timeout"/.test(longWrongTxt), '>400-char query with wrong suffix must NOT match prefix');
 
     // Huge 140k-char page: appear:false on absent token must time out WITH inconclusive:true preserved across poll loop!
-    await mcp.call('windows_computer_use_set_value', { elementId: `${mcpTabKey}:address`, value: `${origin}/huge-text` });
-    const hugeAbsent = await mcp.call('windows_computer_use_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NeverPresentToken999', appear: false, timeoutMs: 350 });
+    await mcp.call('dsh_control_windows_set_value', { elementId: `${mcpTabKey}:address`, value: `${origin}/huge-text` });
+    const hugeAbsent = await mcp.call('dsh_control_windows_wait_for', { browserTab: mcpTabKey, condition: 'text', query: 'NeverPresentToken999', appear: false, timeoutMs: 350 });
     const hugeTxt = hugeAbsent?.content?.map(c => c.text || '').join('\n') || '';
     assert.ok(hugeAbsent?.structuredContent?.verification === 'timeout' || /"verification"\s*:\s*"timeout"/.test(hugeTxt), 'Truncated scan must NOT confirm disappear');
     assert.ok(hugeAbsent?.structuredContent?.inconclusive === true || /"inconclusive"\s*:\s*true/.test(hugeTxt), `Truncated scan timeout must preserve inconclusive:true, got: ${hugeTxt.slice(0, 300)}`);
 
-    await mcp.call('windows_computer_use_close_window', { browserTab: mcpTabKey });
+    await mcp.call('dsh_control_windows_close_window', { browserTab: mcpTabKey });
 
     return {
       ok: true,
@@ -2254,7 +2254,7 @@ async function runLiveFirefoxTest(firefoxExe) {
 }
 
 const offlineResult = await runOfflineTests();
-const wantOfflineOnly = process.argv.includes('--offline') || process.env.WCU_BIDI_OFFLINE === '1';
+const wantOfflineOnly = process.argv.includes('--offline') || process.env.DSHCW_BIDI_OFFLINE === '1';
 const forceLive = process.argv.includes('--live');
 const firefoxExe = wantOfflineOnly ? null : findLocalFirefox();
 if (forceLive && !firefoxExe) {

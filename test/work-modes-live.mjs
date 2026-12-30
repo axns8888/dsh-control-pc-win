@@ -14,7 +14,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const ps = path.join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-work-modes-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-work-modes-'));
 const executable = path.join(root, 'fixture.exe');
 await writeFile(path.join(root, 'project.txt'), 'hidden desktop', 'utf8');
 const source = String.raw`
@@ -23,7 +23,7 @@ using System.IO;
 using System.Windows.Forms;
 static class Fixture {
   [STAThread] public static void Main() {
-    var window = new Form { Text="Wincu work mode fixture", Width=520, Height=300 };
+    var window = new Form { Text="Dshcw work mode fixture", Width=520, Height=300 };
     var field = new TextBox { AccessibleName="Work mode field", Left=20, Top=22, Width=380 };
     var button = new Button { Text="Work mode action", Left=20, Top=64, Width=180 };
     button.Click += (sender, args) => File.WriteAllText("result.txt", File.ReadAllText("project.txt") + "|" + field.Text);
@@ -37,14 +37,14 @@ static class Fixture {
 const sourcePath = path.join(root, 'fixture.cs');
 await writeFile(sourcePath, source);
 execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command',
-  'Add-Type -Path $env:WCU_SOURCE -OutputAssembly $env:WCU_BINARY -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing'],
-  { windowsHide: true, env: { ...process.env, WCU_SOURCE: sourcePath, WCU_BINARY: executable } });
+  'Add-Type -Path $env:DSHCW_SOURCE -OutputAssembly $env:DSHCW_BINARY -OutputType WindowsApplication -ReferencedAssemblies System.Windows.Forms,System.Drawing'],
+  { windowsHide: true, env: { ...process.env, DSHCW_SOURCE: sourcePath, DSHCW_BINARY: executable } });
 
 const client = new McpTestClient(process.execPath, [path.join(repo, 'mcp/server.mjs')], {
-  env: { ...process.env, WCU_WORK_MODE: 'quiet', WCU_BROWSER_LANE: 'off', WCU_IMAGE_MODE: 'inline', WCU_TEST_NO_TAKEOVER: '1', NODE_ENV: 'test' },
+  env: { ...process.env, DSHCW_WORK_MODE: 'quiet', DSHCW_BROWSER_LANE: 'off', DSHCW_IMAGE_MODE: 'inline', DSHCW_TEST_NO_TAKEOVER: '1', NODE_ENV: 'test' },
 });
 async function call(name, args, expectError) {
-  const outcome = await client.call('windows_computer_use_' + name, args);
+  const outcome = await client.call('dsh_control_windows_' + name, args);
   if (expectError) {
     assert.equal(outcome.isError, true, outcome.content[0].text);
     assert.match(outcome.content[0].text, expectError);
@@ -67,7 +67,7 @@ try {
   let fixture;
   for (let i = 0; i < 24 && !fixture; i++) {
     const { meta } = await call('list_windows');
-    fixture = meta.windows.find(window => window.processId === fixturePid && window.name === 'Wincu work mode fixture');
+    fixture = meta.windows.find(window => window.processId === fixturePid && window.name === 'Dshcw work mode fixture');
     if (fixture) {
       assert.equal(fixture.desktop, 'background');
       assert.match(meta.hiddenDesktop, /nativeWindowHandle/);
@@ -93,7 +93,7 @@ try {
   assert.equal(shot.screenshot.method, 'printwindow');
   assert.ok(parts.find(part => part.type === 'image' && part.mimeType === 'image/png'));
 
-  const refusal = await call('keypress', { ...target, keys: ['Ctrl', 'A'] }, /WCU_BACKGROUND_DESKTOP_LIMIT/);
+  const refusal = await call('keypress', { ...target, keys: ['Ctrl', 'A'] }, /DSHCW_BACKGROUND_DESKTOP_LIMIT/);
   assert.match(refusal, /desktop:"current"/);
   const cx = Number.isFinite(fixture.boundingBox?.centerX)
     ? fixture.boundingBox.centerX
@@ -102,10 +102,10 @@ try {
     ? fixture.boundingBox.centerY
     : Math.round(fixture.boundingBox.y + fixture.boundingBox.height / 2);
   assert.ok(Number.isFinite(cx) && Number.isFinite(cy), `Expected finite hidden window center coordinates: ${JSON.stringify(fixture.boundingBox)}`);
-  await call('click', { ...target, x: cx, y: cy }, /WCU_BACKGROUND_DESKTOP_LIMIT/);
+  await call('click', { ...target, x: cx, y: cy }, /DSHCW_BACKGROUND_DESKTOP_LIMIT/);
   // Only an executable opens there: an explicit desktop:"background" refuses
   // anything else instead of opening it on the user's desktop.
-  await call('launch_app', { target: path.join(root, 'project.txt'), desktop: 'background' }, /LAUNCH_|WCU_BACKGROUND_DESKTOP_LIMIT/);
+  await call('launch_app', { target: path.join(root, 'project.txt'), desktop: 'background' }, /LAUNCH_|DSHCW_BACKGROUND_DESKTOP_LIMIT/);
 
   // Closing the server closes its own hidden desktop and the programs on it.
   const exited = once(client.child, 'exit');

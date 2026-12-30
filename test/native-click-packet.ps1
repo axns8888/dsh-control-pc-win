@@ -4,7 +4,7 @@ $source=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../scripts/windows-uia.
 $tokens=$null;$errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseInput($source,[ref]$tokens,[ref]$errors)
 if($errors.Count){throw 'Backend does not parse'}
-$assignment=$ast.Find({param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:WcuCs'},$true)
+$assignment=$ast.Find({param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:DshcwCs'},$true)
 $code=$assignment.Right.Expression.Value
 Add-Type -TypeDefinition $code
 $checks=0

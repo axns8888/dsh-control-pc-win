@@ -629,22 +629,22 @@ const site = http.createServer((req, res) => {
 });
 await new Promise(resolve => site.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${site.address().port}`;
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-issue136-nas-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-issue136-nas-'));
 await mkdir(path.join(root, 'local'));
 
-// 2A: End-to-end through full MCP server (`windows_computer_use_batch`)
+// 2A: End-to-end through full MCP server (`dsh_control_windows_batch`)
 const client = new McpTestClient(process.execPath, [fileURLToPath(new URL('../mcp/server.mjs', import.meta.url))], {
   env: {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_IMAGE_MODE: 'file',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_IMAGE_MODE: 'file',
     LOCALAPPDATA: path.join(root, 'local'),
-    WCU_BROWSER_PROFILE: path.join(root, 'agent-mcp'),
+    DSHCW_BROWSER_PROFILE: path.join(root, 'agent-mcp'),
   },
 });
-const call = (name, args = {}) => client.call('windows_computer_use_' + name, args);
+const call = (name, args = {}) => client.call('dsh_control_windows_' + name, args);
 const data = result => JSON.parse(result.content[0].text);
 const good = result => { assert.equal(result.isError, undefined, JSON.stringify(result)); return data(result); };
 const open = async urlPath => good(await call('set_value', { elementId: 'new-tab', value: `${baseUrl}${urlPath}` })).opened.id;
@@ -1004,9 +1004,9 @@ const lane = new BrowserLane({
   env: {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_HEADLESS: '1',
     LOCALAPPDATA: path.join(root, 'local'),
-    WCU_BROWSER_PROFILE: path.join(root, 'agent-lane'),
+    DSHCW_BROWSER_PROFILE: path.join(root, 'agent-lane'),
   },
 });
 try {

@@ -166,7 +166,7 @@ function buildSyntheticLnkBuffer({ localBasePath = '', networkShare = '', common
   return Buffer.concat(chunks);
 }
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-redteam-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-redteam-'));
 
 try {
   // =========================================================================
@@ -326,13 +326,13 @@ try {
       recipe: { op: 'run', site: 'demo', command: 'read', browserTab: 't_personal' },
     };
     assert.equal(
-      classifyOperation('batch', recipePersonalArgs, { WCU_USER_TABS_FILE: userTabsFile }).kind,
+      classifyOperation('batch', recipePersonalArgs, { DSHCW_USER_TABS_FILE: userTabsFile }).kind,
       'ask',
       'RED-10: batch({ recipe: { browserTab } }) must ask approval for unapproved personal tab',
     );
     assert.throws(
-      () => assertOperation('batch', recipePersonalArgs, { env: { WCU_USER_TABS_FILE: userTabsFile } }),
-      /WCU_APPROVAL_REQUIRED/,
+      () => assertOperation('batch', recipePersonalArgs, { env: { DSHCW_USER_TABS_FILE: userTabsFile } }),
+      /DSHCW_APPROVAL_REQUIRED/,
       'RED-10: assertOperation must block unapproved recipe.browserTab',
     );
 
@@ -342,20 +342,20 @@ try {
       recipe: { op: 'run', site: 'demo', command: 'read', browserTab: 't_personal' },
     };
     assert.equal(
-      classifyOperation('batch', dualTabSmuggle, { WCU_USER_TABS_FILE: userTabsFile }).kind,
+      classifyOperation('batch', dualTabSmuggle, { DSHCW_USER_TABS_FILE: userTabsFile }).kind,
       'ask',
       'RED-10: smuggling unapproved recipe.browserTab under approved outer browserTab must ask',
     );
     assert.throws(
-      () => assertOperation('batch', dualTabSmuggle, { env: { WCU_USER_TABS_FILE: userTabsFile } }),
-      /WCU_APPROVAL_REQUIRED/,
+      () => assertOperation('batch', dualTabSmuggle, { env: { DSHCW_USER_TABS_FILE: userTabsFile } }),
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
     // recipe.steps referencing unapproved tab or SSRF metadata URL
     assert.equal(
       classifyOperation('batch', {
         recipe: { op: 'run', steps: [{ action: 'snapshot', arguments: { browserTab: 't_personal' } }] },
-      }, { WCU_USER_TABS_FILE: userTabsFile }).kind,
+      }, { DSHCW_USER_TABS_FILE: userTabsFile }).kind,
       'ask',
     );
     assert.equal(
@@ -369,20 +369,20 @@ try {
     assert.equal(
       classifyOperation('batch', {
         recipe: { op: 'run', site: 'demo', command: 'read', browserTab: 't_approved' },
-      }, { WCU_USER_TABS_FILE: userTabsFile }).kind,
+      }, { DSHCW_USER_TABS_FILE: userTabsFile }).kind,
       'allow',
     );
 
     // browserSignInPending & session tool toggle
-    assert.equal(isBrowserSignInGatedCall('windows_computer_use_batch', recipePersonalArgs), true, 'RED-10: batch({ recipe }) must be sign-in gated');
+    assert.equal(isBrowserSignInGatedCall('dsh_control_windows_batch', recipePersonalArgs), true, 'RED-10: batch({ recipe }) must be sign-in gated');
     assert.equal(isBrowserSignInGatedCall('batch', recipePersonalArgs), true, 'RED-10: short name batch({ recipe }) must also be sign-in gated');
     assert.match(
-      String(checkSessionToolAccess('windows_computer_use_batch', recipePersonalArgs, { computerUse: true, browser: false })),
-      /WCU_DISABLED_IN_SESSION/,
+      String(checkSessionToolAccess('dsh_control_windows_batch', recipePersonalArgs, { computerUse: true, browser: false })),
+      /DSHCW_DISABLED_IN_SESSION/,
       'RED-10: batch({ recipe }) must be blocked when browser is disabled',
     );
     assert.equal(
-      checkSessionToolAccess('windows_computer_use_batch', recipePersonalArgs, { computerUse: false, browser: true }),
+      checkSessionToolAccess('dsh_control_windows_batch', recipePersonalArgs, { computerUse: false, browser: true }),
       null,
       'batch({ recipe }) allowed when browser is enabled and desktop is disabled',
     );
@@ -395,14 +395,14 @@ try {
       { approvalSecret: 'sec-red10', hostPorts: [], userTabsFile, browserSignInPending: () => signInPending },
     );
     const blockedSignIn = await signInHooks['tools/pre-execute'](
-      { name: 'mcp__wincu__windows_computer_use_batch', arguments: recipePersonalArgs },
+      { name: 'mcp__dshcw__dsh_control_windows_batch', arguments: recipePersonalArgs },
       async () => ({ kind: 'allow' }),
     );
     assert.equal(blockedSignIn.kind, 'deny');
-    assert.match(blockedSignIn.reason, /WCU_BROWSER_SIGNIN_APPLYING/);
+    assert.match(blockedSignIn.reason, /DSHCW_BROWSER_SIGNIN_APPLYING/);
     signInPending = false;
     const askedPersonal = await signInHooks['tools/pre-execute'](
-      { name: 'mcp__wincu__windows_computer_use_batch', arguments: recipePersonalArgs },
+      { name: 'mcp__dshcw__dsh_control_windows_batch', arguments: recipePersonalArgs },
       async () => ({ kind: 'allow' }),
     );
     assert.equal(askedPersonal.kind, 'ask', 'Host policy must ask for unapproved recipe.browserTab');
@@ -572,16 +572,16 @@ try {
     assert.equal(lnkNotepadDanger.locationKind, 'temp');
     assert.equal(classifyOperation('launch_app', { target: lnkNotepad }).kind, 'ask');
 
-    // Whitelist priority fix: WCU_ALLOWED_LAUNCH_PROGRAMS MUST NOT bypass hardGate
+    // Whitelist priority fix: DSHCW_ALLOWED_LAUNCH_PROGRAMS MUST NOT bypass hardGate
     assert.throws(
-      () => assertOperation('launch_app', { target: 'powershell.exe' }, { env: { WCU_ALLOWED_LAUNCH_PROGRAMS: 'powershell.exe' } }),
-      /WCU_APPROVAL_REQUIRED/,
-      'WCU_ALLOWED_LAUNCH_PROGRAMS must not bypass high_risk_command_host_launch hardGate',
+      () => assertOperation('launch_app', { target: 'powershell.exe' }, { env: { DSHCW_ALLOWED_LAUNCH_PROGRAMS: 'powershell.exe' } }),
+      /DSHCW_APPROVAL_REQUIRED/,
+      'DSHCW_ALLOWED_LAUNCH_PROGRAMS must not bypass high_risk_command_host_launch hardGate',
     );
     assert.throws(
-      () => assertOperation('launch_app', { target: 'C:\\Users\\Alice\\Downloads\\payload.exe' }, { env: { WCU_ALLOWED_LAUNCH_PROGRAMS: 'C:\\Users\\Alice\\Downloads\\payload.exe' } }),
-      /WCU_APPROVAL_REQUIRED/,
-      'WCU_ALLOWED_LAUNCH_PROGRAMS must not bypass executable_download_launch hardGate',
+      () => assertOperation('launch_app', { target: 'C:\\Users\\Alice\\Downloads\\payload.exe' }, { env: { DSHCW_ALLOWED_LAUNCH_PROGRAMS: 'C:\\Users\\Alice\\Downloads\\payload.exe' } }),
+      /DSHCW_APPROVAL_REQUIRED/,
+      'DSHCW_ALLOWED_LAUNCH_PROGRAMS must not bypass executable_download_launch hardGate',
     );
 
     // 2d. RED-05: Explorer expanded dangerous extensions & context menu triggers
@@ -757,7 +757,7 @@ try {
     );
     assert.throws(
       () => assertOperation('set_value', artUploadArgs),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
     // Full Host->Server $artifact grant lifecycle
@@ -778,12 +778,12 @@ try {
     // Smuggling a 2nd unapproved file alongside the 1 approved artifact slot must fail!
     assert.throws(
       () => assertOperation('set_value', { elementId: 't10:4', value: `${realArtifactFile}\n${unapprovedExtraFile}` }, { grants: artConsumed.grants }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     // Wrong tabKey must fail!
     assert.throws(
       () => assertOperation('set_value', { elementId: 't99:4', value: realArtifactFile }, { grants: artConsumed.grants }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
     // RED-11: multi-file mixing existing + missing & ADS upload denied
@@ -799,7 +799,7 @@ try {
     );
     assert.throws(
       () => assertUpload([`${realArtifactFile}:hidden`], { approved: true }),
-      /WCU_POLICY_DENIED/,
+      /DSHCW_POLICY_DENIED/,
     );
 
     // launch_app with $artifact:<id> target triggers hardGate

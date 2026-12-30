@@ -6,7 +6,7 @@
 //    overwrite:false vs overwrite:true safety, and strict rejection of traversal,
 //    path separators, NTFS ADS, Windows reserved device names (CON/NUL/PRN/COM1/LPT1),
 //    executable/macro extensions, and cross-session access.
-// 3. OneDrive / Cloud Placeholder Recall Guard (WCU_ARTIFACT_CLOUD_PLACEHOLDER):
+// 3. OneDrive / Cloud Placeholder Recall Guard (DSHCW_ARTIFACT_CLOUD_PLACEHOLDER):
 //    fast-fail on FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS (0x00400000),
 //    FILE_ATTRIBUTE_RECALL_ON_OPEN (0x00040000), and unpinned OFFLINE (0x00001000)
 //    with ZERO openSync/readSync hydration hangs; locally hydrated files pass.
@@ -90,7 +90,7 @@ function sha256Hex(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-v7-iter4-w09-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-v7-iter4-w09-'));
 
 try {
   // ==========================================================================
@@ -435,11 +435,11 @@ try {
   });
 
   // ==========================================================================
-  // 3. OneDrive / Cloud Placeholder Recall Guard (WCU_ARTIFACT_CLOUD_PLACEHOLDER)
+  // 3. OneDrive / Cloud Placeholder Recall Guard (DSHCW_ARTIFACT_CLOUD_PLACEHOLDER)
   // ==========================================================================
-  test('OneDrive Cloud Placeholder Guard fails fast with WCU_ARTIFACT_CLOUD_PLACEHOLDER and ZERO file opens/reads', () => {
-    assert.equal(ARTIFACT_ERROR_CODES.CLOUD_PLACEHOLDER, 'WCU_ARTIFACT_CLOUD_PLACEHOLDER');
-    assert.equal(CLOUD_PLACEHOLDER_ERROR_CODE, 'WCU_ARTIFACT_CLOUD_PLACEHOLDER');
+  test('OneDrive Cloud Placeholder Guard fails fast with DSHCW_ARTIFACT_CLOUD_PLACEHOLDER and ZERO file opens/reads', () => {
+    assert.equal(ARTIFACT_ERROR_CODES.CLOUD_PLACEHOLDER, 'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER');
+    assert.equal(CLOUD_PLACEHOLDER_ERROR_CODE, 'DSHCW_ARTIFACT_CLOUD_PLACEHOLDER');
     assert.equal(WIN32_FILE_ATTRIBUTE_FLAGS.RECALL_ON_DATA_ACCESS, 0x00400000);
     assert.equal(WIN32_FILE_ATTRIBUTE_FLAGS.RECALL_ON_OPEN, 0x00040000);
     assert.equal(WIN32_FILE_ATTRIBUTE_FLAGS.OFFLINE, 0x00001000);

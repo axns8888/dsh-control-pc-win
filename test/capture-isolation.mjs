@@ -1,6 +1,6 @@
 // Screen samples cover only the helper's opaque synthetic backdrop.
 import assert from 'node:assert/strict';import {mkdtemp,writeFile} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import {spawnSync} from 'node:child_process';import {TakeoverControl} from '../mcp/takeover.mjs';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-capture-isolation-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-capture-isolation-'));
 const control=new TakeoverControl({powershell:'powershell.exe',testMode:true});control.disabledForTest=false;
 const capture=async name=>{const file=path.join(root,name+'.png');await control.command('test_render_progress',{path:file,screen:true});return file;};
 try{

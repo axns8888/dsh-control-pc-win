@@ -7,7 +7,7 @@ import path from 'node:path';
 import {TakeoverControl} from '../mcp/takeover.mjs';
 import {DEFAULT_SETTINGS} from '../mcp/settings.mjs';
 
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-progress-reading-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-progress-reading-'));
 const control=new TakeoverControl({testMode:true,powershell:process.env.WINDOWS_CU_POWERSHELL||'powershell.exe',config:{...DEFAULT_SETTINGS,progressOverlayEnabled:true},locale:'zh'});
 control.disabledForTest=false;control.layoutFile=path.join(root,'layout.json');
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));

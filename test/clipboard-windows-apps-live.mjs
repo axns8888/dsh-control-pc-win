@@ -5,12 +5,12 @@ import {spawn} from 'node:child_process';import {mkdtemp,writeFile,readFile} fro
 import os from 'node:os';import path from 'node:path';import {setTimeout as delay} from 'node:timers/promises';
 import {McpTestClient} from './mcp-test-client.mjs';import {DEFAULT_SETTINGS} from '../mcp/settings.mjs';
 if(!process.argv.includes('--live-input'))throw new Error('Pass --live-input to exercise owned Notepad/Calculator windows');
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-clipboard-apps-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-clipboard-apps-'));
 const config=path.join(root,'settings.json');await writeFile(config,JSON.stringify({...DEFAULT_SETTINGS,progressOverlayEnabled:false,indicatorEnabled:false,cursorIndicatorEnabled:false}));
 const shell=path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe');
-const client=new McpTestClient(process.execPath,[path.resolve(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'0',WCU_BROWSER_LANE:'off',WCU_CONFIG_FILE:config}});
+const client=new McpTestClient(process.execPath,[path.resolve(import.meta.dirname,'../mcp/server.mjs')],{env:{...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'0',DSHCW_BROWSER_LANE:'off',DSHCW_CONFIG_FILE:config}});
 const results=[];
-const call=async(name,args={})=>{const reply=await client.call('windows_computer_use_'+name,args);if(reply.isError)throw new Error(reply.content[0].text);return JSON.parse(reply.content[0].text);};
+const call=async(name,args={})=>{const reply=await client.call('dsh_control_windows_'+name,args);if(reply.isError)throw new Error(reply.content[0].text);return JSON.parse(reply.content[0].text);};
 const windows=async()=> (await call('list_windows',{maxWindows:200,includeInvisible:true})).windows;
 async function preserveClipboard(text){
   const child=spawn(shell,['-NoProfile','-STA','-File',path.resolve(import.meta.dirname,'clipboard-consumer-owner.ps1'),'-SnapshotOnly','-ExpectedText',text],{windowsHide:true,stdio:['pipe','pipe','pipe']});
@@ -22,7 +22,7 @@ async function waitWindow(predicate){const deadline=Date.now()+15000;while(Date.
 const title=window=>String(window.name??window.title??'');
 try{
   await client.init();
-  const stem='WCU_clipboard_'+path.basename(root),file=path.join(root,stem+'.txt'),anchor='WCU_OWNED_DOCUMENT';
+  const stem='DSHCW_clipboard_'+path.basename(root),file=path.join(root,stem+'.txt'),anchor='DSHCW_OWNED_DOCUMENT';
   await writeFile(file,anchor,'utf8');
   const launch=spawn(path.join(process.env.SystemRoot,'System32/notepad.exe'),[file],{windowsHide:false,stdio:'ignore'});launch.on('error',()=>{});
   const note=await waitWindow(window=>title(window).includes(stem));
@@ -31,7 +31,7 @@ try{
   const found=await call('find',{...target,query:anchor,maxResults:20,treeTimeoutMs:5000});
   const edit=found.results.find(item=>['Edit','Document'].includes(item.controlType));
   if(!edit)throw Error('The owned Notepad editor was not identified; no paste sent');
-  const text='WCU_NOTEPAD_NEW_'+path.basename(root),restore=await preserveClipboard(text);
+  const text='DSHCW_NOTEPAD_NEW_'+path.basename(root),restore=await preserveClipboard(text);
   try{
     await call('focus',{...target,elementId:edit.id});
     const pasted=await call('type_text',{...target,method:'clipboard',text,restoreClipboard:true});

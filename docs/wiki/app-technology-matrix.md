@@ -41,6 +41,6 @@ Other Windows automation stacks follow the same accessibility-first, scoped-sear
 
 ## Automated Test Coverage
 
-CI runs disposable WinForms, WPF, and Electron/Chromium fixtures verifying cached value/pattern/RuntimeId reads, all three UIA views, node/time caps, renderer responsiveness, hung-window fast failure (`WCU_TARGET_UNRESPONSIVE`), and default-argument Electron accessibility wake (`#50`) with no physical input. End-to-end validation also covers Win11 Calculator, multi-tab Notepad, Paint, File Explorer, Office/WPS dialogs, and Chromium/BiDi browser tasks inside isolated Hyper-V VMs.
+CI runs disposable WinForms, WPF, and Electron/Chromium fixtures verifying cached value/pattern/RuntimeId reads, all three UIA views, node/time caps, renderer responsiveness, hung-window fast failure (`DSHCW_TARGET_UNRESPONSIVE`), and default-argument Electron accessibility wake (`#50`) with no physical input. End-to-end validation also covers Win11 Calculator, multi-tab Notepad, Paint, File Explorer, Office/WPS dialogs, and Chromium/BiDi browser tasks inside isolated Hyper-V VMs.
 
 Live smoke checks intentionally avoid media/network tools (such as VPN, proxy, or P2P clients) that could alter the host machine's network path.

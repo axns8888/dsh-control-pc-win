@@ -22,28 +22,28 @@ export function assertNoReparsePointsOnPrefix(targetPath) {
     const st = lstatSync(cur, { throwIfNoEntry: false });
     if (!st) break;
     if (st.isSymbolicLink()) {
-      const err = new Error(`INVALID_WCU_DATA_DIR: Data root prefix "${cur}" must not be a symlink or junction.`);
-      err.code = 'INVALID_WCU_DATA_DIR';
+      const err = new Error(`INVALID_DSHCW_DATA_DIR: Data root prefix "${cur}" must not be a symlink or junction.`);
+      err.code = 'INVALID_DSHCW_DATA_DIR';
       throw err;
     }
   }
 }
 
 // Single shared per-user root for the Chrome/Edge Native Messaging host
-// (HKCU\...\NativeMessagingHosts\com.dsh.computer_use is a shared per-user
+// (HKCU\...\NativeMessagingHosts\com.dsh.control_windows is a shared per-user
 // registry resource and must never be overwritten per harness).
 export function sharedExtensionDataPath(env = process.env) {
   const home = env.USERPROFILE || os.homedir();
   const configured = env.DSH_HOME;
   const absolute = configured && path.isAbsolute(configured) && (process.platform !== 'win32' || path.parse(configured).root.length > 2);
   const dshHome = absolute ? configured : path.join(home, '.dsh');
-  const root = path.join(dshHome, 'dsh-computer-use-win');
+  const root = path.join(dshHome, 'dsh-control-windows');
   // lstat also sees a broken junction. Don't silently start a second data set
   // if a configured drive is currently unavailable.
   if (lstatSync(root, { throwIfNoEntry: false })) return root;
   if (lstatSync(dshHome, { throwIfNoEntry: false })?.isSymbolicLink() && !existsSync(dshHome)) return root;
   const local = env.LOCALAPPDATA || (process.platform === 'win32' ? path.join(home, 'AppData', 'Local') : path.join(home, '.local', 'share'));
-  const legacy = path.join(local, 'dsh-computer-use-win');
+  const legacy = path.join(local, 'dsh-control-windows');
   return lstatSync(legacy, { throwIfNoEntry: false }) ? legacy : root;
 }
 
@@ -66,25 +66,25 @@ export function sharedExtensionDataRoot(env = process.env) {
 
 // Single pure per-user named-pipe formula shared by installer, DSH host, and standalone server.
 export function defaultExtensionPipeName(user = `${process.env.USERDOMAIN ?? ''}\\${os.userInfo().username}`) {
-  return `\\\\.\\pipe\\dsh-wincu-browser-${createHash('sha1').update(String(user).toLowerCase()).digest('hex').slice(0, 12)}`;
+  return `\\\\.\\pipe\\dsh-dshcw-browser-${createHash('sha1').update(String(user).toLowerCase()).digest('hex').slice(0, 12)}`;
 }
 
 // Use one root for all features. An existing DSH installation stays together
 // until its owner moves it with DSH and the browsers closed (#117).
 // For standalone / multi-harness instances:
-//   1. Explicit WCU_DATA_DIR is validated fail-closed as the final root.
-//   2. Non-DSH WCU_HARNESS_ID (when WCU_DSH_HOST !== '1') isolates under
+//   1. Explicit DSHCW_DATA_DIR is validated fail-closed as the final root.
+//   2. Non-DSH DSHCW_HARNESS_ID (when DSHCW_DSH_HOST !== '1') isolates under
 //      %LOCALAPPDATA%\win-computer-use\harnesses\<harnessId>.
 //   3. Otherwise preserves the existing DSH_HOME / legacy / junction contract.
 export function pluginDataPath(env = process.env) {
-  const explicit = validateExplicitDataDir(env?.WCU_DATA_DIR);
+  const explicit = validateExplicitDataDir(env?.DSHCW_DATA_DIR);
   if (explicit) {
     assertNoReparsePointsOnPrefix(explicit);
     return explicit;
   }
-  const isDshHost = env?.WCU_DSH_HOST === '1';
+  const isDshHost = env?.DSHCW_DSH_HOST === '1';
   if (!isDshHost) {
-    const harnessId = validateHarnessId(env?.WCU_HARNESS_ID);
+    const harnessId = validateHarnessId(env?.DSHCW_HARNESS_ID);
     if (harnessId && harnessId !== 'dsh') {
       const home = env.USERPROFILE || os.homedir();
       const local = env.LOCALAPPDATA || (process.platform === 'win32' ? path.join(home, 'AppData', 'Local') : path.join(home, '.local', 'share'));
@@ -97,16 +97,16 @@ export function pluginDataPath(env = process.env) {
 }
 
 // Standalone settings root (NEVER auto-reads DSH settings in standalone mode:
-// uses explicit WCU_DATA_DIR, explicit non-DSH WCU_HARNESS_ID, or neutral 'wincu').
+// uses explicit DSHCW_DATA_DIR, explicit non-DSH DSHCW_HARNESS_ID, or neutral 'dshcw').
 export function standaloneDataPath(env = process.env) {
-  if (env?.WCU_DSH_HOST === '1') return null;
-  const explicit = validateExplicitDataDir(env?.WCU_DATA_DIR);
+  if (env?.DSHCW_DSH_HOST === '1') return null;
+  const explicit = validateExplicitDataDir(env?.DSHCW_DATA_DIR);
   if (explicit) {
     assertNoReparsePointsOnPrefix(explicit);
     return explicit;
   }
-  const harnessId = validateHarnessId(env?.WCU_HARNESS_ID) || 'wincu';
-  const namespace = harnessId === 'dsh' ? 'wincu' : harnessId;
+  const harnessId = validateHarnessId(env?.DSHCW_HARNESS_ID) || 'dshcw';
+  const namespace = harnessId === 'dsh' ? 'dshcw' : harnessId;
   const home = env.USERPROFILE || os.homedir();
   const local = env.LOCALAPPDATA || (process.platform === 'win32' ? path.join(home, 'AppData', 'Local') : path.join(home, '.local', 'share'));
   const isolated = path.join(local, 'win-computer-use', 'harnesses', namespace);
@@ -133,8 +133,8 @@ export function assertPrivateDataRootAcl(dirPath, { powershell = WIN_POWERSHELL 
   if (process.platform !== 'win32') return true;
   const validated = validateExplicitDataDir(dirPath);
   if (!validated) {
-    const err = new Error('INVALID_WCU_DATA_DIR: Data directory path is required.');
-    err.code = 'INVALID_WCU_DATA_DIR';
+    const err = new Error('INVALID_DSHCW_DATA_DIR: Data directory path is required.');
+    err.code = 'INVALID_DSHCW_DATA_DIR';
     throw err;
   }
   assertNoReparsePointsOnPrefix(validated);
@@ -147,8 +147,8 @@ export function assertPrivateDataRootAcl(dirPath, { powershell = WIN_POWERSHELL 
     return true;
   } catch (error) {
     const detail = String(error?.stderr || error?.stdout || error?.message || '').trim();
-    const err = new Error(`WCU_DATA_ROOT_ACL_FAILED: ${detail || 'Private NTFS ACL check failed.'}`);
-    err.code = 'WCU_DATA_ROOT_ACL_FAILED';
+    const err = new Error(`DSHCW_DATA_ROOT_ACL_FAILED: ${detail || 'Private NTFS ACL check failed.'}`);
+    err.code = 'DSHCW_DATA_ROOT_ACL_FAILED';
     throw err;
   }
 }

@@ -411,8 +411,8 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       window: sandboxWindow,
       document: sandboxDocument,
       navigator: sandboxNavigator,
-      __wcuEnableTestHooks: true,
-      __wcuUpdateDelayMs: -1,
+      __dshcwEnableTestHooks: true,
+      __dshcwUpdateDelayMs: -1,
     };
     sandbox.globalThis = sandbox;
     vm.runInNewContext(built.source, sandbox, { filename: 'client/src/main.js (dryRun)' });
@@ -492,9 +492,9 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       },
     };
     mod.apply(ctx);
-    assert.ok(sandbox.__wcuTestHooks, 'Test hooks must be exposed');
+    assert.ok(sandbox.__dshcwTestHooks, 'Test hooks must be exposed');
     return {
-      hooks: sandbox.__wcuTestHooks,
+      hooks: sandbox.__dshcwTestHooks,
       sandbox,
       sandboxWindow,
       mountComponent,
@@ -591,7 +591,7 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     },
     fetchImpl: async (url, init = {}) => {
       const u = String(url);
-      if (u === '/dsh-computer-use-win/api/handoff' && init.method === 'POST') {
+      if (u === '/dsh-control-windows/api/handoff' && init.method === 'POST') {
         const body = JSON.parse(init.body);
         handoffPosts.push(body);
         if (body.op === 'complete' && nextCompleteManual) {
@@ -625,8 +625,8 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     t: tEn,
     store,
   });
-  const sendBtn = findAll(cardManual.tree, (n) => n.props?.['data-wincu-handoff-send-resume'] === true)[0];
-  const copyBtn = findAll(cardManual.tree, (n) => n.props?.['data-wincu-handoff-copy-resume'] === true)[0];
+  const sendBtn = findAll(cardManual.tree, (n) => n.props?.['data-dshcw-handoff-send-resume'] === true)[0];
+  const copyBtn = findAll(cardManual.tree, (n) => n.props?.['data-dshcw-handoff-copy-resume'] === true)[0];
   assert.ok(sendBtn, 'HandoffCard manual-resume renders primary Send continue to chat button');
   assert.equal(sendBtn.props['data-primary'], true, 'Send continue button is the primary action');
   assert.ok(copyBtn, 'HandoffCard keeps secondary Copy continue prompt button');
@@ -635,8 +635,8 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
   await flushMicrotasks();
   assert.deepEqual(hostSent, [manualPrompt], 'Clicking Send continue dispatches manualResumePrompt via sendPromptToHostChat');
   assert.equal(clipboardWrites.length, 0, 'Clipboard is untouched when host chat bridge succeeds');
-  const sentStatus = findAll(cardManual.tree, (n) => n.props?.['data-wincu-handoff-resume-status'] === 'sent')[0];
-  assert.ok(sentStatus, 'Inline confirmation feedback renders with data-wincu-handoff-resume-status="sent"');
+  const sentStatus = findAll(cardManual.tree, (n) => n.props?.['data-dshcw-handoff-resume-status'] === 'sent')[0];
+  assert.ok(sentStatus, 'Inline confirmation feedback renders with data-dshcw-handoff-resume-status="sent"');
   assert.equal(sentStatus.props.role, 'status');
   assert.equal(sentStatus.props['data-tone'], 'success');
   assert.equal(collectText(sentStatus), en.handoffResumeSent);
@@ -652,11 +652,11 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     t: tEn,
     store,
   });
-  const sendFallbackBtn = findAll(cardFallback.tree, (n) => n.props?.['data-wincu-handoff-send-resume'] === true)[0];
+  const sendFallbackBtn = findAll(cardFallback.tree, (n) => n.props?.['data-dshcw-handoff-send-resume'] === true)[0];
   await sendFallbackBtn.props.onClick();
   await flushMicrotasks();
   assert.deepEqual(clipboardWrites, [manualPrompt], 'Falls back to copying manualResumePrompt when host bridge unavailable');
-  const fbStatus = findAll(cardFallback.tree, (n) => n.props?.['data-wincu-handoff-resume-status'] === 'fallback-copied')[0];
+  const fbStatus = findAll(cardFallback.tree, (n) => n.props?.['data-dshcw-handoff-resume-status'] === 'fallback-copied')[0];
   assert.ok(fbStatus, 'Inline clipboard-fallback feedback renders cleanly');
   assert.equal(fbStatus.props['data-tone'], 'warning');
   assert.equal(collectText(fbStatus), en.handoffResumeFallbackCopied);
@@ -670,9 +670,9 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     t: tEn,
     store,
   });
-  await findAll(cardNoClip.tree, (n) => n.props?.['data-wincu-handoff-send-resume'] === true)[0].props.onClick();
+  await findAll(cardNoClip.tree, (n) => n.props?.['data-dshcw-handoff-send-resume'] === true)[0].props.onClick();
   await flushMicrotasks();
-  const failStatus = findAll(cardNoClip.tree, (n) => n.props?.['data-wincu-handoff-resume-status'] === 'fallback-failed')[0];
+  const failStatus = findAll(cardNoClip.tree, (n) => n.props?.['data-dshcw-handoff-resume-status'] === 'fallback-failed')[0];
   assert.ok(failStatus, 'Graceful fallback-failed inline status renders when both bridge & clipboard unavailable');
   assert.equal(failStatus.props['data-tone'], 'error');
   cardNoClip.unmount();
@@ -703,7 +703,7 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       return true;
     },
   });
-  const completeBtn = findAll(cardActive.tree, (n) => n.props?.['data-wincu-handoff-action'] === 'complete')[0];
+  const completeBtn = findAll(cardActive.tree, (n) => n.props?.['data-dshcw-handoff-action'] === 'complete')[0];
   assert.ok(completeBtn, 'Active HandoffCard renders primary complete/resume button');
   await completeBtn.props.onClick();
   await flushMicrotasks();
@@ -734,17 +734,17 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       return true;
     },
   });
-  const inlineSendBtn = findAll(cardTurnEnded.tree, (n) => n.props?.['data-wincu-handoff-send-resume'] === true)[0];
+  const inlineSendBtn = findAll(cardTurnEnded.tree, (n) => n.props?.['data-dshcw-handoff-send-resume'] === true)[0];
   assert.ok(inlineSendBtn, 'turn_ended_manual_resume renders inline one-click Send button');
   await inlineSendBtn.props.onClick();
   await flushMicrotasks();
   assert.deepEqual(turnEndedSent, ['Turn ended prompt: verify then continue.']);
-  assert.ok(findAll(cardTurnEnded.tree, (n) => n.props?.['data-wincu-handoff-resume-status'] === 'sent')[0]);
+  assert.ok(findAll(cardTurnEnded.tree, (n) => n.props?.['data-dshcw-handoff-resume-status'] === 'sent')[0]);
   cardTurnEnded.unmount();
 
   // 2f) WCAG AA contrast verification for HandoffCard success token in light & dark themes
-  assert.ok(mainSource.includes('--wcu-hf-ok:var(--dsw-alias-state-success-primary,#156f40)'));
-  assert.ok(mainSource.includes('--wcu-hf-ok:var(--dsw-alias-state-success-primary,#4ade80)'));
+  assert.ok(mainSource.includes('--dshcw-hf-ok:var(--dsw-alias-state-success-primary,#156f40)'));
+  assert.ok(mainSource.includes('--dshcw-hf-ok:var(--dsw-alias-state-success-primary,#4ade80)'));
   assert.ok(contrastRatio('#156f40', '#ffffff') >= 4.5, 'Light success token meets WCAG AA');
   assert.ok(contrastRatio('#4ade80', '#232324') >= 4.5, 'Dark success token meets WCAG AA');
 }
@@ -790,7 +790,7 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       const body = init.body ? JSON.parse(init.body) : undefined;
       if (method === 'POST') apiPosts.push({ url: u, body });
 
-      if (u === '/dsh-computer-use-win/api/experience') {
+      if (u === '/dsh-control-windows/api/experience') {
         if (method === 'POST' && body?.op === 'delete') {
           experienceState.apps[0].notes = experienceState.apps[0].notes.filter((n) => n.id !== body.id);
           experienceState.notes = experienceState.apps[0].notes.length;
@@ -799,10 +799,10 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
         }
         return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(experienceState)) };
       }
-      if (u.startsWith('/dsh-computer-use-win/api/workflows?op=list')) {
+      if (u.startsWith('/dsh-control-windows/api/workflows?op=list')) {
         return { ok: true, status: 200, json: async () => ({ ok: true, workflows: [], drafts: draftsState, pendingDriftTotal: 0 }) };
       }
-      if (u.startsWith('/dsh-computer-use-win/api/workflows?op=draft-detail')) {
+      if (u.startsWith('/dsh-control-windows/api/workflows?op=draft-detail')) {
         return {
           ok: true,
           status: 200,
@@ -813,17 +813,17 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
           }),
         };
       }
-      if (u === '/dsh-computer-use-win/api/workflows' && method === 'POST' && body?.op === 'draft-discard') {
+      if (u === '/dsh-control-windows/api/workflows' && method === 'POST' && body?.op === 'draft-discard') {
         draftsState = draftsState.filter((d) => d.draftId !== body.draftId);
         return { ok: true, status: 200, json: async () => ({ ok: true }) };
       }
-      if (u.startsWith('/dsh-computer-use-win/api/recipes?op=list')) {
+      if (u.startsWith('/dsh-control-windows/api/recipes?op=list')) {
         return { ok: true, status: 200, json: async () => ({ ok: true, recipes: [], rejected: [] }) };
       }
-      if (u.startsWith('/dsh-computer-use-win/api/browser-signin')) {
+      if (u.startsWith('/dsh-control-windows/api/browser-signin')) {
         return { ok: true, status: 200, json: async () => ({ ok: true, profiles: [] }) };
       }
-      if (u.startsWith('/dsh-computer-use-win/api/browser-extension')) {
+      if (u.startsWith('/dsh-control-windows/api/browser-extension')) {
         return { ok: true, status: 200, json: async () => ({ ok: true, available: true, browsers: [] }) };
       }
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
@@ -835,43 +835,43 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
   // 3a) Learned workbench: Workflow Draft Discard inline confirmation (auto-reset on blur / Escape / Cancel)
   const learnedInst = rt.mountComponent(rt.hooks.Learned, { t: tEn, mode: 'explicit' });
   await flushMicrotasks();
-  const viewBtn = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-learned-view'] === true)[0];
+  const viewBtn = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-learned-view'] === true)[0];
   assert.ok(viewBtn, 'Learned View button renders');
   viewBtn.props.onClick();
   await flushMicrotasks();
 
   // First click on Draft Discard must NOT discard immediately
-  const discardBtn1 = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard'] === 'draft-1')[0];
+  const discardBtn1 = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard'] === 'draft-1')[0];
   assert.ok(discardBtn1, 'Draft Discard button renders');
   discardBtn1.props.onClick();
   assert.equal(apiPosts.filter((p) => p.body?.op === 'draft-discard').length, 0, 'First click on Draft Discard must not POST draft-discard');
-  let draftConfirmBar = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard-confirm'] === 'draft-1')[0];
+  let draftConfirmBar = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard-confirm'] === 'draft-1')[0];
   assert.ok(draftConfirmBar, 'Inline draft discard confirmation renders after first click');
 
   // Auto-reset on blur outside container
   draftConfirmBar.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null });
-  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard-confirm'] === 'draft-1').length, 0, 'Draft discard confirm auto-resets on blur');
+  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard-confirm'] === 'draft-1').length, 0, 'Draft discard confirm auto-resets on blur');
 
   // Re-open -> Escape auto-resets
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard'] === 'draft-1')[0].props.onClick();
-  draftConfirmBar = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard-confirm'] === 'draft-1')[0];
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard'] === 'draft-1')[0].props.onClick();
+  draftConfirmBar = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard-confirm'] === 'draft-1')[0];
   draftConfirmBar.props.onKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
-  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard-confirm'] === 'draft-1').length, 0, 'Draft discard confirm auto-resets on Escape');
+  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard-confirm'] === 'draft-1').length, 0, 'Draft discard confirm auto-resets on Escape');
 
   // Re-open -> Cancel button auto-resets
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard'] === 'draft-1')[0].props.onClick();
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard-no'] === 'draft-1')[0].props.onClick();
-  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard-confirm'] === 'draft-1').length, 0, 'Draft discard confirm resets on Cancel');
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard'] === 'draft-1')[0].props.onClick();
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard-no'] === 'draft-1')[0].props.onClick();
+  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard-confirm'] === 'draft-1').length, 0, 'Draft discard confirm resets on Cancel');
   assert.equal(apiPosts.filter((p) => p.body?.op === 'draft-discard').length, 0);
 
   // Re-open -> Confirm executes draft-discard!
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard'] === 'draft-1')[0].props.onClick();
-  await findAll(learnedInst.tree, (n) => n.props?.['data-wincu-draft-discard-yes'] === 'draft-1')[0].props.onClick();
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard'] === 'draft-1')[0].props.onClick();
+  await findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-draft-discard-yes'] === 'draft-1')[0].props.onClick();
   await flushMicrotasks();
   assert.equal(apiPosts.filter((p) => p.body?.op === 'draft-discard' && p.body?.draftId === 'draft-1').length, 1, 'Confirm discard fires POST draft-discard');
 
   // Empty workflows workbench now renders plain-language empty state!
-  const wfEmptyNode = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-wf-empty'] === 'true')[0];
+  const wfEmptyNode = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-wf-empty'] === 'true')[0];
   assert.ok(wfEmptyNode, 'Workflows tab shows friendly empty state when workflows, drafts, and recipes are empty');
   assert.equal(collectText(wfEmptyNode), en.wfWorkbenchEmpty);
 
@@ -879,7 +879,7 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
   const searchRt = await loadClientRuntime({
     fetchImpl: async (url) => {
       const u = String(url);
-      if (u === '/dsh-computer-use-win/api/experience') {
+      if (u === '/dsh-control-windows/api/experience') {
         return {
           ok: true,
           status: 200,
@@ -894,10 +894,10 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
           }),
         };
       }
-      if (u.startsWith('/dsh-computer-use-win/api/workflows?op=list')) {
+      if (u.startsWith('/dsh-control-windows/api/workflows?op=list')) {
         return { ok: true, status: 200, json: async () => ({ ok: true, workflows: [], drafts: [], pendingDriftTotal: 0 }) };
       }
-      if (u.startsWith('/dsh-computer-use-win/api/recipes?op=list')) {
+      if (u.startsWith('/dsh-control-windows/api/recipes?op=list')) {
         return { ok: true, status: 200, json: async () => ({ ok: true, recipes: [], rejected: [] }) };
       }
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
@@ -905,43 +905,43 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
   });
   const searchInst = searchRt.mountComponent(searchRt.hooks.Learned, { t: (k) => zh[k] ?? k, mode: 'explicit' });
   await flushMicrotasks();
-  findAll(searchInst.tree, (n) => n.props?.['data-wincu-learned-view'] === true)[0].props.onClick();
+  findAll(searchInst.tree, (n) => n.props?.['data-dshcw-learned-view'] === true)[0].props.onClick();
   await flushMicrotasks();
-  const searchInput = findAll(searchInst.tree, (n) => n.props?.['data-wincu-wf-search'] === true)[0];
+  const searchInput = findAll(searchInst.tree, (n) => n.props?.['data-dshcw-wf-search'] === true)[0];
   searchInput.props.onChange({ target: { value: 'zzzz-no-match' } });
-  const searchEmptyNode = findAll(searchInst.tree, (n) => n.props?.['data-wincu-wf-search-empty'] === 'true')[0];
+  const searchEmptyNode = findAll(searchInst.tree, (n) => n.props?.['data-dshcw-wf-search-empty'] === 'true')[0];
   assert.ok(searchEmptyNode, 'Non-matching workflow search renders plain-language empty state');
   assert.match(collectText(searchEmptyNode), /zzzz-no-match/, 'Search empty state names the query');
   searchInst.unmount();
 
   // 3b) Learned Note Delete inline confirmation (auto-reset on blur / Escape / Cancel)
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-learned-tab'] === 'notes')[0].props.onClick();
-  const noteDelBtn = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete'] === 'note-1')[0];
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-learned-tab'] === 'notes')[0].props.onClick();
+  const noteDelBtn = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete'] === 'note-1')[0];
   assert.ok(noteDelBtn, 'Learned Note Delete button renders');
   noteDelBtn.props.onClick();
   assert.equal(apiPosts.filter((p) => p.body?.op === 'delete').length, 0, 'First click on Note Delete must not POST delete');
-  let noteConfirm = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete-confirm'] === 'note-1')[0];
+  let noteConfirm = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete-confirm'] === 'note-1')[0];
   assert.ok(noteConfirm, 'Inline note delete confirmation renders after first click');
 
   // Focusing inside the container must NOT reset confirmation
   const fakeInsideTarget = {};
   noteConfirm.props.onBlur({ currentTarget: { contains: (el) => el === fakeInsideTarget }, relatedTarget: fakeInsideTarget });
-  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete-confirm'] === 'note-1').length, 1, 'Focus moving within confirm group keeps confirmation open');
+  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete-confirm'] === 'note-1').length, 1, 'Focus moving within confirm group keeps confirmation open');
 
   // Blur outside resets confirmation
   noteConfirm.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null });
-  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete-confirm'] === 'note-1').length, 0, 'Note delete confirm auto-resets on blur outside');
+  assert.equal(findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete-confirm'] === 'note-1').length, 0, 'Note delete confirm auto-resets on blur outside');
 
   // Re-open -> Cancel resets -> Re-open -> Confirm deletes note!
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete'] === 'note-1')[0].props.onClick();
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete-no'] === 'note-1')[0].props.onClick();
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete'] === 'note-1')[0].props.onClick();
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete-no'] === 'note-1')[0].props.onClick();
   assert.equal(apiPosts.filter((p) => p.body?.op === 'delete').length, 0);
 
-  findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete'] === 'note-1')[0].props.onClick();
-  await findAll(learnedInst.tree, (n) => n.props?.['data-wincu-note-delete-yes'] === 'note-1')[0].props.onClick();
+  findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete'] === 'note-1')[0].props.onClick();
+  await findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-note-delete-yes'] === 'note-1')[0].props.onClick();
   await flushMicrotasks();
   assert.equal(apiPosts.filter((p) => p.body?.op === 'delete' && p.body?.id === 'note-1').length, 1, 'Confirm note delete fires POST delete');
-  const notesEmptyNode = findAll(learnedInst.tree, (n) => n.props?.['data-wincu-notes-empty'] === 'true')[0];
+  const notesEmptyNode = findAll(learnedInst.tree, (n) => n.props?.['data-dshcw-notes-empty'] === 'true')[0];
   assert.ok(notesEmptyNode, 'Notes tab shows friendly empty state once all notes are deleted');
   assert.equal(collectText(notesEmptyNode), en.notesTabEmpty);
   learnedInst.unmount();
@@ -961,18 +961,18 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     },
   });
   await flushMicrotasks();
-  const tdDiscardBtn = findAll(turnDraftInst.tree, (n) => n.props?.['data-wincu-turn-draft-discard'] === true)[0];
+  const tdDiscardBtn = findAll(turnDraftInst.tree, (n) => n.props?.['data-dshcw-turn-draft-discard'] === true)[0];
   assert.ok(tdDiscardBtn, 'TurnDraftReviewDialog renders Discard button');
   const beforeTdCount = apiPosts.filter((p) => p.body?.op === 'draft-discard').length;
   tdDiscardBtn.props.onClick();
   assert.equal(apiPosts.filter((p) => p.body?.op === 'draft-discard').length, beforeTdCount, 'First click in TurnDraftReviewDialog opens inline confirm without discarding');
-  const tdConfirmBar = findAll(turnDraftInst.tree, (n) => n.props?.['data-wincu-turn-draft-discard-confirm'] === true)[0];
+  const tdConfirmBar = findAll(turnDraftInst.tree, (n) => n.props?.['data-dshcw-turn-draft-discard-confirm'] === true)[0];
   assert.ok(tdConfirmBar, 'TurnDraftReviewDialog renders inline discard confirmation');
   tdConfirmBar.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null });
-  assert.equal(findAll(turnDraftInst.tree, (n) => n.props?.['data-wincu-turn-draft-discard-confirm'] === true).length, 0, 'TurnDraftReviewDialog discard confirm auto-resets on blur');
+  assert.equal(findAll(turnDraftInst.tree, (n) => n.props?.['data-dshcw-turn-draft-discard-confirm'] === true).length, 0, 'TurnDraftReviewDialog discard confirm auto-resets on blur');
 
-  findAll(turnDraftInst.tree, (n) => n.props?.['data-wincu-turn-draft-discard'] === true)[0].props.onClick();
-  await findAll(turnDraftInst.tree, (n) => n.props?.['data-wincu-turn-draft-discard-yes'] === true)[0].props.onClick();
+  findAll(turnDraftInst.tree, (n) => n.props?.['data-dshcw-turn-draft-discard'] === true)[0].props.onClick();
+  await findAll(turnDraftInst.tree, (n) => n.props?.['data-dshcw-turn-draft-discard-yes'] === true)[0].props.onClick();
   await flushMicrotasks();
   assert.equal(apiPosts.filter((p) => p.body?.op === 'draft-discard').length, beforeTdCount + 1);
   assert.equal(discardedCallbackFired, true);
@@ -989,44 +989,44 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
   await flushMicrotasks();
 
   // Open Keep scope details panel so allowlist is interactive
-  const signInPanel = findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-panel'] === true)[0];
+  const signInPanel = findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-panel'] === true)[0];
   assert.ok(signInPanel, 'Sign-in scope panel renders');
   signInPanel.props.onToggle({ currentTarget: { open: true } });
   await flushMicrotasks();
 
-  const revokeAllBtn = findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all'] === true)[0];
+  const revokeAllBtn = findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all'] === true)[0];
   assert.ok(revokeAllBtn, 'Trusted/Allowed Sites Revoke All button renders when sites exist');
   assert.equal(rt.getSettingsSnapshot().value.browserSignInSites.length, 2);
 
   // First click shows inline confirmation without modifying browserSignInSites
   revokeAllBtn.props.onClick();
   assert.deepEqual(rt.getSettingsSnapshot().value.browserSignInSites, ['github.com', 'docs.notion.so'], 'First click on Revoke All must not mutate browserSignInSites');
-  let revokeBar = findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all-confirm-bar'] === true)[0];
+  let revokeBar = findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all-confirm-bar'] === true)[0];
   assert.ok(revokeBar, 'Inline Revoke All confirmation bar renders');
   assert.match(collectText(revokeBar), /2/, 'Revoke All confirmation prompt names site count');
 
   // Auto-reset on blur
   revokeBar.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null });
-  assert.equal(findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all-confirm-bar'] === true).length, 0, 'Revoke All confirmation auto-resets on blur');
+  assert.equal(findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all-confirm-bar'] === true).length, 0, 'Revoke All confirmation auto-resets on blur');
 
   // Re-open -> Escape auto-resets
-  findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all'] === true)[0].props.onClick();
-  revokeBar = findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all-confirm-bar'] === true)[0];
+  findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all'] === true)[0].props.onClick();
+  revokeBar = findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all-confirm-bar'] === true)[0];
   revokeBar.props.onKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
-  assert.equal(findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all-confirm-bar'] === true).length, 0, 'Revoke All confirmation auto-resets on Escape');
+  assert.equal(findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all-confirm-bar'] === true).length, 0, 'Revoke All confirmation auto-resets on Escape');
 
   // Re-open -> Cancel resets
-  findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all'] === true)[0].props.onClick();
-  findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all-cancel'] === true)[0].props.onClick();
-  assert.equal(findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all-confirm-bar'] === true).length, 0);
+  findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all'] === true)[0].props.onClick();
+  findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all-cancel'] === true)[0].props.onClick();
+  assert.equal(findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all-confirm-bar'] === true).length, 0);
   assert.deepEqual(rt.getSettingsSnapshot().value.browserSignInSites, ['github.com', 'docs.notion.so']);
 
   // Re-open -> Confirm revokes all trusted/allowed sites cleanly!
-  findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all'] === true)[0].props.onClick();
-  findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-revoke-all-confirm'] === true)[0].props.onClick();
+  findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all'] === true)[0].props.onClick();
+  findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-revoke-all-confirm'] === true)[0].props.onClick();
   await flushMicrotasks(8);
   assert.deepEqual(rt.getSettingsSnapshot().value.browserSignInSites, [], 'Confirm Revoke All clears browserSignInSites');
-  const revokedBanner = findAll(settingsInst.tree, (n) => n.props?.['data-wincu-signin-clear-status'] === 'success')[0];
+  const revokedBanner = findAll(settingsInst.tree, (n) => n.props?.['data-dshcw-signin-clear-status'] === 'success')[0];
   assert.ok(revokedBanner && collectText(revokedBanner).includes(en.signInSitesRevokedAll), 'Shows inline confirmation alert after revoking all sites');
   settingsInst.unmount();
 }
@@ -1055,7 +1055,7 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     },
     fetchImpl: async (url, init = {}) => {
       const u = String(url);
-      if (u === '/dsh-computer-use-win/api/workflows' && init.method === 'POST') {
+      if (u === '/dsh-control-windows/api/workflows' && init.method === 'POST') {
         const body = JSON.parse(init.body);
         mintedBodies.push(body);
         return {
@@ -1093,15 +1093,15 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       zeroClosed = true;
     },
   });
-  const zeroDialog = findAll(zeroInst.tree, (n) => n.props?.['data-wincu-wf-run-dialog'] === 'daily-standup')[0];
+  const zeroDialog = findAll(zeroInst.tree, (n) => n.props?.['data-dshcw-wf-run-dialog'] === 'daily-standup')[0];
   assert.equal(zeroDialog.props['data-one-click'], 'true', 'Zero-param workflow enables 1-click mode');
-  const targetSummary = findAll(zeroInst.tree, (n) => n.props?.['data-wincu-wf-target-summary'] === 'true')[0];
+  const targetSummary = findAll(zeroInst.tree, (n) => n.props?.['data-dshcw-wf-target-summary'] === 'true')[0];
   assert.ok(targetSummary, 'Target summary box is shown');
   assert.match(collectText(targetSummary), /https:\/\/ops\.example\.com/, 'Target summary names workflow origin');
   assert.match(collectText(targetSummary), /4 steps/, 'Target summary includes step count');
-  assert.equal(findAll(zeroInst.tree, (n) => Boolean(n.props?.['data-wincu-wf-param'])).length, 0, 'No empty parameter form inputs shown');
+  assert.equal(findAll(zeroInst.tree, (n) => Boolean(n.props?.['data-dshcw-wf-param'])).length, 0, 'No empty parameter form inputs shown');
 
-  const quickRunBtn = findAll(zeroInst.tree, (n) => n.props?.['data-wincu-wf-quick-run'] === true)[0];
+  const quickRunBtn = findAll(zeroInst.tree, (n) => n.props?.['data-dshcw-wf-quick-run'] === true)[0];
   assert.ok(quickRunBtn, 'Primary 1-click Run now button renders');
   await quickRunBtn.props.onClick();
   await flushMicrotasks();
@@ -1135,17 +1135,17 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       defaultsClosed = true;
     },
   });
-  const defDialog = findAll(defInst.tree, (n) => n.props?.['data-wincu-wf-run-dialog'] === 'sync-staging')[0];
+  const defDialog = findAll(defInst.tree, (n) => n.props?.['data-dshcw-wf-run-dialog'] === 'sync-staging')[0];
   assert.equal(defDialog.props['data-one-click'], 'true', 'All-defaults-prefilled workflow enables 1-click mode');
-  const defSummary = findAll(defInst.tree, (n) => n.props?.['data-wincu-wf-defaults-summary'] === 'true')[0];
+  const defSummary = findAll(defInst.tree, (n) => n.props?.['data-dshcw-wf-defaults-summary'] === 'true')[0];
   assert.ok(defSummary && collectText(defSummary).includes('staging'), 'Pre-filled defaults shown in target summary');
-  assert.equal(findAll(defInst.tree, (n) => Boolean(n.props?.['data-wincu-wf-param'])).length, 0, 'Parameter inputs collapsed by default for 1-click UX');
-  const toggleBtn = findAll(defInst.tree, (n) => n.props?.['data-wincu-wf-toggle-params'] === true)[0];
+  assert.equal(findAll(defInst.tree, (n) => Boolean(n.props?.['data-dshcw-wf-param'])).length, 0, 'Parameter inputs collapsed by default for 1-click UX');
+  const toggleBtn = findAll(defInst.tree, (n) => n.props?.['data-dshcw-wf-toggle-params'] === true)[0];
   assert.ok(toggleBtn, 'Customize parameters toggle available when defaults/optional fields exist');
   toggleBtn.props.onClick();
-  assert.equal(findAll(defInst.tree, (n) => n.props?.['data-wincu-wf-param'] === 'env').length, 1, 'Expanding toggle reveals editable parameter input');
+  assert.equal(findAll(defInst.tree, (n) => n.props?.['data-dshcw-wf-param'] === 'env').length, 1, 'Expanding toggle reveals editable parameter input');
 
-  await findAll(defInst.tree, (n) => n.props?.['data-wincu-wf-quick-run'] === true)[0].props.onClick();
+  await findAll(defInst.tree, (n) => n.props?.['data-dshcw-wf-quick-run'] === true)[0].props.onClick();
   await flushMicrotasks();
   assert.equal(mintedBodies.length, 1);
   assert.deepEqual(mintedBodies[0].values, { env: 'staging' }, '1-click Run submits pre-filled default values');
@@ -1169,11 +1169,11 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
       fbClosed = true;
     },
   });
-  await findAll(fbInst.tree, (n) => n.props?.['data-wincu-wf-quick-run'] === true)[0].props.onClick();
+  await findAll(fbInst.tree, (n) => n.props?.['data-dshcw-wf-quick-run'] === true)[0].props.onClick();
   await flushMicrotasks();
   assert.equal(clipboardWrites.length, 1);
   assert.match(clipboardWrites[0], /wval_oneclick_42/);
-  assert.ok(findAll(fbInst.tree, (n) => n.props?.['data-wincu-wf-send-status'] === 'fallback-copied')[0]);
+  assert.ok(findAll(fbInst.tree, (n) => n.props?.['data-dshcw-wf-send-status'] === 'fallback-copied')[0]);
   assert.equal(fbClosed, false, 'Dialog stays open on clipboard fallback so user sees confirmation notice');
   fbInst.unmount();
 
@@ -1195,12 +1195,12 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     },
     onClose: () => {},
   });
-  const reqDialog = findAll(reqInst.tree, (n) => n.props?.['data-wincu-wf-run-dialog'] === 'submit-expense')[0];
+  const reqDialog = findAll(reqInst.tree, (n) => n.props?.['data-dshcw-wf-run-dialog'] === 'submit-expense')[0];
   assert.equal(reqDialog.props['data-one-click'], undefined, 'Unfilled required parameter disables 1-click shortcut');
-  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-wincu-wf-param'] === 'orderCode').length, 1);
-  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-wincu-wf-param-sensitive'] === 'otpCode').length, 1);
-  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-wincu-wf-quick-run'] === true).length, 0);
-  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-wincu-wf-mint'] === true).length, 1);
+  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-dshcw-wf-param'] === 'orderCode').length, 1);
+  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-dshcw-wf-param-sensitive'] === 'otpCode').length, 1);
+  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-dshcw-wf-quick-run'] === true).length, 0);
+  assert.equal(findAll(reqInst.tree, (n) => n.props?.['data-dshcw-wf-mint'] === true).length, 1);
   reqInst.unmount();
 
   // 4e) [R3 P2-7] Required enum parameter without default renders leading disabled "" placeholder
@@ -1224,7 +1224,7 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
     },
     onClose: () => {},
   });
-  const envSelect = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-wincu-wf-param'] === 'env')[0];
+  const envSelect = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-dshcw-wf-param'] === 'env')[0];
   assert.ok(envSelect, 'Required enum param renders a <select>');
   assert.equal(envSelect.props.value, '', 'Required enum without default keeps empty value initially');
   assert.equal(envSelect.props.required, true);
@@ -1236,28 +1236,28 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
   assert.deepEqual(envOptsBefore.slice(1).map((o) => o.props.value), ['prod', 'staging']);
 
   // Optional enum keeps selectable (non-disabled) empty option; required enum with default omits placeholder
-  const regionSelect = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-wincu-wf-param'] === 'region')[0];
+  const regionSelect = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-dshcw-wf-param'] === 'region')[0];
   const regionOpts = findAll(regionSelect, (n) => n.type === 'option');
   assert.equal(regionOpts[0].props.value, '');
   assert.notEqual(regionOpts[0].props.disabled, true, 'Optional enum empty option remains selectable');
-  const tierSelect = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-wincu-wf-param'] === 'tier')[0];
+  const tierSelect = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-dshcw-wf-param'] === 'tier')[0];
   assert.equal(tierSelect.props.value, 'standard');
   assert.deepEqual(findAll(tierSelect, (n) => n.type === 'option').map((o) => o.props.value), ['standard', 'canary'], 'Required enum with default does not render empty placeholder');
 
   // Clicking Mint before selecting shows required-missing error and does not POST
-  await findAll(enumInst.tree, (n) => n.props?.['data-wincu-wf-mint'] === true)[0].props.onClick();
+  await findAll(enumInst.tree, (n) => n.props?.['data-dshcw-wf-mint'] === true)[0].props.onClick();
   await flushMicrotasks();
   assert.equal(mintedBodies.length, 0, 'Empty required enum blocks minting until chosen');
-  const errEl = findAll(enumInst.tree, (n) => n.props?.className === 'wcu-wf-err')[0];
+  const errEl = findAll(enumInst.tree, (n) => n.props?.className === 'dshcw-wf-err')[0];
   assert.ok(errEl && collectText(errEl).includes('Environment'), 'Required-missing error names Environment');
 
   // Selecting enumOpts[0] ("prod") fires onChange cleanly, removes placeholder, clears error, and mints { env: 'prod', tier: 'standard' }
-  findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-wincu-wf-param'] === 'env')[0].props.onChange({ target: { value: 'prod' } });
-  const envSelectAfter = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-wincu-wf-param'] === 'env')[0];
+  findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-dshcw-wf-param'] === 'env')[0].props.onChange({ target: { value: 'prod' } });
+  const envSelectAfter = findAll(enumInst.tree, (n) => n.type === 'select' && n.props?.['data-dshcw-wf-param'] === 'env')[0];
   assert.equal(envSelectAfter.props.value, 'prod');
   assert.deepEqual(findAll(envSelectAfter, (n) => n.type === 'option').map((o) => o.props.value), ['prod', 'staging']);
-  assert.equal(findAll(enumInst.tree, (n) => n.props?.className === 'wcu-wf-err').length, 0, 'Selecting enumOpts[0] clears error');
-  await findAll(enumInst.tree, (n) => n.props?.['data-wincu-wf-mint'] === true)[0].props.onClick();
+  assert.equal(findAll(enumInst.tree, (n) => n.props?.className === 'dshcw-wf-err').length, 0, 'Selecting enumOpts[0] clears error');
+  await findAll(enumInst.tree, (n) => n.props?.['data-dshcw-wf-mint'] === true)[0].props.onClick();
   await flushMicrotasks();
   assert.equal(mintedBodies.length, 1);
   assert.deepEqual(mintedBodies[0].values, { env: 'prod', tier: 'standard' });
@@ -1276,8 +1276,8 @@ function loadClientRuntime({ fetchImpl, clipboardImpl, dshDesktop } = {}) {
   assert.equal(built.localeKeys, Object.keys(en).length);
 
   // Verify compiled output parses cleanly in V8 AND via `node --check` in os.tmpdir()
-  new vm.Script(built.source, { filename: 'wcu-dryrun-client.js' });
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-i4-w12-build-'));
+  new vm.Script(built.source, { filename: 'dshcw-dryrun-client.js' });
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-i4-w12-build-'));
   try {
     const tmpFile = path.join(tmpDir, 'client.dryrun.js');
     await writeFile(tmpFile, built.source, 'utf8');

@@ -93,7 +93,7 @@ export async function runBounded(items,concurrency,worker,opts={}){
     if(cancelled)return;
     cancelled=true;
     cancelKind=kind;
-    resolveCancel?.({__wcuCancelled:true,kind});
+    resolveCancel?.({__dshcwCancelled:true,kind});
   };
   if(signal?.aborted){
     triggerCancel('abort');
@@ -135,11 +135,11 @@ export async function runBounded(items,concurrency,worker,opts={}){
         };
         const workPromise=Promise.resolve().then(()=>worker(item,idx,ctx));
         if(cancelPromise){
-          const wrapped=workPromise.then(value=>({__wcuCancelled:false,value}));
+          const wrapped=workPromise.then(value=>({__dshcwCancelled:false,value}));
           // Absorb late rejections if cancellation wins the race first; Promise.race still rejects if wrapped fails first.
           wrapped.catch(()=>{});
           const outcome=await Promise.race([wrapped,cancelPromise]);
-          if(outcome.__wcuCancelled){
+          if(outcome.__dshcwCancelled){
             if(!settled[idx]){
               settled[idx]=true;
               results[idx]=onSkip?onSkip(item,idx,outcome.kind):undefined;
@@ -205,7 +205,7 @@ export const sameFrameNode=(left,right)=>keyOf(left)===keyOf(right);
 export class BrowserFrames {
   constructor(lane){this.lane=lane;this.objects=new Map();this.objectCounter=0;this.sessions=new Map();this.callContext=new AsyncLocalStorage();this.groupCounter=0;}
   async scope(run){
-    const group={name:'wcu-call-'+(++this.groupCounter),objects:new Set(),refreshedTabs:new Map()};
+    const group={name:'dshcw-call-'+(++this.groupCounter),objects:new Set(),refreshedTabs:new Map()};
     return this.callContext.run(group,async()=>{
       try{return await run();}
       finally{
@@ -425,7 +425,7 @@ export class BrowserFrames {
         }catch(error){
           attachTimedOut=true;
           claimedFrames=Math.max(0,claimedFrames-1);
-          if(parentId!=null&&!/^WCU_/.test(String(error?.message??''))){
+          if(parentId!=null&&!/^DSHCW_/.test(String(error?.message??''))){
             const reason=isTimeoutError(error)?'frame_timeout':'frame_attach_failed';
             skippedFrames++;
             unreadReasons.add(reason);
@@ -721,7 +721,7 @@ export class BrowserFrames {
         const oldest=this.objects.keys().next().value;
         if(oldest!==undefined)this.objects.delete(oldest);
       }
-      const virtual=`wcu-object-${++this.objectCounter}`;
+      const virtual=`dshcw-object-${++this.objectCounter}`;
       this.objects.set(virtual,{...this.node(context,0),tab,raw:value.objectId});value.objectId=virtual;
       this.callContext.getStore()?.objects.add(virtual);
     };
@@ -889,7 +889,7 @@ export class BrowserFrames {
     };
   }
   async world(tab,frame,timeout=5000){
-    if(!frame.world)frame.world=(await this.raw(tab,frame.sessionId,'Page.createIsolatedWorld',{frameId:frame.id,worldName:'wcu-frame-read'},timeout)).executionContextId;
+    if(!frame.world)frame.world=(await this.raw(tab,frame.sessionId,'Page.createIsolatedWorld',{frameId:frame.id,worldName:'dshcw-frame-read'},timeout)).executionContextId;
     return frame.world;
   }
   async evaluate(tab,frame,expression,timeout=2000){

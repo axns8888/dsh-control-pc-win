@@ -13,7 +13,7 @@ import { psDotSourceCoreReferences } from './netfx-helpers.mjs';
 const ownedTmp = !process.argv[2];
 const artifacts = process.argv[2]
   ? path.resolve(process.argv[2])
-  : await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w5-uia-'));
+  : await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w5-uia-'));
 const controlDir = path.join(artifacts, 'control');
 await mkdir(controlDir, { recursive: true });
 makePrivateTemp(artifacts);
@@ -24,9 +24,9 @@ const env = {
   ...process.env,
   TEMP: artifacts,
   TMP: artifacts,
-  WCU_INDICATOR: '0',
-  WCU_CONTROL_DIR: controlDir,
-  WCU_TEST_NO_TAKEOVER: '1',
+  DSHCW_INDICATOR: '0',
+  DSHCW_CONTROL_DIR: controlDir,
+  DSHCW_TEST_NO_TAKEOVER: '1',
 };
 
 const fixtureScriptPath = path.join(artifacts, 'w5-live-fixture.ps1');
@@ -52,7 +52,7 @@ public class W5InactiveForm : Form {
 [void][W5InactiveForm]::SetProcessDpiAwarenessContext([IntPtr](-4))
 
 $form = New-Object W5InactiveForm
-$form.Text = 'WCU W5 Live Fixture'
+$form.Text = 'DSHCW W5 Live Fixture'
 # Intentionally odd dimensions to exercise integer centerX/centerY rounding.
 $form.Width = 501
 $form.Height = 363
@@ -78,7 +78,7 @@ $btn.Name = 'action-btn'
 $btn.Text = 'Run action'
 $btn.Left = 20; $btn.Top = 100; $btn.Width = 120; $btn.Height = 32
 $btn.Add_Click({
-  $form.Text = 'WCU W5 Live Fixture [CLICKED]'
+  $form.Text = 'DSHCW W5 Live Fixture [CLICKED]'
   [Console]::WriteLine((@{ event = 'clicked'; title = $form.Text } | ConvertTo-Json -Compress))
 })
 
@@ -127,7 +127,7 @@ $timer.Add_Tick({
     'open-modal' {
       if ($null -eq $script:modalForm) {
         $script:modalForm = New-Object W5InactiveForm
-        $script:modalForm.Text = 'WCU W5 Modal Blocker'
+        $script:modalForm.Text = 'DSHCW W5 Modal Blocker'
         $script:modalForm.Width = 260
         $script:modalForm.Height = 140
         $script:modalForm.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
@@ -525,7 +525,7 @@ try {
   assert.match(badZoom.error, /INVALID_ARGUMENTS/);
 
   // --------------------------------------------------------------------------
-  // 5. Real WinForms modal dialog blocking parent -> WCU_TARGET_MODAL_BLOCKED
+  // 5. Real WinForms modal dialog blocking parent -> DSHCW_TARGET_MODAL_BLOCKED
   // --------------------------------------------------------------------------
   const modalOpened = await sendFixtureCommand('open-modal');
   assert.ok(modalOpened.modalHwnd > 0);
@@ -541,10 +541,10 @@ try {
     dispatch: 'foreground',
   });
   assert.equal(blockedClick.ok, false, 'Clicking modal-blocked parent must be rejected');
-  assert.match(blockedClick.error, /WCU_TARGET_MODAL_BLOCKED/);
+  assert.match(blockedClick.error, /DSHCW_TARGET_MODAL_BLOCKED/);
   assert.ok(
     blockedClick.error.includes(String(modalOpened.modalHwnd)),
-    `WCU_TARGET_MODAL_BLOCKED must include modal HWND ${modalOpened.modalHwnd}: ${blockedClick.error}`,
+    `DSHCW_TARGET_MODAL_BLOCKED must include modal HWND ${modalOpened.modalHwnd}: ${blockedClick.error}`,
   );
   await sendFixtureCommand('close-modal');
 
@@ -556,20 +556,20 @@ try {
 
   const curtainShot = await uia.callRaw('screenshot', { ...target });
   assert.equal(curtainShot.ok, false);
-  assert.match(curtainShot.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainShot.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
   const curtainOcr = await uia.callRaw('ocr', { ...target, query: 'Run' });
   assert.equal(curtainOcr.ok, false);
-  assert.match(curtainOcr.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainOcr.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
   const curtainTree = await uia.callRaw('tree', { ...target, maxDepth: 2 });
   assert.equal(curtainTree.ok, false);
-  assert.match(curtainTree.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainTree.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
 
   const waitStart = performance.now();
   const curtainWait = await uia.callRaw('wait_for', { ...target, condition: 'text', query: 'Run', timeoutMs: 5000 });
   assert.equal(curtainWait.ok, false);
-  assert.match(curtainWait.error, /WCU_PRIVACY_CURTAIN_ACTIVE/);
+  assert.match(curtainWait.error, /DSHCW_PRIVACY_CURTAIN_ACTIVE/);
   assert.ok(performance.now() - waitStart < 1500, 'wait_for must abort immediately when privacy curtain activates');
 
   const curtainHealth = await uia.call('health', {});
@@ -587,7 +587,7 @@ try {
 
   // --------------------------------------------------------------------------
   // 7. Deterministic native/OCR micro-suite: Dark-mode OCR + LRU cache +
-  //    ProbeWindowStatus + WcuInputHold.Disarm + PrintWindow 36px titlebar guard
+  //    ProbeWindowStatus + DshcwInputHold.Disarm + PrintWindow 36px titlebar guard
   // --------------------------------------------------------------------------
   const psCheck = `
 $ErrorActionPreference = 'Stop'
@@ -595,11 +595,11 @@ $source = [IO.File]::ReadAllText(${JSON.stringify(backendScript)}, [Text.Encodin
 $tokens = $null; $errs = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$errs)
 if ($errs.Count) { throw 'Backend parse failed' }
-$env:WCU_DISABLE_PRECOMPILED = '1'
+$env:DSHCW_DISABLE_PRECOMPILED = '1'
 . ${JSON.stringify(path.resolve(import.meta.dirname, '../scripts/native-loader.ps1'))}
-$wcuDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:WcuCs' }, $true)
-Invoke-Expression $wcuDef.Extent.Text
-Add-Type -TypeDefinition $script:WcuCs
+$dshcwDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:DshcwCs' }, $true)
+Invoke-Expression $dshcwDef.Extent.Text
+Add-Type -TypeDefinition $script:DshcwCs
 if ([WindowsComputerUseNative]::ProbeWindowStatus([IntPtr]::Zero, [uint32]100) -ne 'gone') { throw 'Zero HWND must probe as gone' }
 if ([WindowsComputerUseNative]::ProbeWindowStatus([IntPtr]([int64]${fixtureReady.hwnd}), [uint32]200) -ne 'responsive') { throw 'Live fixture HWND must probe as responsive' }
 # Direct Win32 password HWND detection (ES_PASSWORD / EM_GETPASSWORDCHAR) on live UseSystemPasswordChar TextBox
@@ -610,15 +610,15 @@ $hasPwdChar = ([WindowsComputerUseNative]::SendMessageTimeout($pwdHwndPtr, 0x00D
 if (-not ($hasPwdStyle -or $hasPwdChar)) { throw 'Live UseSystemPasswordChar HWND was not detected by Win32 ES_PASSWORD/EM_GETPASSWORDCHAR' }
 $cl = [WindowsComputerUseNative]::ClampWindowPosition(-99999, -99999, 400, 300)
 if ($cl[2] -ne 1) { throw 'ClampWindowPosition must report clamped=1 for extreme offscreen coords' }
-$begun = [WcuInputHold]::Begin(0)
-if (-not $begun -or -not [WcuInputHold]::IsHookActive()) { throw 'Hook did not arm' }
-$off = [WcuInputHold]::Disarm()
-if (-not $off -or [WcuInputHold]::IsHookActive() -or [WcuInputHold]::CurrentState() -ne 0) { throw 'Disarm did not uninstall hooks' }
+$begun = [DshcwInputHold]::Begin(0)
+if (-not $begun -or -not [DshcwInputHold]::IsHookActive()) { throw 'Hook did not arm' }
+$off = [DshcwInputHold]::Disarm()
+if (-not $off -or [DshcwInputHold]::IsHookActive() -or [DshcwInputHold]::CurrentState() -ne 0) { throw 'Disarm did not uninstall hooks' }
 
 # Dark-mode OCR preprocessing & 15s frame LRU cache test (Windows PowerShell 5.1)
 $ocrStats = @{ tested = $false }
 if ($PSVersionTable.PSEdition -ne 'Core') {
-  $ocrDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:WcuOcrCs' }, $true)
+  $ocrDef = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:DshcwOcrCs' }, $true)
   Invoke-Expression $ocrDef.Extent.Text
   foreach ($fn in @('Remove-TempFile', 'Get-OcrHelper', 'Invoke-Ocr')) {
     $f = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $fn }, $true)
@@ -716,7 +716,7 @@ if ($null -ne (Try-PrintWindowCapture 42 300 200)) { throw 'Try-PrintWindowCaptu
   }
 
   console.log(
-    `PASS v7-w5-uia-engine-live: password 0-char Class A block (set_value/type_text/keypress), crop-zoom 2x PNG+coord invariant, modal WCU_TARGET_MODAL_BLOCKED, changesSummary+redacted traceMeta, integer centerX/centerY & move_window cache/clamp, privacy curtain instant block & disarm_input_hold, dark-mode OCR & LRU cache (${JSON.stringify(det.ocr)})`,
+    `PASS v7-w5-uia-engine-live: password 0-char Class A block (set_value/type_text/keypress), crop-zoom 2x PNG+coord invariant, modal DSHCW_TARGET_MODAL_BLOCKED, changesSummary+redacted traceMeta, integer centerX/centerY & move_window cache/clamp, privacy curtain instant block & disarm_input_hold, dark-mode OCR & LRU cache (${JSON.stringify(det.ocr)})`,
   );
 } finally {
   await sendFixtureCommand('quit').catch(() => {});

@@ -1,7 +1,7 @@
 // Harness startup identity, storage namespace validation, and UI display brand.
 // Strictly separates three independent concepts:
 //   1. launchMode       ('dsh_host' | 'standalone')
-//   2. storageNamespace (validated explicit WCU_HARNESS_ID or 'dsh'/'wincu')
+//   2. storageNamespace (validated explicit DSHCW_HARNESS_ID or 'dsh'/'dshcw')
 //   3. displayBrand     (UI template labels ONLY; clientInfo may refine ONCE,
 //                        never altering data root, policy, approvals, or tools)
 // Zero third-party dependencies.
@@ -26,7 +26,7 @@ const UNSAFE_DISPLAY_CHARS_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-
 
 export const CURATED_HARNESS_BRANDS = Object.freeze({
   dsh: Object.freeze({ id: 'dsh', name: 'DeepSeek Harness', shortName: 'DSH', isDsh: true }),
-  wincu: Object.freeze({ id: 'wincu', name: 'Computer Use Win', shortName: 'CUWin', isDsh: false }),
+  dshcw: Object.freeze({ id: 'dshcw', name: 'dsh-control-windows', shortName: 'DSHCW', isDsh: false }),
   'claude-code': Object.freeze({ id: 'claude-code', name: 'Claude Code', shortName: 'Claude Code', isDsh: false }),
   'claude-desktop': Object.freeze({ id: 'claude-desktop', name: 'Claude Desktop', shortName: 'Claude', isDsh: false }),
   codex: Object.freeze({ id: 'codex', name: 'OpenAI Codex', shortName: 'Codex', isDsh: false }),
@@ -80,12 +80,12 @@ const CLIENT_INFO_MATCHERS = Object.freeze([
   ['doubao-work', /\bdoubao[-_\s]?work\b|豆包工作/i],
 ]);
 
-// Fail-closed strict validation for WCU_HARNESS_ID: never strips invalid characters
+// Fail-closed strict validation for DSHCW_HARNESS_ID: never strips invalid characters
 // into an unintended colliding namespace.
 export function validateHarnessId(raw) {
   if (raw === undefined || raw === null || raw === '') return '';
   if (typeof raw !== 'string') {
-    const err = new Error('INVALID_HARNESS_ID: WCU_HARNESS_ID must be a string.');
+    const err = new Error('INVALID_HARNESS_ID: DSHCW_HARNESS_ID must be a string.');
     err.code = 'INVALID_HARNESS_ID';
     throw err;
   }
@@ -97,68 +97,68 @@ export function validateHarnessId(raw) {
   return raw;
 }
 
-// Fail-closed strict validation for explicit WCU_DATA_DIR (must be a clean local
+// Fail-closed strict validation for explicit DSHCW_DATA_DIR (must be a clean local
 // absolute path with no UNC, device prefix, ADS, traversal, trailing dot/space,
 // or reserved Windows device segment).
 export function validateExplicitDataDir(raw, { platform = process.platform } = {}) {
   if (raw === undefined || raw === null || raw === '') return '';
   if (typeof raw !== 'string') {
-    const err = new Error('INVALID_WCU_DATA_DIR: WCU_DATA_DIR must be a string.');
-    err.code = 'INVALID_WCU_DATA_DIR';
+    const err = new Error('INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR must be a string.');
+    err.code = 'INVALID_DSHCW_DATA_DIR';
     throw err;
   }
   if (raw !== raw.trim() || /[\u0000-\u001F\u007F]/.test(raw)) {
-    const err = new Error('INVALID_WCU_DATA_DIR: WCU_DATA_DIR must not contain control characters or surrounding whitespace.');
-    err.code = 'INVALID_WCU_DATA_DIR';
+    const err = new Error('INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR must not contain control characters or surrounding whitespace.');
+    err.code = 'INVALID_DSHCW_DATA_DIR';
     throw err;
   }
   if (platform === 'win32') {
     if (raw.startsWith('\\\\') || raw.startsWith('//')) {
-      const err = new Error('INVALID_WCU_DATA_DIR: UNC and Windows device paths are not allowed.');
-      err.code = 'INVALID_WCU_DATA_DIR';
+      const err = new Error('INVALID_DSHCW_DATA_DIR: UNC and Windows device paths are not allowed.');
+      err.code = 'INVALID_DSHCW_DATA_DIR';
       throw err;
     }
     if (!/^[A-Za-z]:[\\/]/.test(raw)) {
-      const err = new Error('INVALID_WCU_DATA_DIR: WCU_DATA_DIR must be a full local drive path (e.g. C:\\path\\to\\data).');
-      err.code = 'INVALID_WCU_DATA_DIR';
+      const err = new Error('INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR must be a full local drive path (e.g. C:\\path\\to\\data).');
+      err.code = 'INVALID_DSHCW_DATA_DIR';
       throw err;
     }
     const rest = raw.slice(2);
     if (rest.includes(':')) {
-      const err = new Error('INVALID_WCU_DATA_DIR: Alternate Data Streams (:) are not allowed.');
-      err.code = 'INVALID_WCU_DATA_DIR';
+      const err = new Error('INVALID_DSHCW_DATA_DIR: Alternate Data Streams (:) are not allowed.');
+      err.code = 'INVALID_DSHCW_DATA_DIR';
       throw err;
     }
     const segments = rest.split(/[\\/]+/).filter(Boolean);
     if (!segments.length) {
-      const err = new Error('INVALID_WCU_DATA_DIR: WCU_DATA_DIR cannot be a bare drive root.');
-      err.code = 'INVALID_WCU_DATA_DIR';
+      const err = new Error('INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR cannot be a bare drive root.');
+      err.code = 'INVALID_DSHCW_DATA_DIR';
       throw err;
     }
     for (const seg of segments) {
       if (seg === '.' || seg === '..' || /[*?"<>|]/.test(seg) || /[. ]$/.test(seg)) {
-        const err = new Error(`INVALID_WCU_DATA_DIR: Illegal path segment "${seg.slice(0, 48)}".`);
-        err.code = 'INVALID_WCU_DATA_DIR';
+        const err = new Error(`INVALID_DSHCW_DATA_DIR: Illegal path segment "${seg.slice(0, 48)}".`);
+        err.code = 'INVALID_DSHCW_DATA_DIR';
         throw err;
       }
       const base = seg.split('.')[0].toLowerCase();
       if (WINDOWS_RESERVED_NAMES.has(base)) {
-        const err = new Error(`INVALID_WCU_DATA_DIR: Reserved Windows device name "${seg}" is not allowed.`);
-        err.code = 'INVALID_WCU_DATA_DIR';
+        const err = new Error(`INVALID_DSHCW_DATA_DIR: Reserved Windows device name "${seg}" is not allowed.`);
+        err.code = 'INVALID_DSHCW_DATA_DIR';
         throw err;
       }
     }
     return path.win32.normalize(raw).replace(/[\\]+$/, '');
   }
   if (!raw.startsWith('/')) {
-    const err = new Error('INVALID_WCU_DATA_DIR: WCU_DATA_DIR must be an absolute path.');
-    err.code = 'INVALID_WCU_DATA_DIR';
+    const err = new Error('INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR must be an absolute path.');
+    err.code = 'INVALID_DSHCW_DATA_DIR';
     throw err;
   }
   const segments = raw.split('/').filter(Boolean);
   if (!segments.length || segments.some(s => s === '.' || s === '..')) {
-    const err = new Error('INVALID_WCU_DATA_DIR: WCU_DATA_DIR must not contain "." or ".." segments.');
-    err.code = 'INVALID_WCU_DATA_DIR';
+    const err = new Error('INVALID_DSHCW_DATA_DIR: DSHCW_DATA_DIR must not contain "." or ".." segments.');
+    err.code = 'INVALID_DSHCW_DATA_DIR';
     throw err;
   }
   return path.posix.normalize(raw).replace(/\/+$/, '');
@@ -186,7 +186,7 @@ export function matchClientInfoBrand(clientInfoName) {
 }
 
 export function resolveStartupIdentity(env = process.env) {
-  const isDshHost = env?.WCU_DSH_HOST === '1';
+  const isDshHost = env?.DSHCW_DSH_HOST === '1';
   const launchMode = isDshHost ? 'dsh_host' : 'standalone';
   if (isDshHost) {
     return Object.freeze({
@@ -197,13 +197,13 @@ export function resolveStartupIdentity(env = process.env) {
       displayBrand: CURATED_HARNESS_BRANDS.dsh,
     });
   }
-  const explicitId = validateHarnessId(env?.WCU_HARNESS_ID);
-  const rawCustomName = sanitizeDisplayName(env?.WCU_HARNESS_NAME, 32);
-  const rawCustomShort = sanitizeDisplayName(env?.WCU_HARNESS_SHORT_NAME, 16);
+  const explicitId = validateHarnessId(env?.DSHCW_HARNESS_ID);
+  const rawCustomName = sanitizeDisplayName(env?.DSHCW_HARNESS_NAME, 32);
+  const rawCustomShort = sanitizeDisplayName(env?.DSHCW_HARNESS_SHORT_NAME, 16);
   const customName = rawCustomName && !RESERVED_DSH_NAME_RE.test(rawCustomName) ? rawCustomName : '';
   const customShort = rawCustomShort && !RESERVED_DSH_NAME_RE.test(rawCustomShort) ? rawCustomShort : '';
-  // Reserve DeepSeek Harness display brand strictly for real WCU_DSH_HOST=1 launches;
-  // standalone WCU_HARNESS_ID=dsh keeps storage path semantics but displays neutrally as CUWin.
+  // Reserve DeepSeek Harness display brand strictly for real DSHCW_DSH_HOST=1 launches;
+  // standalone DSHCW_HARNESS_ID=dsh keeps storage path semantics but displays neutrally as DshControlPcWin.
   const brandId = explicitId === 'dsh' ? '' : explicitId;
   const baseBrand = brandId
     ? (CURATED_HARNESS_BRANDS[brandId] ?? Object.freeze({
@@ -212,7 +212,7 @@ export function resolveStartupIdentity(env = process.env) {
         shortName: customShort || brandId.slice(0, 16),
         isDsh: false,
       }))
-    : CURATED_HARNESS_BRANDS.wincu;
+    : CURATED_HARNESS_BRANDS.dshcw;
   const displayBrand = (customName || customShort)
     ? Object.freeze({
         id: baseBrand.id,
@@ -223,7 +223,7 @@ export function resolveStartupIdentity(env = process.env) {
     : baseBrand;
   return Object.freeze({
     launchMode,
-    storageNamespace: explicitId || 'wincu',
+    storageNamespace: explicitId || 'dshcw',
     explicitBrand: Boolean(brandId || customName || customShort),
     clientInfoBound: false,
     displayBrand,

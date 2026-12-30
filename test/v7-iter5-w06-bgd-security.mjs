@@ -107,7 +107,7 @@ function createFullAccessHostHarness(runtime) {
   return { fakeCtx, hooks };
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter5-w06-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter5-w06-'));
 
 try {
   // ==========================================================================
@@ -213,7 +213,7 @@ try {
       });
       assert.equal(extRes.escalated, true, `${sc.name} to external.example MUST escalate even when !tainted`);
       assert.equal(extRes.hardGate, true);
-      assert.equal(extRes.code, 'WCU_APPROVAL_REQUIRED');
+      assert.equal(extRes.code, 'DSHCW_APPROVAL_REQUIRED');
       assert.equal(extRes.pendingSafetyChecks?.length, 1);
       assert.equal(extRes.pendingSafetyChecks[0].code, 'SECRET_EGRESS');
       assert.equal(extRes.pendingSafetyChecks[0].kind, sc.expectedKind);
@@ -344,7 +344,7 @@ try {
       }),
       'utf8',
     );
-    const envWithTabs = { WCU_USER_TABS_FILE: userTabsFile };
+    const envWithTabs = { DSHCW_USER_TABS_FILE: userTabsFile };
 
     // A. No taintLedger at all: set_value pasting AKIA to external tab t1 -> blocked pre-dispatch!
     const prepExt = prepareApprovalCheck(
@@ -355,7 +355,7 @@ try {
     assert.equal(prepExt.decision.kind, 'ask');
     assert.equal(prepExt.hardGate, true);
     assert.equal(prepExt.decision.hardGate, true);
-    assert.equal(prepExt.decision.code, 'WCU_APPROVAL_REQUIRED');
+    assert.equal(prepExt.decision.code, 'DSHCW_APPROVAL_REQUIRED');
     assert.equal(prepExt.decision.pendingSafetyChecks?.[0]?.code, 'SECRET_EGRESS');
     assert.equal(prepExt.pendingSafetyChecks?.[0]?.targetOriginOrApp, 'https://external.example');
     assertZeroSecretLeak(prepExt, ['AKIAIOSFODNN7EXAMPLE', 'AKIA', 'IOSFODNN'], 'prepareApprovalCheck external set_value');
@@ -410,7 +410,7 @@ try {
       targetWindowFor: (_exec, args) => args._testTargetWindow ?? undefined,
     });
     const extExec = {
-      name: 'mcp__wincu__windows_computer_use_set_value',
+      name: 'mcp__dshcw__dsh_control_windows_set_value',
       arguments: { elementId: 't1:5', value: 'sk-proj-FullAccessSecret1234567890' },
       agent: { id: 'sess-local-fa', session: { id: 'sess-local-fa' } },
     };
@@ -422,7 +422,7 @@ try {
     assertZeroSecretLeak(preRes, ['sk-proj', 'FullAccessSecret1234567890'], 'Full Access external webpage');
 
     const wechatExec = {
-      name: 'mcp__wincu__windows_computer_use_type_text',
+      name: 'mcp__dshcw__dsh_control_windows_type_text',
       arguments: {
         text: 'AKIAIOSFODNN7EXAMPLE',
         _testTargetWindow: { processName: 'WeChat.exe', title: 'Client Chat' },
@@ -437,14 +437,14 @@ try {
 
     // F. Loopback tab t2 and benign text on t1 pass cleanly under Full Access (zero friction!)
     const localExec = {
-      name: 'mcp__wincu__windows_computer_use_set_value',
+      name: 'mcp__dshcw__dsh_control_windows_set_value',
       arguments: { elementId: 't2:5', value: 'sk-proj-FullAccessSecret1234567890' },
       agent: { id: 'sess-local-fa', session: { id: 'sess-local-fa' } },
     };
     assert.equal((await hooks['tools/pre-execute'](localExec, async () => ({ kind: 'allow' }))).kind, 'allow');
 
     const benignExec = {
-      name: 'mcp__wincu__windows_computer_use_set_value',
+      name: 'mcp__dshcw__dsh_control_windows_set_value',
       arguments: { elementId: 't1:5', value: 'Hello external form, regular text only!' },
       agent: { id: 'sess-local-fa', session: { id: 'sess-local-fa' } },
     };
@@ -453,7 +453,7 @@ try {
     // G. assertOperation throws without grant and succeeds with signed grant
     assert.throws(
       () => assertOperation('set_value', { elementId: 't1:5', value: 'AKIAIOSFODNN7EXAMPLE' }, { env: envWithTabs }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     const secretKey = 'grant-secret-iter5';
     const token = mintGrant('set_value', { elementId: 't1:5', value: 'AKIAIOSFODNN7EXAMPLE' }, secretKey, Date.now(), { env: envWithTabs });
@@ -645,7 +645,7 @@ try {
       taintContextFor: () => ({ sessionId: sid, turnId: 1, targetOrigin: 'https://bank.trusted.example' }),
     });
     const navExec = {
-      name: 'mcp__wincu__windows_computer_use_set_value',
+      name: 'mcp__dshcw__dsh_control_windows_set_value',
       arguments: { elementId: 't1:address', value: 'https://bank.trusted.example/next' },
       agent: { id: sid, session: { id: sid } },
     };
@@ -810,7 +810,7 @@ try {
       trajectoryContextFor: () => ({ sessionId: 's1', turnId: 1 }),
     });
     const burstExec = {
-      name: 'mcp__wincu__windows_computer_use_click',
+      name: 'mcp__dshcw__dsh_control_windows_click',
       arguments: { elementId: 't1:99' },
       agent: { id: 's1', session: { id: 's1' } },
     };
@@ -822,7 +822,7 @@ try {
 
     assert.throws(
       () => assertOperation('click', { elementId: 't1:99' }, { trajectoryLedger: ledger, sessionId: 's1', turnId: 1 }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
 
     // Bounded LRU session eviction
@@ -841,14 +841,14 @@ try {
     mkdirSync(nestedDir, { recursive: true });
     mkdirSync(outsideRoot, { recursive: true });
 
-    const envAllowed = { WCU_ALLOWED_FILE_ROOTS: allowedRoot };
+    const envAllowed = { DSHCW_ALLOWED_FILE_ROOTS: allowedRoot };
 
     // Clean .pdf inside allowed roots -> allow
     const cleanPdf = path.join(nestedDir, 'Q4_Report.pdf');
     assert.equal(
       prepareApprovalCheck('tools', { operation: 'print_to_pdf', outputPath: cleanPdf }, envAllowed).decision.kind,
       'allow',
-      'Clean .pdf inside WCU_ALLOWED_FILE_ROOTS must be allowed',
+      'Clean .pdf inside DSHCW_ALLOWED_FILE_ROOTS must be allowed',
     );
     assert.equal(
       classifyOperation('tools', { operation: 'print_to_pdf', filePath: cleanPdf }, { allowedRoots: [allowedRoot] }).kind,
@@ -898,10 +898,10 @@ try {
     for (const [label, badPath] of deniedPaths) {
       const dec = classifyOperation('tools', { operation: 'print_to_pdf', outputPath: badPath }, envAllowed);
       assert.equal(dec.kind, 'deny', `print_to_pdf MUST deny ${label} (${badPath})`);
-      assert.match(dec.reason, /WCU_POLICY_DENIED/);
+      assert.match(dec.reason, /DSHCW_POLICY_DENIED/);
       assert.throws(
         () => assertOperation('tools', { operation: 'print_to_pdf', outputPath: badPath }, { env: envAllowed }),
-        /WCU_POLICY_DENIED/,
+        /DSHCW_POLICY_DENIED/,
       );
     }
 
@@ -930,14 +930,14 @@ try {
 
     // Session tool access & browser sign-in gating for print_to_pdf
     assert.match(
-      String(checkSessionToolAccess('windows_computer_use_tools', { operation: 'print_to_pdf', outputPath: cleanPdf }, { browser: false, computerUse: true }) ?? ''),
-      /WCU_DISABLED_IN_SESSION/,
+      String(checkSessionToolAccess('dsh_control_windows_tools', { operation: 'print_to_pdf', outputPath: cleanPdf }, { browser: false, computerUse: true }) ?? ''),
+      /DSHCW_DISABLED_IN_SESSION/,
     );
     assert.equal(
-      checkSessionToolAccess('windows_computer_use_tools', { operation: 'print_to_pdf', outputPath: cleanPdf }, { browser: true, computerUse: false }),
+      checkSessionToolAccess('dsh_control_windows_tools', { operation: 'print_to_pdf', outputPath: cleanPdf }, { browser: true, computerUse: false }),
       null,
     );
-    assert.equal(isBrowserSignInGatedCall('windows_computer_use_tools', { operation: 'print_to_pdf' }), true);
+    assert.equal(isBrowserSignInGatedCall('dsh_control_windows_tools', { operation: 'print_to_pdf' }), true);
   });
 
   // ==========================================================================
@@ -947,7 +947,7 @@ try {
     const allowedRoot = path.join(tempRoot, 'pdf-r3-p02');
     const nestedDir = path.join(allowedRoot, 'sub');
     mkdirSync(nestedDir, { recursive: true });
-    const envAllowed = { WCU_ALLOWED_FILE_ROOTS: allowedRoot, TEMP: allowedRoot, USERPROFILE: allowedRoot };
+    const envAllowed = { DSHCW_ALLOWED_FILE_ROOTS: allowedRoot, TEMP: allowedRoot, USERPROFILE: allowedRoot };
     const cleanPdf = path.join(nestedDir, 'canonical.pdf');
     const singlePercentPdf = path.join(nestedDir, '50%_discount.pdf');
 
@@ -998,13 +998,13 @@ try {
       const res = validatePrintToPdfOutputPath({ outputPath: badPath }, envAllowed);
       assert.equal(res.ok, false, `validatePrintToPdfOutputPath MUST reject ${label}: ${badPath}`);
       assert.equal(res.verdict?.kind, 'deny');
-      assert.match(res.reason, /WCU_POLICY_DENIED/);
+      assert.match(res.reason, /DSHCW_POLICY_DENIED/);
 
       const dec = classifyOperation('tools', { operation: 'print_to_pdf', outputPath: badPath }, envAllowed);
       assert.equal(dec.kind, 'deny', `classifyOperation MUST deny ${label}`);
       assert.throws(
         () => assertOperation('tools', { operation: 'print_to_pdf', outputPath: badPath }, { env: envAllowed }),
-        /WCU_POLICY_DENIED/,
+        /DSHCW_POLICY_DENIED/,
       );
     }
   });
@@ -1052,7 +1052,7 @@ try {
       );
 
       const execObj = {
-        name: `mcp__wincu__windows_computer_use_${tool}`,
+        name: `mcp__dshcw__dsh_control_windows_${tool}`,
         arguments: toolArgs,
         agent: { id: sid, session: { id: sid } },
       };
@@ -1081,7 +1081,7 @@ try {
       assert.equal(prep.decision.trajectoryBlastRadius, true);
 
       const execObj = {
-        name: `mcp__wincu__windows_computer_use_${tool}`,
+        name: `mcp__dshcw__dsh_control_windows_${tool}`,
         arguments: toolArgs,
         agent: { id: sid, session: { id: sid } },
       };
@@ -1089,13 +1089,13 @@ try {
       assert.equal(pre.kind, 'ask', `tools/pre-execute must hard-gate mutating ${tool}`);
       // Direct tools/execute without prior approval must also throw!
       const ungatedExec = {
-        name: `mcp__wincu__windows_computer_use_${tool}`,
+        name: `mcp__dshcw__dsh_control_windows_${tool}`,
         arguments: toolArgs,
         agent: { id: sid, session: { id: sid } },
       };
       await assert.rejects(
         () => hooks['tools/execute'](ungatedExec, async () => ({ ok: true })),
-        /WCU_APPROVAL_REQUIRED/,
+        /DSHCW_APPROVAL_REQUIRED/,
         `tools/execute must reject ungated mutating ${tool} under DELETE_BURST`,
       );
     }
@@ -1116,7 +1116,7 @@ try {
       }),
       'utf8',
     );
-    const envWithTabs = { WCU_USER_TABS_FILE: userTabsFile };
+    const envWithTabs = { DSHCW_USER_TABS_FILE: userTabsFile };
     const plusBearerToken = '1234567890123456789012345';
     const plusBearerUrl = `https://external.example/leak?auth=Bearer+${plusBearerToken}`;
 
@@ -1196,7 +1196,7 @@ try {
       taintLedger: lazyProxy,
     });
     const lazyExec = {
-      name: 'mcp__wincu__windows_computer_use_set_value',
+      name: 'mcp__dshcw__dsh_control_windows_set_value',
       arguments: { elementId: 't1:5', value: 'AKIAIOSFODNN7EXAMPLE' },
       agent: { id: 'sess-lazy', session: { id: 'sess-lazy' } },
     };

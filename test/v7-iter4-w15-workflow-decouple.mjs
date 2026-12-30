@@ -212,8 +212,8 @@ for (const forbidden of ['experience.mjs', 'state-graph.mjs', 'recipe-store.mjs'
 // 3. Parity checks for sync local helpers vs authoritative modules
 // ---------------------------------------------------------------------------
 // 3a. Executable extension denylist parity in test-cases.mjs vs artifact-bridge.mjs
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-i4-w15-'));
-const env = { ...process.env, WCU_TEST_CASE_DIR: path.join(tempRoot, 'cases'), WCU_EXPERIENCE_DIR: path.join(tempRoot, 'exp') };
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-i4-w15-'));
+const env = { ...process.env, DSHCW_TEST_CASE_DIR: path.join(tempRoot, 'cases'), DSHCW_EXPERIENCE_DIR: path.join(tempRoot, 'exp') };
 
 try {
   for (const ext of EXECUTABLE_OR_MACRO_EXTENSIONS) {
@@ -312,7 +312,7 @@ try {
   assert.deepEqual(fullLookup.aliases, ['guide flow']);
 
   // Lazy drift log locking in workflow-healing.mjs
-  const drift = await appendDriftLog(env.WCU_TEST_CASE_DIR, {
+  const drift = await appendDriftLog(env.DSHCW_TEST_CASE_DIR, {
     workflowName: 'Origin Parity Flow',
     workflowDigest: wfForBundle.digest,
     stepIndex: 1,
@@ -321,12 +321,12 @@ try {
     suggestedScore: 86
   });
   assert.equal(drift.status, 'pending');
-  const readDrifts = await readDriftLogs(env.WCU_TEST_CASE_DIR, 'Origin Parity Flow');
+  const readDrifts = await readDriftLogs(env.DSHCW_TEST_CASE_DIR, 'Origin Parity Flow');
   assert.equal(readDrifts.length, 1);
-  const dismissed = await dismissDriftEntry(env.WCU_TEST_CASE_DIR, 'Origin Parity Flow', drift.driftId);
+  const dismissed = await dismissDriftEntry(env.DSHCW_TEST_CASE_DIR, 'Origin Parity Flow', drift.driftId);
   assert.equal(dismissed.updated, true);
   assert.equal(dismissed.entry.status, 'dismissed');
-  const applied = await markDriftEntryApplied(env.WCU_TEST_CASE_DIR, 'Origin Parity Flow', drift.driftId);
+  const applied = await markDriftEntryApplied(env.DSHCW_TEST_CASE_DIR, 'Origin Parity Flow', drift.driftId);
   assert.equal(applied.updated, true);
   assert.equal(applied.entry.status, 'applied');
 
@@ -356,7 +356,7 @@ try {
   });
   assert.equal(previewRes.statusCode, 200);
   assert.equal(previewRes.json.ok, true);
-  assert.match(previewRes.json.previewToken, /^wcu-preview-[a-f0-9]{48}$/);
+  assert.match(previewRes.json.previewToken, /^dshcw-preview-[a-f0-9]{48}$/);
 
   const commitRes = await invokeHttpHandler(handler, {
     method: 'POST',
@@ -401,7 +401,7 @@ try {
   });
   assert.equal(valRefRes.statusCode, 200);
   assert.equal(valRefRes.json.ok, true);
-  assert.match(valRefRes.json.valuesRef, /^wcu-ref-[a-f0-9]{32,64}$/);
+  assert.match(valRefRes.json.valuesRef, /^dshcw-ref-[a-f0-9]{32,64}$/);
 
   const deleted = await deleteCase('Origin Parity Flow', {}, env);
   assert.equal(deleted, true);

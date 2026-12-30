@@ -24,9 +24,9 @@ try{
    }
    [uint32]$targetProcess=0;[void][Fixture.ClipboardOfficeWindow]::GetWindowThreadProcessId($hwnd,[ref]$targetProcess)
    if(-not $targetProcess){throw 'No isolated Office window process'}
-   $text='WCU_NEW_'+$kind+'_'+[Guid]::NewGuid().ToString('N');$tokens.Add($text)
-   [Windows.Forms.Clipboard]::SetText('WCU_OLD_MUST_NOT_BE_PASTED')
-   $lease=New-Object WcuClipboardLease($text,$true,[int]$targetProcess)
+   $text='DSHCW_NEW_'+$kind+'_'+[Guid]::NewGuid().ToString('N');$tokens.Add($text)
+   [Windows.Forms.Clipboard]::SetText('DSHCW_OLD_MUST_NOT_BE_PASTED')
+   $lease=New-Object DshcwClipboardLease($text,$true,[int]$targetProcess)
    Start-Sleep -Milliseconds 150
    if($kind -eq 'Word'){$range=$document.Content;$range.Paste();$actual=[string]$range.Text}
    else{$range=$sheet.Range('A1');$sheet.Paste($range,$false);$actual=[string]$range.Value2}
@@ -51,7 +51,7 @@ try{
  }
 }finally{
  $current=[Windows.Forms.Clipboard]::GetText()
- if($tokens.Contains($current.Trim()) -or $current -eq 'WCU_OLD_MUST_NOT_BE_PASTED'){[Windows.Forms.Clipboard]::SetDataObject($saved,$true)}
+ if($tokens.Contains($current.Trim()) -or $current -eq 'DSHCW_OLD_MUST_NOT_BE_PASTED'){[Windows.Forms.Clipboard]::SetDataObject($saved,$true)}
 }
 $report=[ordered]@{results=@($results.ToArray());passed=@($results|Where-Object {-not $_.passed}).Count -eq 0;existingDocumentsModified=$false;physicalInputSent=$false}
 $json=$report|ConvertTo-Json -Depth 6

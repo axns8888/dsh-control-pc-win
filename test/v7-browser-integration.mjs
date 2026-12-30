@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { McpTestClient } from './mcp-test-client.mjs';
 
 const SERVER_PATH = fileURLToPath(new URL('../mcp/server.mjs', import.meta.url));
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 function parsePrimary(res) {
   return JSON.parse(res.content[0].text);
@@ -269,10 +269,10 @@ const server = http.createServer((req, res) => {
 
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-integ-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-integ-'));
 const controlDir = path.join(tempRoot, 'control');
 const dshHome = path.join(tempRoot, 'dsh-home');
-const dataDir = path.join(dshHome, 'dsh-computer-use-win');
+const dataDir = path.join(dshHome, 'dsh-control-windows');
 const profileDir = path.join(tempRoot, 'profile');
 await mkdir(controlDir, { recursive: true });
 await mkdir(dataDir, { recursive: true });
@@ -282,19 +282,19 @@ const results = {};
 async function withMcpClient(extraEnv, fn) {
   const env = {
     ...process.env,
-    WCU_TOOL_MODE: 'full',
-    WCU_COMPUTER_USE_ENABLED: '0',
-    WCU_BROWSER_ENABLED: '1',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_BROWSER_PROFILE: profileDir,
-    WCU_CONTROL_DIR: controlDir,
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_COMPUTER_USE_ENABLED: '0',
+    DSHCW_BROWSER_ENABLED: '1',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_PROFILE: profileDir,
+    DSHCW_CONTROL_DIR: controlDir,
     DSH_HOME: dshHome,
     // Share only the fixture recipes between the DSH and standalone clients.
-    WCU_DATA_DIR: dataDir,
-    WCU_TEST_NO_TAKEOVER: '1',
+    DSHCW_DATA_DIR: dataDir,
+    DSHCW_TEST_NO_TAKEOVER: '1',
   };
-  delete env.WCU_ENABLED_TOOLS;
-  delete env.WCU_BROWSER_EXTENSION_PIPE;
+  delete env.DSHCW_ENABLED_TOOLS;
+  delete env.DSHCW_BROWSER_EXTENSION_PIPE;
   Object.assign(env, extraEnv);
   const client = new McpTestClient(process.execPath, [SERVER_PATH], { env });
   try {
@@ -345,9 +345,9 @@ try {
     ]) {
       const blocked = await client.call(PFX + toolName, toolArgs);
       assert.equal(blocked.isError, true, `${toolName} must be blocked under privacy curtain`);
-      assert.match(blocked.content[0].text, /^WCU_PRIVACY_CURTAIN_ACTIVE:/);
+      assert.match(blocked.content[0].text, /^DSHCW_PRIVACY_CURTAIN_ACTIVE:/);
       const v7Err = parseErrorV7(blocked);
-      assert.equal(v7Err.code, 'WCU_PRIVACY_CURTAIN_ACTIVE');
+      assert.equal(v7Err.code, 'DSHCW_PRIVACY_CURTAIN_ACTIVE');
       assert.equal(v7Err.v7.dispatch, 'not_sent');
       assert.equal(v7Err.v7.outcome, 'rejected');
     }
@@ -767,7 +767,7 @@ try {
     await client.call(`${PFX}close_window`, { browserTab: tabId });
   });
 
-  // 6. Handoff Suspend (WCU_DSH_HOST=1) vs Standalone blocked degradation using manual_barrier recipe
+  // 6. Handoff Suspend (DSHCW_DSH_HOST=1) vs Standalone blocked degradation using manual_barrier recipe
   const barrierRecipeDir = path.join(dataDir, 'recipes', 'installed', 'handoff-demo');
   await mkdir(barrierRecipeDir, { recursive: true });
   await writeFile(path.join(barrierRecipeDir, 'manifest.json'), JSON.stringify({
@@ -785,14 +785,14 @@ try {
     },
   }));
 
-  await withMcpClient({ WCU_DSH_HOST: '1' }, async client => {
+  await withMcpClient({ DSHCW_DSH_HOST: '1' }, async client => {
     const opened = parsePrimary(await client.call(`${PFX}set_value`, { elementId: 'new-tab', value: `${baseUrl}/article` }));
     const tabId = opened.opened.id;
     const res = await client.call(`${PFX}batch`, {
       browserTab: tabId,
       recipe: { op: 'run', site: 'handoff-demo', command: 'check' },
     });
-    assert.notEqual(res.isError, true, 'WCU_DSH_HOST=1 handoffSuspend returns structured non-isError receipt');
+    assert.notEqual(res.isError, true, 'DSHCW_DSH_HOST=1 handoffSuspend returns structured non-isError receipt');
     const data = parsePrimary(res);
     assert.equal(data.ok, false);
     assert.equal(data.handoffSuspend, true);
@@ -801,7 +801,7 @@ try {
     await client.call(`${PFX}close_window`, { browserTab: tabId });
   });
 
-  await withMcpClient({ WCU_DSH_HOST: '0' }, async client => {
+  await withMcpClient({ DSHCW_DSH_HOST: '0' }, async client => {
     const opened = parsePrimary(await client.call(`${PFX}set_value`, { elementId: 'new-tab', value: `${baseUrl}/article` }));
     const tabId = opened.opened.id;
     const res = await client.call(`${PFX}batch`, {
@@ -822,7 +822,7 @@ try {
   // 7. Reverse handoff inbox action write verification (handoff-store + BrowserLane callback)
   const { BrowserLane } = await import('../mcp/browser.mjs');
   const { writeHandoffInboxAction } = await import('../mcp/handoff-store.mjs');
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
   const writtenInbox = [];
   lane.onHandoffAction = action => {
     writtenInbox.push(writeHandoffInboxAction(controlDir, action));
@@ -869,7 +869,7 @@ try {
   }));
 
   // 8a. Restricted tool list: ONLY set_value + batch (NO find!) -> MUST refuse with TOOL_DISABLED_IN_SETTINGS
-  await withMcpClient({ WCU_TOOL_MODE: 'full', WCU_ENABLED_TOOLS: JSON.stringify(['set_value', 'batch']) }, async client => {
+  await withMcpClient({ DSHCW_TOOL_MODE: 'full', DSHCW_ENABLED_TOOLS: JSON.stringify(['set_value', 'batch']) }, async client => {
     const restrictedTools = (await client.request('tools/list')).tools.map(t => t.name);
     assert.equal(restrictedTools.length, 2, `expected exactly 2 enabled tools, got ${JSON.stringify(restrictedTools)}`);
     assert.ok(!restrictedTools.includes(`${PFX}find`), 'find must be absent from restricted tools list');
@@ -1080,7 +1080,7 @@ try {
 
   // 10. P0-5, P1-1, P1-2, P1-5, P1-6 Extension-side BrowserLane regressions (unit-harness on real BrowserLane)
   {
-    const laneExt = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on', WCU_BROWSER_DOWNLOADS: path.join(tempRoot, 'dl-dir') } });
+    const laneExt = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on', DSHCW_BROWSER_DOWNLOADS: path.join(tempRoot, 'dl-dir') } });
     await mkdir(path.join(tempRoot, 'dl-dir'), { recursive: true });
 
     // P0-5: 0.2.0 extension (pageOpsLevel: 2) focus guard throwing MUST block (not degrade to unsupported!)

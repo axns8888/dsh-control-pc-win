@@ -12,7 +12,7 @@
 //    - Win11 Smart App Control clear guidance on L1 & L2
 //    - WSL2 L2/L3 report ISOLATED_IN_WSL2 (never EXTENSION_DISABLED) & failed localAppData never caches null
 //    - Secondary Broker listener.state === 'connected' preserved in diagnostics.mjs & L2
-//    - vm-backends.mjs WCU_HYPERV_DESKTOP_LOCKED structured fields on diagnostics & configure
+//    - vm-backends.mjs DSHCW_HYPERV_DESKTOP_LOCKED structured fields on diagnostics & configure
 // 4. F-4.1 & F-5.1 (browser-extension-install.mjs):
 //    - CJK OEM (GBK/Shift-JIS/EUC-KR) reg query decoding & registeredValue match
 //    - host.cmd includes @chcp 65001 >nul for CJK paths while keeping ASCII compatibility
@@ -74,7 +74,7 @@ const TINY_PNG = Buffer.from(
   'hex',
 );
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-doctor-host-install-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-doctor-host-install-'));
 const results = {};
 
 function makeMockRes() {
@@ -103,7 +103,7 @@ function makeMockJsonReq({ method = 'POST', url, headers = {}, body, ...extra } 
   const baseHeaders = {
     host: '127.0.0.1:43120',
     origin: 'http://127.0.0.1:43120',
-    'x-wcu-request': '1',
+    'x-dshcw-request': '1',
     'sec-fetch-site': 'same-origin',
     'content-type': 'application/json',
     ...headers,
@@ -128,7 +128,7 @@ try {
     const ctrlDir = path.join(root, 'ctrl');
     const fakeTmp = path.join(root, 'fake-tmp');
     const fakeData = path.join(root, 'fake-data');
-    const allowedBrowserShots = path.join(fakeTmp, 'dsh-wcu-browser-screenshots');
+    const allowedBrowserShots = path.join(fakeTmp, 'dsh-dshcw-browser-screenshots');
     const outsideTmpShot = path.join(fakeTmp, 'other-app-secret.png');
     const allowedCtrlShot = path.join(ctrlDir, 'allowed-ctrl.png');
     const allowedBrowserShot = path.join(allowedBrowserShots, 'allowed-browser.png');
@@ -418,7 +418,7 @@ try {
     try {
       const resp = await fetch(`http://127.0.0.1:${srv.address().port}${DOCTOR_ROUTE}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'fix', action: 'repair_native_host', layer: 2 }),
       });
       assert.equal(resp.status, 200);
@@ -630,7 +630,7 @@ try {
         uiaOk: false,
         screenshotOk: true,
         controlDirWritable: true,
-        lastError: 'Add-Type failed: Win32 error 4551 Smart App Control blocked wcu-native-netfx.dll',
+        lastError: 'Add-Type failed: Win32 error 4551 Smart App Control blocked dshcw-native-netfx.dll',
       },
       extensionPipe: {
         enabled: true,
@@ -692,7 +692,7 @@ try {
 
     const wslLayerProbes = makeHostProbes({ inWsl: true });
     const wslFullRep = await runFourLayerDoctor(wslLayerProbes, {
-      env: { WSL_DISTRO_NAME: 'Ubuntu-24.04', DISPLAY: ':0', WCU_WIN_LOCALAPPDATA: '/mnt/c/Users/Alice/AppData/Local' },
+      env: { WSL_DISTRO_NAME: 'Ubuntu-24.04', DISPLAY: ':0', DSHCW_WIN_LOCALAPPDATA: '/mnt/c/Users/Alice/AppData/Local' },
       deps: {
         platform: 'linux',
         wsl: true,
@@ -733,7 +733,7 @@ try {
     assert.equal(secDocRep.layers[1].facts.listenerState, 'connected');
     assert.equal(secDocRep.layers[1].facts.listenerRole, 'secondary');
 
-    // 3g. vm-backends.mjs WCU_HYPERV_DESKTOP_LOCKED clear status fields
+    // 3g. vm-backends.mjs DSHCW_HYPERV_DESKTOP_LOCKED clear status fields
     const lockedVmDiag = buildVmDiagnostics({
       backendId: 'hyperv',
       target: 'Win11-Dev',
@@ -742,16 +742,16 @@ try {
     });
     assert.equal(lockedVmDiag.guestLocked, true);
     assert.equal(lockedVmDiag.guestLockState, 'locked');
-    assert.equal(lockedVmDiag.guestLockCode, 'WCU_HYPERV_DESKTOP_LOCKED');
+    assert.equal(lockedVmDiag.guestLockCode, 'DSHCW_HYPERV_DESKTOP_LOCKED');
     assert.equal(lockedVmDiag.guestLockSource, 'logonui');
-    assert.equal(lockedVmDiag.errorCode, 'WCU_HYPERV_DESKTOP_LOCKED');
+    assert.equal(lockedVmDiag.errorCode, 'DSHCW_HYPERV_DESKTOP_LOCKED');
 
-    const normCfgLocked = normalizeVmConfigureResult({ ok: true, missing: 'WCU_HYPERV_DESKTOP_LOCKED', guestLocked: true });
+    const normCfgLocked = normalizeVmConfigureResult({ ok: true, missing: 'DSHCW_HYPERV_DESKTOP_LOCKED', guestLocked: true });
     assert.equal(normCfgLocked.ready, false);
     assert.equal(normCfgLocked.guestLocked, true);
     assert.equal(normCfgLocked.guestLockState, 'locked');
-    assert.equal(normCfgLocked.guestLockCode, 'WCU_HYPERV_DESKTOP_LOCKED');
-    assert.equal(normCfgLocked.errorCode, 'WCU_HYPERV_DESKTOP_LOCKED');
+    assert.equal(normCfgLocked.guestLockCode, 'DSHCW_HYPERV_DESKTOP_LOCKED');
+    assert.equal(normCfgLocked.errorCode, 'DSHCW_HYPERV_DESKTOP_LOCKED');
 
     const normCfgReady = normalizeVmConfigureResult({ ok: true, missing: null, guestLocked: false });
     assert.equal(normCfgReady.ready, true);
@@ -768,12 +768,12 @@ try {
     // 4a. GBK (CP936) OEM reg query output decodes cleanly to exact Chinese path!
     // "张三" in GBK: D5 C5 C8 FD
     const gbkBytes = Buffer.concat([
-      Buffer.from('\r\nHKEY_CURRENT_USER\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.dsh.computer_use\r\n    (Default)    REG_SZ    C:\\Users\\', 'ascii'),
+      Buffer.from('\r\nHKEY_CURRENT_USER\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.dsh.control_windows\r\n    (Default)    REG_SZ    C:\\Users\\', 'ascii'),
       Buffer.from([0xD5, 0xC5, 0xC8, 0xFD]),
-      Buffer.from('\\AppData\\Local\\dsh-computer-use-win\\browser-host\\com.dsh.computer_use.json\r\n', 'ascii'),
+      Buffer.from('\\AppData\\Local\\dsh-control-windows\\browser-host\\com.dsh.control_windows.json\r\n', 'ascii'),
     ]);
     const decodedGbk = decodeRegOutput(gbkBytes, 936);
-    const expectedZhPath = 'C:\\Users\\张三\\AppData\\Local\\dsh-computer-use-win\\browser-host\\com.dsh.computer_use.json';
+    const expectedZhPath = 'C:\\Users\\张三\\AppData\\Local\\dsh-control-windows\\browser-host\\com.dsh.control_windows.json';
     assert.ok(decodedGbk.includes(expectedZhPath), `GBK decode failed: ${decodedGbk}`);
 
     // Shift-JIS (CP932) "テスト" -> 83 65 83 58 83 67
@@ -794,8 +794,8 @@ try {
 
     // registeredValue & extensionHostState match CJK manifest path accurately
     const cjkLocalAppData = path.join(root, '用户_张三_AppData');
-    const cjkHostName = 'com.dsh.computer_use.cjktest';
-    const cjkManifest = path.join(cjkLocalAppData, 'dsh-computer-use-win', 'browser-host', `${cjkHostName}.json`);
+    const cjkHostName = 'com.dsh.control_windows.cjktest';
+    const cjkManifest = path.join(cjkLocalAppData, 'dsh-control-windows', 'browser-host', `${cjkHostName}.json`);
     const regStore = new Map();
     const fakeCjkReg = async (op, key, ...rest) => {
       if (op === 'add') {

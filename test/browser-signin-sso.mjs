@@ -107,7 +107,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
   // Codex Round-2 P2-1: openTab must NOT delete tab indices or report "closed automatically"
   // when Target.closeTarget fails ({ success: false }) or times out.
   for (const mode of ['falseResult', 'throwTimeout', 'stillListed']) {
-    const unitLane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_SIGNIN: '0' } });
+    const unitLane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_SIGNIN: '0' } });
     const fakeBrowser = {
       key: 'bunit142',
       source: 'agent',
@@ -156,25 +156,25 @@ import { McpTestClient } from './mcp-test-client.mjs';
   // launchAgent MUST fail explicitly with BROWSER_SIGNIN_HISTORY_PERSIST_FAILED BEFORE
   // launching any shared host or writing client leases, leaving the old valid record intact.
   {
-    const persistRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-shared-history-fail-'));
+    const persistRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-shared-history-fail-'));
     try {
       const failLane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_HEADLESS: '1',
-          WCU_BROWSER_APP: 'edge',
-          WCU_BROWSER_PROFILE: persistRoot,
-          WCU_BROWSER_SIGNIN: '1',
-          WCU_BROWSER_SIGNIN_MODE: 'allowlist',
-          WCU_BROWSER_SIGNIN_ISOLATION: 'shared',
-          WCU_BROWSER_SIGNIN_MATCH: 'subdomains',
-          WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost', 'new-idp.localhost']),
+          DSHCW_BROWSER_HEADLESS: '1',
+          DSHCW_BROWSER_APP: 'edge',
+          DSHCW_BROWSER_PROFILE: persistRoot,
+          DSHCW_BROWSER_SIGNIN: '1',
+          DSHCW_BROWSER_SIGNIN_MODE: 'allowlist',
+          DSHCW_BROWSER_SIGNIN_ISOLATION: 'shared',
+          DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains',
+          DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost', 'new-idp.localhost']),
         },
       });
       const fakeExe = { key: 'edge', name: 'Microsoft Edge', path: 'C:\\fake\\msedge.exe' };
       const sharedDir = failLane.keptDir(fakeExe, null, { sharedAllowlist: true });
       await mkdir(sharedDir, { recursive: true });
-      const historyFile = path.join(sharedDir, '.wcu-signin-shared-history.json');
+      const historyFile = path.join(sharedDir, '.dshcw-signin-shared-history.json');
       await writeFile(historyFile, JSON.stringify({ version: 1, everAuthorizedSites: ['app.localhost'] }));
 
       failLane.agentExecutable = () => fakeExe;
@@ -198,7 +198,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
       failLane.close();
 
       // Codex Round-4 P1: If the authoritative history file is corrupted/missing on an existing
-      // Chromium profile, a valid-but-stale display metadata file (.wcu-signin-site.json) MUST NOT
+      // Chromium profile, a valid-but-stale display metadata file (.dshcw-signin-site.json) MUST NOT
       // clear unknownHistory back to false.
       await mkdir(path.join(sharedDir, 'Default'), { recursive: true });
       await writeFile(
@@ -209,14 +209,14 @@ import { McpTestClient } from './mcp-test-client.mjs';
       const recoverLane = new BrowserLane({
         env: {
           ...process.env,
-          WCU_BROWSER_HEADLESS: '1',
-          WCU_BROWSER_APP: 'edge',
-          WCU_BROWSER_PROFILE: persistRoot,
-          WCU_BROWSER_SIGNIN: '1',
-          WCU_BROWSER_SIGNIN_MODE: 'allowlist',
-          WCU_BROWSER_SIGNIN_ISOLATION: 'shared',
-          WCU_BROWSER_SIGNIN_MATCH: 'subdomains',
-          WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
+          DSHCW_BROWSER_HEADLESS: '1',
+          DSHCW_BROWSER_APP: 'edge',
+          DSHCW_BROWSER_PROFILE: persistRoot,
+          DSHCW_BROWSER_SIGNIN: '1',
+          DSHCW_BROWSER_SIGNIN_MODE: 'allowlist',
+          DSHCW_BROWSER_SIGNIN_ISOLATION: 'shared',
+          DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains',
+          DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
         },
       });
       const recoveredHistory = recoverLane.commitSharedAllowlistHistory(sharedDir);
@@ -397,7 +397,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
 const siteUrl = (host, p = '/home') => `http://${host}:${port}${p}`;
 
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-signin-sso-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-signin-sso-')));
 const local = path.join(root, 'local');
 const dshHome = path.join(root, '.dsh');
 const agentDir = path.join(root, 'agent-browser');
@@ -407,34 +407,34 @@ await mkdir(agentDir, { recursive: true });
 const clients = [];
 
 async function startServer(extraEnv = {}) {
-  if (process.env.WCU_SSO_TRACE) console.error('[START]', JSON.stringify(extraEnv));
+  if (process.env.DSHCW_SSO_TRACE) console.error('[START]', JSON.stringify(extraEnv));
   const client = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], {
     env: {
       ...process.env,
       LOCALAPPDATA: local,
       DSH_HOME: dshHome,
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_APP: 'edge',
-      WCU_BROWSER_PROFILE: agentDir,
-      WCU_BROWSER_ATTACH_USER: '0',
-      WCU_BROWSER_EXTENSION_PIPE: '',
-      WCU_BROWSER_SIGNIN: '1',
-      WCU_BROWSER_SIGNIN_MODE: 'allowlist',
-      WCU_BROWSER_SIGNIN_MATCH: 'subdomains',
-      WCU_BROWSER_SIGNIN_ISOLATION: 'isolated',
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_APP: 'edge',
+      DSHCW_BROWSER_PROFILE: agentDir,
+      DSHCW_BROWSER_ATTACH_USER: '0',
+      DSHCW_BROWSER_EXTENSION_PIPE: '',
+      DSHCW_BROWSER_SIGNIN: '1',
+      DSHCW_BROWSER_SIGNIN_MODE: 'allowlist',
+      DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains',
+      DSHCW_BROWSER_SIGNIN_ISOLATION: 'isolated',
       ...extraEnv,
     },
   });
   clients.push(client);
   await client.init();
-  if (process.env.WCU_SSO_TRACE) console.error('[STARTED]');
+  if (process.env.DSHCW_SSO_TRACE) console.error('[STARTED]');
   return client;
 }
 
 async function call(client, tool, args, expectErrorPattern = null) {
-  if (process.env.WCU_SSO_TRACE) console.error('[CALL]', tool, JSON.stringify(args).slice(0, 140));
-  const response = await client.call('windows_computer_use_' + tool, args);
-  if (process.env.WCU_SSO_TRACE) console.error('[DONE]', tool, response.isError ? 'ERR' : 'OK');
+  if (process.env.DSHCW_SSO_TRACE) console.error('[CALL]', tool, JSON.stringify(args).slice(0, 140));
+  const response = await client.call('dsh_control_windows_' + tool, args);
+  if (process.env.DSHCW_SSO_TRACE) console.error('[DONE]', tool, response.isError ? 'ERR' : 'OK');
   if (expectErrorPattern) {
     assert.equal(response.isError, true, `Expected error matching ${expectErrorPattern}, got: ${JSON.stringify(response)}`);
     assert.match(response.content[0].text, expectErrorPattern);
@@ -445,10 +445,10 @@ async function call(client, tool, args, expectErrorPattern = null) {
 }
 
 async function endServer(client) {
-  if (process.env.WCU_SSO_TRACE) console.error('[END] closing stdin');
+  if (process.env.DSHCW_SSO_TRACE) console.error('[END] closing stdin');
   client.child.stdin.end();
   for (let i = 0; i < 150 && client.child.exitCode === null && client.child.signalCode === null; i++) await delay(100);
-  if (process.env.WCU_SSO_TRACE) console.error('[ENDED]', client.child.exitCode, client.child.signalCode);
+  if (process.env.DSHCW_SSO_TRACE) console.error('[ENDED]', client.child.exitCode, client.child.signalCode);
   assert.ok(client.child.exitCode !== null || client.child.signalCode !== null, 'server exits when stdin closes');
 }
 
@@ -457,8 +457,8 @@ try {
   {
     evilHits = 0;
     const isoClient = await startServer({
-      WCU_BROWSER_SIGNIN_ISOLATION: 'isolated',
-      WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost', 'idp.localhost']),
+      DSHCW_BROWSER_SIGNIN_ISOLATION: 'isolated',
+      DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost', 'idp.localhost']),
     });
 
     const home = await call(isoClient, 'set_value', { elementId: 'new-tab', value: siteUrl('app.localhost', '/home') });
@@ -520,8 +520,8 @@ try {
     evilHits = 0;
     evilCookies = [];
     const sharedClient = await startServer({
-      WCU_BROWSER_SIGNIN_ISOLATION: 'shared',
-      WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost', 'idp.localhost']),
+      DSHCW_BROWSER_SIGNIN_ISOLATION: 'shared',
+      DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost', 'idp.localhost']),
     });
 
     // Verify health reports shared isolation and dedicated kept-allowlist-<browser> directory.
@@ -565,8 +565,8 @@ try {
 
     // 4e. Concurrent server with different shared allowlist policy fails with BROWSER_SIGNIN_POLICY_CONFLICT.
     const conflictClient = await startServer({
-      WCU_BROWSER_SIGNIN_ISOLATION: 'shared',
-      WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
+      DSHCW_BROWSER_SIGNIN_ISOLATION: 'shared',
+      DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
     });
     await call(conflictClient, 'set_value', { elementId: 'new-tab', value: siteUrl('app.localhost', '/home') }, /BROWSER_SIGNIN_POLICY_CONFLICT/);
     await endServer(conflictClient);
@@ -582,9 +582,9 @@ try {
       removedIdpSubresCookies = [];
       cdnHits = 0;
       const shrunkClient = await startServer({
-        WCU_BROWSER_SIGNIN_ISOLATION: 'shared',
-        WCU_BROWSER_SIGNIN_MATCH: matchMode,
-        WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
+        DSHCW_BROWSER_SIGNIN_ISOLATION: 'shared',
+        DSHCW_BROWSER_SIGNIN_MATCH: matchMode,
+        DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
       });
       try {
         const opened = await call(shrunkClient, 'set_value', { elementId: 'new-tab', value: siteUrl('app.localhost', '/subres-check') });
@@ -605,12 +605,12 @@ try {
     // on an existing shared profile must still fail closed on external subresources.
     {
       const sharedDir = path.join(agentDir, allowlistSharedProfileDirName('edge', ''));
-      await writeFile(path.join(sharedDir, '.wcu-signin-shared-history.json'), '{corrupt-authoritative');
+      await writeFile(path.join(sharedDir, '.dshcw-signin-shared-history.json'), '{corrupt-authoritative');
       cdnHits = 0;
       const corruptClient = await startServer({
-        WCU_BROWSER_SIGNIN_ISOLATION: 'shared',
-        WCU_BROWSER_SIGNIN_MATCH: 'subdomains',
-        WCU_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
+        DSHCW_BROWSER_SIGNIN_ISOLATION: 'shared',
+        DSHCW_BROWSER_SIGNIN_MATCH: 'subdomains',
+        DSHCW_BROWSER_SIGNIN_SITES: JSON.stringify(['app.localhost']),
       });
       try {
         const opened = await call(corruptClient, 'set_value', { elementId: 'new-tab', value: siteUrl('app.localhost', '/subres-check') });

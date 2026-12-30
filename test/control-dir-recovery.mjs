@@ -1,5 +1,5 @@
 // #115: a temp-file cleanup (Storage Sense, Disk Cleanup, a third-party
-// cleaner) deletes %TEMP%\dsh-wcu-control-* while DSH runs. Before, the server
+// cleaner) deletes %TEMP%\dsh-dshcw-control-* while DSH runs. Before, the server
 // read the missing settings.json four times a second, logged ENOENT every
 // 10 s and skipped the overlay and progress updates until DSH restarted.
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { atomicJson, atomicJsonAsync, TakeoverControl } from '../mcp/takeover.mj
 import { consumeGrant, mintGrant } from '../mcp/policy.mjs';
 import { DEFAULT_SETTINGS } from '../mcp/settings.mjs';
 
-const base = mkdtempSync(path.join(os.tmpdir(), 'wcu-control-recovery-'));
+const base = mkdtempSync(path.join(os.tmpdir(), 'dshcw-control-recovery-'));
 try {
   // 1. A write puts a deleted folder back in the same call, sync and async.
   const folder = path.join(base, 'writes');
@@ -24,7 +24,7 @@ try {
 
   // 2. The server keeps its last settings while the files are gone, says so
   // once, writes its own state file again, and reads DSH's files once back.
-  const root = path.join(base, 'dsh-wcu-control-1-x');
+  const root = path.join(base, 'dsh-dshcw-control-1-x');
   const configFile = path.join(root, 'settings.json'), activityFile = path.join(root, 'activity.json'), stateFile = path.join(root, 'state.json');
   atomicJson(configFile, { ...DEFAULT_SETTINGS, indicatorIdleMs: 300 });
   atomicJson(activityFile, { active: false, locale: 'en' });

@@ -73,13 +73,13 @@ const PLACEHOLDER_RE = /\b(?:TODO|TBD|TBA|FIXME|XXX|placeholder|dummy|mock)\b|\?
   const settingsCardEnd = mainSource.indexOf('const actionKeys=', settingsCardStart);
   assert.ok(settingsCardStart > 0 && settingsCardEnd > settingsCardStart, 'SettingsCard boundaries found');
   const settingsCardBody = mainSource.slice(settingsCardStart, settingsCardEnd);
-  const sectionCount = (settingsCardBody.match(/h\('section',\{className:'wcu-section'/g) || []).length;
-  assert.equal(sectionCount, 6, 'SettingsCard must preserve exact 6 <section class="wcu-section"> cards');
-  assert.equal(mainSource.includes('__WCU_BUILD_PRESETS_MODULE__'), false, 'client/src/main.js must not reference __WCU_BUILD_PRESETS_MODULE__');
-  assert.equal(mainSource.includes('data-wincu-presets'), false, 'client/src/main.js must not render data-wincu-presets');
-  assert.equal(mainSource.includes('data-wincu-density'), false, 'client/src/main.js must not render data-wincu-density');
-  assert.equal(mainSource.includes('cuwinLogo'), false, 'client/src/main.js must not define cuwinLogo');
-  assert.equal(mainSource.includes('[data-wincu-native] .wcu-title-row{order:-1}'), false, 'client/src/main.js must not reorder .wcu-title-row');
+  const sectionCount = (settingsCardBody.match(/h\('section',\{className:'dshcw-section'/g) || []).length;
+  assert.equal(sectionCount, 6, 'SettingsCard must preserve exact 6 <section class="dshcw-section"> cards');
+  assert.equal(mainSource.includes('__DSHCW_BUILD_PRESETS_MODULE__'), false, 'client/src/main.js must not reference __DSHCW_BUILD_PRESETS_MODULE__');
+  assert.equal(mainSource.includes('data-dshcw-presets'), false, 'client/src/main.js must not render data-dshcw-presets');
+  assert.equal(mainSource.includes('data-dshcw-density'), false, 'client/src/main.js must not render data-dshcw-density');
+  assert.equal(mainSource.includes('dshcwLogo'), false, 'client/src/main.js must not define dshcwLogo');
+  assert.equal(mainSource.includes('[data-dshcw-native] .dshcw-title-row{order:-1}'), false, 'client/src/main.js must not reorder .dshcw-title-row');
 
   // Extension redlines: zero dynamic JS & zero new required manifest permissions
   for (const [name, src] of [
@@ -127,7 +127,7 @@ function compileClientInMemory() {
     pslData: PUBLIC_SUFFIX_DATA,
     harnessCatalog: HARNESS_CATALOG,
   };
-  let source = mainSource.replace(/\r\n?/g, '\n').replace(/__WCU_BUILD_([A-Za-z_]+)__/g, (_, key) => {
+  let source = mainSource.replace(/\r\n?/g, '\n').replace(/__DSHCW_BUILD_([A-Za-z_]+)__/g, (_, key) => {
     if (!(key in data)) throw new Error('Unknown build placeholder: ' + key);
     return JSON.stringify(data[key], null, 2)
       .replaceAll('<', '\\u003c')
@@ -373,8 +373,8 @@ async function testClientWorkbenchUx() {
       querySelector() { return null; },
     },
     fetch: fetchImpl,
-    __wcuEnableTestHooks: true,
-    __wcuUpdateDelayMs: -1,
+    __dshcwEnableTestHooks: true,
+    __dshcwUpdateDelayMs: -1,
     window: sandboxWindow,
   };
   sandbox.globalThis = sandbox;
@@ -392,7 +392,7 @@ async function testClientWorkbenchUx() {
     slots: { inject: () => {}, register: () => {} },
   };
   mod.apply(ctx);
-  const hooks = sandbox.__wcuTestHooks;
+  const hooks = sandbox.__dshcwTestHooks;
   assert.ok(hooks.QuickCommandPalette, 'QuickCommandPalette test hook exposed');
   assert.ok(hooks.WorkflowRunDialog, 'WorkflowRunDialog test hook exposed');
 
@@ -436,10 +436,10 @@ async function testClientWorkbenchUx() {
   sandboxWindow.dispatchEvent({ type: 'keydown', ctrlKey: true, shiftKey: true, key: 'K', code: 'KeyK', preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
   await new Promise(r => setTimeout(r, 20));
-  assert.ok(paletteInst.tree && paletteInst.tree.props['data-wincu-cmd-palette'] === 'true', 'Palette dialog rendered on Ctrl+Shift+K');
+  assert.ok(paletteInst.tree && paletteInst.tree.props['data-dshcw-cmd-palette'] === 'true', 'Palette dialog rendered on Ctrl+Shift+K');
 
   // Verify all 4 core commands + enabled saved workflow (and removed toggle-density & disabled workflow excluded)
-  const itemIds = findAll(paletteInst.tree, n => Boolean(n.props?.['data-wincu-cmd-item'])).map(n => n.props['data-wincu-cmd-item']);
+  const itemIds = findAll(paletteInst.tree, n => Boolean(n.props?.['data-dshcw-cmd-item'])).map(n => n.props['data-dshcw-cmd-item']);
   for (const required of ['run-doctor', 'pause-resume', 'export-turn-report', 'open-workflows', 'workflow:daily-invoice']) {
     assert.ok(itemIds.includes(required), `Palette must include command ${required}`);
   }
@@ -447,7 +447,7 @@ async function testClientWorkbenchUx() {
   assert.equal(itemIds.includes('workflow:disabled-wf'), false, 'Disabled workflow must not appear in quick launch');
 
   // IME compositionstart -> Enter inside palette input must NOT execute!
-  const inputNode = findAll(paletteInst.tree, n => n.props?.['data-wincu-cmd-palette-input'] === 'true')[0];
+  const inputNode = findAll(paletteInst.tree, n => n.props?.['data-dshcw-cmd-palette-input'] === 'true')[0];
   assert.ok(inputNode, 'Palette search input rendered');
   inputNode.props.onCompositionStart();
   inputNode.props.onKeyDown({ key: 'Enter', preventDefault() {} });
@@ -459,10 +459,10 @@ async function testClientWorkbenchUx() {
 
   // Filter for "invoice" -> press Enter after IME window -> launches saved workflow!
   await new Promise(r => setTimeout(r, 55));
-  findAll(paletteInst.tree, n => n.props?.['data-wincu-cmd-palette-input'] === 'true')[0].props.onChange({ target: { value: 'invoice' } });
-  const filteredIds = findAll(paletteInst.tree, n => Boolean(n.props?.['data-wincu-cmd-item'])).map(n => n.props['data-wincu-cmd-item']);
+  findAll(paletteInst.tree, n => n.props?.['data-dshcw-cmd-palette-input'] === 'true')[0].props.onChange({ target: { value: 'invoice' } });
+  const filteredIds = findAll(paletteInst.tree, n => Boolean(n.props?.['data-dshcw-cmd-item'])).map(n => n.props['data-dshcw-cmd-item']);
   assert.deepEqual(filteredIds, ['workflow:daily-invoice']);
-  findAll(paletteInst.tree, n => n.props?.['data-wincu-cmd-palette-input'] === 'true')[0].props.onKeyDown({ key: 'Enter', preventDefault() {} });
+  findAll(paletteInst.tree, n => n.props?.['data-dshcw-cmd-palette-input'] === 'true')[0].props.onKeyDown({ key: 'Enter', preventDefault() {} });
   await new Promise(r => setTimeout(r, 10));
   assert.equal(launchedWorkflows.length, 1);
   assert.equal(launchedWorkflows[0].name, 'daily-invoice');
@@ -472,16 +472,16 @@ async function testClientWorkbenchUx() {
   prevFocus.focused = false;
   sandboxWindow.dispatchEvent({ type: 'keydown', ctrlKey: true, shiftKey: true, key: 'K', code: 'KeyK', preventDefault() {} });
   assert.ok(paletteInst.tree, 'Palette reopened');
-  findAll(paletteInst.tree, n => n.props?.['data-wincu-cmd-palette-input'] === 'true')[0].props.onKeyDown({ key: 'Escape', preventDefault() {} });
+  findAll(paletteInst.tree, n => n.props?.['data-dshcw-cmd-palette-input'] === 'true')[0].props.onKeyDown({ key: 'Escape', preventDefault() {} });
   assert.equal(paletteInst.tree, null, 'Escape closes palette');
   assert.equal(prevFocus.focused, true, 'Escape restores previous focus');
 
   // Reopen palette -> execute Run Doctor via Enter (index 0)
   sandboxWindow.dispatchEvent({ type: 'keydown', ctrlKey: true, shiftKey: true, key: 'K', code: 'KeyK', preventDefault() {} });
   await new Promise(r => setTimeout(r, 15));
-  findAll(paletteInst.tree, n => n.props?.['data-wincu-cmd-palette-input'] === 'true')[0].props.onKeyDown({ key: 'Enter', preventDefault() {} });
+  findAll(paletteInst.tree, n => n.props?.['data-dshcw-cmd-palette-input'] === 'true')[0].props.onKeyDown({ key: 'Enter', preventDefault() {} });
   await new Promise(r => setTimeout(r, 15));
-  assert.ok(dispatchedEvents.some(e => e.type === hooks.DOCTOR_RUN_EVENT), 'Run Doctor command dispatches wcu:run-doctor');
+  assert.ok(dispatchedEvents.some(e => e.type === hooks.DOCTOR_RUN_EVENT), 'Run Doctor command dispatches dshcw:run-doctor');
   paletteInst.unmount();
 
   // WorkflowRunDialog: direct send bridge + graceful clipboard fallback
@@ -509,14 +509,14 @@ async function testClientWorkbenchUx() {
     },
     onClose: () => { closedDialog = true; },
   });
-  const paramInput = findAll(wfDialogInst.tree, n => n.props?.['data-wincu-wf-param'] === 'month')[0];
+  const paramInput = findAll(wfDialogInst.tree, n => n.props?.['data-dshcw-wf-param'] === 'month')[0];
   paramInput.props.onChange({ target: { value: '2026-12' } });
-  const mintBtn = findAll(wfDialogInst.tree, n => n.props?.['data-wincu-wf-mint'] === true)[0];
+  const mintBtn = findAll(wfDialogInst.tree, n => n.props?.['data-dshcw-wf-mint'] === true)[0];
   await mintBtn.props.onClick();
   await new Promise(r => setTimeout(r, 10));
 
-  const copyBtn = findAll(wfDialogInst.tree, n => n.props?.['data-wincu-wf-copy-prompt'] === true)[0];
-  const sendNowBtn = findAll(wfDialogInst.tree, n => n.props?.['data-wincu-wf-send-now'] === true)[0];
+  const copyBtn = findAll(wfDialogInst.tree, n => n.props?.['data-dshcw-wf-copy-prompt'] === true)[0];
+  const sendNowBtn = findAll(wfDialogInst.tree, n => n.props?.['data-dshcw-wf-send-now'] === true)[0];
   assert.ok(copyBtn, 'WorkflowRunDialog retains Copy prompt flow');
   assert.ok(sendNowBtn, 'WorkflowRunDialog exposes one-click Send & Run Now button');
   assert.equal(closedDialog, false);
@@ -526,14 +526,14 @@ async function testClientWorkbenchUx() {
   await new Promise(r => setTimeout(r, 10));
   assert.equal(clipboardWrites.length, 1);
   assert.match(clipboardWrites[0], /vref-single-use-991/);
-  const fallbackStatus = findAll(wfDialogInst.tree, n => n.props?.['data-wincu-wf-send-status'] === 'fallback-copied')[0];
+  const fallbackStatus = findAll(wfDialogInst.tree, n => n.props?.['data-dshcw-wf-send-status'] === 'fallback-copied')[0];
   assert.ok(fallbackStatus, 'Graceful copy-prompt fallback notice shown when host bridge unavailable');
   assert.equal(closedDialog, false, 'Dialog stays open on fallback so user sees copy notice');
 
   // Now provide host bridge -> clicking Send & Run Now dispatches directly and dismisses dialog
   const directReceived = [];
   sandboxWindow.dshDesktop = { chat: { async sendPrompt(text) { directReceived.push(text); return true; } } };
-  await findAll(wfDialogInst.tree, n => n.props?.['data-wincu-wf-send-now'] === true)[0].props.onClick();
+  await findAll(wfDialogInst.tree, n => n.props?.['data-dshcw-wf-send-now'] === true)[0].props.onClick();
   await new Promise(r => setTimeout(r, 10));
   assert.equal(directReceived.length, 1);
   assert.match(directReceived[0], /vref-single-use-991/);

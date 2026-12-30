@@ -1,6 +1,6 @@
 {
   "name": {
-    "message": "Computer Use Win Browser Connector"
+    "message": "dsh-control-windows Browser Connector"
   },
   "description": {
     "message": "Connect DeepSeek Harness, Antigravity, WorkBuddy, TRAE and opencode to Firefox and work across tabs and Windows apps."
@@ -53,10 +53,10 @@
     "message": "Requires the Windows app"
   },
   "popup_companion_link": {
-    "message": "Computer Use Win 0.7.1 or later"
+    "message": "dsh-control-windows 0.7.1 or later"
   },
   "popup_companion_link_edge_store": {
-    "message": "Computer Use Win 0.7.1 or later"
+    "message": "dsh-control-windows 0.7.1 or later"
   },
   "popup_allow_tab": {
     "message": "Allow this tab"

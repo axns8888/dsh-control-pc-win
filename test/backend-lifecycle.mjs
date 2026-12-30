@@ -7,9 +7,9 @@ import {fileURLToPath} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 import {McpTestClient} from './mcp-test-client.mjs';
 const source=fileURLToPath(new URL('../',import.meta.url));
-const root=await mkdtemp(path.join(os.tmpdir(),'dsh-wincu-public-test-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dsh-dshcw-public-test-'));
 const clients=[];
-const env={...process.env,NODE_ENV:'test',WCU_TEST_NO_TAKEOVER:'1',WCU_INDICATOR:'0',WINDOWS_CU_POWERSHELL:process.env.WINDOWS_CU_POWERSHELL||'powershell.exe'};
+const env={...process.env,NODE_ENV:'test',DSHCW_TEST_NO_TAKEOVER:'1',DSHCW_INDICATOR:'0',WINDOWS_CU_POWERSHELL:process.env.WINDOWS_CU_POWERSHELL||'powershell.exe'};
 async function fixture(name,script,shortTimeout=false,extraEnv={}){
   const dir=path.join(root,name);await mkdir(path.join(dir,'mcp'),{recursive:true});await mkdir(path.join(dir,'scripts'));
   await copyExtensionFixture(dir);
@@ -23,7 +23,7 @@ async function fixture(name,script,shortTimeout=false,extraEnv={}){
   else for(const file of ['windows-uia.ps1','native-loader.ps1'])await copyFile(path.join(source,'scripts',file),path.join(dir,'scripts',file));
   const client=new McpTestClient(process.execPath,[path.join(dir,'mcp/server.mjs')],{env:{...env,...extraEnv}});clients.push(client);await client.init();return client;
 }
-const call=(client,name,args={})=>client.request('tools/call',{name:'windows_computer_use_'+name,arguments:args});
+const call=(client,name,args={})=>client.request('tools/call',{name:'dsh_control_windows_'+name,arguments:args});
 const cancel=(client,id)=>client.child.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/cancelled',params:{requestId:id}})+'\n');
 try{
   const a=await fixture('real-a'),b=await fixture('real-b');
@@ -79,7 +79,7 @@ while($null -ne ($line=[Console]::ReadLine())) {
   [Console]::WriteLine((@{id=$r.id;ok=$true;workerPid=$PID}|ConvertTo-Json -Compress))
 }
 `;
-  const idle = await fixture('idle', idleScript, false, { WCU_TEST_BACKEND_IDLE_MS:'400', WCU_BROWSER_ENABLED:'0' });
+  const idle = await fixture('idle', idleScript, false, { DSHCW_TEST_BACKEND_IDLE_MS:'400', DSHCW_BROWSER_ENABLED:'0' });
   const health = async () => JSON.parse((await call(idle,'health')).content[0].text);
   const oldWorker = (await health()).workerPid;
   assert.ok(Number.isInteger(oldWorker));
@@ -99,6 +99,6 @@ while($null -ne ($line=[Console]::ReadLine())) {
 }finally{
   for(const client of clients){client.child.stdin.end();}
   await Promise.all(clients.map(async client=>{for(let i=0;i<50&&client.child.exitCode===null;i++)await delay(100);if(client.child.exitCode===null){client.child.kill();await new Promise(resolve=>client.child.once('exit',resolve));}}));
-  assert.equal(path.dirname(root),path.resolve(os.tmpdir()));assert.ok(path.basename(root).startsWith('dsh-wincu-public-test-'));
+  assert.equal(path.dirname(root),path.resolve(os.tmpdir()));assert.ok(path.basename(root).startsWith('dsh-dshcw-public-test-'));
   await rm(root,{recursive:true,force:true});
 }

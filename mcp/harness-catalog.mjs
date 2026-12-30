@@ -1,12 +1,12 @@
-// Static, read-only display catalog for the bundled multi-client CLI (`wcu-install`).
+// Static, read-only display catalog for the bundled multi-client CLI (`dshcw-install`).
 // Intentionally contains NO external client config paths, detectors, templates, CLI args, or writers,
 // so DSH plugin startup, MCP startup, and Settings UI never import the bundled installer module.
 export const HARNESS_CATALOG = Object.freeze({
-  packageName: 'dsh-computer-use-win',
-  version: '0.7.3',
+  packageName: 'dsh-control-windows',
+  version: '0.1.0',
   runtimeApiVersion: 1,
-  releaseUrl: 'https://github.com/Yu-tao-Li/dsh-computer-use-win/releases/tag/v0.7.3',
-  docsUrl: 'https://github.com/Yu-tao-Li/dsh-computer-use-win/blob/v0.7.3/docs/multi-harness.md',
+  releaseUrl: 'https://github.com/axns8888/dsh-control-windows/releases/tag/v0.7.3',
+  docsUrl: 'https://github.com/axns8888/dsh-control-windows/blob/v0.7.3/docs/multi-harness.md',
   harnesses: Object.freeze([
     Object.freeze({ id: 'antigravity', name: 'Antigravity', mode: 'snippet_only', verified: false }),
     Object.freeze({ id: 'openclaw', name: 'OpenClaw', mode: 'snippet_only', verified: false }),

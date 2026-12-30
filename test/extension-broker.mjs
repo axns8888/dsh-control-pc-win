@@ -11,8 +11,8 @@ import { serveExtension, handshakeMac } from '../mcp/browser-extension.mjs';
 
 const makePipePath = tag =>
   process.platform === 'win32'
-    ? `\\\\.\\pipe\\wcu-broker-test-${tag}-${randomBytes(6).toString('hex')}`
-    : `/tmp/wcu-broker-test-${tag}-${randomBytes(6).toString('hex')}.sock`;
+    ? `\\\\.\\pipe\\dshcw-broker-test-${tag}-${randomBytes(6).toString('hex')}`
+    : `/tmp/dshcw-broker-test-${tag}-${randomBytes(6).toString('hex')}.sock`;
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -346,7 +346,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 //    hostSessionId propagation & strict Per-Tab cross-session isolation!
 // ============================================================================
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-broker-e2e-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-broker-e2e-'));
   const pipePath = makePipePath('two-proc-e2e');
   const secret = randomBytes(32);
   const secretFile = path.join(tmpDir, 'secret');

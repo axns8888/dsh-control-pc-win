@@ -36,10 +36,10 @@ import { SECRET_EGRESS_CODE } from '../mcp/camel-taint.mjs';
 import { mintGrant, signTraceScope } from '../mcp/policy.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_BROWSER_HEADLESS = '1';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
-process.env.WCU_INDICATOR = '0';
-process.env.WCU_BIDI_OFFLINE = '1';
+process.env.DSHCW_BROWSER_HEADLESS = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_INDICATOR = '0';
+process.env.DSHCW_BIDI_OFFLINE = '1';
 
 const {
   evaluateActionPrecondition,
@@ -64,7 +64,7 @@ const {
   getCompiledPatternsSize,
 } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const ROOT_REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 
 function parsePrimary(res) {
@@ -108,8 +108,8 @@ Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell
 [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-$statePath = $env:WCU_MOCK_STATE_FILE
-$logPath = $env:WCU_MOCK_LOG_FILE
+$statePath = $env:DSHCW_MOCK_STATE_FILE
+$logPath = $env:DSHCW_MOCK_LOG_FILE
 function Read-State {
   if ($statePath -and [System.IO.File]::Exists($statePath)) {
     $raw = [System.IO.File]::ReadAllText($statePath, $utf8NoBom)
@@ -210,11 +210,11 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `;
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-iter5-w16-'));
-const prevCasesDir = process.env.WCU_CASES_DIR;
-const prevDataDir = process.env.WCU_DATA_DIR;
-process.env.WCU_CASES_DIR = path.join(tmpRoot, 'cases');
-process.env.WCU_DATA_DIR = path.join(tmpRoot, 'data');
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter5-w16-'));
+const prevCasesDir = process.env.DSHCW_CASES_DIR;
+const prevDataDir = process.env.DSHCW_DATA_DIR;
+process.env.DSHCW_CASES_DIR = path.join(tmpRoot, 'cases');
+process.env.DSHCW_DATA_DIR = path.join(tmpRoot, 'data');
 const sandboxAppRoot = path.join(tmpRoot, 'app');
 const results = {};
 
@@ -416,7 +416,7 @@ try {
     });
     assert.throws(
       () => expandArtifactArgs('set_value', { elementId: 'uia:e1', value: snpFormula.ref, format: 'tsv' }, { traceScope: { sessionId: 'sess-snp-a' } }),
-      /WCU_APPROVAL_REQUIRED.*formula/i,
+      /DSHCW_APPROVAL_REQUIRED.*formula/i,
     );
 
     // Sensitive/secret content must be refused at snippet registration (fail-closed defense-in-depth)
@@ -428,7 +428,7 @@ try {
         origin: 'https://internal.example.test',
         tainted: false,
       }),
-      /WCU_SNIPPET_SENSITIVE_FORBIDDEN/,
+      /DSHCW_SNIPPET_SENSITIVE_FORBIDDEN/,
     );
     bridge.clearSessionSnippets('sess-snp-a');
 
@@ -520,16 +520,16 @@ try {
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
-        WCU_TOOL_MODE: 'full',
-        WCU_CONTROL_DIR: controlDir,
-        WCU_ALLOWED_FILE_ROOTS: allowedDir,
-        WCU_ARTIFACT_ALLOWED_ROOTS: allowedDir,
-        WCU_MOCK_STATE_FILE: stateFile,
-        WCU_MOCK_LOG_FILE: logFile,
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
+        DSHCW_TOOL_MODE: 'full',
+        DSHCW_CONTROL_DIR: controlDir,
+        DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+        DSHCW_ARTIFACT_ALLOWED_ROOTS: allowedDir,
+        DSHCW_MOCK_STATE_FILE: stateFile,
+        DSHCW_MOCK_LOG_FILE: logFile,
       },
     });
     await client.init();
@@ -637,7 +637,7 @@ const metrics = {
   writeCalls: 0,
   seenRequestRefs: [],
 };
-const flushMetrics = () => { if (process.env.WCU_HARNESS_METRICS) writeFileSync(process.env.WCU_HARNESS_METRICS, JSON.stringify(metrics), 'utf8'); };
+const flushMetrics = () => { if (process.env.DSHCW_HARNESS_METRICS) writeFileSync(process.env.DSHCW_HARNESS_METRICS, JSON.stringify(metrics), 'utf8'); };
 
 function setupLane(lane) {
   if (lane._harnessReady) return;
@@ -692,10 +692,10 @@ function setupLane(lane) {
     if (method === 'Page.printToPDF') {
       metrics.printCalls++;
       flushMetrics();
-      if (process.env.WCU_TOCTOU_SWAP_DIR && process.env.WCU_TOCTOU_ESCAPE_TARGET) {
+      if (process.env.DSHCW_TOCTOU_SWAP_DIR && process.env.DSHCW_TOCTOU_ESCAPE_TARGET) {
         try {
-          rmSync(process.env.WCU_TOCTOU_SWAP_DIR, { recursive: true, force: true });
-          symlinkSync(process.env.WCU_TOCTOU_ESCAPE_TARGET, process.env.WCU_TOCTOU_SWAP_DIR, 'junction');
+          rmSync(process.env.DSHCW_TOCTOU_SWAP_DIR, { recursive: true, force: true });
+          symlinkSync(process.env.DSHCW_TOCTOU_ESCAPE_TARGET, process.env.DSHCW_TOCTOU_SWAP_DIR, 'junction');
         } catch {}
       }
       return { data: Buffer.from('%PDF-1.4\n%MockPDF\n%%EOF\n', 'utf8').toString('base64') };
@@ -861,16 +861,16 @@ await import('./server.mjs');
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
-        WCU_BROWSER_LANE: 'on',
-        WCU_TOOL_MODE: 'full',
-        WCU_CONTROL_DIR: controlDir,
-        WCU_ALLOWED_FILE_ROOTS: allowedDir,
-        WCU_ARTIFACT_ALLOWED_ROOTS: allowedDir,
-        WCU_HARNESS_METRICS: metricsFile,
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_LANE: 'on',
+        DSHCW_TOOL_MODE: 'full',
+        DSHCW_CONTROL_DIR: controlDir,
+        DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+        DSHCW_ARTIFACT_ALLOWED_ROOTS: allowedDir,
+        DSHCW_HARNESS_METRICS: metricsFile,
       },
     });
     await client.init();
@@ -903,10 +903,10 @@ await import('./server.mjs');
       assert.equal(badPdf.isError, true, 'print_to_pdf must reject non-.pdf / executable path');
       const envVarPdf = await client.call(PFX + 'tools', { operation: 'print_to_pdf', browserTab: 't1', outputPath: '%TEMP%\\escaped.pdf' });
       assert.equal(envVarPdf.isError, true, 'print_to_pdf must reject unexpanded %VAR% placeholders');
-      assert.match(envVarPdf.content[0].text, /WCU_POLICY_DENIED/);
+      assert.match(envVarPdf.content[0].text, /DSHCW_POLICY_DENIED/);
       const quotedPdf = await client.call(PFX + 'tools', { operation: 'print_to_pdf', browserTab: 't1', outputPath: `"${path.join(allowedDir, 'quoted.pdf')}"` });
       assert.equal(quotedPdf.isError, true, 'print_to_pdf must reject surrounding quotes');
-      assert.match(quotedPdf.content[0].text, /WCU_POLICY_DENIED/);
+      assert.match(quotedPdf.content[0].text, /DSHCW_POLICY_DENIED/);
       const missingTabPdf = await client.call(PFX + 'tools', { operation: 'print_to_pdf', browserTab: 't_null', outputPath: path.join(allowedDir, 'missing.pdf') });
       assert.equal(missingTabPdf.isError, true, 'print_to_pdf must reject !tab');
       assert.ok(missingTabPdf.content[0].text.includes('BROWSER_TAB_NOT_FOUND'), `expected BROWSER_TAB_NOT_FOUND, got ${missingTabPdf.content[0].text}`);
@@ -1009,7 +1009,7 @@ await import('./server.mjs');
       });
       assert.equal(parWithExpect.isError, true, 'parallel:true must reject step.expectEffect');
 
-      // 4c. R3 P0-1: Untainted deferred-origin browser session secret egress MUST block with WCU_APPROVAL_REQUIRED + pendingSafetyChecks (0 dispatch)
+      // 4c. R3 P0-1: Untainted deferred-origin browser session secret egress MUST block with DSHCW_APPROVAL_REQUIRED + pendingSafetyChecks (0 dispatch)
       const writesBeforeDeferred = JSON.parse(await readFile(metricsFile, 'utf8')).writeCalls;
       const deferredSecretRes = await client.call(PFX + 'set_value', {
         browserTab: 't_deferred',
@@ -1017,7 +1017,7 @@ await import('./server.mjs');
         value: 'token=ghp_1234567890abcdef1234567890abcdef1234',
       });
       assert.equal(deferredSecretRes.isError, true, 'untainted deferred-origin secret egress MUST be blocked');
-      assert.match(deferredSecretRes.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(deferredSecretRes.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
       assert.ok(!deferredSecretRes.content[0].text.includes('ghp_1234567890abcdef1234567890abcdef1234'), 'secret plaintext must never leak in error');
       const deferredErrV7 = deferredSecretRes.content.length >= 2 ? JSON.parse(deferredSecretRes.content[1].text) : null;
       assert.ok(deferredErrV7?.pendingSafetyChecks?.some(c => c.code === SECRET_EGRESS_CODE), `expected SECRET_EGRESS pendingSafetyChecks, got ${JSON.stringify(deferredErrV7)}`);
@@ -1180,7 +1180,7 @@ await import('./server.mjs');
     // 5C. compiledPatterns 256 cap
     assert.equal(COMPILED_PATTERNS_MAX, 256);
     for (let i = 0; i < 320; i++) {
-      patternFor(`^wcu_iter5_pattern_${i}_[a-z]+$`);
+      patternFor(`^dshcw_iter5_pattern_${i}_[a-z]+$`);
     }
     assert.ok(getCompiledPatternsSize() <= 256, `compiledPatterns must stay <= 256, got ${getCompiledPatternsSize()}`);
 
@@ -1205,12 +1205,12 @@ await import('./server.mjs');
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
-        WCU_TOOL_MODE: 'full',
-        WCU_LEARNING_MODE: 'off',
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
+        DSHCW_TOOL_MODE: 'full',
+        DSHCW_LEARNING_MODE: 'off',
       },
     });
     await learnOffClient.init();
@@ -1281,17 +1281,17 @@ await import('./server.mjs');
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
-        WCU_BROWSER_LANE: 'on',
-        WCU_TOOL_MODE: 'full',
-        WCU_CONTROL_DIR: toctouCtrl,
-        WCU_ALLOWED_FILE_ROOTS: toctouAllowed,
-        WCU_ARTIFACT_ALLOWED_ROOTS: toctouAllowed,
-        WCU_TOCTOU_SWAP_DIR: toctouSub,
-        WCU_TOCTOU_ESCAPE_TARGET: toctouEscape,
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
+        DSHCW_BROWSER_LANE: 'on',
+        DSHCW_TOOL_MODE: 'full',
+        DSHCW_CONTROL_DIR: toctouCtrl,
+        DSHCW_ALLOWED_FILE_ROOTS: toctouAllowed,
+        DSHCW_ARTIFACT_ALLOWED_ROOTS: toctouAllowed,
+        DSHCW_TOCTOU_SWAP_DIR: toctouSub,
+        DSHCW_TOCTOU_ESCAPE_TARGET: toctouEscape,
       },
     });
     await toctouClient.init();
@@ -1302,7 +1302,7 @@ await import('./server.mjs');
         outputPath: toctouPdfPath,
       });
       assert.equal(toctouRes.isError, true, 'print_to_pdf TOCTOU junction swap MUST fail closed');
-      assert.match(toctouRes.content[0].text, /WCU_POLICY_DENIED/);
+      assert.match(toctouRes.content[0].text, /DSHCW_POLICY_DENIED/);
       assert.equal(existsSync(path.join(toctouEscape, 'toctou.pdf')), false, 'NO PDF bytes may ever be written outside allowedRoots');
     } finally {
       await stopClient(toctouClient);
@@ -1320,7 +1320,7 @@ await import('./server.mjs');
     });
     assert.throws(
       () => expandArtifactArgs('set_value', { elementId: 'uia:e1', windowTitle: 'Book1.xlsx - Excel', value: textFormulaSnp.ref }, { traceScope: { sessionId: 'sess-g6' } }),
-      /WCU_APPROVAL_REQUIRED.*formula/i,
+      /DSHCW_APPROVAL_REQUIRED.*formula/i,
       'format:text snippet with formula cell targeting Excel must be caught via detectSpreadsheetFormulaInjection().formulaInjectionRisk',
     );
     bridge6.clearSessionSnippets('sess-g6');
@@ -1393,18 +1393,18 @@ await import('./server.mjs');
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
-        WCU_TOOL_MODE: 'full',
-        WCU_CONTROL_DIR: d6Ctrl,
-        WCU_ALLOWED_FILE_ROOTS: d6Allowed,
-        WCU_ARTIFACT_ALLOWED_ROOTS: d6Allowed,
-        WCU_MOCK_STATE_FILE: d6StateFile,
-        WCU_MOCK_LOG_FILE: d6LogFile,
-        WCU_APPROVAL_SECRET: d6ApprovalSecret,
-        WCU_APPROVAL_LEDGER: d6ApprovalLedger,
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
+        DSHCW_TOOL_MODE: 'full',
+        DSHCW_CONTROL_DIR: d6Ctrl,
+        DSHCW_ALLOWED_FILE_ROOTS: d6Allowed,
+        DSHCW_ARTIFACT_ALLOWED_ROOTS: d6Allowed,
+        DSHCW_MOCK_STATE_FILE: d6StateFile,
+        DSHCW_MOCK_LOG_FILE: d6LogFile,
+        DSHCW_APPROVAL_SECRET: d6ApprovalSecret,
+        DSHCW_APPROVAL_LEDGER: d6ApprovalLedger,
       },
     });
     await d6Client.init();
@@ -1444,7 +1444,7 @@ await import('./server.mjs');
       assert.deepEqual(preFailBatch.batchContinuation?.committedWriteIndices, [1], 'R3 P1-2: preconditionFailed step 2 must NOT be in committedWriteIndices');
       assert.deepEqual(preFailBatch.batchContinuation?.doNotReplayIndices, [1], 'R3 P1-2: preconditionFailed step 2 must NOT be in doNotReplayIndices');
 
-      // R3 P0-1: Desktop untainted session drag / set_value secret egress targeting WeChat MUST block with WCU_APPROVAL_REQUIRED + pendingSafetyChecks (0 dispatch)
+      // R3 P0-1: Desktop untainted session drag / set_value secret egress targeting WeChat MUST block with DSHCW_APPROVAL_REQUIRED + pendingSafetyChecks (0 dispatch)
       await d6Client.call(PFX + 'list_windows', {});
       const logBeforeWechat = (await readJsonLines(d6LogFile)).length;
       const wechatSecret = await d6Client.call(PFX + 'type_text', {
@@ -1452,7 +1452,7 @@ await import('./server.mjs');
         text: 'key=AKIAIOSFODNN7EXAMPLE1234',
       });
       assert.equal(wechatSecret.isError, true, 'desktop secret egress to WeChat must be blocked');
-      assert.match(wechatSecret.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(wechatSecret.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
       const wechatErrV7 = wechatSecret.content.length >= 2 ? JSON.parse(wechatSecret.content[1].text) : null;
       assert.ok(wechatErrV7?.pendingSafetyChecks?.some(c => c.code === SECRET_EGRESS_CODE), `expected SECRET_EGRESS check, got ${JSON.stringify(wechatErrV7)}`);
       const logAfterWechat = (await readJsonLines(d6LogFile)).length;
@@ -1496,7 +1496,7 @@ const snp = br.registerSnippet({
   tainted: true,
 });
 import { writeFileSync } from 'node:fs';
-writeFileSync(process.env.WCU_SNP_REF_OUT, snp.ref, 'utf8');
+writeFileSync(process.env.DSHCW_SNP_REF_OUT, snp.ref, 'utf8');
 `;
     await writeFile(batchSnpEntryPath, batchSnpWrapper, 'utf8');
     const snpRefOutFile = path.join(batchSnpDir, 'snp-ref.txt');
@@ -1504,17 +1504,17 @@ writeFileSync(process.env.WCU_SNP_REF_OUT, snp.ref, 'utf8');
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_TEST_NO_TAKEOVER: '1',
-        WCU_INDICATOR: '0',
-        WCU_BIDI_OFFLINE: '1',
-        WCU_TOOL_MODE: 'full',
-        WCU_CONTROL_DIR: batchSnpCtrl,
-        WCU_MOCK_STATE_FILE: d6StateFile,
-        WCU_MOCK_LOG_FILE: d6LogFile,
-        WCU_APPROVAL_SECRET: batchSnpSecret,
-        WCU_APPROVAL_LEDGER: batchSnpLedger,
-        WCU_SNP_REF_OUT: snpRefOutFile,
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_TEST_NO_TAKEOVER: '1',
+        DSHCW_INDICATOR: '0',
+        DSHCW_BIDI_OFFLINE: '1',
+        DSHCW_TOOL_MODE: 'full',
+        DSHCW_CONTROL_DIR: batchSnpCtrl,
+        DSHCW_MOCK_STATE_FILE: d6StateFile,
+        DSHCW_MOCK_LOG_FILE: d6LogFile,
+        DSHCW_APPROVAL_SECRET: batchSnpSecret,
+        DSHCW_APPROVAL_LEDGER: batchSnpLedger,
+        DSHCW_SNP_REF_OUT: snpRefOutFile,
       },
     });
     await snpClient.init();
@@ -1535,11 +1535,11 @@ writeFileSync(process.env.WCU_SNP_REF_OUT, snp.ref, 'utf8');
       const grant = mintGrant(PFX + 'batch', batchArgsForGrant, batchSnpSecret, { desktopActions: [] }, 60000);
       const inBatchFormulaRes = await snpClient.call(PFX + 'batch', {
         ...batchArgsForGrant,
-        _wcuTraceScope: signedScope,
-        _wcuApproval: grant,
+        _dshcwTraceScope: signedScope,
+        _dshcwApproval: grant,
       });
       assert.equal(inBatchFormulaRes.isError, true, 'R3 P1-3: in-batch suppliedApproval snippet formula injection MUST be blocked via merged top-level windowTitle');
-      assert.match(inBatchFormulaRes.content[0].text, /WCU_APPROVAL_REQUIRED.*formula/i);
+      assert.match(inBatchFormulaRes.content[0].text, /DSHCW_APPROVAL_REQUIRED.*formula/i);
     } finally {
       await stopClient(snpClient);
     }
@@ -1557,9 +1557,9 @@ writeFileSync(process.env.WCU_SNP_REF_OUT, snp.ref, 'utf8');
 
   console.log(JSON.stringify({ passed: true, suite: 'v7-iter5-w16-server-ultra', results }, null, 2));
 } finally {
-  if (prevCasesDir === undefined) delete process.env.WCU_CASES_DIR;
-  else process.env.WCU_CASES_DIR = prevCasesDir;
-  if (prevDataDir === undefined) delete process.env.WCU_DATA_DIR;
-  else process.env.WCU_DATA_DIR = prevDataDir;
+  if (prevCasesDir === undefined) delete process.env.DSHCW_CASES_DIR;
+  else process.env.DSHCW_CASES_DIR = prevCasesDir;
+  if (prevDataDir === undefined) delete process.env.DSHCW_DATA_DIR;
+  else process.env.DSHCW_DATA_DIR = prevDataDir;
   await rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
 }

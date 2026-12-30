@@ -35,7 +35,7 @@ export const WSL2_MIRRORED_CONFIG_SNIPPET = '[wsl2]\nnetworkingMode=mirrored';
 export const WSL2_EXTENSION_PIPE_BOUNDARY =
   'Windows browser extensions communicate over a Windows Named Pipe (\\\\.\\pipe\\...) hosted by Native Messaging Host, which cannot cross the WSL2 VM kernel boundary into Linux processes. In WSL2, use a Linux browser via WSLg/headless, enable networkingMode=mirrored with Windows browser remote debugging (127.0.0.1), or run DSH Desktop natively on Windows for extension mode.';
 
-export const DOCTOR_ROUTE = '/dsh-computer-use-win/api/doctor';
+export const DOCTOR_ROUTE = '/dsh-control-windows/api/doctor';
 export const EXPECTED_NATIVE_DLL_HELPERS = Object.freeze(['native', 'ocr', 'clipboard', 'takeover']);
 export const DEFAULT_NATIVE_MANIFEST_DIR = fileURLToPath(new URL('../scripts/native', import.meta.url));
 
@@ -161,17 +161,17 @@ export const DOCTOR_FIX_ACTION_META = Object.freeze({
     idempotent: true,
     requiresBrowserId: false,
     requiresConfirm: true,
-    summary: '经确认后仅将 CUWin 数据目录 NTFS 权限收紧为当前用户、SYSTEM 与 Administrators（绝不改动父目录）',
-    summaryEn: 'After confirmation, reset NTFS permissions only on the CUWin data folder to current user, SYSTEM, and Administrators (never modifies parent folders)',
-    fallbackHint: '当前宿主未注册数据目录权限重设处理器；请按 README [WCU-ACL] 使用 icacls 仅收紧 CUWin 自身数据目录权限（勿修改父目录 AppData/用户目录）',
-    fallbackHintEn: 'Storage ACL reset handler is unavailable in this host. Follow README [WCU-ACL] to tighten only the CUWin data folder with icacls (never modify parent AppData/profile folders).',
+    summary: '经确认后仅将 DshControlPcWin 数据目录 NTFS 权限收紧为当前用户、SYSTEM 与 Administrators（绝不改动父目录）',
+    summaryEn: 'After confirmation, reset NTFS permissions only on the DshControlPcWin data folder to current user, SYSTEM, and Administrators (never modifies parent folders)',
+    fallbackHint: '当前宿主未注册数据目录权限重设处理器；请按 README [DSHCW-ACL] 使用 icacls 仅收紧 DshControlPcWin 自身数据目录权限（勿修改父目录 AppData/用户目录）',
+    fallbackHintEn: 'Storage ACL reset handler is unavailable in this host. Follow README [DSHCW-ACL] to tighten only the DshControlPcWin data folder with icacls (never modify parent AppData/profile folders).',
     manualSteps: Object.freeze([
-      '确认 CUWin 数据目录归属当前用户或本机管理员，且不包含符号链接/目录联接',
-      '按 README [WCU-ACL] 仅对 CUWin 数据目录收紧 NTFS 权限（勿改 AppData/用户目录），再点击「重新检查」',
+      '确认 DshControlPcWin 数据目录归属当前用户或本机管理员，且不包含符号链接/目录联接',
+      '按 README [DSHCW-ACL] 仅对 DshControlPcWin 数据目录收紧 NTFS 权限（勿改 AppData/用户目录），再点击「重新检查」',
     ]),
     manualStepsEn: Object.freeze([
-      'Verify the CUWin data folder is owned by your account or local Administrators and contains no symlink/junction',
-      'Tighten NTFS permissions only on the CUWin data folder per README [WCU-ACL] (never parent AppData/profile folders), then click "Recheck"',
+      'Verify the DshControlPcWin data folder is owned by your account or local Administrators and contains no symlink/junction',
+      'Tighten NTFS permissions only on the DshControlPcWin data folder per README [DSHCW-ACL] (never parent AppData/profile folders), then click "Recheck"',
     ]),
   }),
   register_custom_browser: Object.freeze({
@@ -213,11 +213,11 @@ export const DOCTOR_FIX_ACTION_META = Object.freeze({
     fallbackHintEn: 'Open the browser extension install instructions in plugin settings and verify the extension is enabled in your browser.',
     manualSteps: Object.freeze([
       '在插件设置页打开「查看安装方法」',
-      '在浏览器扩展管理页启用「Computer Use Win 浏览器连接扩展」并打开一个普通网页标签页',
+      '在浏览器扩展管理页启用「dsh-control-windows 浏览器连接扩展」并打开一个普通网页标签页',
     ]),
     manualStepsEn: Object.freeze([
       'Open the browser extension install instructions in plugin settings',
-      'Enable Computer Use Win Browser Connector in your browser extensions and open a regular web tab',
+      'Enable dsh-control-windows Browser Connector in your browser extensions and open a regular web tab',
     ]),
   }),
   open_store: Object.freeze({
@@ -232,8 +232,8 @@ export const DOCTOR_FIX_ACTION_META = Object.freeze({
     requiresBrowserId: false,
     summary: '打开官方扩展商店或本地加载说明',
     summaryEn: 'Open the official extension store or unpacked installation instructions',
-    fallbackHint: '请在插件设置页通过商店链接或本地加载说明安装 Computer Use Win 浏览器连接扩展',
-    fallbackHintEn: 'Install Computer Use Win Browser Connector via the store link or unpacked folder instructions in settings.',
+    fallbackHint: '请在插件设置页通过商店链接或本地加载说明安装 dsh-control-windows 浏览器连接扩展',
+    fallbackHintEn: 'Install dsh-control-windows Browser Connector via the store link or unpacked folder instructions in settings.',
     manualSteps: Object.freeze([
       '从插件设置页获取 Chrome / Edge / Firefox 扩展商店安装入口',
       '安装完成后固定工具栏图标并重新检查',
@@ -503,8 +503,8 @@ export function inspectStorageRootAcl({
         { path: path.join(hostDir, 'host.mjs'), label: 'browser-host\\host.mjs' },
         { path: path.join(hostDir, 'host.cmd'), label: 'browser-host\\host.cmd' },
         { path: path.join(hostDir, 'host-config.json'), label: 'browser-host\\host-config.json' },
-        { path: path.join(hostDir, 'com.dsh.computer_use.json'), label: 'browser-host\\com.dsh.computer_use.json' },
-        { path: path.join(hostDir, 'com.dsh.computer_use.firefox.json'), label: 'browser-host\\com.dsh.computer_use.firefox.json' },
+        { path: path.join(hostDir, 'com.dsh.control_windows.json'), label: 'browser-host\\com.dsh.control_windows.json' },
+        { path: path.join(hostDir, 'com.dsh.control_windows.firefox.json'), label: 'browser-host\\com.dsh.control_windows.firefox.json' },
         { path: path.join(unresolvedRoot, 'browser-extension'), label: 'browser-extension' },
         { path: path.join(unresolvedRoot, 'browser-extension-firefox'), label: 'browser-extension-firefox' },
       ];
@@ -658,7 +658,7 @@ export function inspectNativeDllManifest({
       }
     }
     try {
-      const expectedDllSet = new Set(EXPECTED_NATIVE_DLL_HELPERS.map((name) => `wcu-${name}-netfx.dll`));
+      const expectedDllSet = new Set(EXPECTED_NATIVE_DLL_HELPERS.map((name) => `dshcw-${name}-netfx.dll`));
       for (const entryName of readdir(dir)) {
         if (/\.dll$/i.test(String(entryName)) && !expectedDllSet.has(String(entryName))) {
           unexpected.push(String(entryName));
@@ -668,7 +668,7 @@ export function inspectNativeDllManifest({
     } catch {}
 
     for (const name of EXPECTED_NATIVE_DLL_HELPERS) {
-      const expectedFile = `wcu-${name}-netfx.dll`;
+      const expectedFile = `dshcw-${name}-netfx.dll`;
       const entry = rawHelpers[name];
       if (!entry || typeof entry !== 'object') {
         missing.push(expectedFile);
@@ -910,7 +910,7 @@ function normalizeStorageAclDiag(raw, redact) {
     raw.reparsePoint === true ||
     raw.unresolvedRootReparsePoint === true ||
     rawCode === 'STORAGE_REPARSE_POINT_DENIED' ||
-    rawCode === 'WCU_STORAGE_REPARSE_POINT' ||
+    rawCode === 'DSHCW_STORAGE_REPARSE_POINT' ||
     parsedRule?.kind === 'reparse_point' ||
     reparseTargets.length > 0 ||
     issues.some((i) => i.reason === 'reparse_point'),
@@ -927,7 +927,7 @@ function normalizeStorageAclDiag(raw, redact) {
     !reparsePoint && (
       (parsedRule && (parsedRule.kind === 'allow_rule' || parsedRule.kind === 'owner')) ||
       issues.some((i) => i.reason === 'acl_error' || i.reason === 'allow_rule' || i.reason === 'owner') ||
-      ((rawCode === 'STORAGE_ACL_DENIED' || rawCode === 'WCU_STORAGE_ACL_DENIED') && !hasOnlyNonAclCheckIssues)
+      ((rawCode === 'STORAGE_ACL_DENIED' || rawCode === 'DSHCW_STORAGE_ACL_DENIED') && !hasOnlyNonAclCheckIssues)
     ),
   );
   let resolvedCode = 'OK';
@@ -1045,14 +1045,14 @@ function evaluateLayer1DesktopBackend(raw, redact, context = {}) {
   const vmConfigured = vmMode ? (vmCredentialOk && !vmMissingTarget) : (raw.vmConfigured !== false);
   const guestLocked = raw.guestLocked === true
     || raw.vmGuestLocked === true
-    || raw.lastErrorCode === 'WCU_HYPERV_DESKTOP_LOCKED';
+    || raw.lastErrorCode === 'DSHCW_HYPERV_DESKTOP_LOCKED';
   const rawErrorText = typeof raw.error === 'string'
     ? raw.error
     : (typeof raw.lastError === 'string' ? raw.lastError : '');
   const smartAppControlBlocked = raw.smartAppControlBlocked === true
     || raw.nativeDllBlocked === true
     || Number(raw.win32Error) === 4551
-    || raw.lastErrorCode === 'WCU_SMART_APP_CONTROL_BLOCKED'
+    || raw.lastErrorCode === 'DSHCW_SMART_APP_CONTROL_BLOCKED'
     || SMART_APP_CONTROL_RE.test(rawErrorText);
   const hibernated = raw.hibernated === true;
   const lastInterception = sanitizeInterception(
@@ -1131,8 +1131,8 @@ function evaluateLayer1DesktopBackend(raw, redact, context = {}) {
     let l1AclDetail;
     if (layer1Acl.reparsePoint) {
       l1AclDetail = isEn
-        ? `Private NTFS folder required (no ReparsePoint/junction allowed on ${layer1Acl.reparseTargets?.join(', ') || 'root'}). See README [WCU-ACL].`
-        : `必须使用私有 NTFS 目录（禁止在 ${layer1Acl.reparseTargets?.join(', ') || 'root'} 上使用重解析点/目录联接），详见 README [WCU-ACL]`;
+        ? `Private NTFS folder required (no ReparsePoint/junction allowed on ${layer1Acl.reparseTargets?.join(', ') || 'root'}). See README [DSHCW-ACL].`
+        : `必须使用私有 NTFS 目录（禁止在 ${layer1Acl.reparseTargets?.join(', ') || 'root'} 上使用重解析点/目录联接），详见 README [DSHCW-ACL]`;
     } else if (l1RuleHint?.kind === 'owner') {
       l1AclDetail = formatAclRuleHintText(l1RuleHint, { isEn });
     } else if (l1RuleHint?.kind === 'allow_rule') {
@@ -1141,12 +1141,12 @@ function evaluateLayer1DesktopBackend(raw, redact, context = {}) {
       const rightsPart = l1RuleHint.rights ? (isEn ? ` (${l1RuleHint.rights})` : `（权限：${l1RuleHint.rights}）`) : '';
       const srcZh = l1RuleHint.ruleSource === 'inherited' ? '继承' : '显式';
       l1AclDetail = isEn
-        ? `Detected ${l1RuleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. Tighten permissions on the data directory or use a private NTFS folder per README [WCU-ACL].`
-        : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。请收紧数据目录权限或改用私有 NTFS 目录，详见 README [WCU-ACL]。`;
+        ? `Detected ${l1RuleHint.ruleSource} Allow rule on ${target} for ${principalDesc}${rightsPart}. Tighten permissions on the data directory or use a private NTFS folder per README [DSHCW-ACL].`
+        : `检测到 ${target} 存在${srcZh} Allow 规则：${principalDesc}${rightsPart}。请收紧数据目录权限或改用私有 NTFS 目录，详见 README [DSHCW-ACL]。`;
     } else {
       l1AclDetail = isEn
-        ? 'The data directory failed private NTFS ACL verification (must be owned by your account or local Administrators without untrusted Allow rules). Inspect permissions or move data to a private NTFS folder per README [WCU-ACL].'
-        : '数据目录未通过私有 NTFS ACL 权限校验（须归属当前账户或本机管理员，且不能对非受信任账户或用户组开放访问权限）。请核对目录权限或迁至私有 NTFS 目录，详见 README [WCU-ACL]。';
+        ? 'The data directory failed private NTFS ACL verification (must be owned by your account or local Administrators without untrusted Allow rules). Inspect permissions or move data to a private NTFS folder per README [DSHCW-ACL].'
+        : '数据目录未通过私有 NTFS ACL 权限校验（须归属当前账户或本机管理员，且不能对非受信任账户或用户组开放访问权限）。请核对目录权限或迁至私有 NTFS 目录，详见 README [DSHCW-ACL]。';
     }
     return {
       id: 'desktop_backend',
@@ -1295,13 +1295,13 @@ function evaluateLayer1DesktopBackend(raw, redact, context = {}) {
       label,
       index: 1,
       status: 'error',
-      code: 'WCU_HYPERV_DESKTOP_LOCKED',
+      code: 'DSHCW_HYPERV_DESKTOP_LOCKED',
       summary: isEn
         ? 'VM guest desktop is locked; cannot capture or send input'
         : '虚拟机客机桌面已锁屏，无法截屏或发送输入',
       detail: isEn
-        ? `Backend ${vmBackend}${vmTarget ? ` (${vmTarget})` : ''} detected a locked/secure guest desktop (WCU_HYPERV_DESKTOP_LOCKED). Unlock and sign into the VM desktop, then recheck.`
-        : `后端 ${vmBackend}${vmTarget ? `（${vmTarget}）` : ''} 检测到客机处于锁屏/安全桌面（WCU_HYPERV_DESKTOP_LOCKED）；请先在虚拟机窗口中解锁并登录桌面后重新检查`,
+        ? `Backend ${vmBackend}${vmTarget ? ` (${vmTarget})` : ''} detected a locked/secure guest desktop (DSHCW_HYPERV_DESKTOP_LOCKED). Unlock and sign into the VM desktop, then recheck.`
+        : `后端 ${vmBackend}${vmTarget ? `（${vmTarget}）` : ''} 检测到客机处于锁屏/安全桌面（DSHCW_HYPERV_DESKTOP_LOCKED）；请先在虚拟机窗口中解锁并登录桌面后重新检查`,
       remediation: isEn
         ? 'Unlock and sign into the guest VM window, then click "Recheck" (consider disabling idle screen lock inside the guest).'
         : '在虚拟机窗口中解锁登录桌面后重新检查，建议同时关闭客机空闲自动锁屏',
@@ -1488,7 +1488,7 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
     hostReason === 'reparse_point' ||
     nativeHostIssue === 'reparse-point' ||
     listener.reason === 'storage_reparse_point' ||
-    listenerErrorCode === 'WCU_STORAGE_REPARSE_POINT' ||
+    listenerErrorCode === 'DSHCW_STORAGE_REPARSE_POINT' ||
     reparseHintFromRule ||
     textClassified?.kind === 'reparse_point',
   );
@@ -1498,7 +1498,7 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
       nativeHostIssue === 'acl-failed' ||
       (parsedAclRuleHint && (parsedAclRuleHint.kind === 'allow_rule' || parsedAclRuleHint.kind === 'owner')) ||
       textClassified?.kind === 'acl_violation' ||
-      (listener.reason === 'storage_untrusted' && listenerErrorCode === 'WCU_STORAGE_ACL_DENIED')
+      (listener.reason === 'storage_untrusted' && listenerErrorCode === 'DSHCW_STORAGE_ACL_DENIED')
     ),
   );
   const hasExplicitAclFaultSignal = hasConfirmedReparseSignal || hasConfirmedAclViolationSignal;
@@ -1508,15 +1508,15 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
       nativeHostIssue === 'acl-check-failed' ||
       listener.reason === 'storage_check_failed' ||
       listener.reason === 'storage_untrusted' ||
-      (aclErrorText && /\[WCU-STORAGE-CHECK:/i.test(aclErrorText) && textClassified?.kind === 'check_failed') ||
+      (aclErrorText && /\[DSHCW-STORAGE-CHECK:/i.test(aclErrorText) && textClassified?.kind === 'check_failed') ||
       (listenerState === 'error' && textClassified?.kind === 'check_failed' && textClassified.category !== 'unknown')
     ),
   );
   const explicitCheckSubcode = explicitStorageAclIsCheckFailed
     ? (explicitStorageAclNorm.issues?.some((i) => i.reason === 'not_a_directory')
-      ? 'WCU_STORAGE_PATH_NOT_DIRECTORY'
+      ? 'DSHCW_STORAGE_PATH_NOT_DIRECTORY'
       : (explicitStorageAclNorm.issues?.some((i) => i.reason === 'acl_unreadable')
-        ? 'WCU_STORAGE_CHECK_ACCESS_DENIED'
+        ? 'DSHCW_STORAGE_CHECK_ACCESS_DENIED'
         : null))
     : null;
   const storageCheckErrorCode = hasStorageCheckFailedSignal
@@ -1527,7 +1527,7 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
         : (explicitCheckSubcode
           || (textClassified?.kind === 'check_failed' && STORAGE_CHECK_ERROR_CODES.includes(textClassified.errorCode)
             ? textClassified.errorCode
-            : 'WCU_STORAGE_CHECK_ERROR'))))
+            : 'DSHCW_STORAGE_CHECK_ERROR'))))
     : null;
   const synthesizedReparseTarget = reparseHintFromRule && parsedAclRuleHint?.target
     ? parsedAclRuleHint.target
@@ -1666,8 +1666,8 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
             ? `Browser bridge registration blocked: extension storage contains a Windows ReparsePoint (${targetsLabel})`
             : `浏览器桥接注册被拒：扩展存储目录包含 Windows 重解析点（${targetsLabel}）`),
         detail: isEn
-          ? `Blocked registering com.dsh.computer_use. Use a private NTFS folder for DSH data; reparse point / junction is not allowed on ${targetsLabel} (R1 P2-4 / [WCU-ACL]).`
-          : `已拒绝注册 com.dsh.computer_use。请将 DSH 数据目录置于私有 NTFS 目录中，禁止在 ${targetsLabel} 上使用目录联接或符号链接（R1 P2-4 / [WCU-ACL]）`,
+          ? `Blocked registering com.dsh.control_windows. Use a private NTFS folder for DSH data; reparse point / junction is not allowed on ${targetsLabel} (R1 P2-4 / [DSHCW-ACL]).`
+          : `已拒绝注册 com.dsh.control_windows。请将 DSH 数据目录置于私有 NTFS 目录中，禁止在 ${targetsLabel} 上使用目录联接或符号链接（R1 P2-4 / [DSHCW-ACL]）`,
         facts,
         fix: { action: 'repair_native_host', labelKey: 'doctorFixNativeHost' },
         askDshPromptKey: 'doctorAskDshReparse',
@@ -1677,11 +1677,11 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
     const isOwnerMismatch = ruleHint?.kind === 'owner' || textClassified?.category === 'acl_owner';
     const aclDetail = formatAclRuleHintText(ruleHint, { isEn }) || (isOwnerMismatch
       ? (isEn
-        ? 'The CUWin data folder is not owned by your account or local Administrators. Change folder ownership manually or move DSH data to a private NTFS folder per README [WCU-ACL].'
-        : 'CUWin 数据目录的所有者不是当前账户或本机管理员。出于安全限制无法一键重设，请手动核对目录归属或迁至私有 NTFS 目录，详见 README [WCU-ACL]。')
+        ? 'The DshControlPcWin data folder is not owned by your account or local Administrators. Change folder ownership manually or move DSH data to a private NTFS folder per README [DSHCW-ACL].'
+        : 'DshControlPcWin 数据目录的所有者不是当前账户或本机管理员。出于安全限制无法一键重设，请手动核对目录归属或迁至私有 NTFS 目录，详见 README [DSHCW-ACL]。')
       : (isEn
-        ? 'The CUWin data folder grants access to an untrusted Windows account/group or is not owned by your account/Administrators. Click "Reset folder permissions" to tighten it, or see README [WCU-ACL] (existing ACLs are never auto-modified without confirmation).'
-        : 'CUWin 数据目录对非受信任账户或用户组开放了访问权限，或所有者不是当前用户/管理员。可点击「重设数据目录权限」确认收紧，或详见 README [WCU-ACL]（未经确认不会自动修改已有目录权限）。'));
+        ? 'The DshControlPcWin data folder grants access to an untrusted Windows account/group or is not owned by your account/Administrators. Click "Reset folder permissions" to tighten it, or see README [DSHCW-ACL] (existing ACLs are never auto-modified without confirmation).'
+        : 'DshControlPcWin 数据目录对非受信任账户或用户组开放了访问权限，或所有者不是当前用户/管理员。可点击「重设数据目录权限」确认收紧，或详见 README [DSHCW-ACL]（未经确认不会自动修改已有目录权限）。'));
     return {
       id: 'extension_pipe',
       label,
@@ -1690,8 +1690,8 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
       healthy: false,
       code: 'STORAGE_ACL_DENIED',
       summary: isEn
-        ? 'Browser bridge registration (com.dsh.computer_use) blocked: extension storage NTFS ACL check failed'
-        : '浏览器桥接注册（com.dsh.computer_use）被拒：扩展存储目录 NTFS ACL 权限校验未通过',
+        ? 'Browser bridge registration (com.dsh.control_windows) blocked: extension storage NTFS ACL check failed'
+        : '浏览器桥接注册（com.dsh.control_windows）被拒：扩展存储目录 NTFS ACL 权限校验未通过',
       detail: aclDetail,
       facts,
       fix: { action: 'repair_native_host', labelKey: 'doctorFixNativeHost' },
@@ -1761,23 +1761,23 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
   }
   if (hasStorageCheckFailedSignal) {
     let checkFailedDetail;
-    if (storageCheckErrorCode === 'WCU_STORAGE_CHECK_CONCURRENT') {
+    if (storageCheckErrorCode === 'DSHCW_STORAGE_CHECK_CONCURRENT') {
       checkFailedDetail = isEn
         ? 'The extension storage folder was being updated concurrently while security verification ran, so the local connection service did not start. Folder permissions were not confirmed invalid—do not reset permissions; click "Repair local connection config" or reopen the client, then refresh.'
         : '安全校验期间扩展存储目录正在并发更新，导致本地连接服务未启动。尚未确认目录权限异常，请勿急于重设目录权限；可点击「修复本地连接配置」或重新打开客户端后再刷新。';
-    } else if (storageCheckErrorCode === 'WCU_STORAGE_CHECK_TIMEOUT') {
+    } else if (storageCheckErrorCode === 'DSHCW_STORAGE_CHECK_TIMEOUT') {
       checkFailedDetail = isEn
         ? 'Extension storage security verification timed out, so the local connection service did not start. Folder permissions were not confirmed invalid; click "Repair local connection config" or reopen the client, then refresh.'
         : '扩展存储目录安全校验超时，导致本地连接服务未启动。尚未确认目录权限异常；可点击「修复本地连接配置」或重新打开客户端后再刷新。';
-    } else if (storageCheckErrorCode === 'WCU_STORAGE_PATH_NOT_DIRECTORY') {
+    } else if (storageCheckErrorCode === 'DSHCW_STORAGE_PATH_NOT_DIRECTORY') {
       checkFailedDetail = isEn
         ? 'Expected a directory along the extension storage path, but found a non-directory entry. Inspect the data folder layout before retrying "Repair local connection config".'
         : '扩展存储路径中存在应为目录但实际为文件的条目，已停止启动本地连接服务。请先检查数据目录结构后再重试「修复本地连接配置」。';
-    } else if (storageCheckErrorCode === 'WCU_STORAGE_ROOT_VANISHED') {
+    } else if (storageCheckErrorCode === 'DSHCW_STORAGE_ROOT_VANISHED') {
       checkFailedDetail = isEn
         ? 'The extension storage root disappeared during security verification, so the local connection service did not start. Click "Repair local connection config" or reopen the client, then refresh.'
         : '安全校验期间扩展存储根目录突然消失，本地连接服务未启动。请点击「修复本地连接配置」或重新打开客户端后再刷新。';
-    } else if (storageCheckErrorCode === 'WCU_STORAGE_CHECK_ACCESS_DENIED') {
+    } else if (storageCheckErrorCode === 'DSHCW_STORAGE_CHECK_ACCESS_DENIED') {
       checkFailedDetail = isEn
         ? 'Could not read folder metadata or permissions during security verification, so the local connection service did not start. Verify account access to the data folder, then click "Repair local connection config" or reopen the client.'
         : '安全校验无法读取数据目录的元数据或权限信息，本地连接服务未启动。请确认当前账户可访问数据目录后，再点击「修复本地连接配置」或重新打开客户端。';
@@ -1971,11 +1971,11 @@ function evaluateLayer2ExtensionPipe(raw, redact, context = {}) {
       healthy: false,
       code: 'NATIVE_HOST_NOT_REGISTERED',
       summary: isEn
-        ? 'Browser bridge host not registered (com.dsh.computer_use)'
-        : '浏览器桥接宿主未注册（com.dsh.computer_use）',
+        ? 'Browser bridge host not registered (com.dsh.control_windows)'
+        : '浏览器桥接宿主未注册（com.dsh.control_windows）',
       detail: isEn
-        ? 'The local pipe is ready, but com.dsh.computer_use is not registered in the browser Native Messaging Host registry (or its manifest is missing). Click repair to re-register and inspect any permission error.'
-        : '本地管道已监听，但浏览器 Native Messaging Host（com.dsh.computer_use）尚未完成注册或清单缺失；点击修复以重新注册并检查目录权限原因',
+        ? 'The local pipe is ready, but com.dsh.control_windows is not registered in the browser Native Messaging Host registry (or its manifest is missing). Click repair to re-register and inspect any permission error.'
+        : '本地管道已监听，但浏览器 Native Messaging Host（com.dsh.control_windows）尚未完成注册或清单缺失；点击修复以重新注册并检查目录权限原因',
       facts: { ...facts, nativeHostRegistered: false },
       fix: { action: 'repair_native_host', labelKey: 'doctorFixNativeHost' },
       askDshPromptKey: 'doctorAskDshPipe',
@@ -2141,8 +2141,8 @@ function evaluateLayer3ExtensionConnection(raw, _redact, context = {}) {
       code: 'EXT_DISABLED',
       summary: isEn ? 'Browser extension is disabled' : '浏览器扩展已被停用',
       detail: isEn
-        ? 'Enable Computer Use Win Browser Connector on the browser extensions page.'
-        : '请在浏览器扩展页启用 Computer Use Win 浏览器连接扩展',
+        ? 'Enable dsh-control-windows Browser Connector on the browser extensions page.'
+        : '请在浏览器扩展页启用 dsh-control-windows 浏览器连接扩展',
       facts,
       fix: { action: 'open_extension_guide', labelKey: 'doctorOpenExtGuide' },
       askDshPromptKey: 'doctorAskDshExt',
@@ -2195,8 +2195,8 @@ function evaluateLayer3ExtensionConnection(raw, _redact, context = {}) {
         code: 'CUSTOM_PROFILE_EXT_MISSING',
         summary: isEn ? 'Extension not enabled in custom profile' : '自定义 Profile 中尚未启用扩展',
         detail: isEn
-          ? 'Enable Computer Use Win Browser Connector on the custom browser extensions page.'
-          : '请在自定义浏览器的扩展管理页面中启用 Computer Use Win 浏览器连接扩展',
+          ? 'Enable dsh-control-windows Browser Connector on the custom browser extensions page.'
+          : '请在自定义浏览器的扩展管理页面中启用 dsh-control-windows 浏览器连接扩展',
         facts,
         fix: { action: 'open_extension_guide', labelKey: 'doctorOpenExtGuide' },
         askDshPromptKey: 'doctorAskDshExt',
@@ -2562,7 +2562,7 @@ export async function evaluateWsl2Doctor({
     typeof safeDeps.resolveWindowsLocalAppData === 'function' ||
     safeDeps.execCmd ||
     safeDeps.execFile ||
-    String(safeEnv.WCU_WIN_LOCALAPPDATA ?? '').trim(),
+    String(safeEnv.DSHCW_WIN_LOCALAPPDATA ?? '').trim(),
   );
   let winLocalAppData = null;
   if (!bypassLocalAppDataCache && !isInjectedLocalAppData && cachedWslWinLocalAppData) {
@@ -3228,7 +3228,7 @@ const ENGLISH_CODE_SUMMARIES = Object.freeze({
   UIPI_ELEVATED_WINDOWS: 'Administrator windows detected',
   BRIDGE_RECONNECTING: 'Desktop control service reconnecting',
   VM_NOT_CONFIGURED: 'VM isolation mode not configured (missing target or credentials)',
-  WCU_HYPERV_DESKTOP_LOCKED: 'VM guest desktop is locked (cannot capture or send input)',
+  DSHCW_HYPERV_DESKTOP_LOCKED: 'VM guest desktop is locked (cannot capture or send input)',
   EXTENSION_DISABLED: 'Browser extension disabled',
   PIPE_ACCESS_DENIED: 'Local connection access denied',
   NATIVE_HOST_POLICY_BLOCKED: 'Native Host blocked by OS security policy',
@@ -3239,7 +3239,7 @@ const ENGLISH_CODE_SUMMARIES = Object.freeze({
   PIPE_IN_USE: 'Another DSH instance holds the extension connection',
   PIPE_STARTING: 'Local extension connection starting',
   PIPE_HANDSHAKE_WARN: 'Recent extension handshake failed',
-  NATIVE_HOST_NOT_REGISTERED: 'Browser bridge host not registered (com.dsh.computer_use)',
+  NATIVE_HOST_NOT_REGISTERED: 'Browser bridge host not registered (com.dsh.control_windows)',
   CUSTOM_PROFILE_UNREGISTERED: 'Custom/portable browser Native Host unregistered',
   EXT_DISABLED: 'Browser extension disabled in browser',
   EXT_NOT_INSTALLED: 'Browser extension not installed',
@@ -3256,7 +3256,7 @@ const ENGLISH_CODE_SUMMARIES = Object.freeze({
 });
 
 const CODE_REMEDIATION_HINTS = Object.freeze({
-  WCU_HYPERV_DESKTOP_LOCKED: Object.freeze({
+  DSHCW_HYPERV_DESKTOP_LOCKED: Object.freeze({
     zh: '在虚拟机窗口中解锁登录桌面后重新检查',
     en: 'Unlock the guest Windows desktop in the VM window and recheck',
   }),
@@ -3289,12 +3289,12 @@ const CODE_REMEDIATION_HINTS = Object.freeze({
     en: 'Check Windows 11 Smart App Control logs or install a signed release build',
   }),
   STORAGE_REPARSE_POINT_DENIED: Object.freeze({
-    zh: '将数据目录移至非联接/非符号链接的私有 NTFS 目录（移除 ReparsePoint，见 [WCU-ACL]）',
-    en: 'Move DSH data to a private non-ReparsePoint NTFS folder (remove junction/symlink; see [WCU-ACL])',
+    zh: '将数据目录移至非联接/非符号链接的私有 NTFS 目录（移除 ReparsePoint，见 [DSHCW-ACL]）',
+    en: 'Move DSH data to a private non-ReparsePoint NTFS folder (remove junction/symlink; see [DSHCW-ACL])',
   }),
   STORAGE_ACL_DENIED: Object.freeze({
-    zh: '收紧数据目录 NTFS 权限为仅当前用户与管理员可读写（见 [WCU-ACL]）',
-    en: 'Restrict DSH data folder NTFS ACLs to current user and Administrators only (see [WCU-ACL])',
+    zh: '收紧数据目录 NTFS 权限为仅当前用户与管理员可读写（见 [DSHCW-ACL]）',
+    en: 'Restrict DSH data folder NTFS ACLs to current user and Administrators only (see [DSHCW-ACL])',
   }),
   STORAGE_ACL_CHECK_FAILED: Object.freeze({
     zh: '存储安全校验未完成（未确认权限违规），请点击「修复本地连接配置」或重新打开客户端后刷新',
@@ -3480,7 +3480,7 @@ export function buildQuickTroubleshootSummary(
 
   const lines = isEn
     ? [
-      `### Computer Use Win Troubleshoot Summary (v${verClean} · Overall: ${overallTag})`,
+      `### dsh-control-windows Troubleshoot Summary (v${verClean} · Overall: ${overallTag})`,
       `- Env: ${osLabel} · WSL2=${wslLabel} · Mode=${modeLabel} · Privilege=${privLabel}`,
       `- Checked: ${checkedTime} · OK ${counts.ok} / Warn ${counts.warn} / Error ${counts.error}`,
       `- L1 Desktop service & permissions: [${statusTag(l1)}] ${safeCode(l1.code)} — ${layerSummaryText(l1)}`,
@@ -3491,7 +3491,7 @@ export function buildQuickTroubleshootSummary(
       `- Suggested Actions: ${actionsText}`,
     ]
     : [
-      `### Computer Use Win 排障摘要（v${verClean} · 总体：${overallTag}）`,
+      `### dsh-control-windows 排障摘要（v${verClean} · 总体：${overallTag}）`,
       `- 环境：${osLabel} · WSL2=${wslLabel} · 模式=${modeLabel} · 权限=${privLabel}`,
       `- 诊断：${checkedTime} · 正常 ${counts.ok} / 警告 ${counts.warn} / 异常 ${counts.error}`,
       `- L1 桌面服务与权限：[${statusTag(l1)}] ${safeCode(l1.code)} — ${layerSummaryText(l1)}`,

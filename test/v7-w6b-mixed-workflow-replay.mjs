@@ -55,9 +55,9 @@ function makeEnv(root) {
     ...process.env,
     DSH_HOME: root,
     LOCALAPPDATA: path.join(root, 'localappdata'),
-    WCU_EXPERIENCE_DIR: path.join(root, 'experience'),
-    WCU_TEST_CASE_DIR: path.join(root, 'workflows'),
-    WCU_CONTROL_DIR: path.join(root, 'control')
+    DSHCW_EXPERIENCE_DIR: path.join(root, 'experience'),
+    DSHCW_TEST_CASE_DIR: path.join(root, 'workflows'),
+    DSHCW_CONTROL_DIR: path.join(root, 'control')
   };
 }
 
@@ -70,7 +70,7 @@ async function callHttp(handler, method, body, { query = '' } = {}) {
     headers: {
       host: '127.0.0.1:4321',
       origin: 'http://127.0.0.1:4321',
-      'x-wcu-request': '1',
+      'x-dshcw-request': '1',
       ...(body !== undefined ? { 'content-type': 'application/json' } : {})
     },
     async *[Symbol.asyncIterator]() {
@@ -92,7 +92,7 @@ async function callHttp(handler, method, body, { query = '' } = {}) {
   return { status, json: raw ? JSON.parse(raw) : null, text: raw };
 }
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w6b-mixed-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w6b-mixed-'));
 
 try {
   // =========================================================================
@@ -102,7 +102,7 @@ try {
     const env = makeEnv(path.join(tmpRoot, 's1-mixed-e2e'));
     const downloadsDir = path.join(tmpRoot, 's1-downloads');
     await mkdir(downloadsDir, { recursive: true });
-    await mkdir(env.WCU_CONTROL_DIR, { recursive: true });
+    await mkdir(env.DSHCW_CONTROL_DIR, { recursive: true });
 
     const httpHandler = createWorkflowHttpHandler({
       env,
@@ -360,7 +360,7 @@ try {
 
     // 2A. Real artifact-bridge + executeMixedWorkflow end-to-end replay
     const bridge = createArtifactBridge({
-      controlDir: env.WCU_CONTROL_DIR,
+      controlDir: env.DSHCW_CONTROL_DIR,
       allowedRoots: [downloadsDir]
     });
     const xlsxFile = path.join(downloadsDir, 'order_991005.xlsx');
@@ -381,7 +381,7 @@ try {
     });
     assert.deepEqual(valRefRes.boundKeys, ['dept_filter', 'month_code']);
 
-    // Unapproved risky mixed workflow MUST throw WCU_APPROVAL_REQUIRED
+    // Unapproved risky mixed workflow MUST throw DSHCW_APPROVAL_REQUIRED
     await assert.rejects(
       () =>
         executeMixedWorkflow(savedMixed, {
@@ -390,7 +390,7 @@ try {
           sessionId: 'sess-run-1',
           artifactBridge: bridge
         }),
-      /WCU_APPROVAL_REQUIRED/
+      /DSHCW_APPROVAL_REQUIRED/
     );
 
     const browserCalls = [];
@@ -559,7 +559,7 @@ try {
       }
     });
     assert.equal(toctouRes.ok, false);
-    assert.equal(toctouRes.reason, 'WCU_ARTIFACT_TOCTOU_CHANGED');
+    assert.equal(toctouRes.reason, 'DSHCW_ARTIFACT_TOCTOU_CHANGED');
     assert.equal(toctouDesktopCalls.length, 0, 'Desktop backend must NEVER be invoked when artifact-bridge TOCTOU fails');
 
     // 2C. Write desktop step drift MUST NEVER auto-heal -> fail-closed WORKFLOW_MANUAL_BARRIER!
@@ -850,7 +850,7 @@ try {
       }
     };
     sandbox.globalThis = sandbox;
-    sandbox.__wcuRecordEvent = (raw) => emitted.push(JSON.parse(raw));
+    sandbox.__dshcwRecordEvent = (raw) => emitted.push(JSON.parse(raw));
     vm.runInNewContext(RECORDER_PAGE_SCRIPT, sandbox);
     listeners.get('click')({ isTrusted: true, target: fakeEl });
     assert.equal(emitted.length, 1);

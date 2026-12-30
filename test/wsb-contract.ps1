@@ -21,17 +21,17 @@ $xmlText = New-WsbConfigXml 'C:\tmp\a & b <c> "d"\worker' "C:\Program Files\Node
 $xmlDoc = [xml]$xmlText
 $folders = @($xmlDoc.Configuration.MappedFolders.MappedFolder)
 if ($folders.Count -ne 3) { throw "Expected 3 MappedFolder elements, got $($folders.Count)" }
-if ($folders[0].HostFolder -ne 'C:\tmp\a & b <c> "d"\worker' -or $folders[0].SandboxFolder -ne 'C:\WincuWorker' -or $folders[0].ReadOnly -ne 'true') {
+if ($folders[0].HostFolder -ne 'C:\tmp\a & b <c> "d"\worker' -or $folders[0].SandboxFolder -ne 'C:\DshcwWorker' -or $folders[0].ReadOnly -ne 'true') {
   throw 'Worker MappedFolder mismatch'
 }
-if ($folders[1].HostFolder -ne "C:\Program Files\Node's & Co" -or $folders[1].SandboxFolder -ne 'C:\WincuNode' -or $folders[1].ReadOnly -ne 'true') {
+if ($folders[1].HostFolder -ne "C:\Program Files\Node's & Co" -or $folders[1].SandboxFolder -ne 'C:\DshcwNode' -or $folders[1].ReadOnly -ne 'true') {
   throw 'Node MappedFolder mismatch'
 }
-if ($folders[2].HostFolder -ne 'C:\tmp\中文 relay & dir' -or $folders[2].SandboxFolder -ne 'C:\WincuRelay' -or $folders[2].ReadOnly -ne 'false') {
+if ($folders[2].HostFolder -ne 'C:\tmp\中文 relay & dir' -or $folders[2].SandboxFolder -ne 'C:\DshcwRelay' -or $folders[2].ReadOnly -ne 'false') {
   throw 'Relay MappedFolder mismatch'
 }
 $cmdText = [string]$xmlDoc.Configuration.LogonCommand.Command
-if ($cmdText -notlike '*C:\WincuWorker\scripts\wsb-desktop.ps1*-Mode Guest*-GuestRoot "C:\WincuRelay"*') {
+if ($cmdText -notlike '*C:\DshcwWorker\scripts\wsb-desktop.ps1*-Mode Guest*-GuestRoot "C:\DshcwRelay"*') {
   throw "Unexpected LogonCommand: $cmdText"
 }
 
@@ -50,26 +50,26 @@ if ($cmdText -notlike '*C:\WincuWorker\scripts\wsb-desktop.ps1*-Mode Guest*-Gues
   $script:mockExe = $null
   $script:mockNode = $null
   $s = Get-WsbProbeState
-  if ($s.available -or $s.reason -ne 'home-edition' -or $s.missing -ne 'WCU_WSB_HOME_EDITION') { throw 'Home edition probe failed' }
+  if ($s.available -or $s.reason -ne 'home-edition' -or $s.missing -ne 'DSHCW_WSB_HOME_EDITION') { throw 'Home edition probe failed' }
 
   $script:mockEdition = 'Professional'
   $s = Get-WsbProbeState
-  if ($s.available -or $s.reason -ne 'not-enabled' -or $s.missing -ne 'WCU_WSB_UNAVAILABLE') { throw 'Not-enabled probe failed' }
+  if ($s.available -or $s.reason -ne 'not-enabled' -or $s.missing -ne 'DSHCW_WSB_UNAVAILABLE') { throw 'Not-enabled probe failed' }
 
   $script:mockExe = 'C:\Windows\System32\WindowsSandbox.exe'
   $s = Get-WsbProbeState
-  if ($s.available -or $s.reason -ne 'node-required' -or $s.missing -ne 'WCU_WSB_NODE_REQUIRED') { throw 'Node-required probe failed' }
+  if ($s.available -or $s.reason -ne 'node-required' -or $s.missing -ne 'DSHCW_WSB_NODE_REQUIRED') { throw 'Node-required probe failed' }
 
   $script:mockNode = @{ path = 'C:\Program Files\nodejs\node.exe'; version = 'v22.0.0'; major = 22 }
   $s = Get-WsbProbeState
   if (-not $s.available -or $null -ne $s.reason -or $null -ne $s.missing) { throw 'Ready probe failed' }
   $script:mockLegacy = $true
   $s = Get-WsbProbeState
-  if ($s.available -or $s.missing -ne 'WCU_WSB_ALREADY_RUNNING') { throw 'An existing legacy sandbox must be left to its owner' }
+  if ($s.available -or $s.missing -ne 'DSHCW_WSB_ALREADY_RUNNING') { throw 'An existing legacy sandbox must be left to its owner' }
   $script:mockLegacy = $false
   $script:mockCli = 'fixture-cli'
   $s = Get-WsbProbeState
-  if ($s.available -or $s.missing -ne 'WCU_WSB_ALREADY_RUNNING') { throw 'An existing Store sandbox must be left to its owner' }
+  if ($s.available -or $s.missing -ne 'DSHCW_WSB_ALREADY_RUNNING') { throw 'An existing Store sandbox must be left to its owner' }
 }
 
 & {
@@ -81,21 +81,21 @@ if ($cmdText -notlike '*C:\WincuWorker\scripts\wsb-desktop.ps1*-Mode Guest*-Gues
   if ((Get-WsbHandoffCli 1 $beforeReady) -or (Get-WsbHandoffCli 0 $WsbScriptPath)) { throw 'A crash or a joined guest must not relaunch' }
   $script:fixtureOccupied = $true
   try { Get-WsbHandoffCli 0 $beforeReady; throw 'Unexpected adoption of an existing sandbox' }
-  catch { if ($_.Exception.Message -notlike 'WCU_WSB_ALREADY_RUNNING:*') { throw } }
+  catch { if ($_.Exception.Message -notlike 'DSHCW_WSB_ALREADY_RUNNING:*') { throw } }
 }
 
 # 4. Lease state helper checks
-$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('wcu-wsb-contract-' + [Guid]::NewGuid().ToString('N'))
+$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('dshcw-wsb-contract-' + [Guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($tempRoot)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $nodeExe = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 
 $origNodeEnv = $env:NODE_ENV
-$origTestExe = $env:WCU_WSB_TEST_EXE
-$origHostNode = $env:WCU_HOST_NODE
+$origTestExe = $env:DSHCW_WSB_TEST_EXE
+$origHostNode = $env:DSHCW_HOST_NODE
 $origTemp = $env:TEMP
 $origTmp = $env:TMP
-$origMockMode = $env:WCU_MOCK_WSB_MODE
+$origMockMode = $env:DSHCW_MOCK_WSB_MODE
 $idleProc = $null
 
 try {
@@ -107,11 +107,11 @@ try {
   if ((Get-GuestLeaseState $leaseFile) -ne 'expired') { throw 'Stale lease must be expired' }
 
   $fixtures = @(foreach ($state in @('expired', 'active', 'foreign')) {
-    $stageName = if ($state -eq 'foreign') { 'user-sandbox' } else { 'wcu-wsb-' + [Guid]::NewGuid().ToString('N') }
+    $stageName = if ($state -eq 'foreign') { 'user-sandbox' } else { 'dshcw-wsb-' + [Guid]::NewGuid().ToString('N') }
     $stage = Join-Path $tempRoot $stageName
     $relay = Join-Path $stage 'relay'
     [void][IO.Directory]::CreateDirectory($relay)
-    $config = Join-Path $stage 'wincu.wsb'
+    $config = Join-Path $stage 'dshcw.wsb'
     [IO.File]::WriteAllText($config, '')
     [IO.File]::WriteAllText((Join-Path $relay 'worker.json'), '{}')
     $lease = Join-Path $relay 'lease'
@@ -125,7 +125,7 @@ try {
   # Compile mock WindowsSandbox.exe
   $mockBinDir = Join-Path $tempRoot 'mock-bin'
   [void][IO.Directory]::CreateDirectory($mockBinDir)
-  $mockExe = Join-Path $mockBinDir 'wcu-fixture-sandbox.exe'
+  $mockExe = Join-Path $mockBinDir 'dshcw-fixture-sandbox.exe'
   $csSource = @'
 using System;
 using System.Collections.Generic;
@@ -136,7 +136,7 @@ using System.Xml;
 
 public static class MockWindowsSandbox {
   public static int Main(string[] args) {
-    string mode = Environment.GetEnvironmentVariable("WCU_MOCK_WSB_MODE") ?? "relay";
+    string mode = Environment.GetEnvironmentVariable("DSHCW_MOCK_WSB_MODE") ?? "relay";
     if (mode == "idle") {
       Thread.Sleep(30000);
       return 0;
@@ -156,10 +156,10 @@ public static class MockWindowsSandbox {
       string sandbox = node["SandboxFolder"].InnerText;
       maps[sandbox] = host;
     }
-    string workerHost = maps[@"C:\WincuWorker"];
-    string relayHost = maps[@"C:\WincuRelay"];
+    string workerHost = maps[@"C:\DshcwWorker"];
+    string relayHost = maps[@"C:\DshcwRelay"];
     if (mode == "fail") {
-      File.WriteAllText(Path.Combine(relayHost, "failed"), "WCU_WSB_GUEST_FAILED: simulated guest failure");
+      File.WriteAllText(Path.Combine(relayHost, "failed"), "DSHCW_WSB_GUEST_FAILED: simulated guest failure");
       return 1;
     }
     string guestScript = Path.Combine(workerHost, "scripts", "wsb-desktop.ps1");
@@ -184,8 +184,8 @@ public static class MockWindowsSandbox {
   if ($LASTEXITCODE -ne 0) { throw 'Failed to compile mock Windows Sandbox' }
 
   $env:NODE_ENV = 'test'
-  $env:WCU_WSB_TEST_EXE = $mockExe
-  $env:WCU_HOST_NODE = $nodeExe
+  $env:DSHCW_WSB_TEST_EXE = $mockExe
+  $env:DSHCW_HOST_NODE = $nodeExe
 
   # Probe & Configure CLI checks with mock exe
   $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -223,12 +223,12 @@ public static class MockWindowsSandbox {
     }
   }
 
-  # 5. Single-instance guard (WCU_WSB_ALREADY_RUNNING)
+  # 5. Single-instance guard (DSHCW_WSB_ALREADY_RUNNING)
   $stageTemp = Join-Path $tempRoot 'stage-temp'
   [void][IO.Directory]::CreateDirectory($stageTemp)
   $env:TEMP = $stageTemp
   $env:TMP = $stageTemp
-  $env:WCU_MOCK_WSB_MODE = 'idle'
+  $env:DSHCW_MOCK_WSB_MODE = 'idle'
   $idlePsi = [Diagnostics.ProcessStartInfo]::new()
   $idlePsi.FileName = $mockExe
   $idlePsi.UseShellExecute = $false
@@ -236,23 +236,23 @@ public static class MockWindowsSandbox {
   $idlePsi.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
   $idleProc = [Diagnostics.Process]::Start($idlePsi)
   Start-Sleep -Milliseconds 250
-  Invoke-RelayExpectFailure 'WCU_WSB_ALREADY_RUNNING' 'Single-instance guard'
-  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'wcu-wsb-*').Count -ne 0) {
+  Invoke-RelayExpectFailure 'DSHCW_WSB_ALREADY_RUNNING' 'Single-instance guard'
+  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'dshcw-wsb-*').Count -ne 0) {
     throw 'Single-instance failure left staging directory behind'
   }
   if (-not $idleProc.HasExited) { $idleProc.Kill(); [void]$idleProc.WaitForExit(3000) }
   $idleProc.Dispose(); $idleProc = $null
 
-  # 6. Crash (WCU_WSB_EXITED) & guest failed propagation
-  $env:WCU_MOCK_WSB_MODE = 'crash'
-  Invoke-RelayExpectFailure 'WCU_WSB_EXITED' 'Crash propagation'
-  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'wcu-wsb-*').Count -ne 0) {
+  # 6. Crash (DSHCW_WSB_EXITED) & guest failed propagation
+  $env:DSHCW_MOCK_WSB_MODE = 'crash'
+  Invoke-RelayExpectFailure 'DSHCW_WSB_EXITED' 'Crash propagation'
+  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'dshcw-wsb-*').Count -ne 0) {
     throw 'Crash failure left staging directory behind'
   }
 
-  $env:WCU_MOCK_WSB_MODE = 'fail'
-  Invoke-RelayExpectFailure 'WCU_WSB_GUEST_FAILED' 'Guest failed propagation'
-  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'wcu-wsb-*').Count -ne 0) {
+  $env:DSHCW_MOCK_WSB_MODE = 'fail'
+  Invoke-RelayExpectFailure 'DSHCW_WSB_GUEST_FAILED' 'Guest failed propagation'
+  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'dshcw-wsb-*').Count -ne 0) {
     throw 'Guest failure left staging directory behind'
   }
 
@@ -285,7 +285,7 @@ while(`$null -ne (`$line=[Console]::In.ReadLine())) {
 "@
   [IO.File]::WriteAllText((Join-Path $fakeCheckout 'scripts\windows-uia.ps1'), $fakeUia, [Text.UTF8Encoding]::new($true))
 
-  $env:WCU_MOCK_WSB_MODE = 'relay'
+  $env:DSHCW_MOCK_WSB_MODE = 'relay'
   $hostStateFile = Join-Path $tempRoot 'host-state.json'
   $hostConfigFile = Join-Path $tempRoot 'host-settings.json'
   [IO.File]::WriteAllText($hostConfigFile, '{"desktopTarget":"hyperv","vmBackend":"wsb"}')
@@ -297,14 +297,14 @@ import { once } from 'node:events';
 import { readFile, rm } from 'node:fs/promises';
 import { McpTestClient } from '$mcpClientUri';
 
-const relayPath = process.env.WCU_TEST_RELAY_PATH;
+const relayPath = process.env.DSHCW_TEST_RELAY_PATH;
 const client = new McpTestClient(process.execPath, [relayPath], {
   env: {
     ...process.env,
-    WCU_VM_BACKEND: 'wsb',
-    WCU_BROWSER_LANE: 'off',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'hyperv', vmBackend: 'wsb' }),
+    DSHCW_VM_BACKEND: 'wsb',
+    DSHCW_BROWSER_LANE: 'off',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'hyperv', vmBackend: 'wsb' }),
   },
 });
 let deliveredShot;
@@ -312,9 +312,9 @@ try {
   await client.init();
   const list = await client.request('tools/list', {});
   assert.ok(list.tools.length > 20, 'Expected full tool list over WSB relay');
-  const health = await client.call('windows_computer_use_health', {});
+  const health = await client.call('dsh_control_windows_health', {});
   assert.ok(!health.isError, 'Health check failed over WSB relay');
-  const shot = await client.call('windows_computer_use_screenshot', {});
+  const shot = await client.call('dsh_control_windows_screenshot', {});
   assert.ok(!shot.isError, 'Screenshot failed over WSB relay');
   const shotPayload = JSON.parse(shot.content[0].text);
   assert.equal(shotPayload.screenshot?.delivery, 'file', 'deliverImages must convert inline PNG to host file');
@@ -334,9 +334,9 @@ try {
 }
 "@
   [IO.File]::WriteAllText($driverScript, $driverCode)
-  $env:WCU_TEST_RELAY_PATH = Join-Path $fakeCheckout 'mcp\hyperv-relay.mjs'
-  $env:WCU_CONFIG_FILE = $hostConfigFile
-  $env:WCU_STATE_FILE = $hostStateFile
+  $env:DSHCW_TEST_RELAY_PATH = Join-Path $fakeCheckout 'mcp\hyperv-relay.mjs'
+  $env:DSHCW_CONFIG_FILE = $hostConfigFile
+  $env:DSHCW_STATE_FILE = $hostStateFile
   $driverPsi = [Diagnostics.ProcessStartInfo]::new()
   $driverPsi.FileName = $nodeExe
   $driverPsi.Arguments = '"' + $driverScript + '"'
@@ -354,9 +354,9 @@ try {
   $driverErr = $errTask.GetAwaiter().GetResult()
   $driverExit = $pDriver.ExitCode
   $pDriver.Dispose()
-  Remove-Item Env:WCU_TEST_RELAY_PATH -ErrorAction SilentlyContinue
-  Remove-Item Env:WCU_CONFIG_FILE -ErrorAction SilentlyContinue
-  Remove-Item Env:WCU_STATE_FILE -ErrorAction SilentlyContinue
+  Remove-Item Env:DSHCW_TEST_RELAY_PATH -ErrorAction SilentlyContinue
+  Remove-Item Env:DSHCW_CONFIG_FILE -ErrorAction SilentlyContinue
+  Remove-Item Env:DSHCW_STATE_FILE -ErrorAction SilentlyContinue
   if ($driverExit -ne 0 -or $driverOut -notmatch 'WSB_RELAY_ROUNDTRIP_OK') {
     throw "Relay roundtrip failed (exit=$driverExit): out=$driverOut err=$driverErr"
   }
@@ -364,41 +364,41 @@ try {
   if (Get-WsbLegacyProcesses $mockExe) {
     throw 'Mock WindowsSandbox process remained alive after relay closed'
   }
-  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'wcu-wsb-*').Count -ne 0) {
+  if (@(Get-ChildItem -LiteralPath $stageTemp -Directory -Filter 'dshcw-wsb-*').Count -ne 0) {
     throw 'Relay shutdown left staging directory behind'
   }
 
-  # 8. Forward WCU_COMPUTER_USE_ENABLED and WCU_BROWSER_ENABLED into WSB guest worker
-  $origCuEnv = $env:WCU_COMPUTER_USE_ENABLED
-  $origBrEnv = $env:WCU_BROWSER_ENABLED
+  # 8. Forward DSHCW_COMPUTER_USE_ENABLED and DSHCW_BROWSER_ENABLED into WSB guest worker
+  $origCuEnv = $env:DSHCW_COMPUTER_USE_ENABLED
+  $origBrEnv = $env:DSHCW_BROWSER_ENABLED
   try {
-    $env:WCU_COMPUTER_USE_ENABLED = '0'
-    $env:WCU_BROWSER_ENABLED = '1'
+    $env:DSHCW_COMPUTER_USE_ENABLED = '0'
+    $env:DSHCW_BROWSER_ENABLED = '1'
     $envDriverScript = Join-Path $tempRoot 'relay-env-driver.mjs'
     $envDriverCode = @"
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { McpTestClient } from '$mcpClientUri';
 
-const relayPath = process.env.WCU_TEST_RELAY_PATH;
+const relayPath = process.env.DSHCW_TEST_RELAY_PATH;
 const client = new McpTestClient(process.execPath, [relayPath], {
   env: {
     ...process.env,
-    WCU_VM_BACKEND: 'wsb',
-    WCU_BROWSER_LANE: 'off',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_COMPUTER_USE_ENABLED: '0',
-    WCU_BROWSER_ENABLED: '1',
-    WCU_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'hyperv', vmBackend: 'wsb' }),
+    DSHCW_VM_BACKEND: 'wsb',
+    DSHCW_BROWSER_LANE: 'off',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_COMPUTER_USE_ENABLED: '0',
+    DSHCW_BROWSER_ENABLED: '1',
+    DSHCW_SETTINGS_JSON: JSON.stringify({ desktopTarget: 'hyperv', vmBackend: 'wsb' }),
   },
 });
 try {
   await client.init();
-  const health = await client.call('windows_computer_use_health', {});
+  const health = await client.call('dsh_control_windows_health', {});
   assert.ok(!health.isError, 'Health check failed over WSB env-forwarding relay');
   const payload = JSON.parse(health.content[0].text);
-  assert.equal(payload.computerUseEnabled, false, 'WCU_COMPUTER_USE_ENABLED=0 must reach WSB guest');
-  assert.equal(payload.browserEnabled, true, 'WCU_BROWSER_ENABLED=1 must reach WSB guest');
+  assert.equal(payload.computerUseEnabled, false, 'DSHCW_COMPUTER_USE_ENABLED=0 must reach WSB guest');
+  assert.equal(payload.browserEnabled, true, 'DSHCW_BROWSER_ENABLED=1 must reach WSB guest');
   client.child.stdin.end();
   const [exitCode] = await once(client.child, 'exit', { signal: AbortSignal.timeout(15000) });
   assert.equal(exitCode, 0, 'WSB env-forwarding relay must exit cleanly on stdin EOF');
@@ -410,9 +410,9 @@ try {
 }
 "@
     [IO.File]::WriteAllText($envDriverScript, $envDriverCode)
-    $env:WCU_TEST_RELAY_PATH = Join-Path $fakeCheckout 'mcp\hyperv-relay.mjs'
-    $env:WCU_CONFIG_FILE = $hostConfigFile
-    $env:WCU_STATE_FILE = $hostStateFile
+    $env:DSHCW_TEST_RELAY_PATH = Join-Path $fakeCheckout 'mcp\hyperv-relay.mjs'
+    $env:DSHCW_CONFIG_FILE = $hostConfigFile
+    $env:DSHCW_STATE_FILE = $hostStateFile
     $envPsi = [Diagnostics.ProcessStartInfo]::new()
     $envPsi.FileName = $nodeExe
     $envPsi.Arguments = '"' + $envDriverScript + '"'
@@ -430,15 +430,15 @@ try {
     $envErr = $envErrTask.GetAwaiter().GetResult()
     $envExit = $pEnv.ExitCode
     $pEnv.Dispose()
-    Remove-Item Env:WCU_TEST_RELAY_PATH -ErrorAction SilentlyContinue
-    Remove-Item Env:WCU_CONFIG_FILE -ErrorAction SilentlyContinue
-    Remove-Item Env:WCU_STATE_FILE -ErrorAction SilentlyContinue
+    Remove-Item Env:DSHCW_TEST_RELAY_PATH -ErrorAction SilentlyContinue
+    Remove-Item Env:DSHCW_CONFIG_FILE -ErrorAction SilentlyContinue
+    Remove-Item Env:DSHCW_STATE_FILE -ErrorAction SilentlyContinue
     if ($envExit -ne 0 -or $envOut -notmatch 'WSB_ENV_FORWARD_OK') {
       throw "WSB env forwarding roundtrip failed (exit=$envExit): out=$envOut err=$envErr"
     }
   } finally {
-    if ($null -eq $origCuEnv) { Remove-Item Env:WCU_COMPUTER_USE_ENABLED -ErrorAction SilentlyContinue } else { $env:WCU_COMPUTER_USE_ENABLED = $origCuEnv }
-    if ($null -eq $origBrEnv) { Remove-Item Env:WCU_BROWSER_ENABLED -ErrorAction SilentlyContinue } else { $env:WCU_BROWSER_ENABLED = $origBrEnv }
+    if ($null -eq $origCuEnv) { Remove-Item Env:DSHCW_COMPUTER_USE_ENABLED -ErrorAction SilentlyContinue } else { $env:DSHCW_COMPUTER_USE_ENABLED = $origCuEnv }
+    if ($null -eq $origBrEnv) { Remove-Item Env:DSHCW_BROWSER_ENABLED -ErrorAction SilentlyContinue } else { $env:DSHCW_BROWSER_ENABLED = $origBrEnv }
   }
 } finally {
   if ($idleProc) {
@@ -446,11 +446,11 @@ try {
     $idleProc.Dispose()
   }
   if ($null -eq $origNodeEnv) { Remove-Item Env:NODE_ENV -ErrorAction SilentlyContinue } else { $env:NODE_ENV = $origNodeEnv }
-  if ($null -eq $origTestExe) { Remove-Item Env:WCU_WSB_TEST_EXE -ErrorAction SilentlyContinue } else { $env:WCU_WSB_TEST_EXE = $origTestExe }
-  if ($null -eq $origHostNode) { Remove-Item Env:WCU_HOST_NODE -ErrorAction SilentlyContinue } else { $env:WCU_HOST_NODE = $origHostNode }
+  if ($null -eq $origTestExe) { Remove-Item Env:DSHCW_WSB_TEST_EXE -ErrorAction SilentlyContinue } else { $env:DSHCW_WSB_TEST_EXE = $origTestExe }
+  if ($null -eq $origHostNode) { Remove-Item Env:DSHCW_HOST_NODE -ErrorAction SilentlyContinue } else { $env:DSHCW_HOST_NODE = $origHostNode }
   $env:TEMP = $origTemp
   $env:TMP = $origTmp
-  if ($null -eq $origMockMode) { Remove-Item Env:WCU_MOCK_WSB_MODE -ErrorAction SilentlyContinue } else { $env:WCU_MOCK_WSB_MODE = $origMockMode }
+  if ($null -eq $origMockMode) { Remove-Item Env:DSHCW_MOCK_WSB_MODE -ErrorAction SilentlyContinue } else { $env:DSHCW_MOCK_WSB_MODE = $origMockMode }
   Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 

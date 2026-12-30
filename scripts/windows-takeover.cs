@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.IO.MemoryMappedFiles;
 using System.Security.Principal;
-#if WCU_CORE
+#if DSHCW_CORE
 using System.Text.Json;
 #else
 using System.Web.Script.Serialization;
@@ -20,7 +20,7 @@ namespace DshTakeover {
   // PowerShell 7 uses modern .NET, where System.Web's serializer is unavailable.
   // Keep the command dictionary's primitive/array shapes identical on both runtimes.
   internal sealed class CommandJson {
-#if WCU_CORE
+#if DSHCW_CORE
     public string Serialize(object value) { return JsonSerializer.Serialize(value); }
     public T Deserialize<T>(string text) {
       using (var document = JsonDocument.Parse(text)) return (T)ConvertValue(document.RootElement);
@@ -76,7 +76,7 @@ namespace DshTakeover {
       Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
       Application.EnableVisualStyles();
       CursorSkin.Simulated = testMode;
-      PowerAwake.TestTracePath = testMode ? Environment.GetEnvironmentVariable("WCU_TEST_POWER_TRACE_FILE") : null;
+      PowerAwake.TestTracePath = testMode ? Environment.GetEnvironmentVariable("DSHCW_TEST_POWER_TRACE_FILE") : null;
       if (!testMode) {
         CursorSkin.RecoverLeftover();
         AppDomain.CurrentDomain.ProcessExit += delegate { CursorSkin.Restore(); };
@@ -824,7 +824,7 @@ namespace DshTakeover {
   internal sealed class KeyboardWatch : IDisposable {
     internal static readonly uint InputMarker = ParseInputMarker();
     static uint ParseInputMarker() {
-      string raw = Environment.GetEnvironmentVariable("WCU_INPUT_MARKER");
+      string raw = Environment.GetEnvironmentVariable("DSHCW_INPUT_MARKER");
       if (!String.IsNullOrEmpty(raw)) {
         string s = raw.Trim();
         uint parsed;
@@ -1040,14 +1040,14 @@ namespace DshTakeover {
         cancel = new EventWaitHandle(false, EventResetMode.ManualReset, eventName);
         var handle = dispatcher.Handle;
         cancel.Reset();
-        string group=tests?(Environment.GetEnvironmentVariable("WCU_TEST_STOP_GROUP")??eventName+"-test-stop"):
-          "Local\\DSH-WCU-AllStop-v1-"+Native.CurrentUserSid;
+        string group=tests?(Environment.GetEnvironmentVariable("DSHCW_TEST_STOP_GROUP")??eventName+"-test-stop"):
+          "Local\\DSH-DSHCW-AllStop-v1-"+Native.CurrentUserSid;
         stopBus=new StopBus(group,()=>{if(armed&&!paused&&!shuttingDown)Stop("shared-stop",false);});
         keyboard=new KeyboardWatch(eventName,HandleKey);
         inbox=new PointerInbox(Reported, HidePointerForIdle);
         // DSH's window as it was before a helper that was killed shrank it.
-        string marker=Environment.GetEnvironmentVariable("WCU_HOST_WINDOW_MARKER");
-        HostCompact.MarkerPath=!String.IsNullOrEmpty(marker)?marker:tests?null:System.IO.Path.Combine(System.IO.Path.GetTempPath(),"dsh-wcu-host-window-"+Native.CurrentUserSid+".txt");
+        string marker=Environment.GetEnvironmentVariable("DSHCW_HOST_WINDOW_MARKER");
+        HostCompact.MarkerPath=!String.IsNullOrEmpty(marker)?marker:tests?null:System.IO.Path.Combine(System.IO.Path.GetTempPath(),"dsh-dshcw-host-window-"+Native.CurrentUserSid+".txt");
         HostCompact.RecoverLeftover();
         timer.Interval = 35;
         timer.Tick += delegate { Tick(); };
@@ -1285,16 +1285,16 @@ namespace DshTakeover {
       return testMode && testDisplays != null ? testDisplays : Native.ActiveWorkAreas();
     }
     internal static string ResolveControlDirPath() {
-      string controlDir = Environment.GetEnvironmentVariable("WCU_CONTROL_DIR");
+      string controlDir = Environment.GetEnvironmentVariable("DSHCW_CONTROL_DIR");
       if (!String.IsNullOrEmpty(controlDir)) return controlDir.Trim();
-      foreach (string envName in new string[] { "WCU_STATE_FILE", "WCU_CONFIG_FILE", "WCU_ACTIVITY_FILE" }) {
+      foreach (string envName in new string[] { "DSHCW_STATE_FILE", "DSHCW_CONFIG_FILE", "DSHCW_ACTIVITY_FILE" }) {
         string filePath = Environment.GetEnvironmentVariable(envName);
         if (!String.IsNullOrEmpty(filePath)) {
           string dir = System.IO.Path.GetDirectoryName(filePath.Trim());
           if (!String.IsNullOrEmpty(dir)) return dir;
         }
       }
-      string explicitPath = Environment.GetEnvironmentVariable("WCU_HANDOFF_INBOX_FILE");
+      string explicitPath = Environment.GetEnvironmentVariable("DSHCW_HANDOFF_INBOX_FILE");
       if (!String.IsNullOrEmpty(explicitPath)) {
         string dir = System.IO.Path.GetDirectoryName(explicitPath.Trim());
         if (!String.IsNullOrEmpty(dir)) return dir;
@@ -1306,7 +1306,7 @@ namespace DshTakeover {
       return String.IsNullOrEmpty(controlDir) ? "" : System.IO.Path.Combine(controlDir, "handoff-inbox");
     }
     internal static string ResolveHandoffInboxJsonlPath() {
-      string explicitPath = Environment.GetEnvironmentVariable("WCU_HANDOFF_INBOX_FILE");
+      string explicitPath = Environment.GetEnvironmentVariable("DSHCW_HANDOFF_INBOX_FILE");
       if (!String.IsNullOrEmpty(explicitPath)) return explicitPath.Trim();
       string controlDir = ResolveControlDirPath();
       return String.IsNullOrEmpty(controlDir) ? "" : System.IO.Path.Combine(controlDir, "handoff-inbox.jsonl");
@@ -3508,7 +3508,7 @@ namespace DshTakeover {
     static readonly uint[] Ids = { 32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650, 32651 };
     internal static bool Simulated;
     internal static bool Applied { get; private set; }
-    static string Marker { get { return System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dsh-wcu-cursor-skin-" + Native.CurrentUserSid + ".flag"); } }
+    static string Marker { get { return System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dsh-dshcw-cursor-skin-" + Native.CurrentUserSid + ".flag"); } }
     internal const float Canvas = 32f, Tip = 2f;
     internal static Bitmap DrawArrow(float zoom) {
       int size = (int)Math.Ceiling(Canvas * zoom);
@@ -3576,7 +3576,7 @@ namespace DshTakeover {
     internal PointerInbox(Action<int,int,bool> report, Action hide = null) {
       this.report = report;
       this.hide = hide;
-      CreateHandle(new CreateParams { Caption = "DSH-WCU-Pointer-" + System.Diagnostics.Process.GetCurrentProcess().Id, Parent = new IntPtr(-3) });
+      CreateHandle(new CreateParams { Caption = "DSH-DSHCW-Pointer-" + System.Diagnostics.Process.GetCurrentProcess().Id, Parent = new IntPtr(-3) });
     }
     protected override void WndProc(ref Message message) {
       if (message.Msg == Move || message.Msg == Click) { report((int)message.WParam.ToInt64(), (int)message.LParam.ToInt64(), message.Msg == Click); return; }

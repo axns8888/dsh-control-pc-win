@@ -4,7 +4,7 @@
 // Runs 100% unattended in the background with zero external network, zero focus theft,
 // and zero orphan processes:
 //   - Real `node mcp/server.mjs` MCP process (zero mocks)
-//   - Real headless Chromium (`WCU_BROWSER_HEADLESS=1` -> `--headless=new`) over local
+//   - Real headless Chromium (`DSHCW_BROWSER_HEADLESS=1` -> `--headless=new`) over local
 //     loopback business portal (`127.0.0.1:0`)
 //   - Real non-activating WinForms desktop "Report Editor" (`ShowWithoutActivation => true`)
 //     operated via background EM_REPLACESEL / BM_CLICK (zero physical mouse/keyboard input)
@@ -22,7 +22,7 @@
 //   Step 7:  Save CSV in-place via `Save Report` (same handler wired to `Ctrl+S`) -> verify file
 //            on disk updated with new SHA-256 (`b1EditedSha256 !== b1OrigSha256`).
 //   Step 8:  Attempt direct `$artifact:<b1ArtifactId>` use -> confirm TOCTOU protection detects
-//            in-place modification (`WCU_ARTIFACT_TOCTOU_CHANGED`, `dispatch:'not_sent'`,
+//            in-place modification (`DSHCW_ARTIFACT_TOCTOU_CHANGED`, `dispatch:'not_sent'`,
 //            `outcome:'rejected'`), then call `reverifyArtifact` to refresh verified SHA-256.
 //   Step 9:  Backfill/upload reverified `$artifact:<b1ArtifactId>` into portal `<input type="file">`
 //            and fill parameterized `Audit Note`.
@@ -91,11 +91,11 @@ if (process.platform !== 'win32') {
   throw new Error('Benchmark B1–B2 real cross-lane E2E requires Windows.');
 }
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const SERVER_PATH = fileURLToPath(new URL('../../mcp/server.mjs', import.meta.url));
 const POWERSHELL = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
 const WORKFLOW_NAME = 'B1-B2 Cross-Lane Business Report Flow';
-const EDITOR_WINDOW_TITLE = 'WCU B1-B2 Report Editor';
+const EDITOR_WINDOW_TITLE = 'DSHCW B1-B2 Report Editor';
 
 const B1_ADJUSTMENT_VAL = 'ROW-ADJ-B1,WEST,425.50';
 const B1_AUDIT_NOTE = 'AUDIT-B1-VERIFIED-2026';
@@ -1209,7 +1209,7 @@ const positionalRootArg = process.argv.slice(2).find(a => !a.startsWith('--'));
 const ownedTmp = !positionalRootArg;
 const rawRoot = positionalRootArg
   ? path.resolve(positionalRootArg)
-  : await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-b1-b2-mixed-'));
+  : await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-b1-b2-mixed-'));
 await mkdir(rawRoot, { recursive: true });
 makePrivateTemp(rawRoot);
 const root = (realpathSync.native ?? realpathSync)(rawRoot);
@@ -1358,36 +1358,36 @@ const testEnv = {
   TMP: root,
   DSH_HOME: dshHome,
   LOCALAPPDATA: localAppData,
-  WCU_CONTROL_DIR: controlDir,
-  WCU_STATE_FILE: path.join(controlDir, 'state.json'),
-  WCU_ACTIVITY_FILE: activityFile,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_BROWSER_ENABLED: '1',
-  WCU_COMPUTER_USE_ENABLED: '1',
-  WCU_TOOL_MODE: 'full',
-  WCU_BROWSER_HEADLESS: '1',
-  WCU_BROWSER_ATTACH_USER: '0',
-  WCU_BROWSER_DOWNLOADS: downloadsDir,
-  WCU_ALLOWED_FILE_ROOTS: downloadsDir,
-  WCU_ALLOWED_UPLOAD_ROOTS: downloadsDir,
-  WCU_BROWSER_PROFILE: browserProfileDir,
-  WCU_TEST_NO_TAKEOVER: '1',
-  WCU_INDICATOR: '0',
-  WCU_IMAGE_MODE: 'file',
-  WCU_TAINT_USER_SCOPE: `${portalOrigin} powershell.exe`,
+  DSHCW_CONTROL_DIR: controlDir,
+  DSHCW_STATE_FILE: path.join(controlDir, 'state.json'),
+  DSHCW_ACTIVITY_FILE: activityFile,
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_BROWSER_ENABLED: '1',
+  DSHCW_COMPUTER_USE_ENABLED: '1',
+  DSHCW_TOOL_MODE: 'full',
+  DSHCW_BROWSER_HEADLESS: '1',
+  DSHCW_BROWSER_ATTACH_USER: '0',
+  DSHCW_BROWSER_DOWNLOADS: downloadsDir,
+  DSHCW_ALLOWED_FILE_ROOTS: downloadsDir,
+  DSHCW_ALLOWED_UPLOAD_ROOTS: downloadsDir,
+  DSHCW_BROWSER_PROFILE: browserProfileDir,
+  DSHCW_TEST_NO_TAKEOVER: '1',
+  DSHCW_INDICATOR: '0',
+  DSHCW_IMAGE_MODE: 'file',
+  DSHCW_TAINT_USER_SCOPE: `${portalOrigin} powershell.exe`,
   PSExecutionPolicyPreference: process.env.PSExecutionPolicyPreference || 'Bypass',
 };
-delete testEnv.WCU_BROWSER_EXTENSION_PIPE;
-delete testEnv.WCU_ENABLED_TOOLS;
-delete testEnv.WCU_BROWSER_CDP_URL;
-delete testEnv.WCU_BROWSER_BIDI_URL;
+delete testEnv.DSHCW_BROWSER_EXTENSION_PIPE;
+delete testEnv.DSHCW_ENABLED_TOOLS;
+delete testEnv.DSHCW_BROWSER_CDP_URL;
+delete testEnv.DSHCW_BROWSER_BIDI_URL;
 
 await writeFile(fixtureScriptPath, '\ufeff' + buildReportEditorFixtureScript(), 'utf8');
 
 const telemetry = createTelemetrySession({
   runId: `w6-b1-b2-${Date.now()}`,
   suiteId: 'bench-b1-b2-mixed-workflow-e2e',
-  mode: process.env.WCU_BENCH_MODE || 'quick',
+  mode: process.env.DSHCW_BENCH_MODE || 'quick',
   timeseriesPath,
   powershellPath: POWERSHELL,
   env: testEnv,
@@ -1728,7 +1728,7 @@ try {
     assert.notEqual(b1EditedSha256, b1OrigSha256, 'In-place desktop edit must change file SHA-256 on disk');
   });
 
-  // Step 8: Confirm TOCTOU detects in-place edit (`WCU_ARTIFACT_TOCTOU_CHANGED`), then `reverifyArtifact`
+  // Step 8: Confirm TOCTOU detects in-place edit (`DSHCW_ARTIFACT_TOCTOU_CHANGED`), then `reverifyArtifact`
   await measureStep('b1_step08_toctou_detect_and_reverify', async () => {
     const treeRes = await callMcp('accessibility_tree', {
       nativeWindowHandle: winformsHwnd,
@@ -1747,7 +1747,7 @@ try {
     assert.equal(
       toctouErr.code,
       ARTIFACT_ERROR_CODES.TOCTOU_CHANGED,
-      `Expected WCU_ARTIFACT_TOCTOU_CHANGED on modified artifact, got: ${JSON.stringify(toctouErr)}`,
+      `Expected DSHCW_ARTIFACT_TOCTOU_CHANGED on modified artifact, got: ${JSON.stringify(toctouErr)}`,
     );
     assert.equal(toctouErr.v7?.dispatch, 'not_sent');
     assert.equal(toctouErr.v7?.outcome, 'rejected');

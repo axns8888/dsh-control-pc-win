@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {mkdtemp,readdir,writeFile} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-precompiled-'));
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-precompiled-'));
 const framework=path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe');
 function run(shell,file,args=[],options={}){
   const result=spawnSync(shell,['-NoProfile','-File',path.resolve(import.meta.dirname,'../',file),...args],{encoding:'utf8',windowsHide:true,timeout:60000,...options});
@@ -19,10 +19,10 @@ for(const shell of shells){
   for(const fallback of [false,true]){
     const temp=await mkdtemp(path.join(root,fallback?'fallback-':'packaged-'));
     const started=performance.now();
-    const result=run(shell,'scripts/windows-uia.ps1',['-Action','health'],{input:'{}',env:{...process.env,TEMP:temp,TMP:temp,WCU_BACKEND_TRACE:'1',WCU_DISABLE_PRECOMPILED:fallback?'1':'0'}});
+    const result=run(shell,'scripts/windows-uia.ps1',['-Action','health'],{input:'{}',env:{...process.env,TEMP:temp,TMP:temp,DSHCW_BACKEND_TRACE:'1',DSHCW_DISABLE_PRECOMPILED:fallback?'1':'0'}});
     const health=JSON.parse(result.stdout);
     assert.equal(health.ok,true);
-    const caches=(await readdir(temp)).filter(name=>name.startsWith('wcu-native-')&&name.endsWith('.dll'));
+    const caches=(await readdir(temp)).filter(name=>name.startsWith('dshcw-native-')&&name.endsWith('.dll'));
     assert.equal(caches.length,fallback||!packageCompatible?1:0,result.stderr);
     if(!fallback&&packageCompatible)assert.match(result.stderr,/precompiled=native/);
     results.push({shell,fallback,elapsedMs:Math.round(performance.now()-started),nativeCacheDlls:caches.length});
@@ -31,7 +31,7 @@ for(const shell of shells){
   const actions=['wait','list_windows','health','tree','tree'].map((action,id)=>JSON.stringify({action,id,args:{milliseconds:1,maxWindows:2,maxNodes:8}}));
   const deferred=run(shell,'scripts/windows-uia.ps1',['-Persistent'],{
     input:actions.join('\n')+'\n',
-    env:{...process.env,TEMP:temp,TMP:temp,WCU_BACKEND_TRACE:'1',WCU_DISABLE_PRECOMPILED:'0'}
+    env:{...process.env,TEMP:temp,TMP:temp,DSHCW_BACKEND_TRACE:'1',DSHCW_DISABLE_PRECOMPILED:'0'}
   });
   const [ready,...responses]=deferred.stdout.trim().split(/\r?\n/).map(line=>JSON.parse(line));
   assert.equal(ready.type,'ready');

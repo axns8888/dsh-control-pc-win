@@ -4785,16 +4785,16 @@ const workflowInspectFocused = `function () {
 function installExtensionWorkflowRecorder(expectedOrigin, recordToken) {
   if (typeof window !== 'undefined' && window !== window.top) return;
   if (typeof location !== 'undefined' && expectedOrigin && location.origin !== expectedOrigin) return;
-  if (globalThis.__wcuRecorderInstalled) {
-    if (globalThis.__wcuRecorderToken === recordToken) {
-      globalThis.__wcuRecorderActive = true;
+  if (globalThis.__dshcwRecorderInstalled) {
+    if (globalThis.__dshcwRecorderToken === recordToken) {
+      globalThis.__dshcwRecorderActive = true;
       return;
     }
-    try { globalThis.__wcuRecorderCleanup?.(); } catch {}
+    try { globalThis.__dshcwRecorderCleanup?.(); } catch {}
   }
-  globalThis.__wcuRecorderInstalled = true;
-  globalThis.__wcuRecorderActive = true;
-  globalThis.__wcuRecorderToken = recordToken;
+  globalThis.__dshcwRecorderInstalled = true;
+  globalThis.__dshcwRecorderActive = true;
+  globalThis.__dshcwRecorderToken = recordToken;
 
   const DYNAMIC_ID_RE = /^(?:[0-9]+|ember\d+|react-[a-z0-9_-]+|:r[0-9a-z]+:|mui-[0-9]+|radix-[0-9a-z:-]+|ng-[a-z0-9-]+|__BVID__.*|[a-f0-9]{8,}|[a-f0-9]{8}-[a-f0-9-]{4,})$/i;
   const DYNAMIC_CLASS_RE = /^(?:css-[a-z0-9]+|sc-[a-zA-Z0-9]+|jsx-[0-9]+|_[a-zA-Z0-9]{5,}|[a-z]+_[a-zA-Z0-9]{5,})$/;
@@ -4941,10 +4941,10 @@ function installExtensionWorkflowRecorder(expectedOrigin, recordToken) {
     return SENSITIVE_RE.test(hints);
   }
   function emit(payload) {
-    if (!globalThis.__wcuRecorderActive) return;
+    if (!globalThis.__dshcwRecorderActive) return;
     if (typeof location !== 'undefined' && expectedOrigin && location.origin !== expectedOrigin) return;
-    if (typeof globalThis.__wcuRecordEvent !== 'function') return;
-    try { globalThis.__wcuRecordEvent(JSON.stringify({ ...payload, token: recordToken })); } catch {}
+    if (typeof globalThis.__dshcwRecordEvent !== 'function') return;
+    try { globalThis.__dshcwRecordEvent(JSON.stringify({ ...payload, token: recordToken })); } catch {}
   }
   const onClick = e => {
     if (!e || e.isTrusted !== true) return;
@@ -5049,8 +5049,8 @@ function installExtensionWorkflowRecorder(expectedOrigin, recordToken) {
   document.addEventListener('compositionstart', onCompositionStart, { capture: true, passive: true });
   document.addEventListener('compositionend', onCompositionEnd, { capture: true, passive: true });
   document.addEventListener('keydown', onKeyDown, { capture: true, passive: true });
-  globalThis.__wcuRecorderCleanup = () => {
-    globalThis.__wcuRecorderActive = false;
+  globalThis.__dshcwRecorderCleanup = () => {
+    globalThis.__dshcwRecorderActive = false;
     document.removeEventListener('click', onClick, true);
     document.removeEventListener('input', onInputOrChange, true);
     document.removeEventListener('change', onInputOrChange, true);
@@ -5058,9 +5058,9 @@ function installExtensionWorkflowRecorder(expectedOrigin, recordToken) {
     document.removeEventListener('compositionstart', onCompositionStart, true);
     document.removeEventListener('compositionend', onCompositionEnd, true);
     document.removeEventListener('keydown', onKeyDown, true);
-    delete globalThis.__wcuRecorderInstalled;
-    delete globalThis.__wcuRecorderToken;
-    delete globalThis.__wcuRecorderCleanup;
+    delete globalThis.__dshcwRecorderInstalled;
+    delete globalThis.__dshcwRecorderToken;
+    delete globalThis.__dshcwRecorderCleanup;
   };
 }
 

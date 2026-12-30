@@ -1,7 +1,7 @@
 // Hardened standalone settings store for non-DSH MCP launches (Tier-A A3).
 //
 // Security & isolation invariants:
-//   - NEVER sets or reads WCU_CONFIG_FILE, controlDir, handoff.json, or DSH settings.
+//   - NEVER sets or reads DSHCW_CONFIG_FILE, controlDir, handoff.json, or DSH settings.
 //   - Strict field allowlist: ONLY high-frequency user-safe runtime/UI knobs that are
 //     actually honored in standalone mode. NEVER stores credentials, arbitrary executable
 //     paths, login retention lists, extension registry paths, or experience notes.
@@ -254,7 +254,7 @@ function assertSafeStandaloneFile(filePath) {
   try {
     assertNoReparsePointsOnPrefix(dir);
   } catch (err) {
-    if (err?.code === 'INVALID_WCU_DATA_DIR') throw err;
+    if (err?.code === 'INVALID_DSHCW_DATA_DIR') throw err;
     if (err?.code === 'ELOOP') {
       throw makeError('STANDALONE_SETTINGS_UNSAFE_PATH', `Refusing symlink in "${dir}".`);
     }
@@ -449,9 +449,9 @@ function atomicWritePrivateJson(filePath, payload, { checkAcl = true, preRenameC
 }
 
 function resolveStandaloneIndicatorDefault(env = null) {
-  const brandEnv = env && typeof env === 'object' ? { ...env } : { WCU_HARNESS_ID: 'wincu' };
-  delete brandEnv.WCU_DSH_HOST;
-  if (!brandEnv.WCU_HARNESS_ID) brandEnv.WCU_HARNESS_ID = 'wincu';
+  const brandEnv = env && typeof env === 'object' ? { ...env } : { DSHCW_HARNESS_ID: 'dshcw' };
+  delete brandEnv.DSHCW_DSH_HOST;
+  if (!brandEnv.DSHCW_HARNESS_ID) brandEnv.DSHCW_HARNESS_ID = 'dshcw';
   const brand = resolveStartupIdentity(brandEnv).displayBrand;
   return resolveBrandedIndicatorText('', systemLocale(), brand);
 }
@@ -834,22 +834,22 @@ export function readStandaloneResumeSignal(filePath, targetPid = null, { now = D
   return state;
 }
 
-// Startup merge contract: explicit env > WCU_SETTINGS_JSON > validated standalone settings.json > defaults.
+// Startup merge contract: explicit env > DSHCW_SETTINGS_JSON > validated standalone settings.json > defaults.
 // Fail-closed: if standalone settings.json EXISTS but is corrupt/unreadable/invalid,
 // disables both computerUseEnabled and browserEnabled and surfaces loadError so disabled
 // capabilities can NEVER silently re-enable on file corruption!
 export function loadStandaloneStartupSettings(env = process.env) {
   let explicitJson = {};
-  try { explicitJson = JSON.parse(env.WCU_SETTINGS_JSON || '{}'); } catch { explicitJson = {}; }
+  try { explicitJson = JSON.parse(env.DSHCW_SETTINGS_JSON || '{}'); } catch { explicitJson = {}; }
   if (!explicitJson || typeof explicitJson !== 'object' || Array.isArray(explicitJson)) explicitJson = {};
 
-  if (env.WCU_DSH_HOST === '1' || env.WCU_CONFIG_FILE) {
+  if (env.DSHCW_DSH_HOST === '1' || env.DSHCW_CONFIG_FILE) {
     return {
       settings: explicitJson,
       baseSettings: explicitJson,
       standaloneFile: null,
-      standaloneResumeFile: env.WCU_DSH_HOST === '1' ? null : (() => { try { return standaloneResumePath(env); } catch { return null; } })(),
-      hasExplicitDesktopTarget: Boolean(env.WCU_CONFIG_FILE) || Object.hasOwn(explicitJson, 'desktopTarget'),
+      standaloneResumeFile: env.DSHCW_DSH_HOST === '1' ? null : (() => { try { return standaloneResumePath(env); } catch { return null; } })(),
+      hasExplicitDesktopTarget: Boolean(env.DSHCW_CONFIG_FILE) || Object.hasOwn(explicitJson, 'desktopTarget'),
       hasExplicitJsonDesktopTarget: Object.hasOwn(explicitJson, 'desktopTarget'),
       standaloneSettingsVersion: 0,
       loadError: null,
@@ -889,7 +889,7 @@ export function loadStandaloneStartupSettings(env = process.env) {
       standaloneSettingsVersion: 0,
       loadError: {
         code: readErr.code || 'STANDALONE_SETTINGS_CORRUPT',
-        message: `${readErr.message} Fix the file or run "wcu-settings reset" explicitly; desktop and browser tools are disabled until resolved.`,
+        message: `${readErr.message} Fix the file or run "dshcw-settings reset" explicitly; desktop and browser tools are disabled until resolved.`,
       },
     };
   }

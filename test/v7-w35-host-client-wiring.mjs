@@ -1,8 +1,8 @@
 // Wave 3.5 Batch 2 comprehensive TDD acceptance suite:
 // 1. #3 Session turn -> v2 workflow draft compiler (readRedactedTurnTrace, compileTurnTraceToDraft,
-//    POST /api/workflows { op: 'draft-from-turn' }, /wincu save-workflow & save-wf cross-session isolation)
+//    POST /api/workflows { op: 'draft-from-turn' }, /dshcw save-workflow & save-wf cross-session isolation)
 // 2. #5 (#121) Idle safe hibernation controller (4 mandatory safety gates, soft hibernate without closing tabs
-//    or unregistering tools, immediate wake on activity, /api/doctor & /wincu status passthrough)
+//    or unregistering tools, immediate wake on activity, /api/doctor & /dshcw status passthrough)
 // 3. S5 Deterministic working memory anchor (buildWorkingAnchor + agent/pre-step injection, zero plaintext)
 // 4. S6b WSL2 Doctor diagnostics (pure Windows zero-subprocess fast path, WSL2 NAT, WSL2 Mirrored, WSLg off)
 // 5. Client SeriesRow "生成工作流草稿"/"Create workflow draft" button, zh/en i18n parity, and Learned drafts jump
@@ -28,13 +28,13 @@ import {
   createIdleHibernationController,
 } from '../mcp/dsh-plugin.mjs';
 import {
-  WINCU_OPS_SUBCOMMANDS,
+  DSHCW_OPS_SUBCOMMANDS,
   createSessionToolsProjectionUnit,
-  foldWincuSessionEvents,
-  parseWincuCommandArgs,
-  parseWincuOpsCommand,
-  parseWincuOpsSubcommand,
-  wincuUsageText,
+  foldDshcwSessionEvents,
+  parseDshcwCommandArgs,
+  parseDshcwOpsCommand,
+  parseDshcwOpsSubcommand,
+  dshcwUsageText,
 } from '../mcp/session-tools.mjs';
 import {
   WORKFLOWS_ROUTE,
@@ -46,7 +46,7 @@ import { getDraft, listDrafts } from '../mcp/workflow-recorder.mjs';
 import { getCase } from '../mcp/test-cases.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w35-wire-c-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w35-wire-c-'));
 const casesDir = path.join(root, 'test-cases');
 const expDir = path.join(root, 'experience');
 const indexFile = path.join(root, 'learned-index.json');
@@ -55,24 +55,24 @@ await mkdir(controlDir, { recursive: true });
 
 const testEnv = {
   ...process.env,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_EXPERIENCE_DIR: expDir,
-  WCU_LEARNED_INDEX_FILE: indexFile,
-  WCU_CONTROL_DIR: controlDir,
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_EXPERIENCE_DIR: expDir,
+  DSHCW_LEARNED_INDEX_FILE: indexFile,
+  DSHCW_CONTROL_DIR: controlDir,
 };
 
 const prevEnv = {
-  WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-  WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-  WCU_LEARNED_INDEX_FILE: process.env.WCU_LEARNED_INDEX_FILE,
-  WCU_IDLE_HIBERNATE_MS: process.env.WCU_IDLE_HIBERNATE_MS,
+  DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+  DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+  DSHCW_LEARNED_INDEX_FILE: process.env.DSHCW_LEARNED_INDEX_FILE,
+  DSHCW_IDLE_HIBERNATE_MS: process.env.DSHCW_IDLE_HIBERNATE_MS,
 };
 
 const results = {};
 
 try {
   // =========================================================================
-  // 1. #3 Session Turn -> v2 Workflow Draft Compiler & HTTP API + /wincu save-workflow
+  // 1. #3 Session Turn -> v2 Workflow Draft Compiler & HTTP API + /dshcw save-workflow
   // =========================================================================
   {
     const traceFile = path.join(controlDir, 'turn-trace.jsonl');
@@ -436,7 +436,7 @@ try {
       // Valid draft-from-turn from turn-trace.jsonl
       const rOk = await fetch(wfUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'draft-from-turn', sessionId: 'sess-A', turnId: '1', name: 'HTTP Turn Draft' }),
       });
       assert.equal(rOk.status, 200);
@@ -452,7 +452,7 @@ try {
       assert.equal(persisted.draftId, okJson.draftId);
       const promoRes = await fetch(wfUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({
           op: 'draft-promote',
           draftId: okJson.draftId,
@@ -469,7 +469,7 @@ try {
       // Empty session returns HTTP 400 NO_RECORDABLE_STEPS
       const rEmpty = await fetch(wfUrl, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+        headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
         body: JSON.stringify({ op: 'draft-from-turn', sessionId: 'sess-empty', turnId: '1' }),
       });
       assert.equal(rEmpty.status, 400);
@@ -480,29 +480,29 @@ try {
       await new Promise((resolve) => wfSrv.close(resolve));
     }
 
-    // session-tools.mjs: /wincu save-workflow & save-wf parsing + strict non-regression contracts
-    assert.deepEqual([...WINCU_OPS_SUBCOMMANDS], ['doctor', 'pause', 'resume', 'workflows', 'wf']);
-    assert.equal(wincuUsageText('en'), 'Usage: /wincu [on|off|toggle|desktop on|off|wincu|official|browser on|off|engine wincu|official]');
-    assert.equal(wincuUsageText('ru'), 'Usage: /wincu [on|off|toggle|desktop on|off|wincu|official|browser on|off|engine wincu|official]');
-    assert.deepEqual(parseWincuOpsSubcommand('save-workflow Weekly Report'), {
+    // session-tools.mjs: /dshcw save-workflow & save-wf parsing + strict non-regression contracts
+    assert.deepEqual([...DSHCW_OPS_SUBCOMMANDS], ['doctor', 'pause', 'resume', 'workflows', 'wf']);
+    assert.equal(dshcwUsageText('en'), 'Usage: /dshcw [on|off|toggle|desktop on|off|dshcw|official|browser on|off|engine dshcw|official]');
+    assert.equal(dshcwUsageText('ru'), 'Usage: /dshcw [on|off|toggle|desktop on|off|dshcw|official|browser on|off|engine dshcw|official]');
+    assert.deepEqual(parseDshcwOpsSubcommand('save-workflow Weekly Report'), {
       subcommand: 'save-workflow',
       alias: 'save-workflow',
       args: 'Weekly Report',
     });
-    assert.deepEqual(parseWincuOpsCommand('save-wf Quick Flow'), {
+    assert.deepEqual(parseDshcwOpsCommand('save-wf Quick Flow'), {
       subcommand: 'save-workflow',
       alias: 'save-wf',
       args: 'Quick Flow',
     });
-    assert.equal(parseWincuCommandArgs('save-workflow Weekly Report'), null);
-    assert.equal(parseWincuCommandArgs('save-wf'), null);
+    assert.equal(parseDshcwCommandArgs('save-workflow Weekly Report'), null);
+    assert.equal(parseDshcwCommandArgs('save-wf'), null);
     const projUnit = createSessionToolsProjectionUnit(() => ({ computerUseEnabled: true, browserEnabled: true, showChatControls: true }));
     let projState = projUnit.init();
-    projState = projUnit.apply(projState, { type: 'command/run', data: { commandId: 'sw-1', name: 'wincu', args: ' save-workflow Demo' } });
-    projState = projUnit.apply(projState, { type: 'command/run', data: { commandId: 'sw-2', name: 'wincu', args: ' save-wf' } });
-    assert.deepEqual(projState, { computerUse: null, browser: null }, '/wincu save-workflow must never pollute session projection');
+    projState = projUnit.apply(projState, { type: 'command/run', data: { commandId: 'sw-1', name: 'dshcw', args: ' save-workflow Demo' } });
+    projState = projUnit.apply(projState, { type: 'command/run', data: { commandId: 'sw-2', name: 'dshcw', args: ' save-wf' } });
+    assert.deepEqual(projState, { computerUse: null, browser: null }, '/dshcw save-workflow must never pollute session projection');
     assert.deepEqual(
-      foldWincuSessionEvents([{ type: 'command/run', data: { commandId: 'sw-3', name: 'wincu', args: ' save-workflow' } }]),
+      foldDshcwSessionEvents([{ type: 'command/run', data: { commandId: 'sw-3', name: 'dshcw', args: ' save-workflow' } }]),
       { computerUse: null, browser: null },
     );
 
@@ -796,7 +796,7 @@ try {
           index: 5,
           tool: 'click',
           ok: false,
-          errorCode: 'WCU_HANDOFF_VERIFY_REQUIRED',
+          errorCode: 'DSHCW_HANDOFF_VERIFY_REQUIRED',
           origin: 'https://erp.example.test',
           pageTitle: 'Submit Confirm password=LEAKED_PASS Bearer eyJhbGciOiJIUzI1NiJ9.aaa.bbb',
         },
@@ -816,7 +816,7 @@ try {
     assert.match(anchor, /writes=3/, 'Must count confirmed writes excluding address nav & failed step');
     assert.match(anchor, /downloads=1/);
     assert.match(anchor, /origin=https:\/\/erp\.example\.test\b/);
-    assert.match(anchor, /lastError=WCU_HANDOFF_VERIFY_REQUIRED/);
+    assert.match(anchor, /lastError=DSHCW_HANDOFF_VERIFY_REQUIRED/);
     assert.match(anchor, /handoff=resuming_verify/);
 
     for (const secret of [
@@ -839,7 +839,7 @@ try {
       kind: 'enter',
       messages: [
         { id: 'u1', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'continue' }] },
-        { id: 'r1', role: 'user', source: { kind: 'plugin:windows-computer-use', form: 'recall' }, content: [{ type: 'text', text: 'recall ptr' }] },
+        { id: 'r1', role: 'user', source: { kind: 'plugin:dsh-control-windows', form: 'recall' }, content: [{ type: 'text', text: 'recall ptr' }] },
       ],
     };
     const unchangedDec = attachWorkingAnchorToDecision(baseDecision, { steps: [{ tool: 'snapshot', ok: true }] });
@@ -849,7 +849,7 @@ try {
     assert.equal(enrichedDec.messages[0].id, 'u1');
     assert.equal(enrichedDec.messages[1].id, 'r1');
     assert.equal(enrichedDec.messages[2].role, 'user');
-    assert.equal(enrichedDec.messages[2].source.kind, 'plugin:windows-computer-use');
+    assert.equal(enrichedDec.messages[2].source.kind, 'plugin:dsh-control-windows');
     assert.equal(enrichedDec.messages[2].source.form, 'working-anchor');
     assert.equal(enrichedDec.messages[2].content[0].text, anchor);
 
@@ -866,7 +866,7 @@ try {
       for (let i = 0; i < 5; i++) {
         await actHandlers['tools/execute'](
           {
-            name: i === 0 ? 'mcp__wincu__windows_computer_use_snapshot' : 'mcp__wincu__windows_computer_use_click',
+            name: i === 0 ? 'mcp__dshcw__dsh_control_windows_snapshot' : 'mcp__dshcw__dsh_control_windows_click',
             arguments: { browserTab: 't1', elementId: `t1:${i}`, value: 'NEVER_IN_ANCHOR' },
             agent,
             signal: new AbortController().signal,
@@ -933,7 +933,7 @@ try {
       env: {
         WSL_DISTRO_NAME: 'Ubuntu-24.04',
         DISPLAY: ':0',
-        WCU_WIN_LOCALAPPDATA: '/mnt/c/Users/Alice/AppData/Local',
+        DSHCW_WIN_LOCALAPPDATA: '/mnt/c/Users/Alice/AppData/Local',
       },
       deps: {
         platform: 'linux',
@@ -969,7 +969,7 @@ try {
         WSL_DISTRO_NAME: 'Ubuntu',
         WAYLAND_DISPLAY: 'wayland-0',
         XDG_RUNTIME_DIR: '/mnt/wslg/runtime-dir',
-        WCU_WIN_LOCALAPPDATA: '/mnt/c/Users/Bob/AppData/Local',
+        DSHCW_WIN_LOCALAPPDATA: '/mnt/c/Users/Bob/AppData/Local',
       },
       deps: {
         platform: 'linux',
@@ -1024,7 +1024,7 @@ try {
     await new Promise((resolve) => docSrv.listen(0, '127.0.0.1', resolve));
     try {
       const resp = await fetch(`http://127.0.0.1:${docSrv.address().port}${DOCTOR_ROUTE}`, {
-        headers: { 'x-wcu-request': '1' },
+        headers: { 'x-dshcw-request': '1' },
       });
       assert.equal(resp.status, 200);
       const body = await resp.json();
@@ -1038,12 +1038,12 @@ try {
   }
 
   // =========================================================================
-  // 5. Real DSH Host End-to-End: /wincu save-workflow Cross-Session Isolation
+  // 5. Real DSH Host End-to-End: /dshcw save-workflow Cross-Session Isolation
   //    + /api/doctor hibernation & wsl2 + agent/pre-step Working Anchor
   // =========================================================================
   {
     const { createRequire } = await import('node:module');
-    const modules = process.env.WCU_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
+    const modules = process.env.DSHCW_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
     let hasDshHost = false;
     try {
       const req = createRequire(path.resolve(modules, '../package.json'));
@@ -1051,10 +1051,10 @@ try {
       hasDshHost = true;
     } catch {}
     if (hasDshHost) {
-      process.env.WCU_TEST_CASE_DIR = casesDir;
-      process.env.WCU_EXPERIENCE_DIR = expDir;
-      process.env.WCU_LEARNED_INDEX_FILE = indexFile;
-      process.env.WCU_IDLE_HIBERNATE_MS = '120';
+      process.env.DSHCW_TEST_CASE_DIR = casesDir;
+      process.env.DSHCW_EXPERIENCE_DIR = expDir;
+      process.env.DSHCW_LEARNED_INDEX_FILE = indexFile;
+      process.env.DSHCW_IDLE_HIBERNATE_MS = '120';
 
       const req = createRequire(path.resolve(modules, '../package.json'));
       const load = (n) => import(pathToFileURL(req.resolve(n)));
@@ -1180,11 +1180,11 @@ try {
       const sA = await makeSession('sess-w35-a');
       const sB = await makeSession('sess-w35-b');
       try {
-        // Locate live controlDir created by this adapter (dsh-wcu-control-<pid>-*)
+        // Locate live controlDir created by this adapter (dsh-dshcw-control-<pid>-*)
         const { readdirSync, statSync } = await import('node:fs');
         const tmpDir = os.tmpdir();
         const ctrlDirName = readdirSync(tmpDir)
-          .filter((n) => n.startsWith(`dsh-wcu-control-${process.pid}-`))
+          .filter((n) => n.startsWith(`dsh-dshcw-control-${process.pid}-`))
           .sort((a, b) => statSync(path.join(tmpDir, b)).mtimeMs - statSync(path.join(tmpDir, a)).mtimeMs)[0];
         assert.ok(ctrlDirName, 'Live plugin controlDir must exist');
         const liveTraceFile = path.join(tmpDir, ctrlDirName, 'turn-trace.jsonl');
@@ -1198,10 +1198,10 @@ try {
           'utf8',
         );
 
-        // Session A runs /wincu save-workflow Alpha Flow -> SUCCEEDS & saves draft!
-        const saveA = await sA.runCmd('/wincu save-workflow Alpha Flow');
+        // Session A runs /dshcw save-workflow Alpha Flow -> SUCCEEDS & saves draft!
+        const saveA = await sA.runCmd('/dshcw save-workflow Alpha Flow');
         assert.equal(saveA.result.kind, 'success');
-        const mA = /<!--wcu-cmd:v1:(\{[\s\S]*\})-->/.exec(saveA.result.text);
+        const mA = /<!--dshcw-cmd:v1:(\{[\s\S]*\})-->/.exec(saveA.result.text);
         assert.ok(mA);
         const blockA = JSON.parse(mA[1]);
         assert.equal(blockA.cmd, 'save-workflow');
@@ -1213,17 +1213,17 @@ try {
         assert.equal(draftA.expectedOrigin, 'https://alpha.example.test');
         assert.equal(JSON.stringify(draftA).includes('PLAIN_ALPHA_SECRET'), false);
 
-        // Session B (NO trace steps) runs /wincu save-wf -> MUST fail closed with NO_RECORDABLE_STEPS (zero cross-session leak!)
-        const saveB = await sB.runCmd('/wincu save-wf Stolen');
+        // Session B (NO trace steps) runs /dshcw save-wf -> MUST fail closed with NO_RECORDABLE_STEPS (zero cross-session leak!)
+        const saveB = await sB.runCmd('/dshcw save-wf Stolen');
         assert.equal(saveB.result.kind, 'error', 'Session B must NOT compile Session A trace');
-        const mB = /<!--wcu-cmd:v1:(\{[\s\S]*\})-->/.exec(saveB.result.text);
+        const mB = /<!--dshcw-cmd:v1:(\{[\s\S]*\})-->/.exec(saveB.result.text);
         assert.ok(mB);
         const blockB = JSON.parse(mB[1]);
         assert.equal(blockB.cmd, 'save-workflow');
         assert.equal(blockB.ok, false);
         assert.equal(blockB.error, 'NO_RECORDABLE_STEPS');
 
-        // R2-08: /api/doctor & /wincu status reflect server-ack-gated soft hibernation:
+        // R2-08: /api/doctor & /dshcw status reflect server-ack-gated soft hibernation:
         // 1) Host writes hibernateRequestedAt to settings.json and stays hibernatePending=true, hibernated=false
         //    until state.json records hibernateAckAt >= hibernateRequestedAt (with recordingActive/downloadsActive=false).
         const liveSettingsPath = path.join(tmpDir, ctrlDirName, 'settings.json');
@@ -1232,7 +1232,7 @@ try {
         let liveDoc = null;
         let liveSettingsJson = null;
         while (Date.now() < waitReqDeadline) {
-          liveDoc = await (await fetch(`${base}${DOCTOR_ROUTE}?fresh=1`, { headers: { 'x-wcu-request': '1' } })).json();
+          liveDoc = await (await fetch(`${base}${DOCTOR_ROUTE}?fresh=1`, { headers: { 'x-dshcw-request': '1' } })).json();
           try { liveSettingsJson = JSON.parse(await readFile(liveSettingsPath, 'utf8')); } catch {}
           if (Number.isFinite(liveSettingsJson?.hibernateRequestedAt) && (liveDoc?.hibernation?.hibernatePending === true || liveDoc?.hibernation?.hibernated === true)) break;
           await new Promise((r) => setTimeout(r, 60));
@@ -1259,14 +1259,14 @@ try {
         }
         const waitHibDeadline = Date.now() + 3000;
         while (Date.now() < waitHibDeadline) {
-          liveDoc = await (await fetch(`${base}${DOCTOR_ROUTE}?fresh=1`, { headers: { 'x-wcu-request': '1' } })).json();
+          liveDoc = await (await fetch(`${base}${DOCTOR_ROUTE}?fresh=1`, { headers: { 'x-dshcw-request': '1' } })).json();
           if (liveDoc?.hibernation?.hibernated === true) break;
           await new Promise((r) => setTimeout(r, 60));
         }
         assert.equal(liveDoc.hibernation.hibernated, true, 'Live host must transition to hibernated=true once stateFile.hibernateAckAt >= hibernateRequestedAt');
         assert.equal(liveDoc.hibernation.hibernatePending, false);
         assert.ok(liveDoc.hibernation.hibernationCount >= 1);
-        const statusOut = await sA.runCmd('/wincu status');
+        const statusOut = await sA.runCmd('/dshcw status');
         assert.equal(statusOut.result.kind, 'success');
         assert.match(statusOut.result.text, /空闲休眠中|Idle hibernated/);
 
@@ -1302,7 +1302,7 @@ try {
       const assert = require('node:assert/strict');
 
       app.commandLine.appendSwitch('disable-gpu');
-      app.setPath('userData', path.join(process.env.WCU_W35_TEST_ROOT, 'user-data'));
+      app.setPath('userData', path.join(process.env.DSHCW_W35_TEST_ROOT, 'user-data'));
 
       app.whenReady().then(async () => {
         const win = new BrowserWindow({
@@ -1330,15 +1330,15 @@ try {
         await win.loadURL('data:text/html,<html><meta charset="utf-8"><body><div id="settings"></div><div id="chat"></div></body></html>');
         await evalJs(
           'const nativeRequire = window.require;' +
-          'window.__React = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_ENTRY) + ');' +
-          'window.__ReactDOM = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_DOM_BASE) + ');' +
-          'window.__ReactDOMClient = nativeRequire(' + JSON.stringify(process.env.WCU_REACT_DOM_CLIENT) + ');' +
+          'window.__React = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_ENTRY) + ');' +
+          'window.__ReactDOM = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_DOM_BASE) + ');' +
+          'window.__ReactDOMClient = nativeRequire(' + JSON.stringify(process.env.DSHCW_REACT_DOM_CLIENT) + ');' +
           'window.require = undefined;' +
-          'window.__wcuUpdateDelayMs = -1;' +
+          'window.__dshcwUpdateDelayMs = -1;' +
           'window.__ModuleLoader__ = { load: entry => { window.clientModule = entry.factory(name => name === "react" ? window.__React : name === "react-dom" ? window.__ReactDOM : name === "react-dom/client" ? window.__ReactDOMClient : nativeRequire(name)); } };' +
           'void 0;',
         );
-        await evalJs(fs.readFileSync(path.join(process.env.WCU_REPO_ROOT, 'mcp/client.js'), 'utf8'));
+        await evalJs(fs.readFileSync(path.join(process.env.DSHCW_REPO_ROOT, 'mcp/client.js'), 'utf8'));
 
         await evalJs(`
           window.__calls = [];
@@ -1351,14 +1351,14 @@ try {
             const body = init.body ? JSON.parse(init.body) : undefined;
             window.__calls.push({ url: u, method, headers, body });
             const jsonRes = (status, data) => ({ status, ok: status >= 200 && status < 300, json: async () => data });
-            if (u.startsWith('/dsh-computer-use-win/api/experience')) {
+            if (u.startsWith('/dsh-control-windows/api/experience')) {
               return jsonRes(200, { ok: true, notes: 0, pending: 0, reviewing: false, apps: [], workflows: [] });
             }
-            if (u.startsWith('/dsh-computer-use-win/api/recipes')) {
+            if (u.startsWith('/dsh-control-windows/api/recipes')) {
               return jsonRes(200, { ok: true, recipes: [] });
             }
-            if (u.startsWith('/dsh-computer-use-win/api/workflows')) {
-              if (headers['x-wcu-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
+            if (u.startsWith('/dsh-control-windows/api/workflows')) {
+              if (headers['x-dshcw-request'] !== '1') return jsonRes(403, { ok: false, error: 'FORBIDDEN' });
               if (method === 'GET' && u.includes('op=list')) {
                 return jsonRes(200, { ok: true, workflows: [], drafts: window.__drafts, pendingDriftTotal: 0 });
               }
@@ -1372,10 +1372,10 @@ try {
                 return jsonRes(200, { ok: true, draftId: draft.draftId, draft, stepCount: 4, riskCount: 2 });
               }
             }
-            if (u.startsWith('/dsh-computer-use-win/api/doctor')) return jsonRes(404, {});
-            if (u.startsWith('/dsh-computer-use-win/api/handoff')) return jsonRes(404, {});
-            if (u.startsWith('/dsh-computer-use-win/api/npm-update')) return jsonRes(404, {});
-            if (u.startsWith('/dsh-computer-use-win/api/browser-extension')) return jsonRes(200, { ok: true, available: true, browsers: [] });
+            if (u.startsWith('/dsh-control-windows/api/doctor')) return jsonRes(404, {});
+            if (u.startsWith('/dsh-control-windows/api/handoff')) return jsonRes(404, {});
+            if (u.startsWith('/dsh-control-windows/api/npm-update')) return jsonRes(404, {});
+            if (u.startsWith('/dsh-control-windows/api/browser-extension')) return jsonRes(200, { ok: true, available: true, browsers: [] });
             return jsonRes(404, {});
           };
 
@@ -1398,8 +1398,8 @@ try {
           window.tEn = (k) => window.dict.en[k] ?? k;
 
           const settingsSlot = window.slotsMap.get('settings.section:computer-use');
-          const SeriesRow = window.slotsMap.get('conversation.chat.node:wincu-series').component;
-          const WincuCmd = window.slotsMap.get('conversation.chat.commandview:wincu').component;
+          const SeriesRow = window.slotsMap.get('conversation.chat.node:dshcw-series').component;
+          const DshcwCmd = window.slotsMap.get('conversation.chat.commandview:dshcw').component;
           window.settingsRoot = window.__ReactDOMClient.createRoot(document.getElementById('settings'));
           window.chatRoot = window.__ReactDOMClient.createRoot(document.getElementById('chat'));
 
@@ -1412,47 +1412,47 @@ try {
               ended: true,
               reason: 'completed',
               calls: [
-                { id: 'c1', name: 'mcp__wincu__windows_computer_use_click', args: { browserTab: 't1' }, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'c1', content: [{ type: 'text', text: '{"ok":true}' }] } },
+                { id: 'c1', name: 'mcp__dshcw__dsh_control_windows_click', args: { browserTab: 't1' }, seq: 1, status: 'completed', message: { role: 'tool', toolCallId: 'c1', content: [{ type: 'text', text: '{"ok":true}' }] } },
               ],
             },
           };
           window.seriesNode = seriesNode;
           window.SeriesRow = SeriesRow;
-          window.WincuCmd = WincuCmd;
+          window.DshcwCmd = DshcwCmd;
           window.chatRoot.render(window.__React.createElement(SeriesRow, { node: seriesNode, t: window.tZh }));
           void 0;
         `);
 
-        await waitFor("document.querySelector('[data-wincu-save-workflow=\"idle\"]') && document.querySelector('[data-wincu-learned]')");
-        assert.equal(await evalJs("document.querySelector('[data-wincu-save-workflow]').textContent"), '生成工作流草稿');
-        assert.equal(await evalJs("Boolean(document.querySelector('[data-wincu-turn-report]'))"), true);
+        await waitFor("document.querySelector('[data-dshcw-save-workflow=\"idle\"]') && document.querySelector('[data-dshcw-learned]')");
+        assert.equal(await evalJs("document.querySelector('[data-dshcw-save-workflow]').textContent"), '生成工作流草稿');
+        assert.equal(await evalJs("Boolean(document.querySelector('[data-dshcw-turn-report]'))"), true);
 
         // Click "生成工作流草稿" -> calls POST /api/workflows { op: 'draft-from-turn' }, shows inline saved status, AND auto-opens Learned drafts panel!
-        await evalJs("document.querySelector('[data-wincu-save-workflow]').click()");
-        await waitFor("document.querySelector('[data-wincu-save-workflow-status=\"saved\"]') && document.querySelector('[data-wincu-draft=\"draft-turn-001\"]')");
-        const postCall = await evalJs("window.__calls.find(c => c.url === '/dsh-computer-use-win/api/workflows' && c.method === 'POST' && c.body?.op === 'draft-from-turn')");
+        await evalJs("document.querySelector('[data-dshcw-save-workflow]').click()");
+        await waitFor("document.querySelector('[data-dshcw-save-workflow-status=\"saved\"]') && document.querySelector('[data-dshcw-draft=\"draft-turn-001\"]')");
+        const postCall = await evalJs("window.__calls.find(c => c.url === '/dsh-control-windows/api/workflows' && c.method === 'POST' && c.body?.op === 'draft-from-turn')");
         assert.deepEqual(postCall.body, { op: 'draft-from-turn', sessionId: 'sess-ui-w35', turnId: '7' });
-        assert.equal(postCall.headers['x-wcu-request'], '1');
-        assert.equal(await evalJs("!document.querySelector('[data-wincu-learned-panel=\"workflows\"]').hidden"), true, 'Learned workbench must auto-switch to workflows/drafts tab');
+        assert.equal(postCall.headers['x-dshcw-request'], '1');
+        assert.equal(await evalJs("!document.querySelector('[data-dshcw-learned-panel=\"workflows\"]').hidden"), true, 'Learned workbench must auto-switch to workflows/drafts tab');
 
         // Error path: NO_RECORDABLE_STEPS shows friendly localized message (test EN too!)
         await evalJs(`
           window.__failNextSave = true;
           window.chatRoot.render(window.__React.createElement(window.SeriesRow, { node: { ...window.seriesNode, id: '8' }, t: window.tEn }));
         `);
-        await waitFor("document.querySelector('[data-wincu-save-workflow]').textContent === 'Create workflow draft'");
-        await evalJs("document.querySelector('[data-wincu-save-workflow]').click()");
-        await waitFor("document.querySelector('[data-wincu-save-workflow-status=\"failed\"]')");
-        assert.match(await evalJs("document.querySelector('[data-wincu-save-workflow-status=\"failed\"]').textContent"), /No browser steps in this turn can be saved as a draft/i);
+        await waitFor("document.querySelector('[data-dshcw-save-workflow]').textContent === 'Create workflow draft'");
+        await evalJs("document.querySelector('[data-dshcw-save-workflow]').click()");
+        await waitFor("document.querySelector('[data-dshcw-save-workflow-status=\"failed\"]')");
+        assert.match(await evalJs("document.querySelector('[data-dshcw-save-workflow-status=\"failed\"]').textContent"), /No browser steps in this turn can be saved as a draft/i);
 
-        // WincuCommandRow renders /wincu save-workflow block cleanly with zero raw comment leak
+        // DshcwCommandRow renders /dshcw save-workflow block cleanly with zero raw comment leak
         await evalJs(`
-          const cmdText = 'Saved draft\\n<!--wcu-cmd:v1:' + JSON.stringify({ cmd: 'save-workflow', ok: true, draftId: 'draft-turn-001', title: 'Flow', stepCount: 4 }) + '-->';
-          window.chatRoot.render(window.__React.createElement(window.WincuCmd, { node: { outcome: { kind: 'success', text: cmdText } }, t: window.tZh }));
+          const cmdText = 'Saved draft\\n<!--dshcw-cmd:v1:' + JSON.stringify({ cmd: 'save-workflow', ok: true, draftId: 'draft-turn-001', title: 'Flow', stepCount: 4 }) + '-->';
+          window.chatRoot.render(window.__React.createElement(window.DshcwCmd, { node: { outcome: { kind: 'success', text: cmdText } }, t: window.tZh }));
         `);
-        await waitFor("document.querySelector('[data-wincu-cmd-kind=\"save-workflow\"]')");
-        assert.equal(await evalJs("document.getElementById('chat').textContent.includes('<!--wcu-cmd')"), false);
-        assert.equal(await evalJs("Boolean(document.querySelector('[data-wincu-cmd-open-draft=\"draft-turn-001\"]'))"), true);
+        await waitFor("document.querySelector('[data-dshcw-cmd-kind=\"save-workflow\"]')");
+        assert.equal(await evalJs("document.getElementById('chat').textContent.includes('<!--dshcw-cmd')"), false);
+        assert.equal(await evalJs("Boolean(document.querySelector('[data-dshcw-cmd-open-draft=\"draft-turn-001\"]'))"), true);
 
         console.log(JSON.stringify({ clientUiPassed: true }));
         win.destroy();
@@ -1468,11 +1468,11 @@ try {
     const eEnv = {
       ...process.env,
       ELECTRON_NO_ATTACH_CONSOLE: '1',
-      WCU_W35_TEST_ROOT: root,
-      WCU_REPO_ROOT: REPO_ROOT,
-      WCU_REACT_ENTRY: fileURLToPath(import.meta.resolve('react')),
-      WCU_REACT_DOM_BASE: fileURLToPath(import.meta.resolve('react-dom')),
-      WCU_REACT_DOM_CLIENT: fileURLToPath(import.meta.resolve('react-dom/client')),
+      DSHCW_W35_TEST_ROOT: root,
+      DSHCW_REPO_ROOT: REPO_ROOT,
+      DSHCW_REACT_ENTRY: fileURLToPath(import.meta.resolve('react')),
+      DSHCW_REACT_DOM_BASE: fileURLToPath(import.meta.resolve('react-dom')),
+      DSHCW_REACT_DOM_CLIENT: fileURLToPath(import.meta.resolve('react-dom/client')),
     };
     delete eEnv.ELECTRON_RUN_AS_NODE;
     const res = spawnSync(electron, [runnerPath], {

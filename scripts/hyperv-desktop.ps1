@@ -13,8 +13,8 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 function Write-ProtocolError([string]$Message) { [Console]::Error.WriteLine($Message) }
 
 function Get-SelectedVm {
-  if ([string]::IsNullOrWhiteSpace($VMName)) { throw 'WCU_HYPERV_VM_REQUIRED: name a local Hyper-V virtual machine in Computer Use settings.' }
-  if (-not (Get-Command Get-VM -ErrorAction SilentlyContinue)) { throw 'WCU_HYPERV_UNAVAILABLE: Hyper-V PowerShell tools are not installed.' }
+  if ([string]::IsNullOrWhiteSpace($VMName)) { throw 'DSHCW_HYPERV_VM_REQUIRED: name a local Hyper-V virtual machine in Computer Use settings.' }
+  if (-not (Get-Command Get-VM -ErrorAction SilentlyContinue)) { throw 'DSHCW_HYPERV_UNAVAILABLE: Hyper-V PowerShell tools are not installed.' }
   try { $result = @(Get-VM -ComputerName localhost | Where-Object Name -EQ $VMName) }
   catch {
     # Hyper-V refuses a token that is neither elevated nor in Hyper-V
@@ -23,11 +23,11 @@ function Get-SelectedVm {
     $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) -and
         -not $principal.IsInRole([Security.Principal.SecurityIdentifier]'S-1-5-32-578')) {
-      throw 'WCU_HYPERV_PERMISSION: add your Windows account to the Hyper-V Administrators group, then sign out and back in.'
+      throw 'DSHCW_HYPERV_PERMISSION: add your Windows account to the Hyper-V Administrators group, then sign out and back in.'
     }
     throw
   }
-  if ($result.Count -ne 1) { throw 'WCU_HYPERV_VM_UNKNOWN: the configured local virtual machine could not be found.' }
+  if ($result.Count -ne 1) { throw 'DSHCW_HYPERV_VM_UNKNOWN: the configured local virtual machine could not be found.' }
   return $result[0]
 }
 
@@ -38,13 +38,13 @@ $guestContext = {
   $ErrorActionPreference = 'Stop'
   # A WinRM login can use Task Scheduler for its own interactive account even
   # when that account cannot read the Win32_Process WMI namespace.
-  if (-not ('WcuGuestProcess' -as [type])) {
+  if (-not ('DshcwGuestProcess' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 
-public static class WcuGuestProcess {
+public static class DshcwGuestProcess {
   private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
   private const uint TOKEN_QUERY = 0x0008;
   [DllImport("kernel32.dll")]
@@ -70,12 +70,12 @@ public static class WcuGuestProcess {
 }
 '@
   }
-  if (-not ('WcuGuestSessionState' -as [type])) {
+  if (-not ('DshcwGuestSessionState' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 
-public static class WcuGuestSessionState {
+public static class DshcwGuestSessionState {
   private const int WTSSessionInfoEx = 25;
   private const int WTS_SESSIONSTATE_LOCK = 0;
   private const int WTS_SESSIONSTATE_UNLOCK = 1;
@@ -155,22 +155,22 @@ public static class WcuGuestSessionState {
   $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
   try { $sid = $identity.User.Value } finally { $identity.Dispose() }
   $desktop = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object {
-    $_.SessionId -gt 0 -and [WcuGuestProcess]::OwnerSid($_.Id) -eq $sid
+    $_.SessionId -gt 0 -and [DshcwGuestProcess]::OwnerSid($_.Id) -eq $sid
   } | Select-Object -ExpandProperty SessionId -Unique)
   if ($desktop.Count -ne 1) {
     return @{
-      missing = 'WCU_HYPERV_DESKTOP_REQUIRED'
+      missing = 'DSHCW_HYPERV_DESKTOP_REQUIRED'
       guestLocked = $null
       lockSource = $null
       sessionId = $null
-      message = 'WCU_HYPERV_DESKTOP_REQUIRED: sign in to the target desktop with the configured Windows account.'
+      message = 'DSHCW_HYPERV_DESKTOP_REQUIRED: sign in to the target desktop with the configured Windows account.'
     }
   }
   $sessionId = [int]$desktop[0]
-  $wtsLockState = if (Get-Command Get-WcuTestSessionLockState -ErrorAction SilentlyContinue) {
-    [string](Get-WcuTestSessionLockState $sessionId)
+  $wtsLockState = if (Get-Command Get-DshcwTestSessionLockState -ErrorAction SilentlyContinue) {
+    [string](Get-DshcwTestSessionLockState $sessionId)
   } else {
-    [WcuGuestSessionState]::GetSessionLockState($sessionId)
+    [DshcwGuestSessionState]::GetSessionLockState($sessionId)
   }
   $logonUiMatches = @(Get-Process -Name LogonUI -ErrorAction SilentlyContinue | Where-Object {
     $_.SessionId -eq $sessionId -and (
@@ -183,11 +183,11 @@ public static class WcuGuestSessionState {
   if ($wtsLocked -or $logonUiLocked) {
     $lockSource = if ($wtsLocked -and $logonUiLocked) { 'wts+logonui' } elseif ($wtsLocked) { 'wts' } else { 'logonui' }
     return @{
-      missing = 'WCU_HYPERV_DESKTOP_LOCKED'
+      missing = 'DSHCW_HYPERV_DESKTOP_LOCKED'
       guestLocked = $true
       lockSource = $lockSource
       sessionId = $sessionId
-      message = 'WCU_HYPERV_DESKTOP_LOCKED: the target Windows desktop is locked. Unlock the VM or remote desktop and try again.'
+      message = 'DSHCW_HYPERV_DESKTOP_LOCKED: the target Windows desktop is locked. Unlock the VM or remote desktop and try again.'
     }
   }
   $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
@@ -198,11 +198,11 @@ public static class WcuGuestSessionState {
   $version = if ($node) { & $node --version | Select-Object -First 1 }
   if ($version -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 22) {
     return @{
-      missing = 'WCU_HYPERV_NODE_REQUIRED'
+      missing = 'DSHCW_HYPERV_NODE_REQUIRED'
       guestLocked = $false
       lockSource = $null
       sessionId = $sessionId
-      message = 'WCU_HYPERV_NODE_REQUIRED: install Node.js 22 or newer on the target Windows.'
+      message = 'DSHCW_HYPERV_NODE_REQUIRED: install Node.js 22 or newer on the target Windows.'
     }
   }
   if (-not $name) {
@@ -214,7 +214,7 @@ public static class WcuGuestSessionState {
       message = $null
     }
   }
-  $folder = Join-Path $env:LOCALAPPDATA ('dsh-computer-use-win\hyperv-workers\' + $name)
+  $folder = Join-Path $env:LOCALAPPDATA ('dsh-control-windows\hyperv-workers\' + $name)
   [void][IO.Directory]::CreateDirectory($folder)
   @{
     root = $folder
@@ -228,20 +228,20 @@ public static class WcuGuestSessionState {
   }
 }
 
-$script:WcuSessionOption = $null
+$script:DshcwSessionOption = $null
 
 function New-HyperVSessionOption([int]$OpenTimeoutMs = 20000, [int]$OperationTimeoutMs = 120000) {
   $openMs = $OpenTimeoutMs
   $opMs = $OperationTimeoutMs
-  if ($env:WCU_HYPERV_OPEN_TIMEOUT_MS -match '^\d+$') {
+  if ($env:DSHCW_HYPERV_OPEN_TIMEOUT_MS -match '^\d+$') {
     $parsed = 0
-    if ([int]::TryParse($env:WCU_HYPERV_OPEN_TIMEOUT_MS, [ref]$parsed) -and $parsed -ge 1000) {
+    if ([int]::TryParse($env:DSHCW_HYPERV_OPEN_TIMEOUT_MS, [ref]$parsed) -and $parsed -ge 1000) {
       $openMs = [Math]::Min($parsed, 300000)
     }
   }
-  if ($env:WCU_HYPERV_OPERATION_TIMEOUT_MS -match '^\d+$') {
+  if ($env:DSHCW_HYPERV_OPERATION_TIMEOUT_MS -match '^\d+$') {
     $parsed = 0
-    if ([int]::TryParse($env:WCU_HYPERV_OPERATION_TIMEOUT_MS, [ref]$parsed) -and $parsed -ge 1000) {
+    if ([int]::TryParse($env:DSHCW_HYPERV_OPERATION_TIMEOUT_MS, [ref]$parsed) -and $parsed -ge 1000) {
       $opMs = [Math]::Min($parsed, 600000)
     }
   }
@@ -282,14 +282,14 @@ function Format-HyperVConfigureResult($Readiness) {
   $rawSessionId = & $getField $Readiness 'sessionId'
   $rawMessage = & $getField $Readiness 'message'
 
-  $reportedMissing = if ($rawMissing -match '^WCU_HYPERV_(?:DESKTOP_REQUIRED|DESKTOP_LOCKED|NODE_REQUIRED)$') {
+  $reportedMissing = if ($rawMissing -match '^DSHCW_HYPERV_(?:DESKTOP_REQUIRED|DESKTOP_LOCKED|NODE_REQUIRED)$') {
     [string]$rawMissing
   } else {
     $null
   }
-  $guestLocked = ($reportedMissing -eq 'WCU_HYPERV_DESKTOP_LOCKED') -or ($rawLocked -eq $true)
+  $guestLocked = ($reportedMissing -eq 'DSHCW_HYPERV_DESKTOP_LOCKED') -or ($rawLocked -eq $true)
   if ($guestLocked -and -not $reportedMissing) {
-    $reportedMissing = 'WCU_HYPERV_DESKTOP_LOCKED'
+    $reportedMissing = 'DSHCW_HYPERV_DESKTOP_LOCKED'
   }
   $sessionId = $null
   if ($null -ne $rawSessionId -and "$rawSessionId" -ne '') {
@@ -307,9 +307,9 @@ function Format-HyperVConfigureResult($Readiness) {
       $message = [string]$rawMessage
     } else {
       $message = switch ($reportedMissing) {
-        'WCU_HYPERV_DESKTOP_LOCKED' { 'WCU_HYPERV_DESKTOP_LOCKED: the target Windows desktop is locked. Unlock the VM or remote desktop and try again.' }
-        'WCU_HYPERV_DESKTOP_REQUIRED' { 'WCU_HYPERV_DESKTOP_REQUIRED: sign in to the target desktop with the configured Windows account.' }
-        'WCU_HYPERV_NODE_REQUIRED' { 'WCU_HYPERV_NODE_REQUIRED: install Node.js 22 or newer on the target Windows.' }
+        'DSHCW_HYPERV_DESKTOP_LOCKED' { 'DSHCW_HYPERV_DESKTOP_LOCKED: the target Windows desktop is locked. Unlock the VM or remote desktop and try again.' }
+        'DSHCW_HYPERV_DESKTOP_REQUIRED' { 'DSHCW_HYPERV_DESKTOP_REQUIRED: sign in to the target desktop with the configured Windows account.' }
+        'DSHCW_HYPERV_NODE_REQUIRED' { 'DSHCW_HYPERV_NODE_REQUIRED: install Node.js 22 or newer on the target Windows.' }
         default { $reportedMissing }
       }
     }
@@ -339,12 +339,12 @@ function Connect-Guest($Vm, [pscredential]$Credential) {
       } while ([DateTime]::UtcNow -lt $deadline)
     }
   }
-  elseif ($Vm.State -ne 'Running') { throw 'WCU_HYPERV_VM_UNAVAILABLE: start the selected virtual machine and try again.' }
+  elseif ($Vm.State -ne 'Running') { throw 'DSHCW_HYPERV_VM_UNAVAILABLE: start the selected virtual machine and try again.' }
   if (-not $env:COMPUTERNAME) { $env:COMPUTERNAME = [Environment]::MachineName }
   # The GUI user must already have an interactive desktop. PowerShell Direct is
   # used only for staging and transport and has no interactive desktop itself.
   $option = New-HyperVSessionOption
-  $script:WcuSessionOption = $option
+  $script:DshcwSessionOption = $option
   $PSSessionOption = $option
   $session = if (Test-NewPSSessionVmSupportsOption) {
     New-PSSession -VMId $Vm.Id -Credential $Credential -SessionOption $option -ErrorAction Stop
@@ -373,7 +373,7 @@ function Resolve-Guest {
     $vm = Get-SelectedVm
     return [pscustomobject]@{ Kind = 'HyperV'; Key = $vm.Id.ToString('D'); Name = $vm.Name; Vm = $vm }
   }
-  $err = 'WCU_REMOTE_HOST_REQUIRED: enter the remote Windows address (IP or computer name, optional :port) in Computer Use settings.'
+  $err = 'DSHCW_REMOTE_HOST_REQUIRED: enter the remote Windows address (IP or computer name, optional :port) in Computer Use settings.'
   if ([string]::IsNullOrWhiteSpace($Target) -or $Target.Trim().StartsWith('-') -or ($Target -match '[\x00-\x1f\s]')) { throw $err }
   $trimmed = $Target.Trim()
   $remoteHost = $null
@@ -414,7 +414,7 @@ function Connect-Target($Guest, [pscredential]$Credential) {
   } else {
     New-PSSessionOption -OpenTimeout 20000 -OperationTimeout 120000
   }
-  $script:WcuSessionOption = $option
+  $script:DshcwSessionOption = $option
   $PSSessionOption = $option
   try {
     return (New-PSSession -ComputerName $Guest.Host -Port $Guest.Port -Credential $Credential -Authentication Negotiate -SessionOption $option -ErrorAction Stop)
@@ -432,19 +432,19 @@ function Connect-Target($Guest, [pscredential]$Credential) {
       if ($ex.PSObject.Properties['NativeErrorCode'] -and $null -ne $ex.NativeErrorCode -and $ex.NativeErrorCode -ne 0) { $codes += $ex.NativeErrorCode }
     }
     if ($message -match 'TrustedHosts' -or @($codes | Where-Object { $_ -in @(-2144108316, 2150858980) }).Count -gt 0) {
-      throw 'WCU_REMOTE_TRUST: add this address to WinRM TrustedHosts on this PC (see the setup step), then try again.'
+      throw 'DSHCW_REMOTE_TRUST: add this address to WinRM TrustedHosts on this PC (see the setup step), then try again.'
     }
     if (@($codes | Where-Object { $_ -in @(1326, 1327, 1330, 1331, 1907, 1909, -2147023570, -2147023569, -2147023566, -2147023565, -2147022989, -2147022987) }).Count -gt 0 -or $_.FullyQualifiedErrorId -match 'LogonFailure' -or $message -match '(?i)logon failure|password has expired') {
-      throw ('WCU_REMOTE_SIGNIN_FAILED: ' + $message)
+      throw ('DSHCW_REMOTE_SIGNIN_FAILED: ' + $message)
     }
     if (@($codes | Where-Object { $_ -in @(5, -2147024891) }).Count -gt 0 -or $_.FullyQualifiedErrorId -match '^AccessDenied(?:,|$)' -or $message -match '(?i)access is denied') {
-      throw ('WCU_REMOTE_ACCESS_DENIED: The target refused the WinRM session. Check the account''s PowerShell remoting permissions. ' + $message)
+      throw ('DSHCW_REMOTE_ACCESS_DENIED: The target refused the WinRM session. Check the account''s PowerShell remoting permissions. ' + $message)
     }
     $localWinrm = Get-Service -Name WinRM -ErrorAction SilentlyContinue
     if (-not $localWinrm -or $localWinrm.Status -ne 'Running') {
-      throw ('WCU_REMOTE_CLIENT: ' + $message)
+      throw ('DSHCW_REMOTE_CLIENT: ' + $message)
     }
-    throw ('WCU_REMOTE_UNREACHABLE: ' + $message)
+    throw ('DSHCW_REMOTE_UNREACHABLE: ' + $message)
   }
 }
 
@@ -454,12 +454,12 @@ function Get-GuestLeaseState([string]$Path) {
   return 'active'
 }
 
-$script:WcuDefaultRelayChunkBytes = 1048576
+$script:DshcwDefaultRelayChunkBytes = 1048576
 
 function Get-RelayChunkSize([int]$Requested = 0) {
   $size = $Requested
-  if ($size -le 0 -and $env:WCU_VM_RELAY_CHUNK_BYTES -match '^\d+$') {
-    [void][int]::TryParse($env:WCU_VM_RELAY_CHUNK_BYTES, [ref]$size)
+  if ($size -le 0 -and $env:DSHCW_VM_RELAY_CHUNK_BYTES -match '^\d+$') {
+    [void][int]::TryParse($env:DSHCW_VM_RELAY_CHUNK_BYTES, [ref]$size)
   }
   if ($size -le 0) { $size = 1048576 }
   if ($size -lt 16384) { return 16384 }
@@ -530,7 +530,7 @@ function Format-TaskSchedulerResult([object]$Code) {
 function Start-GuestWorker([string]$Root) {
   $config = Get-Content -LiteralPath (Join-Path $Root 'worker.json') -Raw -Encoding UTF8 | ConvertFrom-Json
   if ((Get-Process -Id $PID).SessionId -ne $config.sessionId -or $config.sessionId -le 0) {
-    throw 'WCU_HYPERV_WRONG_SESSION: the worker did not start on the selected interactive desktop.'
+    throw 'DSHCW_HYPERV_WRONG_SESSION: the worker did not start on the selected interactive desktop.'
   }
   $start = [Diagnostics.ProcessStartInfo]::new()
   $start.FileName = $config.node
@@ -600,7 +600,7 @@ function Start-GuestWorker([string]$Root) {
 }
 
 function Remove-GuestScheduledTask([string]$TaskName) {
-  if ([string]::IsNullOrWhiteSpace($TaskName) -or $TaskName -notmatch '^Wincu-Guest-[0-9a-f]{32}$') { return $false }
+  if ([string]::IsNullOrWhiteSpace($TaskName) -or $TaskName -notmatch '^Dshcw-Guest-[0-9a-f]{32}$') { return $false }
   $scheduler = $null
   $folder = $null
   try {
@@ -623,9 +623,9 @@ function Remove-GuestScheduledTask([string]$TaskName) {
 
 $guestCleanup = {
   param($root,$name)
-  $directory = Join-Path $env:LOCALAPPDATA 'dsh-computer-use-win\hyperv-workers'
+  $directory = Join-Path $env:LOCALAPPDATA 'dsh-control-windows\hyperv-workers'
   $owned = Get-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue
-  if (-not $owned -or -not $owned.PSIsContainer -or $name -notmatch '^Wincu-Guest-[0-9a-f]{32}$' -or
+  if (-not $owned -or -not $owned.PSIsContainer -or $name -notmatch '^Dshcw-Guest-[0-9a-f]{32}$' -or
       $owned.FullName -ne [IO.Path]::GetFullPath((Join-Path $directory $name)) -or
       ($owned.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
   # The worker exits when its lease disappears. Merely aging the lease by a
@@ -666,7 +666,7 @@ function Invoke-GuestExitSelfCleanup(
     taskRemoved = $false
     rootRemoved = $false
   }
-  if ([string]::IsNullOrWhiteSpace($TaskName) -or $TaskName -notmatch '^Wincu-Guest-[0-9a-f]{32}$') {
+  if ([string]::IsNullOrWhiteSpace($TaskName) -or $TaskName -notmatch '^Dshcw-Guest-[0-9a-f]{32}$') {
     return $result
   }
   if ($LeaseExpired) {
@@ -707,7 +707,7 @@ function Invoke-GuestOperation {
   [CmdletBinding()]
   param($Session, [scriptblock]$ScriptBlock, [object[]]$ArgumentList)
   if ($Backend -eq 'VirtualBox') { return (Invoke-VBoxGuest $Session $ScriptBlock $ArgumentList) }
-  if ($script:WcuSessionOption) { $PSSessionOption = $script:WcuSessionOption }
+  if ($script:DshcwSessionOption) { $PSSessionOption = $script:DshcwSessionOption }
   Invoke-Command @PSBoundParameters
 }
 
@@ -877,12 +877,12 @@ if ($Mode -eq 'Guest') {
       try { [IO.File]::WriteAllText((Join-Path $GuestRoot 'failed'), $_.Exception.Message, $utf8) } catch {}
     }
   } finally {
-    if ($guestTaskName -match '^Wincu-Guest-[0-9a-f]{32}$') {
+    if ($guestTaskName -match '^Dshcw-Guest-[0-9a-f]{32}$') {
       try {
         $graceMs = 2000
-        if ($env:WCU_GUEST_CLEANUP_GRACE_MS -match '^\d+$') {
+        if ($env:DSHCW_GUEST_CLEANUP_GRACE_MS -match '^\d+$') {
           $parsedGrace = 0
-          if ([int]::TryParse($env:WCU_GUEST_CLEANUP_GRACE_MS, [ref]$parsedGrace)) {
+          if ([int]::TryParse($env:DSHCW_GUEST_CLEANUP_GRACE_MS, [ref]$parsedGrace)) {
             $graceMs = [Math]::Max(0, [Math]::Min($parsedGrace, 10000))
           }
         }
@@ -897,28 +897,28 @@ if ($Mode -eq 'Guest') {
 $session = $null
 $remote = $null
 $archive = $null
-$taskName = 'Wincu-Guest-' + [Guid]::NewGuid().ToString('N')
+$taskName = 'Dshcw-Guest-' + [Guid]::NewGuid().ToString('N')
 try {
   $guest = Resolve-Guest
   . (Join-Path $PSScriptRoot 'native-loader.ps1')
-  $credentialRoot = Join-Path (Get-WcuDataRoot) 'hyperv'
+  $credentialRoot = Join-Path (Get-DshcwDataRoot) 'hyperv'
   $credentialFile = Join-Path $credentialRoot ($guest.Key + '.credential.xml')
   if ($Mode -eq 'Configure') {
-    $credential = Get-Credential -Message "Sign in to the Windows guest $($guest.Name) for Wincu. Use the account already signed in inside this VM."
+    $credential = Get-Credential -Message "Sign in to the Windows guest $($guest.Name) for Dshcw. Use the account already signed in inside this VM."
     if ($null -eq $credential) { [Console]::WriteLine('{"cancelled":true}'); exit 0 }
     try { $session = Connect-Target $guest $credential }
     catch {
       # PowerShell Direct reports a wrong password, a PIN or a guest that has
       # not finished starting in the system language; the settings page shows
       # one sign-in hint for all of them and keeps this text as the detail.
-      if ($_.Exception.Message -match '^WCU_(HYPERV|REMOTE)_') { throw }
-      if ($guest.Kind -eq 'HyperV') { throw ('WCU_HYPERV_SIGNIN_FAILED: ' + $_.Exception.Message) }
+      if ($_.Exception.Message -match '^DSHCW_(HYPERV|REMOTE)_') { throw }
+      if ($guest.Kind -eq 'HyperV') { throw ('DSHCW_HYPERV_SIGNIN_FAILED: ' + $_.Exception.Message) }
       throw
     }
     # Missing Node or a signed-in desktop is a setup step. An interrupted or
     # failed check must leave the saved connection alone.
     try { $readiness = Invoke-GuestOperation -Session $session -ScriptBlock $guestContext -ErrorAction Stop | Select-Object -First 1 }
-    catch { throw ('WCU_HYPERV_READINESS_FAILED: could not check the Windows guest. ' + $_.Exception.Message) }
+    catch { throw ('DSHCW_HYPERV_READINESS_FAILED: could not check the Windows guest. ' + $_.Exception.Message) }
     $missing = $readiness.missing
     [void][IO.Directory]::CreateDirectory($credentialRoot)
     $pendingCredential = $credentialFile + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
@@ -935,10 +935,10 @@ try {
   }
 
   if (-not (Test-Path -LiteralPath $credentialFile -PathType Leaf)) {
-    throw 'WCU_HYPERV_CONFIG_REQUIRED: select Configure connection in Computer Use settings.'
+    throw 'DSHCW_HYPERV_CONFIG_REQUIRED: select Configure connection in Computer Use settings.'
   }
   $credential = Import-Clixml -LiteralPath $credentialFile
-  if ($credential -isnot [pscredential]) { throw 'WCU_HYPERV_CONFIG_REQUIRED: configure the connection again.' }
+  if ($credential -isnot [pscredential]) { throw 'DSHCW_HYPERV_CONFIG_REQUIRED: configure the connection again.' }
   $session = Connect-Target $guest $credential
   $guestInfo = Invoke-GuestOperation -Session $session -ArgumentList $taskName -ScriptBlock $guestContext
   if ($guestInfo.missing) { throw $guestInfo.message }
@@ -962,13 +962,13 @@ try {
   if ($Backend -eq 'VirtualBox') { Copy-VBoxPackage $session $archive $destination }
   else { Copy-Item -LiteralPath $archive -Destination $destination -ToSession $session }
 
-  $hostFiles = [ordered]@{ WCU_CONFIG_FILE='settings.json'; WCU_ACTIVITY_FILE='activity.json' }
-  $guestFiles = [ordered]@{ WCU_STATE_FILE='state.json'; WCU_LAYOUT_FILE='overlay-layout.json' }
+  $hostFiles = [ordered]@{ DSHCW_CONFIG_FILE='settings.json'; DSHCW_ACTIVITY_FILE='activity.json' }
+  $guestFiles = [ordered]@{ DSHCW_STATE_FILE='state.json'; DSHCW_LAYOUT_FILE='overlay-layout.json' }
   $guestEnvironment = @{
-    WCU_IMAGE_MODE='inline'; WCU_BROWSER_ATTACH_USER='0'; WCU_APPROVAL_LEDGER=[IO.Path]::Combine($remote,'approvals.json')
+    DSHCW_IMAGE_MODE='inline'; DSHCW_BROWSER_ATTACH_USER='0'; DSHCW_APPROVAL_LEDGER=[IO.Path]::Combine($remote,'approvals.json')
   }
   # The guest has its own loopback interface; the host web server's port is not a guest service.
-  foreach ($key in @('WCU_TOOL_MODE','WCU_ENABLED_TOOLS','WCU_COMPUTER_USE_ENABLED','WCU_BROWSER_ENABLED','WCU_BROWSER_APP','WCU_BROWSER_HEADLESS','WCU_BROWSER_SIGNIN','WCU_SETTINGS_JSON','WCU_ADAPTER_NOTICES','WCU_APPROVAL_SECRET','WCU_LOCALE')) {
+  foreach ($key in @('DSHCW_TOOL_MODE','DSHCW_ENABLED_TOOLS','DSHCW_COMPUTER_USE_ENABLED','DSHCW_BROWSER_ENABLED','DSHCW_BROWSER_APP','DSHCW_BROWSER_HEADLESS','DSHCW_BROWSER_SIGNIN','DSHCW_SETTINGS_JSON','DSHCW_ADAPTER_NOTICES','DSHCW_APPROVAL_SECRET','DSHCW_LOCALE')) {
     $value = [Environment]::GetEnvironmentVariable($key)
     if ($null -ne $value) { $guestEnvironment[$key] = $value }
   }
@@ -1125,7 +1125,7 @@ try {
     }
     if ($null -ne $frame.next) { $offset = [long]$frame.next } else { $offset += $receivedLength }
     if ($frame.failed) { throw $frame.failed }
-    if ($frame.closed -and -not $frame.bytes) { throw 'WCU_HYPERV_WORKER_STOPPED: the isolated desktop worker exited.' }
+    if ($frame.closed -and -not $frame.bytes) { throw 'DSHCW_HYPERV_WORKER_STOPPED: the isolated desktop worker exited.' }
     if (-not $frame.ready -and [DateTime]::UtcNow -gt $deadline) {
       $taskResult = $null
       try {
@@ -1141,7 +1141,7 @@ try {
       $resultHint = Format-TaskSchedulerResult $taskResult
       $taskDetail = if ($null -ne $taskResult -and "$taskResult" -ne '') { "Task Scheduler: $taskResult" } else { 'Task Scheduler status unavailable' }
       $suffix = if ($resultHint) { " - $resultHint" } else { '' }
-      throw "WCU_HYPERV_DESKTOP_TIMEOUT: the worker could not start in the interactive VM session ($taskDetail$suffix)."
+      throw "DSHCW_HYPERV_DESKTOP_TIMEOUT: the worker could not start in the interactive VM session ($taskDetail$suffix)."
     }
     if (-not $frame.bytes -and -not $chunk -and -not $frame.hasMore) { Start-Sleep -Milliseconds 150 }
   } while ($true)

@@ -1,6 +1,6 @@
 {
   "name": {
-    "message": "Computer Use Win 浏览器连接扩展"
+    "message": "dsh-control-windows 浏览器连接扩展"
   },
   "description": {
     "message": "让 DeepSeek Harness、Antigravity、WorkBuddy、TRAE 和 opencode 同时连接 Firefox，配合 Windows 应用完成任务。"
@@ -53,10 +53,10 @@
     "message": "需要安装 Windows 版"
   },
   "popup_companion_link": {
-    "message": "Computer Use Win 0.7.1 及以上版本"
+    "message": "dsh-control-windows 0.7.1 及以上版本"
   },
   "popup_companion_link_edge_store": {
-    "message": "Computer Use Win 0.7.1 及以上版本"
+    "message": "dsh-control-windows 0.7.1 及以上版本"
   },
   "popup_allow_tab": {
     "message": "允许操作此标签页"

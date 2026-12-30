@@ -32,7 +32,7 @@ import { PUBLIC_SUFFIX_DATA } from '../mcp/public-suffix-list.mjs';
 import { IN_WSL } from '../mcp/takeover.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-wsl-policy-ui-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-wsl-policy-ui-'));
 
 function makeMockWslFs(files = {}, symlinks = {}) {
   const realpath = p => {
@@ -95,39 +95,39 @@ try {
 
     // 1a. WSL + browserFs: 'linux'
     assert.equal(normalizeUploadPath('/tmp/link-to-real.txt', wslLinuxOpts), '/tmp/real.txt');
-    assert.throws(() => normalizeUploadPath('C:\\Users\\me\\doc.pdf', wslLinuxOpts), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('\\\\server\\share\\doc.pdf', wslLinuxOpts), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('relative/file.txt', wslLinuxOpts), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('/tmp/subdir', wslLinuxOpts), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('/tmp/missing.txt', wslLinuxOpts), /WCU_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('C:\\Users\\me\\doc.pdf', wslLinuxOpts), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('\\\\server\\share\\doc.pdf', wslLinuxOpts), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('relative/file.txt', wslLinuxOpts), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('/tmp/subdir', wslLinuxOpts), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('/tmp/missing.txt', wslLinuxOpts), /DSHCW_POLICY_DENIED/);
 
-    assert.doesNotThrow(() => assertUpload(['/tmp/link-to-real.txt'], { ...wslLinuxOpts, env: { WCU_ALLOWED_UPLOAD_ROOTS: '/tmp' } }));
-    assert.throws(() => assertUpload(['/etc/passwd'], { ...wslLinuxOpts, env: { WCU_ALLOWED_UPLOAD_ROOTS: '/tmp' } }), /WCU_APPROVAL_REQUIRED/);
-    assert.throws(() => assertUpload(['C:\\Users\\me\\doc.pdf'], { ...wslLinuxOpts, approved: true }), /WCU_POLICY_DENIED/);
+    assert.doesNotThrow(() => assertUpload(['/tmp/link-to-real.txt'], { ...wslLinuxOpts, env: { DSHCW_ALLOWED_UPLOAD_ROOTS: '/tmp' } }));
+    assert.throws(() => assertUpload(['/etc/passwd'], { ...wslLinuxOpts, env: { DSHCW_ALLOWED_UPLOAD_ROOTS: '/tmp' } }), /DSHCW_APPROVAL_REQUIRED/);
+    assert.throws(() => assertUpload(['C:\\Users\\me\\doc.pdf'], { ...wslLinuxOpts, approved: true }), /DSHCW_POLICY_DENIED/);
 
     // 1b. WSL + browserFs: 'win32'
     assert.equal(normalizeUploadPath('/mnt/c/allowed/doc.pdf', wslWinOpts), 'C:\\allowed\\doc.pdf');
     assert.equal(normalizeUploadPath('/mnt/c/allowed/link-to-doc.pdf', wslWinOpts), 'C:\\allowed\\doc.pdf');
     assert.equal(normalizeUploadPath('C:\\allowed\\sub\\..\\doc.pdf', wslWinOpts), 'C:\\allowed\\doc.pdf');
     assert.equal(normalizeUploadPath('C:\\allowed\\link-to-doc.pdf', wslWinOpts), 'C:\\allowed\\doc.pdf', 'Windows drive alias unifies to canonicalRealWin');
-    assert.throws(() => normalizeUploadPath('/mnt/c/allowed/escape-etc.txt', wslWinOpts), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('/mnt/c/allowed/escape-home.txt', wslWinOpts), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('/home/user/secret.txt', wslWinOpts), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('/tmp/real.txt', wslWinOpts), /WCU_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('/mnt/c/allowed/escape-etc.txt', wslWinOpts), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('/mnt/c/allowed/escape-home.txt', wslWinOpts), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('/home/user/secret.txt', wslWinOpts), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('/tmp/real.txt', wslWinOpts), /DSHCW_POLICY_DENIED/);
     // Strict DrvFs check without DI convert rejects unconfirmed mounts (when /proc/mounts lacks DrvFs)
     assert.throws(
       () => normalizeUploadPath('/mnt/c/allowed/doc.pdf', { inWsl: true, browserFs: 'win32', realpath: mock.realpath, stat: mock.stat, mountsText: '/dev/sda1 / ext4 rw 0 0\n' }),
-      /WCU_POLICY_DENIED/
+      /DSHCW_POLICY_DENIED/
     );
 
     // Even with approved: true, WSL-only paths to Windows browser are denied!
-    assert.throws(() => assertUpload(['/home/user/secret.txt'], { ...wslWinOpts, approved: true }), /WCU_POLICY_DENIED/);
-    assert.throws(() => assertUpload(['/mnt/c/allowed/escape-etc.txt'], { ...wslWinOpts, approved: true }), /WCU_POLICY_DENIED/);
-    assert.doesNotThrow(() => assertUpload(['/mnt/c/allowed/doc.pdf'], { ...wslWinOpts, env: { WCU_ALLOWED_UPLOAD_ROOTS: '/mnt/c/allowed' } }));
-    assert.doesNotThrow(() => assertUpload(['C:\\allowed\\doc.pdf'], { ...wslWinOpts, env: { WCU_ALLOWED_UPLOAD_ROOTS: 'C:\\allowed' } }));
-    assert.throws(() => assertUpload(['/mnt/c/outside/other.pdf'], { ...wslWinOpts, env: { WCU_ALLOWED_UPLOAD_ROOTS: '/mnt/c/allowed' } }), /WCU_APPROVAL_REQUIRED/);
+    assert.throws(() => assertUpload(['/home/user/secret.txt'], { ...wslWinOpts, approved: true }), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => assertUpload(['/mnt/c/allowed/escape-etc.txt'], { ...wslWinOpts, approved: true }), /DSHCW_POLICY_DENIED/);
+    assert.doesNotThrow(() => assertUpload(['/mnt/c/allowed/doc.pdf'], { ...wslWinOpts, env: { DSHCW_ALLOWED_UPLOAD_ROOTS: '/mnt/c/allowed' } }));
+    assert.doesNotThrow(() => assertUpload(['C:\\allowed\\doc.pdf'], { ...wslWinOpts, env: { DSHCW_ALLOWED_UPLOAD_ROOTS: 'C:\\allowed' } }));
+    assert.throws(() => assertUpload(['/mnt/c/outside/other.pdf'], { ...wslWinOpts, env: { DSHCW_ALLOWED_UPLOAD_ROOTS: '/mnt/c/allowed' } }), /DSHCW_APPROVAL_REQUIRED/);
 
-    // 1c. browserFs inference from WCU_USER_TABS_FILE
+    // 1c. browserFs inference from DSHCW_USER_TABS_FILE
     const tabsFile = path.join(root, 'user-tabs.json');
     await writeFile(tabsFile, JSON.stringify({
       tabs: {
@@ -135,7 +135,7 @@ try {
         t20: { origin: 'https://lin.example', label: 'Linux Tab', requiresApproval: false, approved: true, browserFs: 'linux' },
       }
     }));
-    const envWithTabs = { WCU_USER_TABS_FILE: tabsFile };
+    const envWithTabs = { DSHCW_USER_TABS_FILE: tabsFile };
     // t10 has browserFs: 'win32' -> WSL-only path in set_value is denied, /mnt/c path asks with C:\...
     const winTabAsk = classifyOperation('set_value', { elementId: 't10:5', value: '/mnt/c/allowed/doc.pdf' }, envWithTabs, 'en', undefined, { inWsl: true, ...mock });
     assert.equal(winTabAsk.kind, 'ask');
@@ -143,11 +143,11 @@ try {
 
     const winTabDeny = classifyOperation('set_value', { elementId: 't10:5', value: '/home/user/secret.txt' }, envWithTabs, 'en', undefined, { inWsl: true, ...mock });
     assert.equal(winTabDeny.kind, 'deny');
-    assert.match(winTabDeny.reason, /WCU_POLICY_DENIED/);
+    assert.match(winTabDeny.reason, /DSHCW_POLICY_DENIED/);
 
     const winTabSymlinkEscape = classifyOperation('set_value', { elementId: 't10:5', value: '/mnt/c/allowed/escape-home.txt' }, envWithTabs, 'en', undefined, { inWsl: true, ...mock });
     assert.equal(winTabSymlinkEscape.kind, 'deny');
-    assert.match(winTabSymlinkEscape.reason, /WCU_POLICY_DENIED/);
+    assert.match(winTabSymlinkEscape.reason, /DSHCW_POLICY_DENIED/);
 
     // t20 has browserFs: 'linux' -> /tmp/link-to-real.txt asks with resolved /tmp/real.txt
     const linTabAsk = classifyOperation('set_value', { elementId: 't20:5', value: '/tmp/link-to-real.txt' }, envWithTabs, 'en', undefined, { inWsl: true, ...mock });
@@ -172,16 +172,16 @@ try {
       updatedAt: Date.now(),
       tabs: { tdeadb: { requiresApproval: false, approved: true, browserFs: 'linux', browserPidNs: ownNs } }
     }));
-    const shardedEnv = { WCU_USER_TABS_FILE: shardedTabsFile };
+    const shardedEnv = { DSHCW_USER_TABS_FILE: shardedTabsFile };
     assert.equal(classifyOperation('set_value', { elementId: 'tlivea:5', value: '/tmp/link-to-real.txt' }, shardedEnv, 'en', undefined, { inWsl: true, ...mock }).kind, 'ask');
     assert.equal(classifyOperation('set_value', { elementId: 'tdeadb:5', value: '/tmp/link-to-real.txt' }, shardedEnv, 'en', undefined, { inWsl: true, ...mock }).kind, 'deny');
 
-    // Unknown browserTab filesystem in WSL upload MUST fail closed (WCU_POLICY_DENIED)
+    // Unknown browserTab filesystem in WSL upload MUST fail closed (DSHCW_POLICY_DENIED)
     const unknownTabDeny = classifyOperation('set_value', { elementId: 't999:5', value: '/tmp/real.txt' }, envWithTabs, 'en', undefined, { inWsl: true, ...mock });
     assert.equal(unknownTabDeny.kind, 'deny');
-    assert.match(unknownTabDeny.reason, /WCU_POLICY_DENIED/);
-    assert.throws(() => assertUpload(['/tmp/real.txt'], { env: envWithTabs, browserTab: 't999', inWsl: true, ...mock }), /WCU_POLICY_DENIED/);
-    assert.throws(() => normalizeUploadPath('/tmp/real.txt', { env: envWithTabs, browserTab: 't999', inWsl: true, ...mock }), /WCU_POLICY_DENIED/);
+    assert.match(unknownTabDeny.reason, /DSHCW_POLICY_DENIED/);
+    assert.throws(() => assertUpload(['/tmp/real.txt'], { env: envWithTabs, browserTab: 't999', inWsl: true, ...mock }), /DSHCW_POLICY_DENIED/);
+    assert.throws(() => normalizeUploadPath('/tmp/real.txt', { env: envWithTabs, browserTab: 't999', inWsl: true, ...mock }), /DSHCW_POLICY_DENIED/);
 
     // 1d. Approval alignment (collectApprovalRequirements / assertUpload / mintGrant / consumeGrantSnapshot)
     const uploadArgs = { elementId: 't10:5', value: '/mnt/c/allowed/link-to-doc.pdf' };
@@ -193,7 +193,7 @@ try {
     const uploadCheck = assertUpload(['C:\\allowed\\doc.pdf'], { env: envWithTabs, browserTab: 't10', grants: reqs, inWsl: true, ...mock });
     assert.deepEqual(uploadCheck.browserPaths, ['C:\\allowed\\doc.pdf']);
     assert.deepEqual(assertUpload(['/mnt/c/allowed/doc.pdf'], { env: envWithTabs, browserTab: 't10', grants: reqs, inWsl: true, ...mock }).browserPaths, ['C:\\allowed\\doc.pdf']);
-    assert.throws(() => assertUpload(['C:\\allowed\\doc.pdf'], { env: envWithTabs, browserTab: 't11', browserFs: 'win32', grants: reqs, inWsl: true, ...mock }), /WCU_APPROVAL_REQUIRED/, 'Wrong tabKey must fail closed');
+    assert.throws(() => assertUpload(['C:\\allowed\\doc.pdf'], { env: envWithTabs, browserTab: 't11', browserFs: 'win32', grants: reqs, inWsl: true, ...mock }), /DSHCW_APPROVAL_REQUIRED/, 'Wrong tabKey must fail closed');
 
     // Mint & consumeGrantSnapshot binds canonical upload path + realPath + tabKey
     const secret = 'upload-secret-key';
@@ -256,14 +256,14 @@ try {
       await writeFile(mixedFile, 'mixed');
       assert.equal(normalizeUploadPath(mixedFile, { inWsl: false }), path.win32.resolve(mixedFile));
       const mixedReqs = collectApprovalRequirements('set_value', { elementId: 't1:4', value: mixedFile }, {});
-      assert.throws(() => assertUpload([mixedFile], { inWsl: false, grants: mixedReqs }), /WCU_APPROVAL_REQUIRED/);
+      assert.throws(() => assertUpload([mixedFile], { inWsl: false, grants: mixedReqs }), /DSHCW_APPROVAL_REQUIRED/);
       const mixedCheck = assertUpload([mixedFile], { inWsl: false, grants: mixedReqs, browserTab: 't1' });
       assert.deepEqual(mixedCheck.browserPaths, [path.win32.resolve(mixedFile)]);
     }
 
     const hooks = {};
     installHostPolicy({ on: (name, fn) => { hooks[name] = fn; } }, { approvalSecret: secret, hostPorts: [], userTabsFile: tabsFile });
-    const execObj = { name: 'mcp__wincu__windows_computer_use_set_value', arguments: { elementId: realTabElem, value: linkUpload } };
+    const execObj = { name: 'mcp__dshcw__dsh_control_windows_set_value', arguments: { elementId: realTabElem, value: linkUpload } };
     const preRes = await hooks['tools/pre-execute'](execObj, async () => ({ kind: 'allow' }));
     assert.equal(preRes.kind, 'ask');
     // Swap symlink before tools/execute runs
@@ -275,15 +275,15 @@ try {
   // 2. Real WSL2 execution checks if actually running inside WSL
   let realWslAgentUploadVerified = false;
   if (IN_WSL) {
-    const realTmp = await mkdtemp('/tmp/wcu-real-wsl-');
+    const realTmp = await mkdtemp('/tmp/dshcw-real-wsl-');
     try {
       const realFile = path.posix.join(realTmp, 'doc.txt');
       const linkFile = path.posix.join(realTmp, 'link.txt');
       await writeFile(realFile, 'hello');
       await symlink(realFile, linkFile);
       assert.equal(normalizeUploadPath(linkFile, { browserFs: 'linux' }), realFile);
-      assert.throws(() => normalizeUploadPath(linkFile, { browserFs: 'win32' }), /WCU_POLICY_DENIED/);
-      assert.throws(() => normalizeUploadPath('C:\\Windows\\win.ini', { browserFs: 'linux' }), /WCU_POLICY_DENIED/);
+      assert.throws(() => normalizeUploadPath(linkFile, { browserFs: 'win32' }), /DSHCW_POLICY_DENIED/);
+      assert.throws(() => normalizeUploadPath('C:\\Windows\\win.ini', { browserFs: 'linux' }), /DSHCW_POLICY_DENIED/);
 
       // #127 Round 3 real WSL2 stdio MCP + Linux Chromium + host prepareApprovalCheck + upload + close cleanup:
       const uploadSite = http.createServer((_req, res) => {
@@ -299,29 +299,29 @@ try {
       const tabsFile = path.posix.join(realTmp, 'wsl-user-tabs.json');
       const ledgerFile = path.posix.join(realTmp, 'wsl-approval-ledger.json');
       const secret = 'wsl-real-upload-secret-32-bytes!';
-      const envForPolicy = { ...process.env, WCU_USER_TABS_FILE: tabsFile, WCU_APPROVAL_SECRET: secret, WCU_APPROVAL_LEDGER: ledgerFile };
+      const envForPolicy = { ...process.env, DSHCW_USER_TABS_FILE: tabsFile, DSHCW_APPROVAL_SECRET: secret, DSHCW_APPROVAL_LEDGER: ledgerFile };
       const client = new McpTestClient(process.execPath, [path.join(repoRoot, 'mcp', 'server.mjs')], {
         env: {
           ...envForPolicy,
           NODE_ENV: 'test',
-          WCU_TEST_NO_TAKEOVER: '1',
-          WCU_COMPUTER_USE_ENABLED: '0',
-          WCU_BROWSER_ENABLED: '1',
-          WCU_BROWSER_HEADLESS: '1',
-          WCU_BROWSER_PROFILE: path.posix.join(realTmp, 'profile-a'),
-          WCU_TOOL_MODE: 'full',
+          DSHCW_TEST_NO_TAKEOVER: '1',
+          DSHCW_COMPUTER_USE_ENABLED: '0',
+          DSHCW_BROWSER_ENABLED: '1',
+          DSHCW_BROWSER_HEADLESS: '1',
+          DSHCW_BROWSER_PROFILE: path.posix.join(realTmp, 'profile-a'),
+          DSHCW_TOOL_MODE: 'full',
         },
       });
       const clientB = new McpTestClient(process.execPath, [path.join(repoRoot, 'mcp', 'server.mjs')], {
         env: {
           ...envForPolicy,
           NODE_ENV: 'test',
-          WCU_TEST_NO_TAKEOVER: '1',
-          WCU_COMPUTER_USE_ENABLED: '0',
-          WCU_BROWSER_ENABLED: '1',
-          WCU_BROWSER_HEADLESS: '1',
-          WCU_BROWSER_PROFILE: path.posix.join(realTmp, 'profile-b'),
-          WCU_TOOL_MODE: 'full',
+          DSHCW_TEST_NO_TAKEOVER: '1',
+          DSHCW_COMPUTER_USE_ENABLED: '0',
+          DSHCW_BROWSER_ENABLED: '1',
+          DSHCW_BROWSER_HEADLESS: '1',
+          DSHCW_BROWSER_PROFILE: path.posix.join(realTmp, 'profile-b'),
+          DSHCW_TOOL_MODE: 'full',
         },
       });
       const closeClient = async (c) => {
@@ -337,7 +337,7 @@ try {
       try {
         await client.init();
         await clientB.init();
-        const openRes = await client.call('windows_computer_use_set_value', { elementId: 'new-tab', value: siteUrl });
+        const openRes = await client.call('dsh_control_windows_set_value', { elementId: 'new-tab', value: siteUrl });
         assert.equal(Boolean(openRes.isError), false, openRes.content[0].text);
         const tabId = JSON.parse(openRes.content[0].text).opened.id;
 
@@ -352,51 +352,51 @@ try {
         assert.ok(!ledgerRaw.includes('PRIVATE_AGENT_TITLE_DO_NOT_LEAK'));
         assert.ok(!ledgerRaw.includes('upload-fixture'));
 
-        const findRes = await client.call('windows_computer_use_find', { browserTab: tabId, query: 'Upload Document' });
+        const findRes = await client.call('dsh_control_windows_find', { browserTab: tabId, query: 'Upload Document' });
         assert.equal(Boolean(findRes.isError), false, findRes.content[0].text);
         const fileInputId = JSON.parse(findRes.content[0].text).results?.[0]?.id;
         assert.ok(fileInputId && String(fileInputId).startsWith(`${tabId}:`), `Should locate real <input type=file> element in WSL Linux Chromium: ${findRes.content[0].text}`);
 
         // Initial host pre-execute on A = ask:
         const uploadArgs = { elementId: fileInputId, value: realFile };
-        assert.equal(prepareApprovalCheck('windows_computer_use_set_value', uploadArgs, envForPolicy).decision.kind, 'ask');
+        assert.equal(prepareApprovalCheck('dsh_control_windows_set_value', uploadArgs, envForPolicy).decision.kind, 'ask');
 
-        // Multi-session test: Server B opens its own Linux Chromium tab sharing the SAME WCU_USER_TABS_FILE!
-        const openResB = await clientB.call('windows_computer_use_set_value', { elementId: 'new-tab', value: siteUrl });
+        // Multi-session test: Server B opens its own Linux Chromium tab sharing the SAME DSHCW_USER_TABS_FILE!
+        const openResB = await clientB.call('dsh_control_windows_set_value', { elementId: 'new-tab', value: siteUrl });
         assert.equal(Boolean(openResB.isError), false, openResB.content[0].text);
         const tabIdB = JSON.parse(openResB.content[0].text).opened.id;
         // Both A and B MUST remain valid simultaneously (B must NOT clobber A!):
-        assert.equal(prepareApprovalCheck('windows_computer_use_set_value', uploadArgs, envForPolicy).decision.kind, 'ask', 'Opening Server B tab must NOT wipe Server A tab');
-        assert.equal(prepareApprovalCheck('windows_computer_use_set_value', { elementId: `${tabIdB}:1`, value: realFile }, envForPolicy).decision.kind, 'ask');
+        assert.equal(prepareApprovalCheck('dsh_control_windows_set_value', uploadArgs, envForPolicy).decision.kind, 'ask', 'Opening Server B tab must NOT wipe Server A tab');
+        assert.equal(prepareApprovalCheck('dsh_control_windows_set_value', { elementId: `${tabIdB}:1`, value: realFile }, envForPolicy).decision.kind, 'ask');
 
         // Closing Server B's tab and shutting down Server B MUST remove B's shard WITHOUT affecting Server A!
-        await clientB.call('windows_computer_use_close_window', { browserTab: tabIdB });
+        await clientB.call('dsh_control_windows_close_window', { browserTab: tabIdB });
         await closeClient(clientB);
-        assert.equal(prepareApprovalCheck('windows_computer_use_set_value', { elementId: `${tabIdB}:1`, value: realFile }, envForPolicy).decision.kind, 'deny', 'Closed Server B tab must fail closed');
-        const preCheck = prepareApprovalCheck('windows_computer_use_set_value', uploadArgs, envForPolicy);
+        assert.equal(prepareApprovalCheck('dsh_control_windows_set_value', { elementId: `${tabIdB}:1`, value: realFile }, envForPolicy).decision.kind, 'deny', 'Closed Server B tab must fail closed');
+        const preCheck = prepareApprovalCheck('dsh_control_windows_set_value', uploadArgs, envForPolicy);
         assert.equal(preCheck.decision.kind, 'ask', `Closing Server B must NOT disturb Server A: ${JSON.stringify(preCheck.decision)}`);
 
         // Real signed grant + MCP set_value upload on Server A MUST succeed after Server B closed:
-        const grant = mintGrant('windows_computer_use_set_value', uploadArgs, secret, Date.now(), { env: envForPolicy });
-        const uploadRes = await client.call('windows_computer_use_set_value', { ...uploadArgs, _wcuApproval: grant });
+        const grant = mintGrant('dsh_control_windows_set_value', uploadArgs, secret, Date.now(), { env: envForPolicy });
+        const uploadRes = await client.call('dsh_control_windows_set_value', { ...uploadArgs, _dshcwApproval: grant });
         assert.equal(Boolean(uploadRes.isError), false, uploadRes.content[0].text);
         const uploadMeta = JSON.parse(uploadRes.content[0].text);
         assert.equal(uploadMeta.ok, true);
         assert.equal(uploadMeta.verifyValue, 'doc.txt', 'Uploaded filename should be verified on <input type=file>');
-        const afterTreeRes = await client.call('windows_computer_use_accessibility_tree', { browserTab: tabId });
+        const afterTreeRes = await client.call('dsh_control_windows_accessibility_tree', { browserTab: tabId });
         assert.equal(Boolean(afterTreeRes.isError), false, afterTreeRes.content[0].text);
         const afterTreeAll = afterTreeRes.content.map((c) => c.text ?? '').join('\n');
         assert.ok(afterTreeAll.includes('doc.txt'), `Uploaded filename should appear in live WSL Chromium DOM: ${afterTreeAll}`);
 
-        // Unknown / unregistered tab key MUST remain fail-closed (WCU_POLICY_DENIED):
+        // Unknown / unregistered tab key MUST remain fail-closed (DSHCW_POLICY_DENIED):
         const unknownArgs = { elementId: 'tdeadbeef00000000:1', value: realFile };
-        const unknownPre = prepareApprovalCheck('windows_computer_use_set_value', unknownArgs, envForPolicy);
+        const unknownPre = prepareApprovalCheck('dsh_control_windows_set_value', unknownArgs, envForPolicy);
         assert.equal(unknownPre.decision.kind, 'deny');
-        assert.match(unknownPre.decision.reason, /WCU_POLICY_DENIED/);
+        assert.match(unknownPre.decision.reason, /DSHCW_POLICY_DENIED/);
 
         // Closing Server A's tab MUST remove it cleanly:
-        await client.call('windows_computer_use_close_window', { browserTab: tabId });
-        assert.equal(prepareApprovalCheck('windows_computer_use_set_value', uploadArgs, envForPolicy).decision.kind, 'deny', 'Closed Server A tab must fail closed');
+        await client.call('dsh_control_windows_close_window', { browserTab: tabId });
+        assert.equal(prepareApprovalCheck('dsh_control_windows_set_value', uploadArgs, envForPolicy).decision.kind, 'deny', 'Closed Server A tab must fail closed');
         realWslAgentUploadVerified = true;
       } finally {
         await closeClient(clientB);
@@ -445,68 +445,68 @@ try {
       steps: [{ action: 'expect', name: 'Done', controlType: 'Text' }],
     });
 
-    const tcEnv = { WCU_TEST_CASE_DIR: tcDir };
+    const tcEnv = { DSHCW_TEST_CASE_DIR: tcDir };
     const browserOnlySession = { computerUse: false, browser: true };
     const desktopOnlySession = { computerUse: true, browser: false };
 
     // 3a. checkSessionToolAccess allows browser workflow operations when browser=true, computerUse=false
     for (const op of ['list', 'show', 'list_drafts', 'discard_draft', 'import_devtools', 'save_draft', 'start_record', 'stop_record']) {
       assert.equal(
-        checkSessionToolAccess('windows_computer_use_batch', { testCase: { operation: op } }, browserOnlySession, tcEnv),
+        checkSessionToolAccess('dsh_control_windows_batch', { testCase: { operation: op } }, browserOnlySession, tcEnv),
         null,
         `browser-only session must allow ${op}`
       );
     }
     assert.equal(
-      checkSessionToolAccess('windows_computer_use_batch', { testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
+      checkSessionToolAccess('dsh_control_windows_batch', { testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
       null,
       'browser-only session allows tabless version 2 browser workflow run'
     );
     assert.equal(
-      checkSessionToolAccess('windows_computer_use_batch', { browserTab: 't1', testCase: { operation: 'run', name: 'risky-order-flow' } }, browserOnlySession, tcEnv),
+      checkSessionToolAccess('dsh_control_windows_batch', { browserTab: 't1', testCase: { operation: 'run', name: 'risky-order-flow' } }, browserOnlySession, tcEnv),
       null,
       'browser-only session allows browserTab workflow run'
     );
     // Blocks desktop-only save / run
     assert.match(
-      checkSessionToolAccess('windows_computer_use_batch', { testCase: { operation: 'save', name: 'desktop-v1-flow', steps: [] } }, browserOnlySession, tcEnv),
-      /WCU_DISABLED_IN_SESSION/
+      checkSessionToolAccess('dsh_control_windows_batch', { testCase: { operation: 'save', name: 'desktop-v1-flow', steps: [] } }, browserOnlySession, tcEnv),
+      /DSHCW_DISABLED_IN_SESSION/
     );
     assert.match(
-      checkSessionToolAccess('windows_computer_use_batch', { testCase: { operation: 'run', name: 'desktop-v1-flow' } }, browserOnlySession, tcEnv),
-      /WCU_DISABLED_IN_SESSION/
+      checkSessionToolAccess('dsh_control_windows_batch', { testCase: { operation: 'run', name: 'desktop-v1-flow' } }, browserOnlySession, tcEnv),
+      /DSHCW_DISABLED_IN_SESSION/
     );
     assert.match(
-      checkSessionToolAccess('windows_computer_use_batch', { browserTab: 'desktop', testCase: { operation: 'list_drafts' } }, browserOnlySession, tcEnv),
-      /WCU_DISABLED_IN_SESSION/
+      checkSessionToolAccess('dsh_control_windows_batch', { browserTab: 'desktop', testCase: { operation: 'list_drafts' } }, browserOnlySession, tcEnv),
+      /DSHCW_DISABLED_IN_SESSION/
     );
     // Reject mixed desktop target / steps / experience with v2 workflow when computerUse=false
     assert.match(
-      checkSessionToolAccess('windows_computer_use_batch', { windowTitle: 'Notepad', testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
-      /WCU_DISABLED_IN_SESSION/
+      checkSessionToolAccess('dsh_control_windows_batch', { windowTitle: 'Notepad', testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
+      /DSHCW_DISABLED_IN_SESSION/
     );
     assert.match(
-      checkSessionToolAccess('windows_computer_use_batch', { steps: [{ action: 'click', arguments: {} }], testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
-      /WCU_DISABLED_IN_SESSION/
+      checkSessionToolAccess('dsh_control_windows_batch', { steps: [{ action: 'click', arguments: {} }], testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
+      /DSHCW_DISABLED_IN_SESSION/
     );
     assert.match(
-      checkSessionToolAccess('windows_computer_use_batch', { experience: { operation: 'list' }, testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
-      /WCU_DISABLED_IN_SESSION/
+      checkSessionToolAccess('dsh_control_windows_batch', { experience: { operation: 'list' }, testCase: { operation: 'run', name: 'safe-browser-flow' } }, browserOnlySession, tcEnv),
+      /DSHCW_DISABLED_IN_SESSION/
     );
     // Blocks browser workflow ops when browser=false
     for (const op of ['list_drafts', 'discard_draft', 'import_devtools', 'save_draft', 'start_record', 'stop_record']) {
       assert.match(
-        checkSessionToolAccess('windows_computer_use_batch', { testCase: { operation: op } }, desktopOnlySession, tcEnv),
-        /WCU_DISABLED_IN_SESSION/,
+        checkSessionToolAccess('dsh_control_windows_batch', { testCase: { operation: op } }, desktopOnlySession, tcEnv),
+        /DSHCW_DISABLED_IN_SESSION/,
         `desktop-only session must block ${op}`
       );
     }
     assert.match(
-      checkSessionToolAccess('windows_computer_use_batch', { testCase: { operation: 'run', name: 'safe-browser-flow' } }, desktopOnlySession, tcEnv),
-      /WCU_DISABLED_IN_SESSION/
+      checkSessionToolAccess('dsh_control_windows_batch', { testCase: { operation: 'run', name: 'safe-browser-flow' } }, desktopOnlySession, tcEnv),
+      /DSHCW_DISABLED_IN_SESSION/
     );
 
-    // 3b. Risky workflow run triggers WCU_APPROVAL_REQUIRED without leaking values or devtoolsJson
+    // 3b. Risky workflow run triggers DSHCW_APPROVAL_REQUIRED without leaking values or devtoolsJson
     const canary = 'TOP_SECRET_OTP_998877';
     const devtoolsCanary = 'DEVTOOLS_SECRET_PASSWORD_4242';
     const riskyArgs = {
@@ -519,7 +519,7 @@ try {
     };
     const riskyVerdict = classifyOperation('batch', riskyArgs, tcEnv, 'en');
     assert.equal(riskyVerdict.kind, 'ask');
-    assert.match(riskyVerdict.reason, /WCU_APPROVAL_REQUIRED/);
+    assert.match(riskyVerdict.reason, /DSHCW_APPROVAL_REQUIRED/);
     assert.ok(riskyVerdict.displayReason.includes('risky-order-flow'));
     assert.equal(riskyVerdict.reason.includes(canary), false, 'values must NEVER leak into reason');
     assert.equal(riskyVerdict.displayReason.includes(canary), false, 'values must NEVER leak into displayReason');
@@ -529,7 +529,7 @@ try {
     assert.equal(safeVerdict.kind, 'allow');
 
     // Grant binding, token redaction & consumeGrantSnapshot + assertOperation (anti-overwrite)
-    assert.throws(() => assertOperation('batch', riskyArgs, { env: tcEnv }), /WCU_APPROVAL_REQUIRED/);
+    assert.throws(() => assertOperation('batch', riskyArgs, { env: tcEnv }), /DSHCW_APPROVAL_REQUIRED/);
     const wfGrants = collectApprovalRequirements('batch', { testCase: { operation: 'run', name: 'risky-order-flow' } }, tcEnv);
     assert.doesNotThrow(() => assertOperation('batch', riskyArgs, { env: tcEnv, grants: wfGrants }));
     const wfSecret = 'wf-secret-key';
@@ -573,13 +573,13 @@ try {
         { type: 'click', selector: '#transfer-all', risky: true, riskReason: 'transfer' },
       ],
     });
-    assert.throws(() => assertOperation('batch', riskyArgs, { env: tcEnv, grants: wfGrants }), /WCU_APPROVAL_REQUIRED/, 'Overwriting same-named workflow must invalidate prior grants');
+    assert.throws(() => assertOperation('batch', riskyArgs, { env: tcEnv, grants: wfGrants }), /DSHCW_APPROVAL_REQUIRED/, 'Overwriting same-named workflow must invalidate prior grants');
     assert.equal(consumeGrantSnapshot(wfGrant, 'batch', riskyArgs, wfSecret, new Map(), wfNow, undefined, { env: tcEnv }).ok, false, 'Overwriting same-named workflow must invalidate prior minted token');
 
     await writeSavedCase('other-risky', { version: 2, kind: 'browser_workflow', name: 'other-risky', risky: true, steps: [] });
     assert.throws(
       () => assertOperation('batch', { browserTab: 't1', testCase: { operation: 'run', name: 'other-risky' } }, { env: tcEnv, grants: wfGrants }),
-      /WCU_APPROVAL_REQUIRED/
+      /DSHCW_APPROVAL_REQUIRED/
     );
 
     // 3b-bis. mintGrant(..., { reqs }) freezes and signs pre-verified reqs snapshot without re-sampling disk
@@ -599,8 +599,8 @@ try {
     }
 
     // 3c. sessionSkipsApproval does NOT bypass v2 risky workflow confirmation, while preserving v1 / desktop
-    const prevTcDir = process.env.WCU_TEST_CASE_DIR;
-    process.env.WCU_TEST_CASE_DIR = tcDir;
+    const prevTcDir = process.env.DSHCW_TEST_CASE_DIR;
+    process.env.DSHCW_TEST_CASE_DIR = tcDir;
     try {
       const fullAccessHooks = {};
       const mockCtx = {
@@ -614,32 +614,32 @@ try {
       installHostPolicy(mockCtx, { approvalSecret: wfSecret, hostPorts: [] });
       const agent = { session: { id: 'full-access-session' } };
       const v2Ask = await fullAccessHooks['tools/pre-execute'](
-        { name: 'mcp__wincu__windows_computer_use_batch', arguments: { browserTab: 't1', testCase: { operation: 'run', name: 'other-risky' } }, agent },
+        { name: 'mcp__dshcw__dsh_control_windows_batch', arguments: { browserTab: 't1', testCase: { operation: 'run', name: 'other-risky' } }, agent },
         async () => ({ kind: 'allow' })
       );
       assert.equal(v2Ask.kind, 'ask', 'sessionSkipsApproval must NOT bypass v2 risky workflow confirmation');
 
       const v1Skipped = await fullAccessHooks['tools/pre-execute'](
-        { name: 'mcp__wincu__windows_computer_use_launch_app', arguments: { target: 'app.exe', arguments: '--flag' }, agent },
+        { name: 'mcp__dshcw__dsh_control_windows_launch_app', arguments: { target: 'app.exe', arguments: '--flag' }, agent },
         async () => ({ kind: 'allow' })
       );
       assert.equal(v1Skipped.kind, 'allow', 'sessionSkipsApproval remains preserved for non-v2 tools');
     } finally {
-      if (prevTcDir === undefined) delete process.env.WCU_TEST_CASE_DIR;
-      else process.env.WCU_TEST_CASE_DIR = prevTcDir;
+      if (prevTcDir === undefined) delete process.env.DSHCW_TEST_CASE_DIR;
+      else process.env.DSHCW_TEST_CASE_DIR = prevTcDir;
     }
   }
 
   // 4. Browser Extension Install WSL boundary
   {
     const localAppData = path.join(root, 'local-appdata');
-    const realInstall = 'C:\\wcu-not-a-real-folder\\.dsh\\plugins\\node_modules\\dsh-computer-use-win';
-    assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, env: { WCU_BROWSER_EXTENSION_SETUP: '1' }, inWsl: true }), false);
+    const realInstall = 'C:\\dshcw-not-a-real-folder\\.dsh\\plugins\\node_modules\\dsh-control-windows';
+    assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, env: { DSHCW_BROWSER_EXTENSION_SETUP: '1' }, inWsl: true }), false);
 
     const callHandler = async handler => {
       const reply = {};
       await handler(
-        { method: 'GET', headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' } },
+        { method: 'GET', headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' } },
         { writeHead: status => { reply.status = status; }, end: text => { reply.body = JSON.parse(text); } }
       );
       return reply;
@@ -649,7 +649,7 @@ try {
     assert.deepEqual(nonWsl.body, {
       ok: true,
       available: false,
-      profileFolder: process.env.WCU_BROWSER_PROFILE || path.join(localAppData, 'dsh-computer-use-win', 'agent-browser'),
+      profileFolder: process.env.DSHCW_BROWSER_PROFILE || path.join(localAppData, 'dsh-control-windows', 'agent-browser'),
       browsers: [],
     });
 
@@ -657,7 +657,7 @@ try {
     assert.deepEqual(wsl.body, {
       ok: true,
       available: false,
-      profileFolder: process.env.WCU_BROWSER_PROFILE || path.join(localAppData, 'dsh-computer-use-win', 'agent-browser'),
+      profileFolder: process.env.DSHCW_BROWSER_PROFILE || path.join(localAppData, 'dsh-control-windows', 'agent-browser'),
       browsers: [],
       reason: 'wsl',
       mode: 'wsl_boundary',
@@ -709,7 +709,7 @@ try {
       pslData: PUBLIC_SUFFIX_DATA,
       harnessCatalog: (await import('../mcp/harness-catalog.mjs')).HARNESS_CATALOG,
     };
-    const builtBundle = mainSrc.replace(/__WCU_BUILD_([A-Za-z_]+)__/g, (_, key) => {
+    const builtBundle = mainSrc.replace(/__DSHCW_BUILD_([A-Za-z_]+)__/g, (_, key) => {
       return JSON.stringify(data[key], null, 2).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
     });
 
@@ -752,7 +752,7 @@ app.whenReady().then(async () => {
       'window.__ModuleLoader__={load:entry=>{window.clientModule=entry.factory(name=>name==="react"?React:nativeRequire(name))}};' +
       'window.extensionPostCalls=0;' +
       'window.extensionState={ok:true,available:false,profileFolder:"/tmp/agent-browser",browsers:[],reason:"wsl",mode:"wsl_boundary"};' +
-      'window.fetch=async(url,init={})=>{const u=String(url),m=init.method||"GET";if(u==="/dsh-computer-use-win/api/browser-extension"){if(m==="POST")window.extensionPostCalls++;return {status:200,ok:true,json:async()=>window.extensionState};}return {status:404,ok:false,json:async()=>({})};};void 0;'
+      'window.fetch=async(url,init={})=>{const u=String(url),m=init.method||"GET";if(u==="/dsh-control-windows/api/browser-extension"){if(m==="POST")window.extensionPostCalls++;return {status:200,ok:true,json:async()=>window.extensionState};}return {status:404,ok:false,json:async()=>({})};};void 0;'
     );
     await evalJs(fs.readFileSync(${JSON.stringify(tmpBundle)}, 'utf8') + ';void 0;');
     await evalJs(
@@ -767,23 +767,23 @@ app.whenReady().then(async () => {
       'window.renderPage=lang=>{window.root.render(React.createElement(window.page.card,{...window.page.entry.inject(),t:k=>window.dict[lang][k]}));};' +
       'window.renderPage("zh");void 0;'
     );
-    await until('document.querySelector("[data-wincu-extension-state]")?.dataset.wincuExtensionState === "extensionUnavailable"');
-    const gridCounts = await evalJs('JSON.stringify([...document.querySelectorAll("[data-wincu-settings] .wcu-grid")].filter(g=>g.offsetParent!==null).map(g=>g.children.length))');
+    await until('document.querySelector("[data-dshcw-extension-state]")?.dataset.dshcwExtensionState === "extensionUnavailable"');
+    const gridCounts = await evalJs('JSON.stringify([...document.querySelectorAll("[data-dshcw-settings] .dshcw-grid")].filter(g=>g.offsetParent!==null).map(g=>g.children.length))');
     assert.deepEqual(JSON.parse(gridCounts), [4, 2, 2, 2, 6, 2, 4]);
-    const zhNote = await evalJs('document.querySelector("[data-wincu-extension-wsl]")?.textContent');
+    const zhNote = await evalJs('document.querySelector("[data-dshcw-extension-wsl]")?.textContent');
     assert.ok(zhNote && zhNote.includes('WSL') && zhNote.includes('远程调试'));
-    assert.equal(await evalJs('!!document.querySelector("[data-wincu-extension-install]")'), false);
-    await evalJs('document.querySelector("[data-wincu-browser-fallback] summary").click()');
-    await until('document.querySelector("[data-wincu-extension-wsl-fallback]")');
+    assert.equal(await evalJs('!!document.querySelector("[data-dshcw-extension-install]")'), false);
+    await evalJs('document.querySelector("[data-dshcw-browser-fallback] summary").click()');
+    await until('document.querySelector("[data-dshcw-extension-wsl-fallback]")');
     assert.equal(await evalJs('window.extensionPostCalls'), 0, 'Opening fallback in WSL must NOT trigger POST setup');
     await evalJs('window.renderPage("en")');
-    await until('document.querySelector("[data-wincu-extension-wsl]")?.textContent.includes("Remote debugging")');
-    const enFallback = await evalJs('document.querySelector("[data-wincu-extension-wsl-fallback]")?.textContent');
+    await until('document.querySelector("[data-dshcw-extension-wsl]")?.textContent.includes("Remote debugging")');
+    const enFallback = await evalJs('document.querySelector("[data-dshcw-extension-wsl-fallback]")?.textContent');
     assert.ok(enFallback && enFallback.includes('WSL') && enFallback.includes('Remote debugging'));
-    // Turning browserExtension switch off (extensionPaused) MUST still show [data-wincu-extension-wsl]
+    // Turning browserExtension switch off (extensionPaused) MUST still show [data-dshcw-extension-wsl]
     await evalJs('window.snapshot={value:{browserExtension:false},revision:2,writable:true};for(const fn of window.listeners)fn();void 0;');
-    await until('document.querySelector("[data-wincu-extension-state]")?.dataset.wincuExtensionState === "extensionPaused"');
-    const pausedWslNote = await evalJs('document.querySelector("[data-wincu-extension-wsl]")?.textContent');
+    await until('document.querySelector("[data-dshcw-extension-state]")?.dataset.dshcwExtensionState === "extensionPaused"');
+    const pausedWslNote = await evalJs('document.querySelector("[data-dshcw-extension-wsl]")?.textContent');
     assert.ok(pausedWslNote && pausedWslNote.includes('WSL') && pausedWslNote.includes('Remote debugging'), 'WSL boundary notice must stay visible in extensionPaused state');
     app.exit(0);
   } catch (err) {

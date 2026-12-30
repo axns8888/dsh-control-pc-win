@@ -89,9 +89,9 @@ function makeDefaultHandoffRedactor({ user = safeUserName(), host = os.hostname(
   };
 }
 
-export const HANDOFF_ROUTE = '/dsh-computer-use-win/api/handoff';
-export const HANDOFF_STREAM_ROUTE = '/dsh-computer-use-win/api/handoff/stream';
-export const PRIVACY_CURTAIN_ERROR = 'WCU_PRIVACY_CURTAIN_ACTIVE';
+export const HANDOFF_ROUTE = '/dsh-control-windows/api/handoff';
+export const HANDOFF_STREAM_ROUTE = '/dsh-control-windows/api/handoff/stream';
+export const PRIVACY_CURTAIN_ERROR = 'DSHCW_PRIVACY_CURTAIN_ACTIVE';
 export const HANDOFF_STATES = Object.freeze([
   'idle',
   'awaiting_human',
@@ -163,8 +163,8 @@ const SECURE_DESKTOP_KIND_REASON_SET = new Set([
 ]);
 const LOCK_SCREEN_PROCESS_RE = /^(?:lockapp|logonui)(?:\.exe)?$/i;
 const UAC_PROCESS_RE = /^consent(?:\.exe)?$/i;
-const LOCK_SCREEN_HINT_RE = /\b(?:lock\s*screen|workstation\s*locked|session\s*locked|screen\s*locked|desktop_locked|lockapp|logonui|wcu_desktop_locked|guest_desktop_locked)\b|锁屏|屏幕已锁定/i;
-const UAC_HINT_RE = /\b(?:uac|uac_prompt|user\s*account\s*control|consent\.exe|consent_ui|elevation\s*prompt|wcu_uac_prompt)\b|用户账户控制/i;
+const LOCK_SCREEN_HINT_RE = /\b(?:lock\s*screen|workstation\s*locked|session\s*locked|screen\s*locked|desktop_locked|lockapp|logonui|dshcw_desktop_locked|guest_desktop_locked)\b|锁屏|屏幕已锁定/i;
+const UAC_HINT_RE = /\b(?:uac|uac_prompt|user\s*account\s*control|consent\.exe|consent_ui|elevation\s*prompt|dshcw_uac_prompt)\b|用户账户控制/i;
 
 function normalizeSecureDesktopKindToken(raw) {
   if (typeof raw !== 'string') return null;
@@ -1453,7 +1453,7 @@ export function createHandoffStore({
 
   function consumeApprovalToken(token, { handoffId, sessionId } = {}) {
     pruneApprovalTokens();
-    if (typeof token !== 'string' || !token.startsWith('wcu_apv_') || token.length < 16) {
+    if (typeof token !== 'string' || !token.startsWith('dshcw_apv_') || token.length < 16) {
       return { ok: false, consumed: false, error: 'INVALID_APPROVAL_TOKEN' };
     }
     const tokenHash = hashApprovalToken(token);
@@ -2033,7 +2033,7 @@ export function createHandoffStore({
     let approvalExpiresAt;
     if (op === 'approve_once') {
       pruneApprovalTokens();
-      approvalToken = `wcu_apv_${randomBytes(16).toString('hex')}`;
+      approvalToken = `dshcw_apv_${randomBytes(16).toString('hex')}`;
       approvalExpiresAt = now() + APPROVAL_TTL_MS;
       const tokenHash = hashApprovalToken(approvalToken);
       approvalTokenDigest = formatApprovalTokenDigest(tokenHash);

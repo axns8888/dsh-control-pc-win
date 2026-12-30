@@ -17,7 +17,7 @@ import { McpTestClient } from './mcp-test-client.mjs';
 import { makePrivateTemp } from './private-temp.mjs';
 import { scaleTimeout } from './wave6/telemetry.mjs';
 
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-keypress-hold-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-keypress-hold-'));
 makePrivateTemp(tempRoot);
 
 // Extract the exact Input.dispatchKeyEvent field whitelist from extension/debug-policy.js
@@ -40,7 +40,7 @@ function assertExtensionCompatibleKeyEvent(params) {
 
 // --- Part 1: Deterministic unit contracts ---
 {
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_HEADLESS: '1', WCU_BROWSER_PROFILE: path.join(tempRoot, 'unit') } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_HEADLESS: '1', DSHCW_BROWSER_PROFILE: path.join(tempRoot, 'unit') } });
   const makeTab = (sendImpl, overrides = {}) => {
     const sent = [];
     const tab = {
@@ -486,17 +486,17 @@ const baseUrl = `http://127.0.0.1:${server.address().port}`;
 const client = new McpTestClient(process.execPath, [path.join(import.meta.dirname, '../mcp/server.mjs')], {
   env: {
     ...process.env,
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_BROWSER_ATTACH_USER: '0',
-    WCU_BROWSER_EXTENSION_PIPE: '',
-    WCU_BROWSER_SIGNIN: '0',
-    WCU_BROWSER_PROFILE: path.join(tempRoot, 'mcp-profile'),
-    WCU_TEST_NO_TAKEOVER: '1',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_ATTACH_USER: '0',
+    DSHCW_BROWSER_EXTENSION_PIPE: '',
+    DSHCW_BROWSER_SIGNIN: '0',
+    DSHCW_BROWSER_PROFILE: path.join(tempRoot, 'mcp-profile'),
+    DSHCW_TEST_NO_TAKEOVER: '1',
   },
 });
 
 async function call(tool, args, expectErrorPattern = null) {
-  const response = await client.call('windows_computer_use_' + tool, args);
+  const response = await client.call('dsh_control_windows_' + tool, args);
   const text = response.content.map(c => c.text ?? '').join('\n');
   if (expectErrorPattern) {
     assert.equal(response.isError, true, `Expected error ${expectErrorPattern}, got OK: ${text}`);
@@ -578,11 +578,11 @@ try {
     const directLane = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_BROWSER_ATTACH_USER: '0',
-        WCU_BROWSER_EXTENSION_PIPE: '',
-        WCU_BROWSER_SIGNIN: '0',
-        WCU_BROWSER_PROFILE: path.join(tempRoot, 'direct-dialog-profile'),
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_BROWSER_ATTACH_USER: '0',
+        DSHCW_BROWSER_EXTENSION_PIPE: '',
+        DSHCW_BROWSER_SIGNIN: '0',
+        DSHCW_BROWSER_PROFILE: path.join(tempRoot, 'direct-dialog-profile'),
       },
     });
     try {

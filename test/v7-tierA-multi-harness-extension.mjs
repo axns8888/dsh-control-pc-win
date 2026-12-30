@@ -24,8 +24,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const makePipePath = tag =>
   process.platform === 'win32'
-    ? `\\\\.\\pipe\\wcu-test-mh-${tag}-${randomBytes(5).toString('hex')}`
-    : `/tmp/wcu-test-mh-${tag}-${randomBytes(5).toString('hex')}.sock`;
+    ? `\\\\.\\pipe\\dshcw-test-mh-${tag}-${randomBytes(5).toString('hex')}`
+    : `/tmp/dshcw-test-mh-${tag}-${randomBytes(5).toString('hex')}.sock`;
 
 async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   const deadline = Date.now() + timeoutMs;
@@ -41,7 +41,7 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 // 1. Primary + Secondary multi-harness browser proxy + DSH.hostIdentity E2E
 // ============================================================================
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-mh-ext-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-mh-ext-'));
   const pipe = makePipePath('proxy');
   const secret = randomBytes(32);
   const secretFile = path.join(tmpDir, 'secret');
@@ -234,7 +234,7 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 //     legacy 0.1.2 isolation, late attach cleanup, and BrowserLane bySession
 // ============================================================================
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-mh-dual-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-mh-dual-'));
   const pipe = makePipePath('dual');
   const secret = randomBytes(32);
   const secretFile = path.join(tmpDir, 'secret');
@@ -493,9 +493,9 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
     const raceLane = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_EXTENSION_PIPE: closePipe,
-        WCU_BROWSER_EXTENSION_SECRET_FILE: closeSecret,
-        WCU_BROWSER_EXTENSION_STORAGE_ROOT: closeRoot,
+        DSHCW_BROWSER_EXTENSION_PIPE: closePipe,
+        DSHCW_BROWSER_EXTENSION_SECRET_FILE: closeSecret,
+        DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: closeRoot,
       },
     });
     raceLane.close();
@@ -522,8 +522,8 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
     const overlapLane = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_EXTENSION_PIPE: overlapPipe,
-        WCU_BROWSER_EXTENSION_SECRET_FILE: secretFile,
+        DSHCW_BROWSER_EXTENSION_PIPE: overlapPipe,
+        DSHCW_BROWSER_EXTENSION_SECRET_FILE: secretFile,
       },
     });
     await overlapLane.extensionReady;
@@ -627,7 +627,7 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   }
 
   // BrowserLane per-browser session isolation with duplicate ext-1 across two browsers
-  const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+  const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
   const browser1 = { gen: 1, source: 'extension', key: 'b1' };
   const browser2 = { gen: 2, source: 'extension', key: 'b2' };
   const tab1 = { key: 't1', browser: browser1, sessionId: 'ext-1', downloads: [] };
@@ -649,11 +649,11 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 //    + P1-4 refuses logical-root junction and non-32-byte secret
 // ============================================================================
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-mh-srv-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-mh-srv-'));
   const dshHome = path.join(tmpDir, 'dsh-home');
-  const hostDir = path.join(dshHome, 'dsh-computer-use-win', 'browser-host');
+  const hostDir = path.join(dshHome, 'dsh-control-windows', 'browser-host');
   await mkdir(hostDir, { recursive: true });
-  if (process.platform === 'win32') makePrivateTemp(path.join(dshHome, 'dsh-computer-use-win'));
+  if (process.platform === 'win32') makePrivateTemp(path.join(dshHome, 'dsh-control-windows'));
   const pipe = makePipePath('standalone-srv');
   const secret = randomBytes(32);
   const secretFile = path.join(hostDir, 'secret');
@@ -662,20 +662,20 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 
   const serverPath = path.join(ROOT, 'mcp', 'server.mjs');
   const cleanEnv = { ...process.env };
-  delete cleanEnv.WCU_DSH_HOST;
-  delete cleanEnv.WCU_BROWSER_EXTENSION_PIPE;
-  delete cleanEnv.WCU_BROWSER_EXTENSION_SECRET_FILE;
-  delete cleanEnv.WCU_BROWSER_EXTENSION_SEEN_FILE;
-  delete cleanEnv.WCU_BROWSER_EXTENSION;
+  delete cleanEnv.DSHCW_DSH_HOST;
+  delete cleanEnv.DSHCW_BROWSER_EXTENSION_PIPE;
+  delete cleanEnv.DSHCW_BROWSER_EXTENSION_SECRET_FILE;
+  delete cleanEnv.DSHCW_BROWSER_EXTENSION_SEEN_FILE;
+  delete cleanEnv.DSHCW_BROWSER_EXTENSION;
   Object.assign(cleanEnv, {
     DSH_HOME: dshHome,
-    WCU_HARNESS_ID: 'antigravity',
-    WCU_TOOL_MODE: 'full',
-    WCU_COMPUTER_USE_ENABLED: '0',
-    WCU_BROWSER_ENABLED: '1',
-    WCU_ALLOW_STANDALONE_EXT_IN_TEST: '1',
-    WCU_DATA_DIR: path.join(tmpDir, 'ag-data'),
-    WCU_TEST_NO_TAKEOVER: '1',
+    DSHCW_HARNESS_ID: 'antigravity',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_COMPUTER_USE_ENABLED: '0',
+    DSHCW_BROWSER_ENABLED: '1',
+    DSHCW_ALLOW_STANDALONE_EXT_IN_TEST: '1',
+    DSHCW_DATA_DIR: path.join(tmpDir, 'ag-data'),
+    DSHCW_TEST_NO_TAKEOVER: '1',
   });
 
   const srv = spawn(process.execPath, [serverPath], {
@@ -765,9 +765,9 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
     const badDshHome = path.join(badDir, 'dsh-home');
     const badPipe = makePipePath(badKind);
     if (badKind === 'short_secret') {
-      const badHostDir = path.join(badDshHome, 'dsh-computer-use-win', 'browser-host');
+      const badHostDir = path.join(badDshHome, 'dsh-control-windows', 'browser-host');
       await mkdir(badHostDir, { recursive: true });
-      if (process.platform === 'win32') makePrivateTemp(path.join(badDshHome, 'dsh-computer-use-win'));
+      if (process.platform === 'win32') makePrivateTemp(path.join(badDshHome, 'dsh-control-windows'));
       await writeFile(path.join(badHostDir, 'secret'), Buffer.from([1]));
       await writeFile(path.join(badHostDir, 'host-config.json'), JSON.stringify({ pipe: badPipe }), 'utf8');
     } else {
@@ -778,12 +778,12 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
       await writeFile(path.join(realHostDir, 'secret'), randomBytes(32));
       await writeFile(path.join(realHostDir, 'host-config.json'), JSON.stringify({ pipe: badPipe }), 'utf8');
       await mkdir(badDshHome, { recursive: true });
-      await symlink(realTarget, path.join(badDshHome, 'dsh-computer-use-win'), 'junction');
+      await symlink(realTarget, path.join(badDshHome, 'dsh-control-windows'), 'junction');
     }
     const badSrv = spawn(process.execPath, [serverPath], {
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...cleanEnv, DSH_HOME: badDshHome, WCU_DATA_DIR: path.join(badDir, 'ag-data') },
+      env: { ...cleanEnv, DSH_HOME: badDshHome, DSHCW_DATA_DIR: path.join(badDir, 'ag-data') },
     });
     let badInit = null;
     let outBuf = '';
@@ -814,7 +814,7 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 
   if (process.platform === 'win32') {
     const aclDir = path.join(tmpDir, 'explicit-untrusted-acl');
-    const aclRoot = path.join(aclDir, 'dsh-computer-use-win');
+    const aclRoot = path.join(aclDir, 'dsh-control-windows');
     const aclHostDir = path.join(aclRoot, 'browser-host');
     await mkdir(aclHostDir, { recursive: true });
     makePrivateTemp(aclRoot);
@@ -823,20 +823,20 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
     execFileSync(psExe, ['-NoProfile', '-NonInteractive', '-Command', `
       $ErrorActionPreference = 'Stop'
       # Change just the test directory's DACL, without requiring audit privileges.
-      $acl = [IO.Directory]::GetAccessControl($env:WCU_ACL_TEST, [Security.AccessControl.AccessControlSections]::Access)
+      $acl = [IO.Directory]::GetAccessControl($env:DSHCW_ACL_TEST, [Security.AccessControl.AccessControlSections]::Access)
       $users = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
       $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($users, 'ReadAndExecute', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
-      [IO.Directory]::SetAccessControl($env:WCU_ACL_TEST, $acl)
-    `], { windowsHide: true, env: { ...process.env, WCU_ACL_TEST: aclRoot } });
+      [IO.Directory]::SetAccessControl($env:DSHCW_ACL_TEST, $acl)
+    `], { windowsHide: true, env: { ...process.env, DSHCW_ACL_TEST: aclRoot } });
     const aclSecret = path.join(aclHostDir, 'secret');
     await writeFile(aclSecret, randomBytes(32));
     const aclPipe = makePipePath('explicit-acl');
     const aclLane = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_EXTENSION_PIPE: aclPipe,
-        WCU_BROWSER_EXTENSION_SECRET_FILE: aclSecret,
-        WCU_BROWSER_EXTENSION_STORAGE_ROOT: aclRoot,
+        DSHCW_BROWSER_EXTENSION_PIPE: aclPipe,
+        DSHCW_BROWSER_EXTENSION_SECRET_FILE: aclSecret,
+        DSHCW_BROWSER_EXTENSION_STORAGE_ROOT: aclRoot,
       },
     });
     await aclLane.extensionReady;
@@ -859,12 +859,12 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   assert.equal(sanitizeBrokerHostIdentity({ name: '用户账户控制' }), null);
   assert.equal(sanitizeBrokerHostIdentity({ id: 'antigravity', name: 'DeepSeek Harness' }), null, 'Non-DSH harness must not spoof DeepSeek Harness');
   assert.equal(sanitizeBrokerHostIdentity({ id: 'custom-bot', name: 'DSH' }), null, 'Non-DSH harness must not spoof DSH');
-  // R2 P2-3: Standalone WCU_HARNESS_ID=dsh (without WCU_DSH_HOST=1) must display neutrally as CUWin, NOT DeepSeek Harness
-  const fakeDshStandalone = resolveStartupIdentity({ WCU_HARNESS_ID: 'dsh' });
+  // R2 P2-3: Standalone DSHCW_HARNESS_ID=dsh (without DSHCW_DSH_HOST=1) must display neutrally as DshControlPcWin, NOT DeepSeek Harness
+  const fakeDshStandalone = resolveStartupIdentity({ DSHCW_HARNESS_ID: 'dsh' });
   assert.equal(fakeDshStandalone.launchMode, 'standalone');
-  assert.equal(fakeDshStandalone.displayBrand.id, 'wincu');
+  assert.equal(fakeDshStandalone.displayBrand.id, 'dshcw');
   assert.equal(fakeDshStandalone.displayBrand.isDsh, false);
-  const realDshHost = resolveStartupIdentity({ WCU_DSH_HOST: '1' });
+  const realDshHost = resolveStartupIdentity({ DSHCW_DSH_HOST: '1' });
   assert.equal(realDshHost.launchMode, 'dsh_host');
   assert.equal(realDshHost.displayBrand.id, 'dsh');
   assert.equal(realDshHost.displayBrand.name, 'DeepSeek Harness');
@@ -1332,11 +1332,11 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   ]);
   assert.ok(lastActionTitle.includes('Antigravity'), 'Extension toolbar tooltip should include connected harness');
   assert.match(swCtx.dshSessionIdentity.resolve('ag-primary-1').sessionTag, /^Antigravity · #[0-9a-f]{4}$/);
-  assert.match(swCtx.dshSessionIdentity.resolve('unknown-overflow-sid').sessionTag, /^CUWin · #[0-9a-f]{4}$/, 'Unknown sid on non-DSH connection must not fall back to DSH');
+  assert.match(swCtx.dshSessionIdentity.resolve('unknown-overflow-sid').sessionTag, /^DshControlPcWin · #[0-9a-f]{4}$/, 'Unknown sid on non-DSH connection must not fall back to DSH');
   const agStyle = swCtx.dshSessionIdentity.resolveTabGroupStyle('ag-primary-1');
   assert.equal(agStyle.title, 'Antigravity');
   assert.notEqual(agStyle.color, 'blue');
-  assert.equal(swCtx.dshSessionIdentity.resolveTabGroupStyle('default').title, 'CUWin', 'Default sid on non-DSH-only host resolves neutral CUWin');
+  assert.equal(swCtx.dshSessionIdentity.resolveTabGroupStyle('default').title, 'DshControlPcWin', 'Default sid on non-DSH-only host resolves neutral DshControlPcWin');
 
   // P1-3 defense-in-depth in sw.js: Primary activates privacyCurtain, Secondary CANNOT clear it!
   for (const fn of portListeners.message) {
@@ -1365,7 +1365,7 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   assert.equal(portPosted.find(p => p.id === 620).result?.stopped, false);
 
   // P2-2 regression: When Primary is DSH and >8 hosts overflow the list, an unlisted non-default sid
-  // must resolve to neutral CUWin + its own non-blue tab group (NEVER misattributed to DSH / blue group).
+  // must resolve to neutral DshControlPcWin + its own non-blue tab group (NEVER misattributed to DSH / blue group).
   for (const fn of portListeners.message) fn({ type: 'welcome', hostSessionId: 'dsh-prim-1' });
   for (const fn of portListeners.message) {
     fn({
@@ -1387,9 +1387,9 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   assert.equal(swCtx.dshSessionIdentity.resolveTabGroupStyle('dsh-prim-1').color, 'blue');
   const overflowIdent = swCtx.dshSessionIdentity.resolve('ag-overflow-9');
   assert.equal(overflowIdent.isDsh, false, 'Unlisted non-default sid under DSH Primary must NOT be attributed to DSH');
-  assert.match(overflowIdent.sessionTag, /^CUWin · #[0-9a-f]{4}$/);
+  assert.match(overflowIdent.sessionTag, /^DshControlPcWin · #[0-9a-f]{4}$/);
   const overflowGrp = swCtx.dshSessionIdentity.resolveTabGroupStyle('ag-overflow-9');
-  assert.equal(overflowGrp.title, 'CUWin');
+  assert.equal(overflowGrp.title, 'DshControlPcWin');
   assert.equal(overflowGrp.groupKey, 'sid:ag-overflow-9');
   assert.notEqual(overflowGrp.color, 'blue');
 
@@ -1419,15 +1419,15 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 // 5. Doctor shared_extension_host detects real native host filenames
 // ============================================================================
 {
-  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'wcu-mh-doc-'));
+  const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'dshcw-mh-doc-'));
   const dshHome = path.join(tmpDir, 'dsh-home');
   const envEmpty = {
     ...process.env,
     DSH_HOME: dshHome,
     LOCALAPPDATA: path.join(tmpDir, 'local'),
     USERPROFILE: path.join(tmpDir, 'profile'),
-    WCU_HARNESS_ID: 'antigravity',
-    WCU_DATA_DIR: path.join(tmpDir, 'data'),
+    DSHCW_HARNESS_ID: 'antigravity',
+    DSHCW_DATA_DIR: path.join(tmpDir, 'data'),
   };
 
   const docStandaloneEmpty = runStandaloneDoctor({ env: envEmpty });
@@ -1440,10 +1440,10 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   assert.equal(checkInstallerEmpty.ok, false);
   assert.equal(checkInstallerEmpty.note, 'not_installed_yet');
 
-  // Create real browser-host/com.dsh.computer_use.json (the actual file written by browser-extension-install.mjs)
-  const hostDir = path.join(dshHome, 'dsh-computer-use-win', 'browser-host');
+  // Create real browser-host/com.dsh.control_windows.json (the actual file written by browser-extension-install.mjs)
+  const hostDir = path.join(dshHome, 'dsh-control-windows', 'browser-host');
   await mkdir(hostDir, { recursive: true });
-  await writeFile(path.join(hostDir, 'com.dsh.computer_use.json'), JSON.stringify({ name: 'com.dsh.computer_use' }), 'utf8');
+  await writeFile(path.join(hostDir, 'com.dsh.control_windows.json'), JSON.stringify({ name: 'com.dsh.control_windows' }), 'utf8');
 
   const docStandaloneOk = runStandaloneDoctor({ env: envEmpty });
   const checkStandaloneOk = docStandaloneOk.checks.find(c => c.id === 'shared_extension_host');
@@ -1463,8 +1463,8 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 // ============================================================================
 {
   // 6a. TakeoverControl standaloneSessionActive bridges LLM thinking gaps & continues step count
-  const prevNoTakeover = process.env.WCU_TEST_NO_TAKEOVER;
-  process.env.WCU_TEST_NO_TAKEOVER = '1';
+  const prevNoTakeover = process.env.DSHCW_TEST_NO_TAKEOVER;
+  process.env.DSHCW_TEST_NO_TAKEOVER = '1';
   const tc = new TakeoverControl({
     testMode: true,
     locale: 'zh',
@@ -1505,13 +1505,13 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
     tc.endStandaloneTool(t4, { ok: true });
   } finally {
     await tc.close();
-    if (prevNoTakeover === undefined) delete process.env.WCU_TEST_NO_TAKEOVER;
-    else process.env.WCU_TEST_NO_TAKEOVER = prevNoTakeover;
+    if (prevNoTakeover === undefined) delete process.env.DSHCW_TEST_NO_TAKEOVER;
+    else process.env.DSHCW_TEST_NO_TAKEOVER = prevNoTakeover;
   }
 
   // 6b. BrowserLane.extensionInstructionText uses non-DSH brand name when standalone
-  const laneAg = new BrowserLane({ env: { WCU_BROWSER_DISABLED: '1' }, hostIdentity: CURATED_HARNESS_BRANDS.antigravity });
-  const laneDsh = new BrowserLane({ env: { WCU_BROWSER_DISABLED: '1' }, hostIdentity: CURATED_HARNESS_BRANDS.dsh });
+  const laneAg = new BrowserLane({ env: { DSHCW_BROWSER_DISABLED: '1' }, hostIdentity: CURATED_HARNESS_BRANDS.antigravity });
+  const laneDsh = new BrowserLane({ env: { DSHCW_BROWSER_DISABLED: '1' }, hostIdentity: CURATED_HARNESS_BRANDS.dsh });
   try {
     assert.match(laneAg.extensionInstructionText(), /Antigravity opened/);
     assert.match(laneAg.extensionInstructionText(), /stopped Antigravity/);
@@ -1688,7 +1688,7 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
 
   // 6d. SecondaryProxySocket forwards timeoutMs & Primary strictly isolates DSH.tabBorrowChanged / DSH.downloadUpdated (incl. offline & last-peer & contradictory owner)
   const pipeEvt = makePipePath('evt');
-  const tmpEvt = await mkdtemp(path.join(os.tmpdir(), 'wcu-mh-evt-'));
+  const tmpEvt = await mkdtemp(path.join(os.tmpdir(), 'dshcw-mh-evt-'));
   const secFileEvt = path.join(tmpEvt, 'secret');
   const secBytesEvt = randomBytes(32);
   await writeFile(secFileEvt, secBytesEvt);

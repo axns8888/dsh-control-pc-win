@@ -9,7 +9,7 @@ const pexec = promisify(exec);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SERVER = process.argv[2] || path.join(__dirname, "..", "mcp", "server.mjs");
-const MARKER = "wcu-e2e-" + Date.now();
+const MARKER = "dshcw-e2e-" + Date.now();
 
 const child = spawn("node", [SERVER], { stdio: ["pipe", "pipe", "pipe"] });
 let buf = "";
@@ -61,7 +61,7 @@ exec('start notepad');
 await sleep(2500);
 
 // 2. activate the notepad window (now verified: reports whether it REALLY became foreground)
-const act = await callTool("windows_computer_use_activate_window", { windowTitle: "Notepad", activate: true });
+const act = await callTool("dsh_control_windows_activate_window", { windowTitle: "Notepad", activate: true });
 const actText = textOf(act);
 let activated = false;
 try { activated = JSON.parse(actText).activated === true; } catch {}
@@ -69,7 +69,7 @@ result.steps.activate = { ok: !act.result?.isError, activated, preview: actText.
 await sleep(500);
 
 // 3. type the marker (target the Notepad window explicitly; self-activating)
-const type = await callTool("windows_computer_use_type_text", { text: MARKER, windowTitle: "Notepad", activate: true, restoreClipboard: true });
+const type = await callTool("dsh_control_windows_type_text", { text: MARKER, windowTitle: "Notepad", activate: true, restoreClipboard: true });
 const typeText = textOf(type);
 let typedValue = "";
 try { typedValue = JSON.parse(typeText).verifyValue || ""; } catch {}
@@ -77,7 +77,7 @@ result.steps.type = { ok: !type.result?.isError, verifyValue: typedValue, previe
 await sleep(800);
 
 // 4. read back via find (fresh notepad contains only this marker)
-const find = await callTool("windows_computer_use_find", { query: MARKER, windowTitle: "Notepad", detailLevel: "full" });
+const find = await callTool("dsh_control_windows_find", { query: MARKER, windowTitle: "Notepad", detailLevel: "full" });
 const findText = textOf(find);
 let resultsCount = 0;
 try { const p = JSON.parse(findText); resultsCount = Array.isArray(p.results) ? p.results.length : 0; } catch {}
@@ -90,7 +90,7 @@ result.steps.readback = {
 };
 
 // 5. close notepad
-const kill = await callTool("windows_computer_use_keypress", { keys: ["alt", "f4"], windowTitle: "Notepad" });
+const kill = await callTool("dsh_control_windows_keypress", { keys: ["alt", "f4"], windowTitle: "Notepad" });
 result.steps.close = { ok: !kill.result?.isError, preview: textOf(kill).slice(0, 200) };
 await sleep(800);
 

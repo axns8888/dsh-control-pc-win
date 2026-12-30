@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { TakeoverControl } from '../mcp/takeover.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-input-compose-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-input-compose-'));
 const control = new TakeoverControl({ powershell: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe', stateFile: path.join(root, 'state.json'), testMode: true });
 control.disabledForTest = false;
 const press = async (...keys) => {

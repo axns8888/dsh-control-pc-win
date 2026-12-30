@@ -99,7 +99,7 @@ function encodeAsciiSmuggling(ascii) {
   return out + '\u{E007F}';
 }
 
-const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-iter4-w06-'));
+const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-iter4-w06-'));
 
 try {
   // ==========================================================================
@@ -140,13 +140,13 @@ try {
     assert.equal(digestComputeDraftDigest({ b: 2, a: 1 }), digestComputeDraftDigest({ a: 1, b: 2 }));
 
     const caseDir = path.join(tempRoot, 'wf-cases');
-    const customEnv = { WCU_TEST_CASE_DIR: caseDir };
+    const customEnv = { DSHCW_TEST_CASE_DIR: caseDir };
     assert.equal(digestDraftsDir(customEnv), path.join(caseDir, 'drafts'));
 
     // Verify peekValidIntentRefSync round-trip against on-disk intent ref file
     const refsDir = workflowRefsDir(customEnv);
     mkdirSync(refsDir, { recursive: true });
-    const refId = 'wcu-ref-' + 'a1b2c3d4'.repeat(6);
+    const refId = 'dshcw-ref-' + 'a1b2c3d4'.repeat(6);
     assert.equal(WORKFLOW_REF_RE.test(refId), true);
     const now = 1_780_000_000_000;
     const expected = { operation: 'save_draft', draftId: 'draft_demo_01', name: 'Checkout', draftDigest: 'deadbeef' };
@@ -165,7 +165,7 @@ try {
     assert.equal(digestPeekValidIntentRefSync(refId, expected, customEnv, now), true);
     assert.equal(digestPeekValidIntentRefSync(refId, { ...expected, draftDigest: 'tampered' }, customEnv, now), false);
     assert.equal(digestPeekValidIntentRefSync(refId, expected, customEnv, now + 120_000), false);
-    assert.equal(digestPeekValidIntentRefSync(refId, expected, { WCU_TEST_CASE_DIR: path.join(tempRoot, 'other') }, now), false);
+    assert.equal(digestPeekValidIntentRefSync(refId, expected, { DSHCW_TEST_CASE_DIR: path.join(tempRoot, 'other') }, now), false);
   });
 
   // ==========================================================================
@@ -188,7 +188,7 @@ try {
       assert.equal(danger.reason, 'ntfs_ads_launch', `${label} MUST preserve reason:ntfs_ads_launch`);
       assert.equal(danger.uriProtocolHint?.scheme, 'ms-settings', `${label} must expose uriProtocolHint.scheme`);
       assert.equal(danger.uriProtocolHint?.kind, 'windows_settings_uri', `${label} must classify as windows_settings_uri`);
-      assert.match(danger.message, /WCU_POLICY_DENIED:/);
+      assert.match(danger.message, /DSHCW_POLICY_DENIED:/);
       assert.match(danger.message, /ms-settings:/i);
       assert.match(danger.message, /Start|list_windows|Settings/i, `${label} must guide opening Settings via supported desktop UI`);
       assert.match(String(danger.suggestedAction ?? ''), /Start|list_windows/i, `${label} suggestedAction must suggest supported UI`);
@@ -201,7 +201,7 @@ try {
       assert.equal(opDecision.uriProtocolHint?.scheme, 'ms-settings');
       assert.match(String(opDecision.suggestedAction ?? ''), /Start|list_windows/i);
       assert.doesNotMatch(opDecision.reason, forbiddenWinShortcutRe);
-      assert.throws(() => assertOperation('launch_app', args), /WCU_POLICY_DENIED/);
+      assert.throws(() => assertOperation('launch_app', args), /DSHCW_POLICY_DENIED/);
     }
 
     // Other colon-delimited Windows URI schemes also stay denied with protocol guidance (and no Win/Meta hint)
@@ -393,7 +393,7 @@ try {
       taintContextFor: () => ({ sessionId: 'sess-fa', targetOrigin: 'https://docs.example' }),
     });
     const exec = {
-      name: 'mcp__wincu__windows_computer_use_click',
+      name: 'mcp__dshcw__dsh_control_windows_click',
       arguments: { elementId: 't2:8' },
       agent: { id: 'sess-fa', session: { id: 'sess-fa' } },
     };
@@ -701,7 +701,7 @@ try {
     }
     assert.throws(
       () => assertOperation('tools', { operation: 'register_artifact', filePath: 'C:\\Users\\Alice\\Downloads\\payload.exe' }),
-      /WCU_POLICY_DENIED/,
+      /DSHCW_POLICY_DENIED/,
     );
     // Trailing dots/spaces & 8.3 short-name macro disguises
     for (const trickyExec of [
@@ -868,15 +868,15 @@ try {
 
     // 6. Session component gating blocks desktop artifact registration/rename when computerUse:false
     assert.match(
-      String(checkSessionToolAccess('windows_computer_use_tools', { operation: 'register_artifact', filePath: 'C:\\Users\\Alice\\Downloads\\report.pdf' }, { computerUse: false, browser: true })),
-      /WCU_DISABLED_IN_SESSION/,
+      String(checkSessionToolAccess('dsh_control_windows_tools', { operation: 'register_artifact', filePath: 'C:\\Users\\Alice\\Downloads\\report.pdf' }, { computerUse: false, browser: true })),
+      /DSHCW_DISABLED_IN_SESSION/,
     );
     assert.match(
-      String(checkSessionToolAccess('windows_computer_use_tools', { operation: 'rename_artifact', artifactId: 'art_11223344', newName: 'ok.pdf' }, { computerUse: false, browser: true })),
-      /WCU_DISABLED_IN_SESSION/,
+      String(checkSessionToolAccess('dsh_control_windows_tools', { operation: 'rename_artifact', artifactId: 'art_11223344', newName: 'ok.pdf' }, { computerUse: false, browser: true })),
+      /DSHCW_DISABLED_IN_SESSION/,
     );
     assert.equal(
-      checkSessionToolAccess('windows_computer_use_tools', { operation: 'register_artifact', filePath: 'C:\\Users\\Alice\\Downloads\\report.pdf' }, { computerUse: true, browser: false }),
+      checkSessionToolAccess('dsh_control_windows_tools', { operation: 'register_artifact', filePath: 'C:\\Users\\Alice\\Downloads\\report.pdf' }, { computerUse: true, browser: false }),
       null,
     );
   });

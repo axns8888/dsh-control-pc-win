@@ -35,13 +35,13 @@ import {
 } from '../mcp/policy.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_BROWSER_HEADLESS = '1';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
-process.env.WCU_INDICATOR = '0';
+process.env.DSHCW_BROWSER_HEADLESS = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_INDICATOR = '0';
 
 const { extractWorkflowDeclaredApps, normalizeUploadGrantPathKey } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 
 // Pure-Node RGBA PNG encoder (zero external dependencies) for real visual diff/grid tests.
 const CRC_TABLE = (() => {
@@ -134,7 +134,7 @@ $gridSrcPng = '${GRID_SRC_PNG_B64}'
 $tinyJpeg = '${TINY_JPEG_BASE64}'
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -145,7 +145,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -343,7 +343,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     $res.stateChanged = $true
     $res.at = @{ x = 160; y = 245 }
   }
-  if ($st -and $st.simulateBatchIntermediateForeground -eq $true -and $a._wcuBatchIntermediate -eq $true) {
+  if ($st -and $st.simulateBatchIntermediateForeground -eq $true -and $a._dshcwBatchIntermediate -eq $true) {
     $res.foreground = 'kept in front (batch intermediate step)'
   }
   if ($st -and $st.writeSaveFileOnConfirm -and ($action -eq 'click' -or $action -eq 'keypress')) {
@@ -358,7 +358,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `;
 
-const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'wcu-iter3-w13-')));
+const root = realpathSync.native(await mkdtemp(path.join(os.tmpdir(), 'dshcw-iter3-w13-')));
 const sandboxAppRoot = path.join(root, 'app');
 const results = {};
 
@@ -388,22 +388,22 @@ async function createSandbox(label, extraEnv = {}) {
   const env = {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_TOOL_MODE: 'full',
-    WCU_BROWSER_LANE: 'off',
-    WCU_CONTROL_DIR: controlDir,
-    WCU_ACTIVITY_FILE: activityFile,
-    WCU_HANDOFF_FILE: handoffFile,
-    WCU_ALLOWED_FILE_ROOTS: allowedDir,
-    WCU_ARTIFACT_ALLOWED_ROOTS: allowedDir,
-    WCU_BROWSER_DOWNLOADS: allowedDir,
-    WCU_MOCK_STATE_FILE: stateFile,
-    WCU_MOCK_LOG_FILE: logFile,
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_TOOL_MODE: 'full',
+    DSHCW_BROWSER_LANE: 'off',
+    DSHCW_CONTROL_DIR: controlDir,
+    DSHCW_ACTIVITY_FILE: activityFile,
+    DSHCW_HANDOFF_FILE: handoffFile,
+    DSHCW_ALLOWED_FILE_ROOTS: allowedDir,
+    DSHCW_ARTIFACT_ALLOWED_ROOTS: allowedDir,
+    DSHCW_BROWSER_DOWNLOADS: allowedDir,
+    DSHCW_MOCK_STATE_FILE: stateFile,
+    DSHCW_MOCK_LOG_FILE: logFile,
     ...extraEnv,
   };
-  delete env.WCU_ENABLED_TOOLS;
+  delete env.DSHCW_ENABLED_TOOLS;
   const client = new McpTestClient(process.execPath, [path.join(sandboxAppRoot, 'mcp/server.mjs')], { env });
   const initRes = await client.init();
   return {
@@ -590,9 +590,9 @@ try {
     const approvalSecret = 'w13-test-approval-secret-0123456789abcdef';
     const ledgerFile = path.join(root, 'group2-approval-ledger.json');
     const sbSec = await createSandbox('group2-security', {
-      WCU_APPROVAL_SECRET: approvalSecret,
-      WCU_APPROVAL_LEDGER: ledgerFile,
-      WCU_DSH_HOST: '1',
+      DSHCW_APPROVAL_SECRET: approvalSecret,
+      DSHCW_APPROVAL_LEDGER: ledgerFile,
+      DSHCW_DSH_HOST: '1',
     });
     try {
       const sid = 'sess-w13-sec';
@@ -622,16 +622,16 @@ try {
 
       // B15 P0-1A: launch_app with $artifact: in arguments — unapproved blocked, approved re-binds & succeeds!
       const singleLaunchArgs = { target: 'notepad.exe', arguments: `--open ${ref1}` };
-      const unappSingleLaunch = await sbSec.call('launch_app', { ...singleLaunchArgs, _wcuTraceScope: trace });
+      const unappSingleLaunch = await sbSec.call('launch_app', { ...singleLaunchArgs, _dshcwTraceScope: trace });
       assert.equal(unappSingleLaunch.isError, true, 'unapproved launch_app with $artifact: arguments must be blocked');
-      assert.match(unappSingleLaunch.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(unappSingleLaunch.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
 
       const launchGrant = mintGrant(PFX + 'launch_app', singleLaunchArgs, approvalSecret, Date.now());
       await sbSec.clearLog();
       const appSingleLaunch = await sbSec.call('launch_app', {
         ...singleLaunchArgs,
-        _wcuTraceScope: trace,
-        _wcuApproval: launchGrant,
+        _dshcwTraceScope: trace,
+        _dshcwApproval: launchGrant,
       });
       assert.notEqual(appSingleLaunch.isError, true, `approved launch_app($artifact:) must succeed: ${appSingleLaunch.content?.[0]?.text}`);
       const launchCall = (await sbSec.readLog()).find(e => e.action === 'launch_app');
@@ -645,16 +645,16 @@ try {
           { action: 'drag', arguments: { files: [ref1], toElementId: 'uia:rt:101:drop' } },
         ],
       };
-      const unappBatchDrag = await sbSec.call('batch', { ...batchUploadArgs, _wcuTraceScope: trace });
+      const unappBatchDrag = await sbSec.call('batch', { ...batchUploadArgs, _dshcwTraceScope: trace });
       assert.equal(unappBatchDrag.isError, true, 'unapproved batch drag(files:[$artifact:]) must require approval');
-      assert.match(unappBatchDrag.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(unappBatchDrag.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
 
       const dragGrant = mintGrant(PFX + 'batch', batchUploadArgs, approvalSecret, Date.now());
       await sbSec.clearLog();
       const dragOk = await sbSec.call('batch', {
         ...batchUploadArgs,
-        _wcuTraceScope: trace,
-        _wcuApproval: dragGrant,
+        _dshcwTraceScope: trace,
+        _dshcwApproval: dragGrant,
       });
       assert.notEqual(dragOk.isError, true, `approved batch drag(files:[$artifact:]) must succeed: ${dragOk.content?.[0]?.text}`);
       const dragLogEntry = (await sbSec.readLog()).find(e => e.action === 'drag');
@@ -669,8 +669,8 @@ try {
           { action: 'drag', arguments: { files: [ref1], toElementId: 'uia:rt:101:drop' } },
           { action: 'drag', arguments: { files: [ref2], toElementId: 'uia:rt:101:drop' } },
         ],
-        _wcuTraceScope: trace,
-        _wcuApproval: dragGrant2,
+        _dshcwTraceScope: trace,
+        _dshcwApproval: dragGrant2,
       });
       assert.equal(tamperedDrag.isError, true, 'tampered extra step with unapproved artifact must be rejected');
 
@@ -732,18 +732,18 @@ try {
       const unappMotwRes = await sbSec.call('launch_app', {
         target: 'notepad.exe',
         arguments: `--open $artifact:${regMotwUnapp.id}`,
-        _wcuTraceScope: motwUnappTrace,
+        _dshcwTraceScope: motwUnappTrace,
       });
       assert.equal(unappMotwRes.isError, true, 'unapproved MOTW launch_app($artifact:) MUST be blocked');
-      assert.match(unappMotwRes.content[0].text, /WCU_APPROVAL_REQUIRED|WCU_TAINT_ESCALATION_APPROVAL/);
+      assert.match(unappMotwRes.content[0].text, /DSHCW_APPROVAL_REQUIRED|DSHCW_TAINT_ESCALATION_APPROVAL/);
 
       // Approved MOTW launch_app on clean session -> MUST succeed without burning nonce on self-taint!
       const motwLaunchGrant = mintGrant(PFX + 'launch_app', motwLaunchArgs, approvalSecret, Date.now());
       await sbSec.clearLog();
       const appMotwRes = await sbSec.call('launch_app', {
         ...motwLaunchArgs,
-        _wcuTraceScope: motwTrace,
-        _wcuApproval: motwLaunchGrant,
+        _dshcwTraceScope: motwTrace,
+        _dshcwApproval: motwLaunchGrant,
       });
       assert.notEqual(appMotwRes.isError, true, `approved MOTW Zone>=3 launch_app($artifact:) must succeed without burning nonce: ${appMotwRes.content?.[0]?.text}`);
       const motwLogCall = (await sbSec.readLog()).find(e => e.action === 'launch_app');
@@ -753,10 +753,10 @@ try {
         const postMotwWrite = await sbSec.call('type_text', {
           nativeWindowHandle: 101,
           text: 'post-motw-unapproved-write',
-          _wcuTraceScope: motwTrace,
+          _dshcwTraceScope: motwTrace,
         });
         assert.equal(postMotwWrite.isError, true, 'subsequent unapproved write after MOTW launch_app MUST be blocked by taint escalation');
-        assert.match(postMotwWrite.content[0].text, /WCU_TAINT_ESCALATION_APPROVAL/);
+        assert.match(postMotwWrite.content[0].text, /DSHCW_TAINT_ESCALATION_APPROVAL/);
       }
 
       // B15 P1-1 / R2 P0-3: REAL hard-gated desktop action (Shift+Delete permanent_delete_shortcut)
@@ -781,17 +781,17 @@ try {
         'policy canonicalization must strip tolerated observation keys identically to server normalizeToleratedToolArgs',
       );
       // 1) Unapproved Shift+Delete MUST be blocked by hardGate!
-      const unappHardKey = await sbSec.call('keypress', { ...hardKeyFull, _wcuTraceScope: trace });
+      const unappHardKey = await sbSec.call('keypress', { ...hardKeyFull, _dshcwTraceScope: trace });
       assert.equal(unappHardKey.isError, true, 'unapproved Shift+Delete MUST be blocked by desktop hardGate');
-      assert.match(unappHardKey.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(unappHardKey.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
 
       // 2) Approved Shift+Delete (with task/plan/scope/detailLevel + schema defaults injected by validateArguments) MUST succeed!
       const hardKeyGrant = mintGrant(PFX + 'keypress', hardKeyFull, approvalSecret, Date.now());
       await sbSec.clearLog();
       const approvedHardKey = await sbSec.call('keypress', {
         ...hardKeyFull,
-        _wcuTraceScope: trace,
-        _wcuApproval: hardKeyGrant,
+        _dshcwTraceScope: trace,
+        _dshcwApproval: hardKeyGrant,
       });
       assert.notEqual(approvedHardKey.isError, true, `R2 P0-3: approved hard-gated Shift+Delete with task/detailLevel/defaults must succeed: ${approvedHardKey.content?.[0]?.text}`);
       const hardKeyDispatched = (await sbSec.readLog()).find(e => e.action === 'keypress');
@@ -800,8 +800,8 @@ try {
       // 3) Replaying the same grant nonce MUST still fail closed!
       const replayHardKey = await sbSec.call('keypress', {
         ...hardKeyFull,
-        _wcuTraceScope: trace,
-        _wcuApproval: hardKeyGrant,
+        _dshcwTraceScope: trace,
+        _dshcwApproval: hardKeyGrant,
       });
       assert.equal(replayHardKey.isError, true, 'replayed Shift+Delete grant nonce must be rejected');
 
@@ -814,16 +814,16 @@ try {
           { action: 'keypress', arguments: { keys: ['shift', 'delete'], detailLevel: 'compact' } },
         ],
       };
-      const unappHardBatch = await sbSec.call('batch', { ...hardBatchArgs, _wcuTraceScope: trace });
+      const unappHardBatch = await sbSec.call('batch', { ...hardBatchArgs, _dshcwTraceScope: trace });
       assert.equal(unappHardBatch.isError, true, 'unapproved batch with Shift+Delete step must be blocked');
-      assert.match(unappHardBatch.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(unappHardBatch.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
 
       const hardBatchGrant = mintGrant(PFX + 'batch', hardBatchArgs, approvalSecret, Date.now());
       await sbSec.clearLog();
       const appHardBatch = await sbSec.call('batch', {
         ...hardBatchArgs,
-        _wcuTraceScope: trace,
-        _wcuApproval: hardBatchGrant,
+        _dshcwTraceScope: trace,
+        _dshcwApproval: hardBatchGrant,
       });
       assert.notEqual(appHardBatch.isError, true, `R2 P0-3: approved batch with hard-gated Shift+Delete step must succeed: ${appHardBatch.content?.[0]?.text}`);
       const hardBatchDispatched = (await sbSec.readLog()).find(e => e.action === 'keypress');
@@ -859,22 +859,22 @@ try {
         },
       });
       // Observe dialog so activeModalClassifications knows hwnd 101 is a #32770 Save dialog
-      await sbSec.call('accessibility_tree', { nativeWindowHandle: 101, detailLevel: 'outline', _wcuTraceScope: trace });
+      await sbSec.call('accessibility_tree', { nativeWindowHandle: 101, detailLevel: 'outline', _dshcwTraceScope: trace });
       await sbSec.clearLog();
       const stickyErrBatch = await sbSec.call('batch', {
         nativeWindowHandle: 101,
         finalObservation: 'none',
-        _wcuTraceScope: trace,
+        _dshcwTraceScope: trace,
         steps: [
           { action: 'click', arguments: { elementId: 'uia:rt:101:edit' } },
           { action: 'type_text', arguments: { text: 'C:\\Windows\\System32\\forbidden.exe' } },
         ],
       });
       assert.equal(stickyErrBatch.isError, true, 'step 2 dangerous path inside #32770 must fail pre-PS');
-      assert.match(stickyErrBatch.content[0].text, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(stickyErrBatch.content[0].text, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
       const stickyLog = await sbSec.readLog();
       assert.equal(stickyLog.filter(e => e.action === 'type_text').length, 0, 'step 2 must be blocked before reaching PS');
-      const releaseAfterErr = stickyLog.find(e => e.action === 'release_input' && e.args?._wcuBatchStep === true && e.args?._wcuBatchIntermediate === false);
+      const releaseAfterErr = stickyLog.find(e => e.action === 'release_input' && e.args?._dshcwBatchStep === true && e.args?._dshcwBatchIntermediate === false);
       assert.ok(releaseAfterErr, `B15 P1-4: finally MUST send release_input after pre-PS step error, log=${JSON.stringify(stickyLog.map(x => x.action))}`);
 
       // B15 P1-4B: Sticky foreground hold also releases after handoffSuspend:true (Confirm Save As overwrite dialog)
@@ -908,14 +908,14 @@ try {
         },
         checkHwndsMap: { '202': { hwnd: 202, alive: true, visible: true, title: 'Confirm Save As' } },
       });
-      await sbSec.call('accessibility_tree', { nativeWindowHandle: 202, detailLevel: 'outline', _wcuTraceScope: trace });
+      await sbSec.call('accessibility_tree', { nativeWindowHandle: 202, detailLevel: 'outline', _dshcwTraceScope: trace });
       await sbSec.clearLog();
       // Step 1 clicks No (exempt cancel/no button -> sent to PS with intermediate foreground hold),
       // Step 2 clicks Yes -> blocked pre-PS with handoffSuspend:true -> finally MUST still dispatch release_input!
       const stickyHandoffBatch = await sbSec.call('batch', {
         nativeWindowHandle: 202,
         finalObservation: 'none',
-        _wcuTraceScope: trace,
+        _dshcwTraceScope: trace,
         steps: [
           { action: 'click', arguments: { elementId: 'uia:rt:202:no' } },
           { action: 'click', arguments: { elementId: 'uia:rt:202:yes' } },
@@ -925,7 +925,7 @@ try {
       assert.equal(handoffData.handoffSuspend, true, `step 2 on overwrite Yes must trigger handoffSuspend, got: ${JSON.stringify(handoffData)}`);
       const handoffLog = await sbSec.readLog();
       assert.equal(handoffLog.filter(e => e.action === 'click').length, 1, 'step 1 No button must pass cancel exemption while step 2 Yes is blocked pre-PS');
-      const releaseAfterHandoff = handoffLog.find(e => e.action === 'release_input' && e.args?._wcuBatchStep === true && e.args?._wcuBatchIntermediate === false);
+      const releaseAfterHandoff = handoffLog.find(e => e.action === 'release_input' && e.args?._dshcwBatchStep === true && e.args?._dshcwBatchIntermediate === false);
       assert.ok(releaseAfterHandoff, `B15 P1-4: finally MUST send release_input after handoffSuspend, log=${JSON.stringify(handoffLog.map(x => x.action))}`);
     } finally {
       await sbSec.close();
@@ -978,22 +978,22 @@ try {
       await sbB05.call('accessibility_tree', { nativeWindowHandle: 303, detailLevel: 'outline' });
       const bareDangerType = await sbB05.call('type_text', { text: 'C:\\Windows\\System32\\bad.dll' });
       assert.equal(bareDangerType.isError, true, 'bare type_text with forbidden path must hit #32770 path fence');
-      assert.match(bareDangerType.content[0].text, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(bareDangerType.content[0].text, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
       // R2 P1-2: set_value without nativeWindowHandle (unknown elementId -> allowActiveHighRiskFallback)
       const bareDangerSetVal = await sbB05.call('set_value', { elementId: 'edit-file-unknown', value: 'C:\\Windows\\System32\\bad.exe' });
       assert.equal(bareDangerSetVal.isError, true, 'R2 P1-2: bare set_value must hit #32770 path fence');
-      assert.match(bareDangerSetVal.content[0].text, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(bareDangerSetVal.content[0].text, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
       // R2 P1-2: set_value with modal elementId + decoy nativeWindowHandle (999) MUST still resolve modal 303!
       const elemDecoySetVal = await sbB05.call('set_value', { nativeWindowHandle: 999, elementId: 'uia:rt:303:edit', value: 'C:\\Windows\\System32\\decoy.exe' });
       assert.equal(elemDecoySetVal.isError, true, 'R2 P1-2: set_value with modal elementId + decoy HWND must hit #32770 path fence');
-      assert.match(elemDecoySetVal.content[0].text, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(elemDecoySetVal.content[0].text, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
       // R2 P1-2: set_value targeting parent ownerWindowHandle (101) while Save As (303) is open MUST hit #32770 path fence!
       const ownerSetVal = await sbB05.call('set_value', { nativeWindowHandle: 101, elementId: 'edit-parent', value: 'C:\\Windows\\System32\\via-owner.exe' });
       assert.equal(ownerSetVal.isError, true, 'R2 P1-2: set_value targeting ownerWindowHandle must hit #32770 path fence');
-      assert.match(ownerSetVal.content[0].text, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(ownerSetVal.content[0].text, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
       // R2 P1-3: When check_hwnds is unavailable/times out, obsHwndKey pointing to an unknown/child HWND (e.g. 202 Confirm Save As)
       // MUST NOT falsely declare modal 303 closed!
@@ -1016,7 +1016,7 @@ try {
       await sbB05.call('click', { nativeWindowHandle: 303, elementId: 'uia:rt:303:save' });
       const stillFencedAfterChildPopup = await sbB05.call('type_text', { text: 'C:\\Windows\\System32\\child-popup-bypass.exe' });
       assert.equal(stillFencedAfterChildPopup.isError, true, 'R2 P1-3: check_hwnds failure + child/other obsHwnd (202) MUST NOT clear modal 303');
-      assert.match(stillFencedAfterChildPopup.content[0].text, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(stillFencedAfterChildPopup.content[0].text, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
       // R2 P1-2: Class-A Confirm Save As (202, ownerHwnd: 101) blocked via elementId alone AND via parent ownerWindowHandle (101)!
       await sbB05.setMockState({
@@ -1115,7 +1115,7 @@ try {
       await sbB05.call('click', { nativeWindowHandle: 303, elementId: 'uia:rt:303:save' });
       const stillFenced = await sbB05.call('type_text', { text: 'C:\\Windows\\System32\\still-blocked.exe' });
       assert.equal(stillFenced.isError, true, 'modal must NOT be cleared while check_hwnds reports alive:true');
-      assert.match(stillFenced.content[0].text, /WCU_NATIVE_DIALOG_PATH_DENIED/);
+      assert.match(stillFenced.content[0].text, /DSHCW_NATIVE_DIALOG_PATH_DENIED/);
 
       // Now dialog actually closes (alive:false) -> confirm clears modal!
       await sbB05.setMockState({
@@ -1171,7 +1171,7 @@ try {
         ],
       });
       assert.equal(unappDragFiles.isError, true, 'unapproved drag(files) must require upload approval');
-      assert.match(unappDragFiles.content[0].text, /WCU_APPROVAL_REQUIRED/);
+      assert.match(unappDragFiles.content[0].text, /DSHCW_APPROVAL_REQUIRED/);
 
       const isoBatch = await sbB05.call('batch', {
         nativeWindowHandle: 101,
@@ -1213,7 +1213,7 @@ try {
   // ============================================================================
   {
     const sbB12 = await createSandbox('group4-b12', {
-      WCU_IMAGE_MODE: 'file',
+      DSHCW_IMAGE_MODE: 'file',
     });
     try {
       // 4A. Desktop includeActionDiffCrop: unwraps .screenshot, passes bounds/origin/scale, writes cropPath & visualEvidence
@@ -1283,8 +1283,8 @@ try {
     const port = httpServer.address().port;
     const fixtureUrl = `http://127.0.0.1:${port}/`;
     const sbBrOcr = await createSandbox('group4-browser-ocr', {
-      WCU_BROWSER_LANE: 'on',
-      WCU_BROWSER_PROFILE: path.join(root, 'br-ocr-profile'),
+      DSHCW_BROWSER_LANE: 'on',
+      DSHCW_BROWSER_PROFILE: path.join(root, 'br-ocr-profile'),
     });
     try {
       const openTab = parsePrimary(await sbBrOcr.call('set_value', { elementId: 'dsh:new-tab', value: fixtureUrl }));
@@ -1525,7 +1525,7 @@ try {
       assert.ok(instrLearningOff.length < instrDefault.length, 'learningMode:"off" must hide learningInstructions');
       assert.doesNotMatch(instrLearningOff, /学一下/);
 
-      const sbLite = await createSandbox('group6-lite', { WCU_TOOL_MODE: 'lite' });
+      const sbLite = await createSandbox('group6-lite', { DSHCW_TOOL_MODE: 'lite' });
       let liteChars = 0;
       try {
         const liteTools = (await sbLite.client.request('tools/list')).tools;

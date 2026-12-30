@@ -37,7 +37,7 @@ const TINY_PNG = Buffer.from(
   'hex',
 );
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-v7-w5-activity-report-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-v7-w5-activity-report-'));
 const results = {};
 
 try {
@@ -287,7 +287,7 @@ try {
       const agent = { session: { id: 'sess-hybrid' }, phase: { kind: 'running', turn: 1 } };
       const runStep = (name, args, payload) =>
         handlers['tools/execute'](
-          { name: `mcp__wincu__windows_computer_use_${name}`, arguments: args, agent, signal: new AbortController().signal },
+          { name: `mcp__dshcw__dsh_control_windows_${name}`, arguments: args, agent, signal: new AbortController().signal },
           async () => ({ isError: false, content: [{ type: 'text', text: JSON.stringify(payload) }] }),
         );
 
@@ -392,7 +392,7 @@ try {
     try {
       const agent = { session: { id: 'sess-series-1' }, phase: { kind: 'running', turn: 7 } };
       await actHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { browserTab: 't1', elementId: 't1:15' }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { browserTab: 't1', elementId: 't1:15' }, agent, signal: new AbortController().signal },
         async () => {
           await new Promise((r) => setTimeout(r, 15));
           return {
@@ -420,7 +420,7 @@ try {
         },
       );
       await actHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { windowTitle: 'Excel' }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { windowTitle: 'Excel' }, agent, signal: new AbortController().signal },
         async () => {
           await new Promise((r) => setTimeout(r, 15));
           return {
@@ -439,7 +439,7 @@ try {
         },
       );
       await actHandlers['tools/execute'](
-        { name: 'mcp__wincu__windows_computer_use_type_text', arguments: { text: 'SUPER_SECRET_PASSWORD' }, agent, signal: new AbortController().signal },
+        { name: 'mcp__dshcw__dsh_control_windows_type_text', arguments: { text: 'SUPER_SECRET_PASSWORD' }, agent, signal: new AbortController().signal },
         async () => ({
           isError: true,
           content: [{
@@ -469,13 +469,13 @@ try {
       try {
         // Simulate SeriesRow sending ONLY lightweight calls without screenshotPath/durationMs/targetBox/v7/privacyCurtain!
         const lightweightCalls = [
-          { id: 'c1', name: 'mcp__wincu__windows_computer_use_click', args: { browserTab: 't1', elementId: 't1:15' }, seq: 1, status: 'completed' },
-          { id: 'c2', name: 'mcp__wincu__windows_computer_use_snapshot', args: { windowTitle: 'Excel' }, seq: 2, status: 'completed' },
-          { id: 'c3', name: 'mcp__wincu__windows_computer_use_type_text', args: { text: 'SUPER_SECRET_PASSWORD' }, seq: 3, status: 'failed' },
+          { id: 'c1', name: 'mcp__dshcw__dsh_control_windows_click', args: { browserTab: 't1', elementId: 't1:15' }, seq: 1, status: 'completed' },
+          { id: 'c2', name: 'mcp__dshcw__dsh_control_windows_snapshot', args: { windowTitle: 'Excel' }, seq: 2, status: 'completed' },
+          { id: 'c3', name: 'mcp__dshcw__dsh_control_windows_type_text', args: { text: 'SUPER_SECRET_PASSWORD' }, seq: 3, status: 'failed' },
         ];
         const resp = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({
             sessionId: 'sess-series-1',
             turnId: '7',
@@ -507,9 +507,9 @@ try {
         assert.doesNotMatch(html, /<script\b/i);
         assert.equal(html.includes('SUPER_SECRET_PASSWORD'), false);
         assert.equal(html.includes('C:\\Users\\Alice'), false);
-        assert.ok(html.includes('data-wcu-artifact-strip="true"'), 'Artifact handoff strip must render');
+        assert.ok(html.includes('data-dshcw-artifact-strip="true"'), 'Artifact handoff strip must render');
         assert.ok(html.includes('invoice_77.xlsx'));
-        assert.ok(html.includes('data-wcu-first-anomaly="step-2"'));
+        assert.ok(html.includes('data-dshcw-first-anomaly="step-2"'));
         assert.ok(html.includes('href="#step-2"'));
         assert.ok(html.includes('data-privacy-curtain="true"'));
         // Step 1 targetBox (25%, 20%, 10%, 10%) & Step 2 negative multi-monitor targetBox (10%, 20%, 20%, 10%)
@@ -521,7 +521,7 @@ try {
         // Also test UI node.id fallback (non-numeric turnId 'ui-series-node-99') matching same sessionId latest timeline
         const fallbackResp = await fetch(url, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({
             sessionId: 'sess-series-1',
             turnId: 'ui-series-node-99',
@@ -543,7 +543,7 @@ try {
 
     // Direct mergeTurnSteps unit check: server privacyCurtain cannot be cleared by client
     const merged = mergeTurnSteps(
-      [{ id: 'c1', name: 'windows_computer_use_click', status: 'completed' }],
+      [{ id: 'c1', name: 'dsh_control_windows_click', status: 'completed' }],
       [{ index: 1, tool: 'click', durationMs: 321, screenshotPath: 'a.png', privacyCurtain: true, ok: false }],
     );
     assert.equal(merged[0].durationMs, 321);
@@ -659,7 +659,7 @@ try {
     assert.match(zhHtml, /left:0\.00%;top:0\.00%;width:20\.00%;height:20\.00%/);
     assert.match(zhHtml, /left:90\.00%;top:90\.00%;width:10\.00%;height:10\.00%/);
     // Ensure NO box style ever has negative % or > 100%
-    for (const m of zhHtml.matchAll(/class="wcu-target-box" style="left:([^%]+)%;top:([^%]+)%;width:([^%]+)%;height:([^%]+)%"/g)) {
+    for (const m of zhHtml.matchAll(/class="dshcw-target-box" style="left:([^%]+)%;top:([^%]+)%;width:([^%]+)%;height:([^%]+)%"/g)) {
       const [l, t, w, h] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
       assert.ok(l >= 0 && l <= 100 && t >= 0 && t <= 100 && w > 0 && w <= 100 && h > 0 && h <= 100);
       assert.ok(l + w <= 100.01 && t + h <= 100.01, `Target box overflowed viewport: ${m[0]}`);
@@ -670,12 +670,12 @@ try {
       assert.ok(zhHtml.includes(label), `zh report must display localized badge: ${label}`);
     }
     // Top filter pills align observed with Confirmed while keeping Blocked intact
-    assert.ok(zhHtml.includes('<label for="wcu-f-observed">已确认 (2)</label>'), 'zh observed filter pill must display 已确认 (2)');
-    assert.ok(zhHtml.includes('<label for="wcu-f-blocked">已阻断 (1)</label>'), 'zh blocked filter pill must display 已阻断 (1)');
+    assert.ok(zhHtml.includes('<label for="dshcw-f-observed">已确认 (2)</label>'), 'zh observed filter pill must display 已确认 (2)');
+    assert.ok(zhHtml.includes('<label for="dshcw-f-blocked">已阻断 (1)</label>'), 'zh blocked filter pill must display 已阻断 (1)');
     const zhStep5 = /<article id="step-5"[\s\S]*?<\/article>/.exec(zhHtml)?.[0] ?? '';
     assert.ok(zhStep5.includes('>已观测确认<'), 'legacy wait_for with explicit verification:"observed" must stay 已观测确认');
     // Pure CSS lane switcher radios & labels
-    for (const id of ['wcu-l-all', 'wcu-l-browser', 'wcu-l-desktop', 'wcu-l-bridge']) {
+    for (const id of ['dshcw-l-all', 'dshcw-l-browser', 'dshcw-l-desktop', 'dshcw-l-bridge']) {
       assert.ok(zhHtml.includes(`id="${id}"`), `Missing lane filter radio ${id}`);
     }
     assert.ok(zhHtml.includes('传递的文件'));
@@ -696,8 +696,8 @@ try {
     for (const label of ['Confirmed', 'Pending', 'Unconfirmed', 'Rejected', 'Observed', 'Sent', 'Blocked']) {
       assert.ok(enHtml.includes(label), `en report must display localized badge: ${label}`);
     }
-    assert.ok(enHtml.includes('<label for="wcu-f-observed">Confirmed (2)</label>'), 'en observed filter pill must display Confirmed (2)');
-    assert.ok(enHtml.includes('<label for="wcu-f-blocked">Blocked (1)</label>'), 'en blocked filter pill must display Blocked (1)');
+    assert.ok(enHtml.includes('<label for="dshcw-f-observed">Confirmed (2)</label>'), 'en observed filter pill must display Confirmed (2)');
+    assert.ok(enHtml.includes('<label for="dshcw-f-blocked">Blocked (1)</label>'), 'en blocked filter pill must display Blocked (1)');
     const enStep5 = /<article id="step-5"[\s\S]*?<\/article>/.exec(enHtml)?.[0] ?? '';
     assert.ok(enStep5.includes('>Observed<'), 'en legacy wait_for with explicit verification:"observed" must stay Observed');
     assert.ok(enHtml.includes('Transferred files'));
@@ -716,8 +716,8 @@ try {
         { tool: 'snapshot', lane: 'browser', durationMs: 50, v7: { outcome: 'confirmed' } },
       ],
     });
-    assert.equal(cleanHtml.includes('data-wcu-first-anomaly'), false, 'Clean turn must not render anomaly jump link');
-    assert.equal(cleanHtml.includes('data-wcu-artifact-strip'), false, 'Turn without artifacts must not render empty artifact strip');
+    assert.equal(cleanHtml.includes('data-dshcw-first-anomaly'), false, 'Clean turn must not render anomaly jump link');
+    assert.equal(cleanHtml.includes('data-dshcw-artifact-strip'), false, 'Turn without artifacts must not render empty artifact strip');
 
     results.offlineHtmlReportOverhaul = true;
   }
@@ -734,7 +734,7 @@ try {
         tab: { id: 't3502', url: 'https://mail.hit.edu.cn/coremail/XT/index.jsp', title: '哈工大电子邮件系统' },
         v7: { v: 1, backend: 'extension_020', dispatch: 'not_sent', outcome: 'confirmed' },
       }),
-      'tab t3502 · <wcu_untrusted_abc>\nbutton "登录" [t3502:11]',
+      'tab t3502 · <dshcw_untrusted_abc>\nbutton "登录" [t3502:11]',
     ].join('\n');
 
     const leadingObj = parseLeadingJsonObject(concatAccessibility);
@@ -770,7 +770,7 @@ try {
         tab: { id: 't3502', url: 'https://mail.hit.edu.cn/coremail/XT/index.jsp#mail.list', title: '哈工大电子邮件系统' },
         v7: { v: 1, backend: 'extension_020', dispatch: 'sent', outcome: 'unconfirmed', reason: 'no_business_confirmation', checks: { hit: 'pass' } },
       }),
-      'tab t3502 · <wcu_untrusted_def>',
+      'tab t3502 · <dshcw_untrusted_def>',
     ].join('\n');
     const clickMeta = parseToolResultMetadata(
       { isError: false, content: [{ type: 'text', text: clickConcat }] },
@@ -924,17 +924,17 @@ try {
         },
       },
       console,
-      __WCU_BUILD_PLUGIN_VERSION__: '0.7.0',
-      __WCU_BUILD_harnessCatalog__: (await import('../mcp/harness-catalog.mjs')).HARNESS_CATALOG,
-      __WCU_BUILD_allToolNames__: ['wait', 'wait_for', 'click', 'type_text', 'accessibility_tree', 'screenshot'],
-      __WCU_BUILD_toolGroups__: {},
-      __WCU_BUILD_liteToolNames__: [],
-      __WCU_BUILD_desktopOnlyToolNames__: [],
-      __WCU_BUILD_defaults__: {},
-      __WCU_BUILD_settingRules__: {},
-      __WCU_BUILD_dictionaries__: { zh: zhStrings, en: enStrings },
-      __WCU_BUILD_defaultIndicatorTexts__: [],
-      __WCU_BUILD_pslData__: '',
+      __DSHCW_BUILD_PLUGIN_VERSION__: '0.7.0',
+      __DSHCW_BUILD_harnessCatalog__: (await import('../mcp/harness-catalog.mjs')).HARNESS_CATALOG,
+      __DSHCW_BUILD_allToolNames__: ['wait', 'wait_for', 'click', 'type_text', 'accessibility_tree', 'screenshot'],
+      __DSHCW_BUILD_toolGroups__: {},
+      __DSHCW_BUILD_liteToolNames__: [],
+      __DSHCW_BUILD_desktopOnlyToolNames__: [],
+      __DSHCW_BUILD_defaults__: {},
+      __DSHCW_BUILD_settingRules__: {},
+      __DSHCW_BUILD_dictionaries__: { zh: zhStrings, en: enStrings },
+      __DSHCW_BUILD_defaultIndicatorTexts__: [],
+      __DSHCW_BUILD_pslData__: '',
     });
 
     const views = new Map();
@@ -958,19 +958,19 @@ try {
         }
       },
     });
-    const SeriesRow = views.get('conversation.chat.node:wincu-series');
+    const SeriesRow = views.get('conversation.chat.node:dshcw-series');
     assert.ok(SeriesRow, 'client/src/main.js must register SeriesRow');
 
     const tZh = (key) => zhStrings[key] ?? key;
     const tEn = (key) => enStrings[key] ?? key;
     const renderLabel = (calls, tFn) => {
       const markup = renderToStaticMarkup(React.createElement(SeriesRow, { node: { data: { calls } }, t: tFn }));
-      return /class="wcu-activity-label">([^<]*)</.exec(markup)?.[1] ?? '';
+      return /class="dshcw-activity-label">([^<]*)</.exec(markup)?.[1] ?? '';
     };
     const mkCall = (id, seq, tool, args = {}, status = 'completed') => ({
       id,
       seq,
-      name: `mcp__wincu__windows_computer_use_${tool}`,
+      name: `mcp__dshcw__dsh_control_windows_${tool}`,
       args,
       status,
       message: { content: [{ type: 'text', text: JSON.stringify({ ok: true }) }] },
@@ -1027,7 +1027,7 @@ try {
         { tool: 'wait_for', ok: true, lane: 'browser', verification: 'observed' },
       ],
     }, { locale: 'zh' });
-    assert.ok(polishRep.html.includes('<label for="wcu-f-observed">已确认 (3)</label>'));
+    assert.ok(polishRep.html.includes('<label for="dshcw-f-observed">已确认 (3)</label>'));
     assert.ok((/<article id="step-1"[\s\S]*?<\/article>/.exec(polishRep.html)?.[0] ?? '').includes('>已确认<'));
     assert.ok((/<article id="step-2"[\s\S]*?<\/article>/.exec(polishRep.html)?.[0] ?? '').includes('>已确认<'));
     assert.ok((/<article id="step-3"[\s\S]*?<\/article>/.exec(polishRep.html)?.[0] ?? '').includes('>已观测确认<'));

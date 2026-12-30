@@ -13,7 +13,7 @@ import { acquireProfileLock } from './browser-profile-lock.mjs';
 import { isGeckoExecutable } from './browser-detection.mjs';
 import { KEPT_ALL_DIR_PATTERN, KEPT_ALLOWLIST_SHARED_DIR_PATTERN, KEPT_PROFILE_DIR_PATTERN, KEPT_SITE_DIR_PATTERN } from './browser-signin-policy.mjs';
 
-export const BROWSER_SIGNIN_ROUTE = '/dsh-computer-use-win/api/browser-signin';
+export const BROWSER_SIGNIN_ROUTE = '/dsh-control-windows/api/browser-signin';
 export const SITE_PROFILE_META_FILE = 'dsh-site-profile.json';
 const LEASE_PREFIX = 'dsh-client-';
 const MAX_BODY_BYTES = 16 * 1024;
@@ -38,9 +38,9 @@ const processAlive = pid => {
 
 export function resolveSignInAgentDir({ env = process.env, inWsl = IN_WSL } = {}) {
   if (inWsl) {
-    return resolveWslAgentDir(env, { wsl: true, pluginDataRoot: env.WCU_BROWSER_PROFILE ? undefined : pluginDataRoot(env) });
+    return resolveWslAgentDir(env, { wsl: true, pluginDataRoot: env.DSHCW_BROWSER_PROFILE ? undefined : pluginDataRoot(env) });
   }
-  return env.WCU_BROWSER_PROFILE || path.join(pluginDataRoot(env), 'agent-browser');
+  return env.DSHCW_BROWSER_PROFILE || path.join(pluginDataRoot(env), 'agent-browser');
 }
 
 function browserLabelFromTag(tag) {

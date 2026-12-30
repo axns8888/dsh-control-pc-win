@@ -65,7 +65,7 @@ function compileTempDll(cscPath, sourcePath, outPath, references) {
   assert.equal(combined, '', `Expected 0 compiler warnings for ${path.basename(sourcePath)}, got:\n${combined}`);
 }
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w6-native-hardening-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w6-native-hardening-'));
 const summary = {};
 
 try {
@@ -87,8 +87,8 @@ try {
     }
 
     const cscPath = locateCsc();
-    const clipboardDll = path.join(root, 'wcu-w6-clipboard.dll');
-    const takeoverDll = path.join(root, 'wcu-w6-takeover.dll');
+    const clipboardDll = path.join(root, 'dshcw-w6-clipboard.dll');
+    const takeoverDll = path.join(root, 'dshcw-w6-takeover.dll');
     compileTempDll(cscPath, clipboardCsPath, clipboardDll, [
       'System.Windows.Forms.dll',
       'System.Drawing.dll',
@@ -147,7 +147,7 @@ try {
 
     // 2B. windows-clipboard.cs: RED-13 check-before-Render, multi-process allowlist, RichEditD2DPT, PNG/CF_DIB, WM_RENDERALLFORMATS
     const wndProcMatch = /protected override void WndProc\(ref Message message\)\s*\{[\s\S]*?base\.WndProc\(ref message\);\s*\}/m.exec(clipboardCs);
-    assert.ok(wndProcMatch, 'WcuClipboardLease.Owner.WndProc must exist');
+    assert.ok(wndProcMatch, 'DshcwClipboardLease.Owner.WndProc must exist');
     const wndProcBody = wndProcMatch[0];
     const authPos = wndProcBody.indexOf('IsAuthorizedReader(reader)');
     const renderPos = wndProcBody.indexOf('RenderFormat(requestedFormat);') > 0
@@ -275,29 +275,29 @@ public static class W6NativeHarness {
     AssertTrue(!DshTakeover.Host.IsImeCandidateWindow("SoPY_Status", "SogouImeBroker.exe", 180, 32), "SoPY_Status status bar must never match");
 
     // 2. RichEditD2DPT exclusion from TryPasteNative
-    AssertTrue(!WcuClipboardLease.IsNativePasteEditClass("RichEditD2DPT"), "RichEditD2DPT must be excluded");
-    AssertTrue(!WcuClipboardLease.IsNativePasteEditClass("richeditd2dpt"), "RichEditD2DPT exclusion must be case-insensitive");
-    AssertTrue(WcuClipboardLease.IsNativePasteEditClass("Edit"), "Classic Edit must still match");
-    AssertTrue(WcuClipboardLease.IsNativePasteEditClass("RichEdit20W"), "Classic RichEdit20W must still match");
-    AssertTrue(WcuClipboardLease.IsNativePasteEditClass("RICHEDIT50W"), "Classic RICHEDIT50W must still match");
-    AssertTrue(WcuClipboardLease.IsNativePasteEditClass("WindowsForms10.EDIT.app.0.1"), "WinForms EDIT must still match");
+    AssertTrue(!DshcwClipboardLease.IsNativePasteEditClass("RichEditD2DPT"), "RichEditD2DPT must be excluded");
+    AssertTrue(!DshcwClipboardLease.IsNativePasteEditClass("richeditd2dpt"), "RichEditD2DPT exclusion must be case-insensitive");
+    AssertTrue(DshcwClipboardLease.IsNativePasteEditClass("Edit"), "Classic Edit must still match");
+    AssertTrue(DshcwClipboardLease.IsNativePasteEditClass("RichEdit20W"), "Classic RichEdit20W must still match");
+    AssertTrue(DshcwClipboardLease.IsNativePasteEditClass("RICHEDIT50W"), "Classic RICHEDIT50W must still match");
+    AssertTrue(DshcwClipboardLease.IsNativePasteEditClass("WindowsForms10.EDIT.app.0.1"), "WinForms EDIT must still match");
 
     // 3. Multi-process allowlist & RED-13 isolation
-    AssertTrue(WcuClipboardLease.IsAuthorizedProcessRelation(100, 100, "", "", null, null), "Same PID allowed");
-    AssertTrue(!WcuClipboardLease.IsAuthorizedProcessRelation(0, 100, "", "", null, null), "Zero reader PID must be rejected");
-    AssertTrue(WcuClipboardLease.IsAuthorizedProcessRelation(200, 100, @"C:\\App\\msedgewebview2.exe", @"C:\\App\\Host.exe", new uint[] { 100 }, new uint[0]), "Child WebView2 renderer allowed");
-    AssertTrue(WcuClipboardLease.IsAuthorizedProcessRelation(100, 200, @"C:\\App\\Host.exe", @"C:\\App\\msedgewebview2.exe", new uint[0], new uint[] { 100 }), "Parent host allowed when child owns focus");
-    AssertTrue(WcuClipboardLease.IsAuthorizedProcessRelation(201, 202, @"C:\\App\\feishu.exe", @"C:\\App\\feishu.exe", new uint[] { 150 }, new uint[] { 150 }), "Sibling renderer sharing non-system root allowed");
-    AssertTrue(WcuClipboardLease.IsAuthorizedProcessRelation(301, 302, @"C:\\Program Files\\WeChat\\WeChatAppEx.exe", @"C:\\Program Files\\WeChat\\WeChat.exe", new uint[0], new uint[0]), "WeChatAppEx + WeChat family allowed");
-    AssertTrue(WcuClipboardLease.IsAuthorizedProcessRelation(303, 304, @"C:\\Program Files\\Weixin\\WeChatAppEx.exe", @"C:\\Program Files\\Weixin\\Weixin.exe", new uint[0], new uint[0]), "WeChatAppEx + Weixin 4.0 family allowed");
-    AssertTrue(WcuClipboardLease.IsAuthorizedProcessRelation(401, 402, @"C:\\Users\\a\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", @"C:\\Users\\a\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", new uint[0], new uint[0]), "Same executable image path allowed");
-    AssertTrue(!WcuClipboardLease.IsAuthorizedProcessRelation(501, 502, @"C:\\Tools\\Ditto.exe", @"C:\\Windows\\System32\\notepad.exe", new uint[0], new uint[0]), "Unrelated clipboard sniffer MUST be rejected");
-    AssertTrue(!WcuClipboardLease.IsAuthorizedProcessRelation(503, 504, @"C:\\Program Files\\Edge\\msedgewebview2.exe", @"C:\\Windows\\System32\\notepad.exe", new uint[] { 999 }, new uint[0]), "Unrelated WebView2 process MUST be rejected");
+    AssertTrue(DshcwClipboardLease.IsAuthorizedProcessRelation(100, 100, "", "", null, null), "Same PID allowed");
+    AssertTrue(!DshcwClipboardLease.IsAuthorizedProcessRelation(0, 100, "", "", null, null), "Zero reader PID must be rejected");
+    AssertTrue(DshcwClipboardLease.IsAuthorizedProcessRelation(200, 100, @"C:\\App\\msedgewebview2.exe", @"C:\\App\\Host.exe", new uint[] { 100 }, new uint[0]), "Child WebView2 renderer allowed");
+    AssertTrue(DshcwClipboardLease.IsAuthorizedProcessRelation(100, 200, @"C:\\App\\Host.exe", @"C:\\App\\msedgewebview2.exe", new uint[0], new uint[] { 100 }), "Parent host allowed when child owns focus");
+    AssertTrue(DshcwClipboardLease.IsAuthorizedProcessRelation(201, 202, @"C:\\App\\feishu.exe", @"C:\\App\\feishu.exe", new uint[] { 150 }, new uint[] { 150 }), "Sibling renderer sharing non-system root allowed");
+    AssertTrue(DshcwClipboardLease.IsAuthorizedProcessRelation(301, 302, @"C:\\Program Files\\WeChat\\WeChatAppEx.exe", @"C:\\Program Files\\WeChat\\WeChat.exe", new uint[0], new uint[0]), "WeChatAppEx + WeChat family allowed");
+    AssertTrue(DshcwClipboardLease.IsAuthorizedProcessRelation(303, 304, @"C:\\Program Files\\Weixin\\WeChatAppEx.exe", @"C:\\Program Files\\Weixin\\Weixin.exe", new uint[0], new uint[0]), "WeChatAppEx + Weixin 4.0 family allowed");
+    AssertTrue(DshcwClipboardLease.IsAuthorizedProcessRelation(401, 402, @"C:\\Users\\a\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", @"C:\\Users\\a\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe", new uint[0], new uint[0]), "Same executable image path allowed");
+    AssertTrue(!DshcwClipboardLease.IsAuthorizedProcessRelation(501, 502, @"C:\\Tools\\Ditto.exe", @"C:\\Windows\\System32\\notepad.exe", new uint[0], new uint[0]), "Unrelated clipboard sniffer MUST be rejected");
+    AssertTrue(!DshcwClipboardLease.IsAuthorizedProcessRelation(503, 504, @"C:\\Program Files\\Edge\\msedgewebview2.exe", @"C:\\Windows\\System32\\notepad.exe", new uint[] { 999 }, new uint[0]), "Unrelated WebView2 process MUST be rejected");
   }
 
   public static void RunPrivateStationClipboardTests() {
     IntPtr original = GetProcessWindowStation();
-    IntPtr station = CreateWindowStation("WCU-W6-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
+    IntPtr station = CreateWindowStation("DSHCW-W6-" + Guid.NewGuid().ToString("N"), 0, 0x37f, IntPtr.Zero);
     AssertTrue(station != IntPtr.Zero && SetProcessWindowStation(station), "Private WindowStation unavailable");
     IntPtr desktop = IntPtr.Zero;
     Exception failure = null;
@@ -323,7 +323,7 @@ public static class W6NativeHarness {
   }
 
   static string ReadUnicodeOrNull(IntPtr owner) {
-    AssertTrue(WcuClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
+    AssertTrue(DshcwClipboardLease.OpenClipboardWithRetry(owner, 6), "OpenClipboardWithRetry failed");
     try {
       IntPtr h = GetClipboardData(13);
       if (h == IntPtr.Zero) return null;
@@ -346,7 +346,7 @@ public static class W6NativeHarness {
       // Test A (RED-13): Unauthorized process requesting CF_UNICODETEXT MUST NOT receive plaintext!
       Clipboard.SetText("ORIGINAL_BEFORE_RED13");
       int foreignExpectedPid = pid + 50000;
-      using (var lease = new WcuClipboardLease("SECRET_AGENT_PAYLOAD", true, foreignExpectedPid)) {
+      using (var lease = new DshcwClipboardLease("SECRET_AGENT_PAYLOAD", true, foreignExpectedPid)) {
         string stolen = ReadUnicodeOrNull(hwnd);
         AssertTrue(stolen == null, "RED-13 violation: unauthorized process received plaintext: " + stolen);
         AssertTrue(lease.RejectedRequestCount >= 1, "RejectedRequestCount must increment on unauthorized read");
@@ -366,7 +366,7 @@ public static class W6NativeHarness {
 
       // Test B (WM_RENDERALLFORMATS / restore=false without authorized read): plaintext must NOT strand on clipboard!
       Clipboard.SetText("PRE_NO_RESTORE");
-      using (var lease = new WcuClipboardLease("NEVER_STRAND_THIS_SECRET", false, foreignExpectedPid)) {
+      using (var lease = new DshcwClipboardLease("NEVER_STRAND_THIS_SECRET", false, foreignExpectedPid)) {
         AssertTrue(ReadUnicodeOrNull(hwnd) == null, "Sniffer must be blocked");
         lease.MarkPasteSent(IntPtr.Zero);
         lease.Dispose();
@@ -392,7 +392,7 @@ public static class W6NativeHarness {
           SetClipboardData(fmtObjDesc, IntPtr.Zero); // delayed dangerous OLE
         } finally { CloseClipboard(); }
 
-        using (var lease = new WcuClipboardLease("AGENT_AUTHORIZED_TEXT", true, pid)) {
+        using (var lease = new DshcwClipboardLease("AGENT_AUTHORIZED_TEXT", true, pid)) {
           lease.MarkPasteSent(IntPtr.Zero);
           AssertTrue(ReadUnicodeOrNull(hwnd) == "AGENT_AUTHORIZED_TEXT", "Authorized target must receive text");
           AssertTrue(lease.Complete(2000), "Authorized target lease must confirm read");
@@ -500,10 +500,10 @@ Write-Output 'W6_NATIVE_DLL_OK'
     const inboxJsonl = path.join(controlDir, 'handoff-inbox.jsonl');
     const store = createHandoffStore({ controlDir, watchInbox: false });
 
-    const savedControlDir = process.env.WCU_CONTROL_DIR;
-    const savedInboxFile = process.env.WCU_HANDOFF_INBOX_FILE;
-    process.env.WCU_CONTROL_DIR = controlDir;
-    delete process.env.WCU_HANDOFF_INBOX_FILE;
+    const savedControlDir = process.env.DSHCW_CONTROL_DIR;
+    const savedInboxFile = process.env.DSHCW_HANDOFF_INBOX_FILE;
+    process.env.DSHCW_CONTROL_DIR = controlDir;
+    delete process.env.DSHCW_HANDOFF_INBOX_FILE;
 
     const handoffActions = [];
     const ctrl = new TakeoverControl({
@@ -639,10 +639,10 @@ Write-Output 'W6_NATIVE_DLL_OK'
     } finally {
       store.close();
       await ctrl.close();
-      if (savedControlDir === undefined) delete process.env.WCU_CONTROL_DIR;
-      else process.env.WCU_CONTROL_DIR = savedControlDir;
-      if (savedInboxFile === undefined) delete process.env.WCU_HANDOFF_INBOX_FILE;
-      else process.env.WCU_HANDOFF_INBOX_FILE = savedInboxFile;
+      if (savedControlDir === undefined) delete process.env.DSHCW_CONTROL_DIR;
+      else process.env.DSHCW_CONTROL_DIR = savedControlDir;
+      if (savedInboxFile === undefined) delete process.env.DSHCW_HANDOFF_INBOX_FILE;
+      else process.env.DSHCW_HANDOFF_INBOX_FILE = savedInboxFile;
     }
   }
 

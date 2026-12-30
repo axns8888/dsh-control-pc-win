@@ -60,8 +60,8 @@ function createStorageArea() {
     storage: {
       local: {
         get: async keys => {
-          assert.deepEqual(keys, ['wcuRecordingEnabled', 'wcuContentRedaction', 'wcuMetadataRedaction']);
-          return { wcuRecordingEnabled: true };
+          assert.deepEqual(keys, ['dshcwRecordingEnabled', 'dshcwContentRedaction', 'dshcwMetadataRedaction']);
+          return { dshcwRecordingEnabled: true };
         },
         set: async patch => { writes.push(patch); },
       },
@@ -70,7 +70,7 @@ function createStorageArea() {
     runtime: { getURL: name => name },
   };
   const loading = bindRecordingSettings(api, byId, {});
-  changed({ wcuRecordingEnabled: { newValue: false } }, 'local');
+  changed({ dshcwRecordingEnabled: { newValue: false } }, 'local');
   await loading;
   const toggle = byId('live-recording-toggle');
   assert.equal(toggle.checked, false, 'a stale load must not override a recording stop');
@@ -82,14 +82,14 @@ function createStorageArea() {
   assert.equal(toggle.checked, false);
   toggle.checked = true;
   await toggle.change({ isTrusted: true });
-  assert.deepEqual(writes, [{ wcuRecordingEnabled: true }]);
-  changed({ wcuRecordingEnabled: { newValue: 'false' }, wcuMetadataRedaction: { newValue: 0 } }, 'local');
+  assert.deepEqual(writes, [{ dshcwRecordingEnabled: true }]);
+  changed({ dshcwRecordingEnabled: { newValue: 'false' }, dshcwMetadataRedaction: { newValue: 0 } }, 'local');
   assert.equal(toggle.checked, false);
   assert.equal(byId('live-metadata-toggle').checked, true);
   let attempts = 0;
   api.storage.local.get = async () => {
     if (++attempts === 1) throw new Error('temporary storage error');
-    return { wcuRecordingEnabled: false };
+    return { dshcwRecordingEnabled: false };
   };
   await bindRecordingSettings(api, byId, {});
   assert.equal(attempts, 2);
@@ -215,8 +215,8 @@ vm.runInContext(recorderSource, context, { filename: 'extension/task-recorder.js
     onChanged: { addListener(fn) { change = fn; } },
   } }, URL, setTimeout, clearTimeout };
   vm.runInNewContext(recorderSource, cold);
-  change({ wcuRecordingEnabled: { newValue: false } }, 'local');
-  finishLoad({ wcuRecordingEnabled: true });
+  change({ dshcwRecordingEnabled: { newValue: false } }, 'local');
+  finishLoad({ dshcwRecordingEnabled: true });
   let attempted = false;
   await cold.dshTaskRecorder.start(81, { isAlive: () => { attempted = true; return false; } });
   assert.equal(attempted, false);
@@ -230,7 +230,7 @@ rec.note(150, 'Input.insertText', { text: 'ignored while off' }, false);
 await sleep(400);
 assert.equal((await store.listIndex()).length, 0, 'default-off must not create records');
 assert.equal(debuggerCalls.length, 0, 'default-off must not capture screenshots');
-await local.set({ wcuRecordingEnabled: true });
+await local.set({ dshcwRecordingEnabled: true });
 await sleep(0);
 
 // ---- start + initial step + screenshot ------------------------------------
@@ -272,7 +272,7 @@ for (const secret of ['SECRET-TITLE-123', 'SECRET-PATH', 'SECRET-URL-TOKEN', 'SE
 
 // ---- behavior redaction switch: default on, opt-out stores full details ----
 {
-  await local.set({ wcuRecordingEnabled: true, wcuMetadataRedaction: false });
+  await local.set({ dshcwRecordingEnabled: true, dshcwMetadataRedaction: false });
   tabs.set(306, { id: 306, title: 'Inbox SECRET FULL TITLE', url: 'https://example.test/private?token=SECRET-FULL#frag' });
   await rec.start(306, { hostSessionId: 'raw', taskId: 'raw' });
   rec.note(306, 'Page.navigate', { url: 'https://example.test/next?token=SECRET-NAV#SECRET-FRAG' }, false);
@@ -288,7 +288,7 @@ for (const secret of ['SECRET-TITLE-123', 'SECRET-PATH', 'SECRET-URL-TOKEN', 'SE
   assert.ok(rawLabels.includes('按键 z'), 'redaction off keeps key names');
   assert.ok(rawTask.steps.some(s => s.url === 'https://example.test/next?token=SECRET-NAV#SECRET-FRAG'), 'redaction off keeps full step URLs');
   await rec.finalize(306);
-  await local.set({ wcuMetadataRedaction: true });
+  await local.set({ dshcwMetadataRedaction: true });
   await sleep(80);
 }
 
@@ -360,7 +360,7 @@ assert.equal((await Promise.all(index.map(item => store.getTask(item.id)))).ever
   rec.note(301, 'Input.insertText', {}, false);
   await sleep(80);
   const beforeOff = debuggerCalls.length;
-  await local.set({ wcuRecordingEnabled: false });
+  await local.set({ dshcwRecordingEnabled: false });
   await sleep(900);
   assert.equal(debuggerCalls.length, beforeOff, 'no screenshots may be captured after recording is turned off');
   const afterOff = await store.listIndex();
@@ -370,7 +370,7 @@ assert.equal((await Promise.all(index.map(item => store.getTask(item.id)))).ever
 
 // ---- cancel() stops a page's recording immediately without a capture ------
 {
-  await local.set({ wcuRecordingEnabled: true });
+  await local.set({ dshcwRecordingEnabled: true });
   tabs.set(302, { id: 302, title: 'Cancel Test', url: 'https://example.test/cancel' });
   await rec.start(302);
   rec.note(302, 'Input.insertText', {}, false);
@@ -389,7 +389,7 @@ assert.equal((await Promise.all(index.map(item => store.getTask(item.id)))).ever
 
 // ---- task/session ownership: different owner or new attach = new record ----
 {
-  await local.set({ wcuRecordingEnabled: true });
+  await local.set({ dshcwRecordingEnabled: true });
   tabs.set(401, { id: 401, title: 'Owner A', url: 'https://example.test/owner-a' });
   tabs.set(402, { id: 402, title: 'Owner B', url: 'https://example.test/owner-b' });
   await rec.start(401, { hostSessionId: 'client-a', taskId: 'task-1' });
@@ -453,7 +453,7 @@ assert.equal((await Promise.all(index.map(item => store.getTask(item.id)))).ever
 
 // ---- privacy scan masks sensitive fields locally before saving/live ------
 {
-  await local.set({ wcuRecordingEnabled: true });
+  await local.set({ dshcwRecordingEnabled: true });
   const shotsBefore = debuggerCalls.filter(c => c.method === 'Page.captureScreenshot').length;
   privacySnapshot = { w: 640, h: 400, sx: 0, sy: 0, rects: [{ x: 0.25, y: 0.25, w: 0.5, h: 0.25 }] };
   canvasOps.fillRects.length = 0;
@@ -592,7 +592,7 @@ assert.equal((await Promise.all(index.map(item => store.getTask(item.id)))).ever
 
 // ---- content redaction switch: default on, opt-out saves raw screenshots ----
 {
-  await local.set({ wcuRecordingEnabled: true, wcuContentRedaction: false, wcuMetadataRedaction: true });
+  await local.set({ dshcwRecordingEnabled: true, dshcwContentRedaction: false, dshcwMetadataRedaction: true });
   privacySnapshot = { w: 640, h: 400, sx: 0, sy: 0, rects: [{ x: 0.2, y: 0.2, w: 0.3, h: 0.3 }] };
   canvasOps.fillRects.length = 0;
   const scansBefore = debuggerCalls.filter(c => c.method === 'Runtime.evaluate').length;
@@ -640,7 +640,7 @@ assert.equal((await Promise.all(index.map(item => store.getTask(item.id)))).ever
     chrome.debugger.sendCommand = send;
     await rec.finalize(310);
   }
-  await local.set({ wcuContentRedaction: true });
+  await local.set({ dshcwContentRedaction: true });
   await sleep(80);
 
   // With content redaction back on, masking and privacy-curtain skipping apply again.
@@ -897,7 +897,7 @@ assert.match(dashboardJs, /RECENT_LIMIT = 9/, 'home must show the latest 9 recor
 assert.match(dashboardJs, /index\.slice\(0, RECENT_LIMIT\)/, 'home list must be limited to RECENT_LIMIT');
 assert.match(dashboardJs, /function renderHistory\(\)/);
 assert.match(dashboardJs, /const taskCover = /);
-assert.match(dashboardJs, /RECORDING_KEY = 'wcuRecordingEnabled'/);
+assert.match(dashboardJs, /RECORDING_KEY = 'dshcwRecordingEnabled'/);
 assert.match(dashboardJs, /type: 'live-watch'/);
 assert.ok(dashboardJs.includes(JSON.parse(await readExt('_locales/zh_CN/messages.json')).dash_recording_off.message), 'dashboard fallback must match the localized recording disclosure');
 const dashboardHtml = await readExt('dashboard.html');
@@ -929,7 +929,7 @@ assert.match(recordStoreSource, /maxAgeMs:\s*30 \* 24 \* 60 \* 60 \* 1000/, 'ret
 assert.match(recordStoreSource, /indexedDB\.open\(/, 'record-store must use IndexedDB');
 assert.match(taskRecorderSrc, /const THUMB_WIDTH = 1280;/, 'captures must use a sharper 1280px width');
 assert.match(taskRecorderSrc, /quality: 85 \}/, 'step screenshots must be captured at high JPEG quality before shrinking');
-assert.match(taskRecorderSrc, /RECORDING_KEY = 'wcuRecordingEnabled'/);
+assert.match(taskRecorderSrc, /RECORDING_KEY = 'dshcwRecordingEnabled'/);
 assert.match(taskRecorderSrc, /function cancel\(tabId, recordId\)/, 'recorder must expose immediate per-tab cancel');
 assert.match(taskRecorderSrc, /Runtime\.evaluate/, 'recorder must run a local privacy scan');
 assert.match(taskRecorderSrc, /function setPrivacyCurtain/, 'recorder must accept privacy curtain state');
@@ -944,7 +944,7 @@ assert.match(taskRecorderSrc, /let metadataRedaction = true;/, 'behavior redacti
 assert.match(taskRecorderSrc, /metadataRedaction \? hostOf\(url\) : hostPathOf\(url\)/, 'redaction switch must choose safe vs full URL labels');
 assert.match(taskRecorderSrc, /let contentRedaction = true;/, 'content redaction must default to on');
 
-assert.doesNotMatch(taskRecorderSrc, /wcuTaskIndex/, 'task metadata must not be stored in chrome.storage.local');
+assert.doesNotMatch(taskRecorderSrc, /dshcwTaskIndex/, 'task metadata must not be stored in chrome.storage.local');
 const libraryJs = await readExt('library.js');
 assert.match(libraryJs, /liveStopTask: '停止此浏览器的全部操作'/, 'the author stop button must be labelled as a global stop');
 assert.match(libraryJs, /contentRedactionLabel:/, 'content redaction switch must be localized');

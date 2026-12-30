@@ -4,7 +4,7 @@
 //    extensionConnection connected + connectedBrowsers with zero fake yellow) & 8/8 Doctor fix actions
 // 3. matchesHandoffVerifyTarget / createHandoffExecuteMiddleware transient fallbackVerifyTarget
 //    (parentBrowserTab & ownerWindowHandle) with zero weakening of R2-05
-// 4. /wincu save-workflow supporting browser, desktop, and cross-lane mixed drafts
+// 4. /dshcw save-workflow supporting browser, desktop, and cross-lane mixed drafts
 //    (bilingual summaries, cross-session isolation, R2-06 forbidding 'default')
 // 5. Fine-grained desktop activeAppHint (WPS sub-components, UWP unwrap, #32770 skip)
 //    & Working Anchor v2 (win=, file=art_xxx:"...", osDialog=) through agent/pre-step
@@ -41,7 +41,7 @@ import { normalizeSettings } from '../mcp/settings.mjs';
 import { TURN_REPORT_ROUTE } from '../mcp/turn-report.mjs';
 import { draftsDir } from '../mcp/workflow-recorder.mjs';
 
-const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-plugin-hub-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-plugin-hub-'));
 const casesDir = path.join(root, 'test-cases');
 const expDir = path.join(root, 'experience');
 const indexFile = path.join(root, 'learned-index.json');
@@ -51,14 +51,14 @@ await mkdir(expDir, { recursive: true });
 await mkdir(controlDir, { recursive: true });
 
 const prevEnv = {
-  WCU_TEST_CASE_DIR: process.env.WCU_TEST_CASE_DIR,
-  WCU_EXPERIENCE_DIR: process.env.WCU_EXPERIENCE_DIR,
-  WCU_LEARNED_INDEX_FILE: process.env.WCU_LEARNED_INDEX_FILE,
-  WCU_IDLE_HIBERNATE_MS: process.env.WCU_IDLE_HIBERNATE_MS,
+  DSHCW_TEST_CASE_DIR: process.env.DSHCW_TEST_CASE_DIR,
+  DSHCW_EXPERIENCE_DIR: process.env.DSHCW_EXPERIENCE_DIR,
+  DSHCW_LEARNED_INDEX_FILE: process.env.DSHCW_LEARNED_INDEX_FILE,
+  DSHCW_IDLE_HIBERNATE_MS: process.env.DSHCW_IDLE_HIBERNATE_MS,
 };
-process.env.WCU_TEST_CASE_DIR = casesDir;
-process.env.WCU_EXPERIENCE_DIR = expDir;
-process.env.WCU_LEARNED_INDEX_FILE = indexFile;
+process.env.DSHCW_TEST_CASE_DIR = casesDir;
+process.env.DSHCW_EXPERIENCE_DIR = expDir;
+process.env.DSHCW_LEARNED_INDEX_FILE = indexFile;
 
 const results = {};
 
@@ -158,14 +158,14 @@ try {
     assert.equal(vmUnconfRep.layers[2].code, 'ISOLATED_IN_VM');
     assert.equal(vmUnconfRep.layers[3].code, 'ISOLATED_IN_VM');
 
-    // VM mode guestLocked -> error WCU_HYPERV_DESKTOP_LOCKED
+    // VM mode guestLocked -> error DSHCW_HYPERV_DESKTOP_LOCKED
     const vmLockedProbes = makeProbes({
       desiredOverride: { computerUseEnabled: true, desktopTarget: 'hyperv', vmBackend: 'hyperv', hypervVm: 'Win11-Dev' },
       vmProbeImpl: async () => ({ ok: true, backend: 'hyperv', available: true, vmConfigured: true, guestLocked: true }),
     });
     const vmLockedRep = await runFourLayerDoctor(vmLockedProbes, { deps: { platform: 'win32' } });
     assert.equal(vmLockedRep.layers[0].status, 'error');
-    assert.equal(vmLockedRep.layers[0].code, 'WCU_HYPERV_DESKTOP_LOCKED');
+    assert.equal(vmLockedRep.layers[0].code, 'DSHCW_HYPERV_DESKTOP_LOCKED');
     assert.equal(vmLockedRep.layers[0].facts.guestLocked, true);
     assert.equal(vmLockedRep.layers[0].facts.uiaOk, false);
     assert.equal(vmLockedRep.overall, 'error');
@@ -293,67 +293,67 @@ try {
       // Write blocked before verification (0 next() calls) and exposes fallbackVerifyTarget
       let writeCalls = 0;
       const blockedWrite = await middleware(
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { browserTab: 't7', elementId: 't7:1' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { browserTab: 't7', elementId: 't7:1' }, agent: agentA, signal: sig },
         async () => { writeCalls++; return { isError: false, content: [{ type: 'text', text: '{"ok":true}' }] }; },
       );
       assert.equal(writeCalls, 0);
-      assert.equal(blockedWrite.code, 'WCU_HANDOFF_VERIFY_REQUIRED');
+      assert.equal(blockedWrite.code, 'DSHCW_HANDOFF_VERIFY_REQUIRED');
       const blockedPayload = JSON.parse(blockedWrite.content[0].text);
       assert.equal(blockedPayload.fallbackVerifyTarget?.browserTab, 't7');
       assert.equal(blockedPayload.fallbackVerifyTarget?.nativeWindowHandle, '0x1020');
 
       // R2-05 hard rejections: empty list_windows, populated list_windows, untargeted tree, untargeted snapshot, wrong tab, wrong handle, wrong session, error observation
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_list_windows', arguments: {}, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_list_windows', arguments: {}, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"windows":[]}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Empty list_windows MUST NOT clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_list_windows', arguments: {}, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_list_windows', arguments: {}, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"windows":[{"nativeWindowHandle":"0x1020"},{"nativeWindowHandle":"0x9999"}]}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Populated list_windows MUST NOT clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: {}, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: {}, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"tree":[]}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Untargeted desktop accessibility_tree MUST NOT clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: {}, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: {}, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Untargeted snapshot MUST NOT clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't99' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't99' }, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"browserTab":"t99"}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Wrong tab MUST NOT clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0xDEAD' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0xDEAD' }, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"nativeWindowHandle":"0xDEAD"}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Wrong window handle MUST NOT clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't7' }, agent: agentB, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't7' }, agent: agentB, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"browserTab":"t7"}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Other session MUST NOT clear resuming_verify');
 
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't7' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't7' }, agent: agentA, signal: sig },
         async () => ({ isError: true, content: [{ type: 'text', text: '{"ok":false,"error":"FAILED"}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify', 'Failed observation MUST NOT clear resuming_verify');
 
       // Positive fallback browserTab match from owning session -> clears resuming_verify & marks verifiedVia='fallback'!
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_snapshot', arguments: { browserTab: 't7' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_snapshot', arguments: { browserTab: 't7' }, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"browserTab":"t7"}' }] }),
       );
       const afterFbTab = store.getSnapshot();
@@ -362,7 +362,7 @@ try {
 
       // Subsequent write succeeds
       const postWrite = await middleware(
-        { name: 'mcp__wincu__windows_computer_use_click', arguments: { browserTab: 't7', elementId: 't7:1' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_click', arguments: { browserTab: 't7', elementId: 't7:1' }, agent: agentA, signal: sig },
         async () => { writeCalls++; return { isError: false, content: [{ type: 'text', text: '{"ok":true}' }] }; },
       );
       assert.equal(writeCalls, 1);
@@ -391,14 +391,14 @@ try {
 
       // Untargeted desktop tree still rejected
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: {}, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: {}, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"tree":[]}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'resuming_verify');
 
       // Positive desktop observation on ownerWindowHandle '0x1020' clears resuming_verify via fallback!
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0x1020' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0x1020' }, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"nativeWindowHandle":"0x1020"}' }] }),
       );
       const afterFbHandle = store.getSnapshot();
@@ -419,7 +419,7 @@ try {
         source: 'chat_card',
       });
       await middleware(
-        { name: 'mcp__wincu__windows_computer_use_accessibility_tree', arguments: { nativeWindowHandle: '0x5555' }, agent: agentA, signal: sig },
+        { name: 'mcp__dshcw__dsh_control_windows_accessibility_tree', arguments: { nativeWindowHandle: '0x5555' }, agent: agentA, signal: sig },
         async () => ({ isError: false, content: [{ type: 'text', text: '{"ok":true,"nativeWindowHandle":"0x5555"}' }] }),
       );
       assert.equal(store.getSnapshot().state, 'idle');
@@ -527,7 +527,7 @@ try {
   // PART 2: Real DSH Host End-to-End Wiring (ALL 6 Hub Integrations Live!)
   // =========================================================================
   {
-    const modules = process.env.WCU_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
+    const modules = process.env.DSHCW_HOST_MODULES || path.join(os.homedir(), '.dsh', 'profiles', 'node_modules');
     const req = createRequire(path.resolve(modules, '../package.json'));
     const load = (n) => import(pathToFileURL(req.resolve(n)));
     const [
@@ -617,8 +617,8 @@ try {
     // Subscribe to real-time handoff state & focus notifications from dsh-plugin.mjs!
     const stateEvents = [];
     const focusEvents = [];
-    ctx.on('wincu/handoff-state', (snap) => { stateEvents.push(snap); });
-    ctx.on('wincu/handoff-focus', (payload) => { focusEvents.push(payload); });
+    ctx.on('dshcw/handoff-state', (snap) => { stateEvents.push(snap); });
+    ctx.on('dshcw/handoff-focus', (payload) => { focusEvents.push(payload); });
 
     const fork = ctx.plugin(adapter, {
       showChatControls: true,
@@ -633,14 +633,14 @@ try {
     const deadline = Date.now() + 10_000;
     while (!webServer.port && Date.now() < deadline) await new Promise((r) => setTimeout(r, 25));
     const base = `http://127.0.0.1:${webServer.port}`;
-    const hdr = { 'x-wcu-request': '1' };
+    const hdr = { 'x-dshcw-request': '1' };
     const sessions = ctx.get('sessions');
     const commands = ctx.get('commands');
 
     const { readdirSync, statSync } = await import('node:fs');
     const tmpDir = os.tmpdir();
     const ctrlDirName = readdirSync(tmpDir)
-      .filter((n) => n.startsWith(`dsh-wcu-control-${process.pid}-`))
+      .filter((n) => n.startsWith(`dsh-dshcw-control-${process.pid}-`))
       .sort((a, b) => statSync(path.join(tmpDir, b)).mtimeMs - statSync(path.join(tmpDir, a)).mtimeMs)[0];
     assert.ok(ctrlDirName, 'Live plugin controlDir must exist');
     const liveCtrlDir = path.join(tmpDir, ctrlDirName);
@@ -692,7 +692,7 @@ try {
       // 2.1 Live HandoffStore onFocusTarget & onStateChange (F-02 closure)
       // -------------------------------------------------------------------
       {
-        const pauseOut = await sA.runCmd('/wincu pause');
+        const pauseOut = await sA.runCmd('/dshcw pause');
         assert.equal(pauseOut.result.kind, 'success');
         const pauseSnap = await (await fetch(`${base}${HANDOFF_ROUTE}`, { headers: hdr })).json();
         assert.equal(pauseSnap.state, 'paused_by_user');
@@ -754,7 +754,7 @@ try {
         assert.notEqual(focusJson2.requestId, focusJson1.requestId);
 
         // Resume + Stop emit onStateChange transitions
-        const resumeOut = await sA.runCmd('/wincu resume');
+        const resumeOut = await sA.runCmd('/dshcw resume');
         assert.equal(resumeOut.result.kind, 'success');
         assert.ok(stateEvents.some((e) => e.state === 'resuming_verify' && e.handoffId === pauseSnap.handoffId));
 
@@ -769,7 +769,7 @@ try {
       }
 
       // -------------------------------------------------------------------
-      // 2.2 Live Doctor 8/8 Fix Handlers (GET /api/doctor, /wincu doctor, POST all 8)
+      // 2.2 Live Doctor 8/8 Fix Handlers (GET /api/doctor, /dshcw doctor, POST all 8)
       // -------------------------------------------------------------------
       {
         const docGet = await (await fetch(`${base}${DOCTOR_ROUTE}?fresh=1`, { headers: hdr })).json();
@@ -789,14 +789,14 @@ try {
           assert.equal(docGet.fixActions[hostAction].handlerRegistered, true, `${hostAction} must have a real host handler registered`);
         }
 
-        // /wincu doctor also exposes all 8/8 available fixActions
-        const slashDoc = await sA.runCmd('/wincu doctor');
+        // /dshcw doctor also exposes all 8/8 available fixActions
+        const slashDoc = await sA.runCmd('/dshcw doctor');
         assert.equal(slashDoc.result.kind, 'success');
-        const slashMatch = /<!--wcu-cmd:v1:(\{[\s\S]*\})-->/.exec(slashDoc.result.text);
+        const slashMatch = /<!--dshcw-cmd:v1:(\{[\s\S]*\})-->/.exec(slashDoc.result.text);
         assert.ok(slashMatch);
         const slashDocBlock = JSON.parse(slashMatch[1]);
         for (const action of DOCTOR_FIX_ACTIONS) {
-          assert.equal(slashDocBlock.fixActions[action].available, true, `/wincu doctor fixAction ${action} must be available`);
+          assert.equal(slashDocBlock.fixActions[action].available, true, `/dshcw doctor fixAction ${action} must be available`);
         }
 
         // Execute ALL 8/8 actions via POST /api/doctor -> ZERO 501 FIX_HANDLER_UNAVAILABLE!
@@ -854,12 +854,12 @@ try {
       }
 
       // -------------------------------------------------------------------
-      // 2.3 Live /wincu save-workflow: Browser, Desktop, Mixed + Isolation + R2-06
+      // 2.3 Live /dshcw save-workflow: Browser, Desktop, Mixed + Isolation + R2-06
       // -------------------------------------------------------------------
       {
         const liveTraceFile = path.join(liveCtrlDir, 'turn-trace.jsonl');
         const parseCmdBlock = (text) => {
-          const m = /<!--wcu-cmd:v1:(\{[\s\S]*\})-->/.exec(String(text ?? ''));
+          const m = /<!--dshcw-cmd:v1:(\{[\s\S]*\})-->/.exec(String(text ?? ''));
           assert.ok(m, `Expected structured command block in: ${text}`);
           return JSON.parse(m[1]);
         };
@@ -900,7 +900,7 @@ try {
           'utf8',
         );
 
-        const saveDesk = await sA.runCmd('/wincu save-workflow Notepad Flow');
+        const saveDesk = await sA.runCmd('/dshcw save-workflow Notepad Flow');
         assert.equal(saveDesk.result.kind, 'success');
         assert.match(saveDesk.result.text, /桌面工作流草稿|desktop workflow draft/i);
         const deskBlock = parseCmdBlock(saveDesk.result.text);
@@ -968,7 +968,7 @@ try {
           'utf8',
         );
 
-        const saveMixed = await sA.runCmd('/wincu save-workflow Cross Lane Report');
+        const saveMixed = await sA.runCmd('/dshcw save-workflow Cross Lane Report');
         assert.equal(saveMixed.result.kind, 'success');
         assert.match(saveMixed.result.text, /跨端混合工作流草稿|cross-lane mixed workflow draft/i);
         const mixedBlock = parseCmdBlock(saveMixed.result.text);
@@ -984,7 +984,7 @@ try {
         assert.equal(JSON.stringify(savedMixedDraft).includes('Alice'), false, 'Mixed draft must never leak local user path');
 
         // (c) Cross-session isolation: Session B CANNOT compile Session A's desktop/mixed trace!
-        const saveCrossB = await sB.runCmd('/wincu save-workflow Stolen Mixed');
+        const saveCrossB = await sB.runCmd('/dshcw save-workflow Stolen Mixed');
         assert.equal(saveCrossB.result.kind, 'error');
         const crossBlock = parseCmdBlock(saveCrossB.result.text);
         assert.equal(crossBlock.ok, false);
@@ -996,7 +996,7 @@ try {
           JSON.stringify({ ts: 3000, sessionId: 'default', turn: 1, surface: 'desktop', action: 'launch_app', launchTarget: 'notepad.exe', processName: 'notepad', ok: true }) + '\n',
           'utf8',
         );
-        const saveDefault = await sDef.runCmd('/wincu save-workflow Bad Default');
+        const saveDefault = await sDef.runCmd('/dshcw save-workflow Bad Default');
         assert.equal(saveDefault.result.kind, 'error');
         const defBlock = parseCmdBlock(saveDefault.result.text);
         assert.equal(defBlock.ok, false);
@@ -1042,8 +1042,8 @@ try {
         await symlink(path.dirname(req.resolve('@deepseek-ai/' + pkg + '/package.json')), path.join(activePeers, pkg), 'junction');
       }
 
-      const prevNoTakeover = process.env.WCU_TEST_NO_TAKEOVER;
-      process.env.WCU_TEST_NO_TAKEOVER = '1';
+      const prevNoTakeover = process.env.DSHCW_TEST_NO_TAKEOVER;
+      process.env.DSHCW_TEST_NO_TAKEOVER = '1';
       const activeAdapter = await import(pathToFileURL(path.join(activePluginRoot, 'mcp/dsh-plugin.mjs')));
       const ctx2 = new Context();
       if (InvariantRegistry) await ctx2.plugin(InvariantRegistry);
@@ -1121,7 +1121,7 @@ try {
         ctx2.waterfall(
           'tools/execute',
           {
-            name: `mcp__wincu__windows_computer_use_${shortTool}`,
+            name: `mcp__dshcw__dsh_control_windows_${shortTool}`,
             arguments: args,
             agent: agentObj,
             signal: new AbortController().signal,
@@ -1136,7 +1136,7 @@ try {
         ctx2.waterfall(
           'tools/pre-execute',
           {
-            name: `mcp__wincu__windows_computer_use_${shortTool}`,
+            name: `mcp__dshcw__dsh_control_windows_${shortTool}`,
             arguments: args,
             agent: agentObj,
           },
@@ -1227,7 +1227,7 @@ try {
         const base2 = `http://127.0.0.1:${ws2.port}`;
         const repRes2 = await fetch(`${base2}${TURN_REPORT_ROUTE}`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-wcu-request': '1' },
+          headers: { 'content-type': 'application/json', 'x-dshcw-request': '1' },
           body: JSON.stringify({ sessionId: 'sess-w5-recall', turnId: 1 }),
         });
         assert.equal(repRes2.status, 200);
@@ -1317,8 +1317,8 @@ try {
         await sessRecall.cleanup();
         await fork2.dispose().catch(() => {});
         await ctx2.fiber.dispose().catch(() => {});
-        if (prevNoTakeover === undefined) delete process.env.WCU_TEST_NO_TAKEOVER;
-        else process.env.WCU_TEST_NO_TAKEOVER = prevNoTakeover;
+        if (prevNoTakeover === undefined) delete process.env.DSHCW_TEST_NO_TAKEOVER;
+        else process.env.DSHCW_TEST_NO_TAKEOVER = prevNoTakeover;
       }
     }
   }

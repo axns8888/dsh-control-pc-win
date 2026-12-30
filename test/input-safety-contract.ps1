@@ -98,16 +98,16 @@ function Get-RootWindowAt {param($X,$Y) return [WindowsComputerUseNative]::Hit}
 function Expect-Error {param([scriptblock]$Body,[string]$Pattern) $caught=$false;try{& $Body}catch{$caught=$true;if($_.Exception.Message -notmatch $Pattern){throw}};if(-not $caught){throw "Expected $Pattern"}}
 function Assert-Equal {param($Actual,$Expected) if($Actual -ne $Expected){throw "Expected $Expected, received $Actual"}}
 $state=@{target=200;procId=2;popups=@(210)}
-$env:WCU_HOST_EXECUTABLE='';$env:WCU_HOST_PID='2'
+$env:DSHCW_HOST_EXECUTABLE='';$env:DSHCW_HOST_PID='2'
 Expect-Error {Assert-NativeInputTarget 200} 'HOST_INPUT_DENIED'
 Expect-Error {Assert-NativeInputTarget 0} 'INPUT_TARGET_UNAVAILABLE'
-$env:WCU_HOST_PID='999999';Assert-NativeInputTarget 200
+$env:DSHCW_HOST_PID='999999';Assert-NativeInputTarget 200
 Expect-Error {Assert-InputProcess $PID} 'HOST_INPUT_DENIED'
-$env:WCU_HOST_PID=''
-$env:WCU_HOST_EXECUTABLE='C:\fixture\dsh.exe'
+$env:DSHCW_HOST_PID=''
+$env:DSHCW_HOST_EXECUTABLE='C:\fixture\dsh.exe'
 $identity=[WindowsComputerUseNative]::Target
 Assert-InputProcess 2
-$picker=[Threading.Mutex]::new($false,'Local\CUWinBuildPicker-2')
+$picker=[Threading.Mutex]::new($false,'Local\DshControlPcWinBuildPicker-2')
 try { Expect-Error {Assert-InputProcess 2} 'HOST_INPUT_DENIED:.+trusted build folder' }
 finally { $picker.Dispose() }
 Assert-InputProcess 2
@@ -134,7 +134,7 @@ $identity.Gone=$true
 Expect-Error {Assert-InputProcess 3} 'INPUT_TARGET_UNAVAILABLE:.+process has exited.+No input was sent'
 $identity.Gone=$false
 $identity.ImagePath='C:\fixture\app.exe'
-$env:WCU_HOST_EXECUTABLE=''
+$env:DSHCW_HOST_EXECUTABLE=''
 $identity.Integrity=12288
 Expect-Error {Assert-InputProcess 2} 'ELEVATED_TARGET_DENIED'
 $identity.Integrity=8192
@@ -181,9 +181,9 @@ $bridge.Current.NativeWindowHandle=404; Deny-Island; $bridge.Current.NativeWindo
 $identity.Integrity=12288
 Expect-Error { Get-WindowBoundPatternProcess $box 'Value' } 'ELEVATED_TARGET_DENIED'
 $identity.Integrity=8192
-$env:WCU_HOST_PID='2'
+$env:DSHCW_HOST_PID='2'
 Expect-Error { Get-WindowBoundPatternProcess $box 'Value' } 'HOST_INPUT_DENIED'
-$env:WCU_HOST_PID=''
+$env:DSHCW_HOST_PID=''
 Assert-Equal (Get-WindowBoundPatternProcess $box 'Value') 2
 $box.Parent=$null; Deny-Island
 # DirectUI reports zero on both the list and its parent. Win32 still
@@ -363,23 +363,23 @@ function Invoke-Guarded { param($Body,$Element,$Hwnd,$BoundPattern)
   & $Body
 }
 function Set-WorkWindow { param($Hwnd) }
-function Test-Failsafe { if($script:cancelInvoke){throw 'WCU_CANCELLED'} }
+function Test-Failsafe { if($script:cancelInvoke){throw 'DSHCW_CANCELLED'} }
 function Invoke-BoundedUiaPatternCall { param($Pattern,$MethodName,$Hwnd,$TimeoutMs)
   Assert-Equal $Pattern $script:Element
   Assert-Equal $MethodName 'Invoke'
   Assert-Equal $Hwnd 200
   Assert-Equal $TimeoutMs 4000
   $script:boundCalls++
-  if($script:providerHung){throw 'WCU_TARGET_UNRESPONSIVE'}
+  if($script:providerHung){throw 'DSHCW_TARGET_UNRESPONSIVE'}
 }
 $script:Element.Current.ProcessId=0
 $script:boundCalls=0
 $script:cancelInvoke=$true
-Expect-Error {Invoke-Action 'invoke' $inputArgs} 'WCU_CANCELLED'
+Expect-Error {Invoke-Action 'invoke' $inputArgs} 'DSHCW_CANCELLED'
 Assert-Equal $script:boundCalls 0
 $script:cancelInvoke=$false
 $script:providerHung=$true
-Expect-Error {Invoke-Action 'invoke' $inputArgs} 'WCU_TARGET_UNRESPONSIVE'
+Expect-Error {Invoke-Action 'invoke' $inputArgs} 'DSHCW_TARGET_UNRESPONSIVE'
 Assert-Equal $script:boundCalls 1
 $script:providerHung=$false
 Assert-Equal (Invoke-Action 'invoke' $inputArgs).method 'Invoke'

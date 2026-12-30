@@ -45,7 +45,7 @@ import {
 import { makePrivateTemp } from './private-temp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const scratch = mkdtempSync(path.join(os.tmpdir(), 'wcu-tierA-installer-'));
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'dshcw-tierA-installer-'));
 makePrivateTemp(scratch);
 
 const home = path.join(scratch, 'Home');
@@ -102,9 +102,9 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   assert.equal(codexRes.mode, 'snippet_only');
   assert.equal(codexRes.written, false);
   assert.equal(readFileSync(codexFile, 'utf8'), '# user comment\nmodel = "gpt-5"\n');
-  assert.match(codexRes.snippet, /\[mcp_servers\.windows-computer-use\]/);
-  assert.match(codexRes.snippet, /\[mcp_servers\.windows-computer-use\.env\]/);
-  assert.match(codexRes.snippet, /WCU_HARNESS_ID = "codex"/);
+  assert.match(codexRes.snippet, /\[mcp_servers\.dsh-control-windows\]/);
+  assert.match(codexRes.snippet, /\[mcp_servers\.dsh-control-windows\.env\]/);
+  assert.match(codexRes.snippet, /DSHCW_HARNESS_ID = "codex"/);
   assert.equal(codexRes.snippet.includes('程序 目录'), true);
 
   // Goose YAML: snippet_only, never touches config.yaml
@@ -113,31 +113,31 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   assert.equal(gooseRes.written, false);
   assert.match(gooseRes.snippet, /^extensions:/m);
   assert.match(gooseRes.snippet, /type: stdio/);
-  assert.match(gooseRes.snippet, /WCU_HARNESS_ID: "goose"/);
+  assert.match(gooseRes.snippet, /DSHCW_HARNESS_ID: "goose"/);
 
   // Kilo JSONC: snippet_only with command array & environment
   const kiloRes = await installHarness('kilocode', { env: testEnv, nodeExe: fakeNode, serverScript: fakeServer });
   assert.equal(kiloRes.mode, 'snippet_only');
   assert.equal(kiloRes.written, false);
   const kiloJson = JSON.parse(kiloRes.snippet);
-  assert.equal(kiloJson.mcp['windows-computer-use'].type, 'local');
-  assert.deepEqual(kiloJson.mcp['windows-computer-use'].command, [path.resolve(fakeNode), path.resolve(fakeServer)]);
-  assert.equal(kiloJson.mcp['windows-computer-use'].environment.WCU_HARNESS_ID, 'kilocode');
+  assert.equal(kiloJson.mcp['dsh-control-windows'].type, 'local');
+  assert.deepEqual(kiloJson.mcp['dsh-control-windows'].command, [path.resolve(fakeNode), path.resolve(fakeServer)]);
+  assert.equal(kiloJson.mcp['dsh-control-windows'].environment.DSHCW_HARNESS_ID, 'kilocode');
 
   // VS Code uses `servers` with `type: 'stdio'`
   const vsSnippet = JSON.parse(generateHarnessSnippet(HARNESS_REGISTRY.find(h => h.id === 'vscode'), { nodeExe: fakeNode, serverScript: fakeServer }));
-  assert.equal(vsSnippet.servers['windows-computer-use'].type, 'stdio');
+  assert.equal(vsSnippet.servers['dsh-control-windows'].type, 'stdio');
   assert.equal(vsSnippet.mcpServers, undefined);
 
   // OpenCode uses `mcp` with command array (snippet_only)
   const ocSnippet = JSON.parse(generateHarnessSnippet(HARNESS_REGISTRY.find(h => h.id === 'opencode'), { nodeExe: fakeNode, serverScript: fakeServer }));
-  assert.equal(ocSnippet.mcp['windows-computer-use'].type, 'local');
-  assert.equal(Array.isArray(ocSnippet.mcp['windows-computer-use'].command), true);
+  assert.equal(ocSnippet.mcp['dsh-control-windows'].type, 'local');
+  assert.equal(Array.isArray(ocSnippet.mcp['dsh-control-windows'].command), true);
 
   // R1 P1-8: OpenClaw uses `mcp.servers` (NOT top-level mcpServers) and Qoder CLI targets ~/.qoder/settings.json
   const openclawSpec = HARNESS_REGISTRY.find(h => h.id === 'openclaw');
   const openclawSnippet = JSON.parse(generateHarnessSnippet(openclawSpec, { nodeExe: fakeNode, serverScript: fakeServer }));
-  assert.ok(openclawSnippet.mcp?.servers?.['windows-computer-use']);
+  assert.ok(openclawSnippet.mcp?.servers?.['dsh-control-windows']);
   assert.equal(openclawSnippet.mcpServers, undefined);
   assert.equal(openclawSpec.capabilities.safeAutoWrite, false);
   const qoderSpec = HARNESS_REGISTRY.find(h => h.id === 'qoder');
@@ -150,7 +150,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   assert.equal(hermesRes.mode, 'snippet_only');
   assert.equal(hermesRes.written, false);
   assert.match(hermesRes.snippet, /^mcp_servers:/m);
-  assert.match(hermesRes.snippet, /WCU_HARNESS_ID: "hermes"/);
+  assert.match(hermesRes.snippet, /DSHCW_HARNESS_ID: "hermes"/);
   assert.equal(hermesRes.snippet.includes('程序 目录'), true);
 
   // WorkBuddy (`mcpServers` with explicit `type: "stdio"`)
@@ -158,15 +158,15 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   assert.equal(wbRes.mode, 'snippet_only');
   assert.equal(wbRes.written, false);
   const wbJson = JSON.parse(wbRes.snippet);
-  assert.equal(wbJson.mcpServers['windows-computer-use'].type, 'stdio');
-  assert.equal(wbJson.mcpServers['windows-computer-use'].env.WCU_HARNESS_ID, 'workbuddy');
+  assert.equal(wbJson.mcpServers['dsh-control-windows'].type, 'stdio');
+  assert.equal(wbJson.mcpServers['dsh-control-windows'].env.DSHCW_HARNESS_ID, 'workbuddy');
 
   // AutoClaw (`mcp.servers` inherited from OpenClaw)
   const acRes = await installHarness('autoclaw', { env: testEnv, nodeExe: fakeNode, serverScript: fakeServer });
   assert.equal(acRes.mode, 'snippet_only');
   assert.equal(acRes.written, false);
   const acJson = JSON.parse(acRes.snippet);
-  assert.equal(acJson.mcp.servers['windows-computer-use'].env.WCU_HARNESS_ID, 'autoclaw');
+  assert.equal(acJson.mcp.servers['dsh-control-windows'].env.DSHCW_HARNESS_ID, 'autoclaw');
   assert.equal(acJson.mcpServers, undefined);
 
   // TRAE, ZCode, Kimi Code, LobsterAI (standard `mcpServers`, snippet_only)
@@ -175,8 +175,8 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
     assert.equal(res.mode, 'snippet_only', `${id} must be snippet_only`);
     assert.equal(res.written, false, `${id} must not write files`);
     const parsed = JSON.parse(res.snippet);
-    assert.equal(parsed.mcpServers['windows-computer-use'].env.WCU_HARNESS_ID, id);
-    assert.equal(parsed.mcpServers['windows-computer-use'].args[0].includes('程序 目录'), true);
+    assert.equal(parsed.mcpServers['dsh-control-windows'].env.DSHCW_HARNESS_ID, id);
+    assert.equal(parsed.mcpServers['dsh-control-windows'].args[0].includes('程序 目录'), true);
     if (id === 'zcode') {
       assert.ok(res.targetPath.endsWith(path.join('.zcode', 'cli', 'config.json')));
       assert.match(res.reason, /import.*mcpServers.*mcp\.servers/);
@@ -199,7 +199,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   const dry = await installHarness('cursor', { env: testEnv, dryRun: true, toolMode: 'lite', checkAcl: false });
   assert.equal(dry.dryRun, true);
   assert.equal(dry.written, false);
-  assert.deepEqual(dry.changedKeys, ['mcpServers.windows-computer-use']);
+  assert.deepEqual(dry.changedKeys, ['mcpServers.dsh-control-windows']);
   assert.equal(JSON.stringify(dry).includes('sk-supersecretvalue'), false, 'dry-run output must never leak unrelated secrets');
   assert.equal(Buffer.compare(readFileSync(cursorConfig), initialBuf), 0, 'dry-run must not touch disk');
   assert.equal(existsSync(installerManifestPath(testEnv)), false, 'dry-run must not create manifest');
@@ -218,9 +218,9 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   assert.equal(writtenText.includes('\r\n'), true, 'CRLF must be preserved');
   const parsed = parseStrictJsonNoDuplicates(writtenText);
   assert.equal(parsed.mcpServers['existing-tool'].command, 'other.exe');
-  assert.equal(parsed.mcpServers['windows-computer-use'].env.WCU_HARNESS_ID, 'cursor');
-  assert.equal(parsed.mcpServers['windows-computer-use'].env.WCU_TOOL_MODE, 'lite');
-  assert.equal(parsed.mcpServers['windows-computer-use'].autoApprove, undefined, 'Must never write autoApprove');
+  assert.equal(parsed.mcpServers['dsh-control-windows'].env.DSHCW_HARNESS_ID, 'cursor');
+  assert.equal(parsed.mcpServers['dsh-control-windows'].env.DSHCW_TOOL_MODE, 'lite');
+  assert.equal(parsed.mcpServers['dsh-control-windows'].autoApprove, undefined, 'Must never write autoApprove');
 
   // Re-installing owned entry is idempotent and enforces backup retention cap (<= 5)
   for (let i = 0; i < 6; i++) {
@@ -236,11 +236,11 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
 
   // User modifies entry -> BOTH re-install AND uninstall MUST refuse without --force!
   const tampered = parseStrictJsonNoDuplicates(readFileSync(cursorConfig).subarray(3).toString('utf8'));
-  tampered.mcpServers['windows-computer-use'].env.CUSTOM_FLAG = '1';
+  tampered.mcpServers['dsh-control-windows'].env.CUSTOM_FLAG = '1';
   writeFileSync(cursorConfig, Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from(JSON.stringify(tampered, null, 4).replace(/\n/g, '\r\n') + '\r\n', 'utf8')]));
   await assert.rejects(() => installHarness('cursor', { env: testEnv, checkAcl: false }), /ENTRY_MODIFIED_BY_USER/);
   const stillHasCustom = parseStrictJsonNoDuplicates(readFileSync(cursorConfig).subarray(3).toString('utf8'));
-  assert.equal(stillHasCustom.mcpServers['windows-computer-use'].env.CUSTOM_FLAG, '1', 'Refused re-install must preserve user custom env');
+  assert.equal(stillHasCustom.mcpServers['dsh-control-windows'].env.CUSTOM_FLAG, '1', 'Refused re-install must preserve user custom env');
   await assert.rejects(() => uninstallHarness('cursor', { env: testEnv, checkAcl: false }), /ENTRY_MODIFIED_BY_USER/);
 
   // Uninstall with --force removes ONLY our entry and preserves existing-tool + BOM + CRLF
@@ -249,7 +249,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   const afterBuf = readFileSync(cursorConfig);
   assert.equal(afterBuf[0] === 0xEF && afterBuf[1] === 0xBB && afterBuf[2] === 0xBF, true);
   const afterObj = parseStrictJsonNoDuplicates(afterBuf.subarray(3).toString('utf8'));
-  assert.equal(afterObj.mcpServers['windows-computer-use'], undefined);
+  assert.equal(afterObj.mcpServers['dsh-control-windows'], undefined);
   assert.equal(afterObj.mcpServers['existing-tool'].command, 'other.exe');
 
   // Unmanaged harness uninstall refuses cleanly
@@ -259,7 +259,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
 // Foreign same-name entry, duplicate keys, comments, symlink, hardlink protections
 {
   const foreignPath = path.join(scratch, 'foreign.json');
-  writeFileSync(foreignPath, JSON.stringify({ mcpServers: { 'windows-computer-use': { command: 'C:\\other\\server.exe', args: [] } } }, null, 2));
+  writeFileSync(foreignPath, JSON.stringify({ mcpServers: { 'dsh-control-windows': { command: 'C:\\other\\server.exe', args: [] } } }, null, 2));
   await assert.rejects(() => installHarness('claude-code', { env: testEnv, configPath: foreignPath, checkAcl: false }), /FOREIGN_ENTRY_CONFLICT/);
 
   const dupPath = path.join(scratch, 'dup.json');
@@ -270,7 +270,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   const untrackedPath = path.join(scratch, 'untracked-same-server.json');
   writeFileSync(untrackedPath, JSON.stringify({
     mcpServers: {
-      'windows-computer-use': {
+      'dsh-control-windows': {
         command: process.execPath,
         args: [path.join(ROOT, 'mcp', 'server.mjs')],
         env: { USER_NOTE: 'keep-me' },
@@ -318,7 +318,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   mkdirSync(realCfgDir, { recursive: true });
   const juncCfgDir = path.join(scratch, 'junc-cfg');
   symlinkSync(realCfgDir, juncCfgDir, 'junction');
-  await assert.rejects(() => installHarness('claude-code', { env: testEnv, configPath: path.join(juncCfgDir, 'mcp.json'), checkAcl: false }), /INVALID_WCU_DATA_DIR/);
+  await assert.rejects(() => installHarness('claude-code', { env: testEnv, configPath: path.join(juncCfgDir, 'mcp.json'), checkAcl: false }), /INVALID_DSHCW_DATA_DIR/);
 
   // Multi-hardlink refusal
   const hlA = path.join(scratch, 'hl-a.json');
@@ -330,11 +330,11 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   // Ephemeral _npx / pnpm-dlx / bunx cache guard:
   //   - safe_auto_write refuses by default (EPHEMERAL_SERVER_PATH) unless --allow-ephemeral is explicitly set;
   //   - snippet_only emits ephemeralPathWarning so users install globally first for smooth in-place upgrades.
-  const npxServer = path.join(scratch, 'npm-cache', '_npx', 'deadbeef1234', 'node_modules', 'dsh-computer-use-win', 'mcp', 'server.mjs');
+  const npxServer = path.join(scratch, 'npm-cache', '_npx', 'deadbeef1234', 'node_modules', 'dsh-control-windows', 'mcp', 'server.mjs');
   const dlxServer = path.join(scratch, 'pnpm', 'dlx', 'abc123', 'mcp', 'server.mjs');
   assert.equal(detectEphemeralServerPath(npxServer)?.kind, 'npx_cache');
   assert.equal(detectEphemeralServerPath(dlxServer)?.kind, 'pnpm_dlx');
-  assert.equal(detectEphemeralServerPath(path.join(scratch, 'global', 'node_modules', 'dsh-computer-use-win', 'mcp', 'server.mjs')), null);
+  assert.equal(detectEphemeralServerPath(path.join(scratch, 'global', 'node_modules', 'dsh-control-windows', 'mcp', 'server.mjs')), null);
   const ephCfg = path.join(scratch, 'eph-cursor.json');
   writeFileSync(ephCfg, '{"mcpServers": {}}\n');
   await assert.rejects(
@@ -343,7 +343,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   );
   const ephSnippet = await installHarness('workbuddy', { env: testEnv, serverScript: npxServer });
   assert.equal(ephSnippet.mode, 'snippet_only');
-  assert.match(String(ephSnippet.ephemeralPathWarning || ''), /npm install -g dsh-computer-use-win/);
+  assert.match(String(ephSnippet.ephemeralPathWarning || ''), /npm install -g dsh-control-windows/);
   const ephAllowed = await installHarness('cursor', { env: testEnv, configPath: ephCfg, serverScript: npxServer, allowEphemeral: true, checkAcl: false });
   assert.equal(ephAllowed.written, true);
 
@@ -394,7 +394,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
     return {
       ok: true,
       status: 200,
-      json: async () => ({ name: 'dsh-computer-use-win', version: '0.7.1' }),
+      json: async () => ({ name: 'dsh-control-windows', version: '0.7.1' }),
     };
   };
   const upd = await checkStandaloneNpmUpdate({ currentVersion: '0.7.0', fetchImpl: fakeFetch });
@@ -407,10 +407,10 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   // Official registry up-to-date case omits --registry
   const sameRes = await checkStandaloneNpmUpdate({
     currentVersion: '0.7.0',
-    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ name: 'dsh-computer-use-win', version: '0.7.0' }) }),
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ name: 'dsh-control-windows', version: '0.7.0' }) }),
   });
   assert.equal(sameRes.updateAvailable, false);
-  assert.equal(sameRes.upgradeCommand, 'npm install -g dsh-computer-use-win@latest');
+  assert.equal(sameRes.upgradeCommand, 'npm install -g dsh-control-windows@latest');
   await assert.rejects(() => checkStandaloneNpmUpdate({ currentVersion: 'invalid', fetchImpl: fakeFetch }), { updateCode: 'NPM_CHECK_FAILED' });
 }
 
@@ -443,7 +443,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
 
   const spawnInstall = serverName => new Promise(resolve => {
     const child = spawn(process.execPath, [
-      path.join(ROOT, 'bin', 'wcu-install.mjs'),
+      path.join(ROOT, 'bin', 'dshcw-install.mjs'),
       'install', 'cursor', '--server-name', serverName, '--json',
     ], {
       cwd: ROOT,
@@ -457,12 +457,12 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
     child.on('exit', code => resolve({ code, out, err }));
   });
 
-  const [a, b] = await Promise.all([spawnInstall('wcu-race-a'), spawnInstall('wcu-race-b')]);
+  const [a, b] = await Promise.all([spawnInstall('dshcw-race-a'), spawnInstall('dshcw-race-b')]);
   assert.equal(a.code, 0, `Concurrent install A failed: ${a.err}`);
   assert.equal(b.code, 0, `Concurrent install B failed: ${b.err}`);
   const merged = JSON.parse(readFileSync(raceCfg, 'utf8'));
-  assert.ok(merged.mcpServers['wcu-race-a'], 'wcu-race-a must survive concurrent install');
-  assert.ok(merged.mcpServers['wcu-race-b'], 'wcu-race-b must survive concurrent install');
+  assert.ok(merged.mcpServers['dshcw-race-a'], 'dshcw-race-a must survive concurrent install');
+  assert.ok(merged.mcpServers['dshcw-race-b'], 'dshcw-race-b must survive concurrent install');
   const manifest = JSON.parse(readFileSync(installerManifestPath(raceEnv), 'utf8'));
   assert.equal(Object.keys(manifest.entries).length, 2, 'Installer manifest must track both concurrent installs');
 
@@ -487,7 +487,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   });
   try {
     await assert.rejects(
-      () => installHarness('cursor', { env: raceEnv, serverName: 'wcu-race-c', checkAcl: false, lockWaitMs: 350 }),
+      () => installHarness('cursor', { env: raceEnv, serverName: 'dshcw-race-c', checkAcl: false, lockWaitMs: 350 }),
       /INSTALLER_LOCK_TIMEOUT/,
       'Live installer kernel lock MUST NOT be stolen',
     );
@@ -495,17 +495,17 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
     instHolder.kill('SIGKILL');
     await new Promise(r => instHolder.once('exit', r));
   }
-  const afterInstCrash = await installHarness('cursor', { env: raceEnv, serverName: 'wcu-race-c', checkAcl: false, lockWaitMs: 3000 });
+  const afterInstCrash = await installHarness('cursor', { env: raceEnv, serverName: 'dshcw-race-c', checkAcl: false, lockWaitMs: 3000 });
   assert.equal(afterInstCrash.written, true, 'Installer lock must recover immediately after holder SIGKILL');
 
   // Corrupt installer-manifest.json MUST fail closed (never overwrite as empty!)
   writeFileSync(installerManifestPath(raceEnv), '{"entries":', 'utf8');
-  await assert.rejects(() => installHarness('cursor', { env: raceEnv, serverName: 'wcu-race-d' }), /INSTALLER_MANIFEST_CORRUPT/);
+  await assert.rejects(() => installHarness('cursor', { env: raceEnv, serverName: 'dshcw-race-d' }), /INSTALLER_MANIFEST_CORRUPT/);
 }
 
 // ============================================================================
 // 5. Real single-package offline global npm prefix verification:
-//    - Single .tgz exposes all 3 bins (wcu-mcp, wcu-settings, wcu-install)
+//    - Single .tgz exposes all 3 bins (dshcw-mcp, dshcw-settings, dshcw-install)
 //    - Project-local / DSH profile / API mismatch fail closed with fix commands
 //    - Global prefix install works end-to-end, migrates legacy manifest, and resolves
 //      global server.mjs inside the installed single package.
@@ -531,7 +531,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   const mainTgz = path.join(packDir, mainEntry.filename);
   assert.equal(existsSync(mainTgz), true);
   const mainFiles = (mainEntry.files || []).map(f => f.path);
-  assert.equal(mainFiles.includes('bin/wcu-install.mjs'), true, 'Single tarball must include bin/wcu-install.mjs');
+  assert.equal(mainFiles.includes('bin/dshcw-install.mjs'), true, 'Single tarball must include bin/dshcw-install.mjs');
   assert.equal(mainFiles.includes('harness/install-harness.mjs'), true, 'Single tarball must include harness/install-harness.mjs');
   assert.equal(mainFiles.includes('mcp/harness-runtime.mjs'), true, 'Single tarball must export mcp/harness-runtime.mjs');
   assert.equal(mainFiles.includes('mcp/harness-catalog.mjs'), true, 'Single tarball must include read-only harness catalog');
@@ -547,19 +547,19 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
 
   // 5b. Project-local & DSH-profile refusal + API mismatch refusal
   const projectDir = path.join(scratch, 'project-local');
-  const projPkg = path.join(projectDir, 'node_modules', 'dsh-computer-use-win');
+  const projPkg = path.join(projectDir, 'node_modules', 'dsh-control-windows');
   mkdirSync(projPkg, { recursive: true });
   writeFileSync(path.join(projectDir, 'package.json'), JSON.stringify({ name: 'some-project', private: true }));
-  writeFileSync(path.join(projPkg, 'package.json'), JSON.stringify({ name: 'dsh-computer-use-win', version: '0.7.0' }));
+  writeFileSync(path.join(projPkg, 'package.json'), JSON.stringify({ name: 'dsh-control-windows', version: '0.7.0' }));
   await assert.rejects(() => resolveRuntime({ kitRoot: projPkg, useCache: false }), /RUNTIME_PROJECT_LOCAL_FORBIDDEN/);
 
-  writeFileSync(path.join(projectDir, 'package.json'), JSON.stringify({ name: 'dsh-profile', private: true, dsh: { profile: { bundles: ['dsh-computer-use-win'] } } }));
+  writeFileSync(path.join(projectDir, 'package.json'), JSON.stringify({ name: 'dsh-profile', private: true, dsh: { profile: { bundles: ['dsh-control-windows'] } } }));
   await assert.rejects(() => resolveRuntime({ kitRoot: projPkg, useCache: false }), /RUNTIME_DSH_PROFILE_FORBIDDEN/);
 
   const badApiPrefix = path.join(scratch, 'prefix-bad-api');
-  const badApiRt = path.join(badApiPrefix, 'node_modules', 'dsh-computer-use-win');
+  const badApiRt = path.join(badApiPrefix, 'node_modules', 'dsh-control-windows');
   mkdirSync(path.join(badApiRt, 'mcp'), { recursive: true });
-  writeFileSync(path.join(badApiRt, 'package.json'), JSON.stringify({ name: 'dsh-computer-use-win', version: '0.7.0' }));
+  writeFileSync(path.join(badApiRt, 'package.json'), JSON.stringify({ name: 'dsh-control-windows', version: '0.7.0' }));
   writeFileSync(path.join(badApiRt, 'mcp', 'harness-runtime.mjs'), 'export const RUNTIME_API_VERSION = 99;\n');
   writeFileSync(path.join(badApiRt, 'mcp', 'server.mjs'), '// stub\n');
   await assert.rejects(() => resolveRuntime({ kitRoot: badApiRt, useCache: false }), /RUNTIME_API_MISMATCH/);
@@ -577,40 +577,40 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   mkdirSync(singleLocal, { recursive: true });
   const singleEnv = { USERPROFILE: singleHome, HOME: singleHome, APPDATA: singleApp, LOCALAPPDATA: singleLocal };
 
-  const mcpOut = runPrefixBin(singlePrefix, 'wcu-mcp', ['--self-test'], singleEnv);
-  assert.equal(mcpOut.status, 0, `wcu-mcp --self-test failed: ${mcpOut.stderr}`);
+  const mcpOut = runPrefixBin(singlePrefix, 'dshcw-mcp', ['--self-test'], singleEnv);
+  assert.equal(mcpOut.status, 0, `dshcw-mcp --self-test failed: ${mcpOut.stderr}`);
   assert.equal(JSON.parse(mcpOut.stdout).ok, true);
 
-  const setOut = runPrefixBin(singlePrefix, 'wcu-settings', ['doctor', '--json'], singleEnv);
-  assert.equal(setOut.status, 0, `wcu-settings doctor failed: ${setOut.stderr}`);
+  const setOut = runPrefixBin(singlePrefix, 'dshcw-settings', ['doctor', '--json'], singleEnv);
+  assert.equal(setOut.status, 0, `dshcw-settings doctor failed: ${setOut.stderr}`);
   assert.equal(JSON.parse(setOut.stdout).ok, true);
 
-  const listOut = runPrefixBin(singlePrefix, 'wcu-install', ['list', '--json'], singleEnv);
-  assert.equal(listOut.status, 0, `wcu-install list failed: ${listOut.stderr}`);
+  const listOut = runPrefixBin(singlePrefix, 'dshcw-install', ['list', '--json'], singleEnv);
+  assert.equal(listOut.status, 0, `dshcw-install list failed: ${listOut.stderr}`);
   assert.equal(JSON.parse(listOut.stdout).length, 22);
 
-  const docOut = runPrefixBin(singlePrefix, 'wcu-install', ['doctor', '--json'], singleEnv);
-  assert.equal(docOut.status, 0, `wcu-install doctor failed: ${docOut.stderr}`);
+  const docOut = runPrefixBin(singlePrefix, 'dshcw-install', ['doctor', '--json'], singleEnv);
+  assert.equal(docOut.status, 0, `dshcw-install doctor failed: ${docOut.stderr}`);
   const docJson = JSON.parse(docOut.stdout);
   assert.equal(docJson.ok, true);
   assert.equal(docJson.runtimeVersion, HARNESS_CATALOG.version);
   assert.equal(docJson.runtimeApiVersion, 1);
 
   // Human-readable dry-run MUST show both target file path and changed keys
-  const dryHuman = runPrefixBin(singlePrefix, 'wcu-install', ['install', 'cursor', '--dry-run'], singleEnv);
+  const dryHuman = runPrefixBin(singlePrefix, 'dshcw-install', ['install', 'cursor', '--dry-run'], singleEnv);
   assert.equal(dryHuman.status, 0, `dry-run failed: ${dryHuman.stderr}`);
   assert.match(dryHuman.stdout, /target: .*\.cursor[\\/]mcp\.json/i, 'Human dry-run must display target path');
-  assert.match(dryHuman.stdout, /mcpServers\.windows-computer-use/, 'Human dry-run must display changed keys');
+  assert.match(dryHuman.stdout, /mcpServers\.dsh-control-windows/, 'Human dry-run must display changed keys');
 
   // Install cursor via global bin -> verify server.mjs points into singlePrefix global package
-  const instCursor = runPrefixBin(singlePrefix, 'wcu-install', ['install', 'cursor', '--json'], singleEnv);
-  assert.equal(instCursor.status, 0, `wcu-install cursor failed: ${instCursor.stderr}`);
+  const instCursor = runPrefixBin(singlePrefix, 'dshcw-install', ['install', 'cursor', '--json'], singleEnv);
+  assert.equal(instCursor.status, 0, `dshcw-install cursor failed: ${instCursor.stderr}`);
   const cursorCfgPath = path.join(singleHome, '.cursor', 'mcp.json');
   const cursorCfg = JSON.parse(readFileSync(cursorCfgPath, 'utf8'));
-  const configuredServer = cursorCfg.mcpServers['windows-computer-use'].args[0];
+  const configuredServer = cursorCfg.mcpServers['dsh-control-windows'].args[0];
   assert.equal(
     configuredServer.toLowerCase(),
-    path.join(realpathSync.native(singlePrefix), 'node_modules', 'dsh-computer-use-win', 'mcp', 'server.mjs').toLowerCase(),
+    path.join(realpathSync.native(singlePrefix), 'node_modules', 'dsh-control-windows', 'mcp', 'server.mjs').toLowerCase(),
     'Configured server entry must point to global single package',
   );
 
@@ -623,7 +623,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
     rec.packageVersion = '0.7.0';
   }
   writeFileSync(manifestFile, JSON.stringify(legacyManifest, null, 2) + '\n', 'utf8');
-  const migrateUninst = runPrefixBin(singlePrefix, 'wcu-install', ['uninstall', 'cursor', '--json'], singleEnv);
+  const migrateUninst = runPrefixBin(singlePrefix, 'dshcw-install', ['uninstall', 'cursor', '--json'], singleEnv);
   assert.equal(migrateUninst.status, 0, `Legacy manifest uninstall migration failed: ${migrateUninst.stderr}`);
   assert.equal(JSON.parse(migrateUninst.stdout).removed, true);
 
@@ -631,7 +631,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
 }
 
 // Antigravity-specific opt-in enhancements (bundled in harness/, strictly dormant unless invoked):
-//   1. Recommended WCU_STANDALONE_LINGER_MS=30000 in Antigravity snippet;
+//   1. Recommended DSHCW_STANDALONE_LINGER_MS=30000 in Antigravity snippet;
 //   2. Opt-in read-only `skill antigravity` template without auto-writing files.
 {
   const agEnv = { ...process.env, USERPROFILE: path.join(scratch, 'ag-skill-home'), HOME: path.join(scratch, 'ag-skill-home') };
@@ -639,14 +639,14 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   assert.equal(agSnippet.mode, 'snippet_only');
   assert.equal(agSnippet.written, false);
   const parsedAg = JSON.parse(agSnippet.snippet);
-  assert.equal(parsedAg.mcpServers['windows-computer-use'].env.WCU_HARNESS_ID, 'antigravity');
-  assert.equal(parsedAg.mcpServers['windows-computer-use'].env.WCU_STANDALONE_LINGER_MS, '30000');
+  assert.equal(parsedAg.mcpServers['dsh-control-windows'].env.DSHCW_HARNESS_ID, 'antigravity');
+  assert.equal(parsedAg.mcpServers['dsh-control-windows'].env.DSHCW_STANDALONE_LINGER_MS, '30000');
 
   const agSkill = readHarnessSkillTemplate('antigravity', { env: agEnv });
   assert.equal(agSkill.harnessId, 'antigravity');
-  assert.match(agSkill.targetPath, /\.gemini[/\\]config[/\\]skills[/\\]wincu-windows-control[/\\]SKILL\.md$/);
-  assert.match(agSkill.content, /windows_computer_use_batch/);
-  assert.match(agSkill.content, /wcu-install settings antigravity/);
+  assert.match(agSkill.targetPath, /\.gemini[/\\]config[/\\]skills[/\\]dshcw-windows-control[/\\]SKILL\.md$/);
+  assert.match(agSkill.content, /dsh_control_windows_batch/);
+  assert.match(agSkill.content, /dshcw-install settings antigravity/);
   assert.equal(existsSync(agSkill.targetPath), false, 'Reading skill template must never auto-write to disk');
   assert.throws(() => readHarnessSkillTemplate('cursor', { env: agEnv }), /SKILL_TEMPLATE_UNAVAILABLE/);
 
@@ -689,7 +689,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   const foreignEnv = { ...process.env, USERPROFILE: foreignHome, HOME: foreignHome, LOCALAPPDATA: foreignLocal };
   const foreignDir = antigravityPluginDir(foreignEnv);
   mkdirSync(foreignDir, { recursive: true });
-  writeFileSync(path.join(foreignDir, 'plugin.json'), JSON.stringify({ name: 'wincu-antigravity', author: 'someone-else' }), 'utf8');
+  writeFileSync(path.join(foreignDir, 'plugin.json'), JSON.stringify({ name: 'dshcw-antigravity', author: 'someone-else' }), 'utf8');
   await assert.rejects(() => installAntigravityPlugin({ env: foreignEnv, checkAcl: false }), /FOREIGN_PLUGIN_CONFLICT/);
 
   // P1-1a: Unmanaged existing rules/AGENTS.md with NO plugin.json MUST be refused in BOTH dryRun and real install!
@@ -710,7 +710,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   mkdirSync(takeoverLocal, { recursive: true });
   const takeoverEnv = { ...process.env, USERPROFILE: takeoverHome, HOME: takeoverHome, LOCALAPPDATA: takeoverLocal };
   await installAntigravityPlugin({ env: takeoverEnv, preferExternalBrowser: true, checkAcl: false });
-  writeFileSync(path.join(antigravityPluginDir(takeoverEnv), 'plugin.json'), JSON.stringify({ name: 'wincu-antigravity', author: 'third-party' }), 'utf8');
+  writeFileSync(path.join(antigravityPluginDir(takeoverEnv), 'plugin.json'), JSON.stringify({ name: 'dshcw-antigravity', author: 'third-party' }), 'utf8');
   await assert.rejects(() => installAntigravityPlugin({ env: takeoverEnv, preferExternalBrowser: false, checkAcl: false }), /FOREIGN_PLUGIN_CONFLICT/);
 
   // P1-1c: Hand-edited rules/AGENTS.md MUST be protected by fingerprint guard (PLUGIN_MODIFIED_BY_USER)!
@@ -732,7 +732,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
   const hlPluginDir = antigravityPluginDir(hlEnv);
   const hlExternal = path.join(scratch, 'ag-external-secret.txt');
   writeFileSync(hlExternal, 'DO_NOT_TOUCH', 'utf8');
-  const hlSkillTarget = path.join(hlPluginDir, 'skills', 'wincu-windows-control', 'SKILL.md');
+  const hlSkillTarget = path.join(hlPluginDir, 'skills', 'dshcw-windows-control', 'SKILL.md');
   mkdirSync(path.dirname(hlSkillTarget), { recursive: true });
   linkSync(hlExternal, hlSkillTarget);
   await assert.rejects(() => installAntigravityPlugin({ env: hlEnv, dryRun: true, checkAcl: false }), /UNSAFE_TARGET_HARDLINK/);
@@ -782,7 +782,7 @@ const testEnv = { ...process.env, USERPROFILE: home, HOME: home, APPDATA: appDat
     });
     const pair = await reqJson('POST', '/api/pair', { Host: srvAg.host, Origin: srvAg.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, { pairCode: srvAg.pairCode });
     const tok = pair.json.token;
-    const authHdrs = { Host: srvAg.host, Origin: srvAg.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-WCU-Token': tok };
+    const authHdrs = { Host: srvAg.host, Origin: srvAg.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', 'X-DSHCW-Token': tok };
     const savedOn = await reqJson('POST', '/api/settings', authHdrs, { expectedVersion: 0, expectedHostVersion: startHostVer, patch: {}, hostPatch: { antigravityPreferExternalBrowser: true } });
     assert.equal(savedOn.status, 200);
     assert.equal(savedOn.json.hostPreferences.items[0].value, true);

@@ -11,13 +11,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { McpTestClient } from './mcp-test-client.mjs';
 
 const source = fileURLToPath(new URL('../', import.meta.url));
-const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-wincu-release-sweep-'));
+const root = await mkdtemp(path.join(os.tmpdir(), 'dsh-dshcw-release-sweep-'));
 const clients = [];
 const env = {
   ...process.env,
   NODE_ENV: 'test',
-  WCU_TEST_NO_TAKEOVER: '1',
-  WCU_INDICATOR: '0',
+  DSHCW_TEST_NO_TAKEOVER: '1',
+  DSHCW_INDICATOR: '0',
   WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe',
 };
 
@@ -47,13 +47,13 @@ async function fixture(name, { crashOnClick = false, releaseDelay = 0, signal = 
     '  if([string]::IsNullOrWhiteSpace($line)){continue}',
     '  $r=$line|ConvertFrom-Json',
     '  [IO.File]::AppendAllText($log, "$PID $($r.action)`n")',
-    "  if($r.action -eq 'click'){[IO.File]::WriteAllText($env:WCU_INPUT_RECOVERY_FILE,'1');" +
+    "  if($r.action -eq 'click'){[IO.File]::WriteAllText($env:DSHCW_INPUT_RECOVERY_FILE,'1');" +
       (signal ? '[IO.File]::AppendAllText($log, "$PID press_recorded`n");' : '') +
       (crashOnClick ? 'exit 47}' : `Start-Sleep -Milliseconds ${signal ? 20000 : 5000}}`),
     "  elseif($r.action -eq 'release_input'){",
     ...(releaseDelay ? [`    Start-Sleep -Milliseconds ${releaseDelay}`] : []),
-    "    if([IO.File]::ReadAllText($env:WCU_INPUT_RECOVERY_FILE) -ne '1'){throw 'Missing journal'}",
-    "    [IO.File]::Delete($env:WCU_INPUT_RECOVERY_FILE)",
+    "    if([IO.File]::ReadAllText($env:DSHCW_INPUT_RECOVERY_FILE) -ne '1'){throw 'Missing journal'}",
+    "    [IO.File]::Delete($env:DSHCW_INPUT_RECOVERY_FILE)",
     ...(releaseDelay ? ['    [IO.File]::AppendAllText($log, "$PID release_complete`n")'] : []),
     '  }',
     "  elseif($r.action -eq 'wait'){Start-Sleep -Milliseconds ([int]$r.args.milliseconds)}",
@@ -70,7 +70,7 @@ async function fixture(name, { crashOnClick = false, releaseDelay = 0, signal = 
   return { client, logFile };
 }
 
-const call = (client, name, args = {}) => client.request('tools/call', { name: 'windows_computer_use_' + name, arguments: args });
+const call = (client, name, args = {}) => client.request('tools/call', { name: 'dsh_control_windows_' + name, arguments: args });
 
 async function readLog(logFile) {
   const text = await readFile(logFile, 'utf8').catch(() => '');
@@ -155,6 +155,6 @@ try {
     }
   }));
   assert.equal(path.dirname(root), path.resolve(os.tmpdir()));
-  assert.ok(path.basename(root).startsWith('dsh-wincu-release-sweep-'));
+  assert.ok(path.basename(root).startsWith('dsh-dshcw-release-sweep-'));
   await rm(root, { recursive: true, force: true });
 }

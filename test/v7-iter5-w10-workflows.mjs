@@ -43,7 +43,7 @@ function invokeHttpHandler(handler, { method = 'GET', url = WORKFLOWS_ROUTE, hea
     req.url = url;
     req.headers = {
       host: '127.0.0.1:43199',
-      'x-wcu-request': '1',
+      'x-dshcw-request': '1',
       ...(payload ? { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(payload, 'utf8')) } : {}),
       ...headers
     };
@@ -99,13 +99,13 @@ function makeSixStepWorkflow(name) {
   return wf;
 }
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-i5-w10-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-i5-w10-'));
 const casesDir = path.join(tmpRoot, 'test-cases');
 const expDir = path.join(tmpRoot, 'experience');
 const env = {
   ...process.env,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_EXPERIENCE_DIR: expDir
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_EXPERIENCE_DIR: expDir
 };
 
 try {
@@ -478,7 +478,7 @@ try {
     // 1e. [R2 P1-4] workflow-repin rollback on drift-logs.json commit failure (single + batch driftIds + batch applyAll)
     {
       const rbCasesDir = path.join(tmpRoot, 'repin-rollback-cases');
-      const rbEnv = { ...process.env, WCU_TEST_CASE_DIR: rbCasesDir, WCU_EXPERIENCE_DIR: expDir };
+      const rbEnv = { ...process.env, DSHCW_TEST_CASE_DIR: rbCasesDir, DSHCW_EXPERIENCE_DIR: expDir };
       let indexChangedCalls = 0;
       const rbHandler = createWorkflowHttpHandler({
         env: rbEnv,
@@ -652,16 +652,16 @@ try {
     // Verify assembleSafeQueryUrl policy guards stay enforced after decoupling policy.mjs
     assert.throws(
       () => assembleSafeQueryUrl({ type: 'navigate', urlTemplate: 'http://169.254.169.254/latest/meta-data', origin: 'http://169.254.169.254' }, {}),
-      /WCU_POLICY_DENIED/
+      /DSHCW_POLICY_DENIED/
     );
     assert.throws(
       () =>
         assembleSafeQueryUrl(
           { type: 'navigate', urlTemplate: 'http://127.0.0.1:43210/api', origin: 'http://127.0.0.1:43210' },
           {},
-          { env: { WCU_HOST_PORTS: '43210' } }
+          { env: { DSHCW_HOST_PORTS: '43210' } }
         ),
-      /WCU_POLICY_DENIED/
+      /DSHCW_POLICY_DENIED/
     );
   }
 
@@ -848,7 +848,7 @@ try {
   // 4. I5-R5 P0-2: Extension Side-Panel User-Initiated Recording (rec-ui-*)
   // =========================================================================
   {
-    const spEnv = { ...process.env, WCU_TEST_CASE_DIR: path.join(tmpRoot, 'sp-cases') };
+    const spEnv = { ...process.env, DSHCW_TEST_CASE_DIR: path.join(tmpRoot, 'sp-cases') };
     const recorder = new WorkflowRecorder({ env: spEnv });
     const recId = 'rec-ui-a1b2c3d4e5f6';
 
@@ -1091,7 +1091,7 @@ try {
     assert.equal(listed.drafts.length, 2);
 
     // 4d. Standalone exported ingestSidePanelRecordingEvent + browser.mjs flattened { type, source: 'extension', browserId } envelope
-    const soloEnv = { ...process.env, WCU_TEST_CASE_DIR: path.join(tmpRoot, 'sp-solo-cases') };
+    const soloEnv = { ...process.env, DSHCW_TEST_CASE_DIR: path.join(tmpRoot, 'sp-solo-cases') };
     const soloId = 'rec-ui-solo-0001';
     const soloStart = await ingestSidePanelRecordingEvent(
       { type: 'DSH.recordingStarted', recordingId: soloId, targetId: 't-ext-9', origin: 'https://solo.example.test', browserId: 'ext-browser-1', source: 'extension' },
@@ -1116,7 +1116,7 @@ try {
     // 4e. [R2 P1-5] Side-panel recording starting on about:blank or omitted origin MUST pin first
     //     valid HTTP(S) event origin and auto-stop on cross-origin or non-HTTP(S) (e.g. file://) events!
     {
-      const blankEnv = { ...process.env, WCU_TEST_CASE_DIR: path.join(tmpRoot, 'sp-blank-origin-cases') };
+      const blankEnv = { ...process.env, DSHCW_TEST_CASE_DIR: path.join(tmpRoot, 'sp-blank-origin-cases') };
       const blankRecorder = new WorkflowRecorder({ env: blankEnv });
 
       // 4e-1: Start on about:blank -> pin first HTTP(S) event origin -> auto-stop on mismatched HTTP(S) event

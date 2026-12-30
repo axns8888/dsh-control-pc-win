@@ -13,7 +13,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-public static class WcuNormalUser {
+public static class DshcwNormalUser {
   [DllImport("advapi32.dll", SetLastError=true)] static extern bool SaferCreateLevel(uint scopeId, uint levelId, uint openFlags, out IntPtr levelHandle, IntPtr reserved);
   [DllImport("advapi32.dll", SetLastError=true)] static extern bool SaferComputeTokenFromLevel(IntPtr levelHandle, IntPtr inAccessToken, out IntPtr outAccessToken, uint flags, IntPtr reserved);
   [DllImport("advapi32.dll", SetLastError=true)] static extern bool SaferCloseLevel(IntPtr levelHandle);
@@ -44,4 +44,4 @@ public static class WcuNormalUser {
   }
 }
 '@
-exit ([WcuNormalUser]::Run($Exe, $CommandLine, $TimeoutMs))
+exit ([DshcwNormalUser]::Run($Exe, $CommandLine, $TimeoutMs))

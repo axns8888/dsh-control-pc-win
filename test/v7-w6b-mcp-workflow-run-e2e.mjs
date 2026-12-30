@@ -1,5 +1,5 @@
 // Real MCP stdio end-to-end verification for `desktop_workflow` and `mixed_workflow`
-// through the actual `windows_computer_use_batch` (`testCase.operation = 'run'`) entrypoint
+// through the actual `dsh_control_windows_batch` (`testCase.operation = 'run'`) entrypoint
 // with ZERO custom test adapters:
 // 1. Real WinForms non-sensitive editor + real `server.mjs` UIA target resolution (`desktop_workflow`)
 // 2. Write-step drift on real `desktop_workflow` fails closed pre-dispatch (`WORKFLOW_MANUAL_BARRIER`)
@@ -37,7 +37,7 @@ param([Parameter(Mandatory=$true)][string]$Title, [Parameter(Mandatory=$true)][s
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-__WCU_CORE_REFS__
+__DSHCW_CORE_REFS__
 Add-Type -ReferencedAssemblies (Get-HelperReferences) -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
@@ -127,13 +127,13 @@ function parsePrimary(res) {
 // Part 1: Deterministic Unconfirmed-Write Halt Verification (Desktop & Mixed)
 // ============================================================================
 {
-  const rootUnit = await mkdtemp(path.join(os.tmpdir(), 'wcu-wf-unconfirmed-'));
+  const rootUnit = await mkdtemp(path.join(os.tmpdir(), 'dshcw-wf-unconfirmed-'));
   try {
     const unitEnv = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_CASE_DIR: path.join(rootUnit, 'workflows'),
-      WCU_CONTROL_DIR: path.join(rootUnit, 'control'),
+      DSHCW_TEST_CASE_DIR: path.join(rootUnit, 'workflows'),
+      DSHCW_CONTROL_DIR: path.join(rootUnit, 'control'),
       DSH_HOME: rootUnit,
       LOCALAPPDATA: rootUnit,
     };
@@ -275,7 +275,7 @@ function parsePrimary(res) {
 // ============================================================================
 // Part 2: Live MCP Stdio `batch` `testCase.run` (Desktop + Mixed, 0 Custom Adapters)
 // ============================================================================
-const rawRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-mcp-wf-run-e2e-'));
+const rawRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-mcp-wf-run-e2e-'));
 const root = (realpathSync.native ?? realpathSync)(rawRoot);
 const controlDir = path.join(root, 'control');
 const casesDir = path.join(root, 'test-cases');
@@ -291,7 +291,7 @@ await Promise.all([
   mkdir(localAppData, { recursive: true }),
   mkdir(browserProfileDir, { recursive: true }),
 ]);
-await writeFile(fixturePs1, '\uFEFF' + WINFORMS_SCRIPT.replace('__WCU_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
+await writeFile(fixturePs1, '\uFEFF' + WINFORMS_SCRIPT.replace('__DSHCW_CORE_REFS__', psDotSourceCoreReferences()), 'utf8');
 
 const portalSubmissions = [];
 const httpServer = http.createServer((req, res) => {
@@ -334,7 +334,7 @@ await new Promise(resolve => httpServer.listen(0, '127.0.0.1', resolve));
 const portalOrigin = `http://127.0.0.1:${httpServer.address().port}`;
 const portalUrl = `${portalOrigin}/memo-portal`;
 
-const fixtureTitle = `WCU RealWf Fixture ${randomBytes(3).toString('hex')}`;
+const fixtureTitle = `DSHCW RealWf Fixture ${randomBytes(3).toString('hex')}`;
 const winFormsProc = spawn(
   'powershell.exe',
   ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', fixturePs1, '-Title', fixtureTitle, '-ReadyFile', readyFile],
@@ -363,28 +363,28 @@ try {
   const testEnv = {
     ...process.env,
     NODE_ENV: 'test',
-    WCU_TEST_NO_TAKEOVER: '1',
-    WCU_INDICATOR: '0',
-    WCU_BROWSER_HEADLESS: '1',
-    WCU_BROWSER_PROFILE: browserProfileDir,
-    WCU_BROWSER_ATTACH_USER: '0',
-    WCU_BROWSER_SIGNIN: '0',
-    WCU_BROWSER_SIGNIN_PROFILE: '0',
-    // Empty string disables extension pipe (browser.mjs checks truthiness of WCU_BROWSER_EXTENSION_PIPE).
-    WCU_BROWSER_EXTENSION_PIPE: '',
-    WCU_BACKGROUND_DESKTOP: '0',
-    WCU_TEST_CASE_DIR: casesDir,
-    WCU_CONTROL_DIR: controlDir,
+    DSHCW_TEST_NO_TAKEOVER: '1',
+    DSHCW_INDICATOR: '0',
+    DSHCW_BROWSER_HEADLESS: '1',
+    DSHCW_BROWSER_PROFILE: browserProfileDir,
+    DSHCW_BROWSER_ATTACH_USER: '0',
+    DSHCW_BROWSER_SIGNIN: '0',
+    DSHCW_BROWSER_SIGNIN_PROFILE: '0',
+    // Empty string disables extension pipe (browser.mjs checks truthiness of DSHCW_BROWSER_EXTENSION_PIPE).
+    DSHCW_BROWSER_EXTENSION_PIPE: '',
+    DSHCW_BACKGROUND_DESKTOP: '0',
+    DSHCW_TEST_CASE_DIR: casesDir,
+    DSHCW_CONTROL_DIR: controlDir,
     DSH_HOME: dshHome,
     LOCALAPPDATA: localAppData,
-    WCU_ALLOW_LOCALHOST_TEST: '1',
+    DSHCW_ALLOW_LOCALHOST_TEST: '1',
   };
   for (const leakKey of [
-    'WCU_BROWSER_PROFILE_DIR',
-    'WCU_BROWSER_EXTENSION_SECRET_FILE',
-    'WCU_BROWSER_EXTENSION_SEEN_FILE',
-    'WCU_BROWSER_CDP_URL',
-    'WCU_BROWSER_BIDI_URL',
+    'DSHCW_BROWSER_PROFILE_DIR',
+    'DSHCW_BROWSER_EXTENSION_SECRET_FILE',
+    'DSHCW_BROWSER_EXTENSION_SEEN_FILE',
+    'DSHCW_BROWSER_CDP_URL',
+    'DSHCW_BROWSER_BIDI_URL',
   ]) {
     delete testEnv[leakKey];
   }
@@ -393,7 +393,7 @@ try {
   await mcp.init();
 
   // Inspect live WinForms UIA tree once to capture exact real windowClass & processName.
-  const initTreeRes = await mcp.call('windows_computer_use_accessibility_tree', {
+  const initTreeRes = await mcp.call('dsh_control_windows_accessibility_tree', {
     nativeWindowHandle: winHwnd,
     detailLevel: 'full',
     maxDepth: 6,
@@ -420,7 +420,7 @@ try {
     name: 'Apply Memo',
   });
 
-  // 1) Save & run REAL v2 `desktop_workflow` through REAL MCP `windows_computer_use_batch`!
+  // 1) Save & run REAL v2 `desktop_workflow` through REAL MCP `dsh_control_windows_batch`!
   const DESK_SECRET_INPUT = 'REAL_MCP_DESKTOP_BACKFILL_42';
   const deskWf = {
     version: 2,
@@ -442,7 +442,7 @@ try {
     values: { memo_val: DESK_SECRET_INPUT },
     env: testEnv,
   });
-  const deskRunRes = await mcp.call('windows_computer_use_batch', {
+  const deskRunRes = await mcp.call('dsh_control_windows_batch', {
     nativeWindowHandle: winHwnd,
     testCase: { operation: 'run', name: deskWf.name, valuesRef: deskValuesRef.valuesRef },
   });
@@ -466,7 +466,7 @@ try {
 
   // Confirm live WinForms label actually updated to APPLIED:1:<DESK_SECRET_INPUT>
   const afterDeskTree = parsePrimary(
-    await mcp.call('windows_computer_use_accessibility_tree', {
+    await mcp.call('dsh_control_windows_accessibility_tree', {
       nativeWindowHandle: winHwnd,
       detailLevel: 'full',
       maxDepth: 6,
@@ -503,7 +503,7 @@ try {
     values: { memo_val: 'SHOULD_NOT_WRITE' },
     env: testEnv,
   });
-  const driftRunRes = await mcp.call('windows_computer_use_batch', {
+  const driftRunRes = await mcp.call('dsh_control_windows_batch', {
     nativeWindowHandle: winHwnd,
     testCase: { operation: 'run', name: driftedDeskWf.name, valuesRef: driftRef.valuesRef },
   });
@@ -515,7 +515,7 @@ try {
   assert.equal(driftData.handoff?.outcomeStatus, 'not_executed');
 
   // 3) Real v2 `mixed_workflow` (browser + desktop in ONE real MCP `batch` `testCase.run` call!)
-  const openTabRes = await mcp.call('windows_computer_use_set_value', {
+  const openTabRes = await mcp.call('dsh_control_windows_set_value', {
     elementId: 'dsh:new-tab',
     value: portalUrl,
   });
@@ -572,7 +572,7 @@ try {
     values: { portal_tag: MIXED_WEB_TAG, memo_val: MIXED_DESK_MEMO },
     env: testEnv,
   });
-  const mixedRunRes = await mcp.call('windows_computer_use_batch', {
+  const mixedRunRes = await mcp.call('dsh_control_windows_batch', {
     browserTab: tabKey,
     nativeWindowHandle: winHwnd,
     testCase: { operation: 'run', name: mixedWf.name, valuesRef: mixedRef.valuesRef },
@@ -591,7 +591,7 @@ try {
   assert.equal(portalSubmissions[0].tag, MIXED_WEB_TAG);
 
   const afterMixedTree = parsePrimary(
-    await mcp.call('windows_computer_use_accessibility_tree', {
+    await mcp.call('dsh_control_windows_accessibility_tree', {
       nativeWindowHandle: winHwnd,
       detailLevel: 'full',
       maxDepth: 6,
@@ -613,7 +613,7 @@ try {
   };
   browserOnlyWf.digest = computeWorkflowContentDigest(browserOnlyWf);
   await saveCase(browserOnlyWf, true, testEnv);
-  const badMixedTargetRes = await mcp.call('windows_computer_use_batch', {
+  const badMixedTargetRes = await mcp.call('dsh_control_windows_batch', {
     browserTab: tabKey,
     nativeWindowHandle: winHwnd,
     testCase: { operation: 'run', name: browserOnlyWf.name },

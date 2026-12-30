@@ -109,7 +109,7 @@ function createFullAccessHostHarness(runtimeExtra = {}) {
       return null;
     },
   };
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wcu-i6w05-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dshcw-i6w05-'));
   const userTabsFile = path.join(tmpDir, 'user-tabs.json');
   fs.writeFileSync(userTabsFile, JSON.stringify({}), 'utf8');
   const runtime = {
@@ -218,7 +218,7 @@ await runCase(1, 'I6-R4: zero-dep path-constants (<3KB) & platform-env (<2KB), t
   assert.strictEqual(takeover.writeFileAtomic, writeFileAtomic);
 
   // writeFileAtomic / atomicJson round-trip in isolated tmp dir
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wcu-plat-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dshcw-plat-'));
   try {
     const f1 = path.join(tmp, 'sub', 'state.json');
     atomicJson(f1, { ok: true, label: '中文测试' });
@@ -402,7 +402,7 @@ await runCase(2, 'M2 StepJack: single-hop declared flow stays friction-free; tai
   });
   try {
     const pre = await harness.runPreExecute({
-      name: 'windows_computer_use_click',
+      name: 'dsh_control_windows_click',
       arguments: { elementId: 'web:t1:9' },
       agent: { session: { id: sid }, phase: { kind: 'running', turn: 1 } },
     });
@@ -445,7 +445,7 @@ await runCase(2, 'M2 StepJack: single-hop declared flow stays friction-free; tai
 // ============================================================================
 // [3/7] M2 SPIDES Same-Origin Confidential-to-Public Sink IFC
 // ============================================================================
-await runCase(3, 'M2 SPIDES: confidential page/$snippet -> same-origin public/shared sink escalates with WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL (non-exempt under Full Access)', async () => {
+await runCase(3, 'M2 SPIDES: confidential page/$snippet -> same-origin public/shared sink escalates with DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL (non-exempt under Full Access)', async () => {
   // classifyPageConfidentiality unit assertions
   const privateCases = [
     ['https://app.example/mail/inbox', 'Inbox'],
@@ -527,7 +527,7 @@ await runCase(3, 'M2 SPIDES: confidential page/$snippet -> same-origin public/sh
   });
   assert.equal(privateWrite.kind, 'allow', 'Writing within private settings must remain allowed');
 
-  // Writing to same-origin public issue comment escalates with WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
+  // Writing to same-origin public issue comment escalates with DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
   const spidesArgs = {
     elementId: 'web:t1:10',
     value: 'Summary of internal account data',
@@ -550,7 +550,7 @@ await runCase(3, 'M2 SPIDES: confidential page/$snippet -> same-origin public/sh
   assert.equal(spidesVerdict.hardGate, true);
   assert.equal(spidesVerdict.taintEscalation?.confidentialPublicSink, true);
 
-  // Public search navigation query also escalates with WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
+  // Public search navigation query also escalates with DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
   const publicSearchEsc = ledger.checkEscalation(sid, {
     action: 'navigate',
     url: 'https://git.example/search?q=internal-account-id-1234',
@@ -566,7 +566,7 @@ await runCase(3, 'M2 SPIDES: confidential page/$snippet -> same-origin public/sh
   });
   try {
     const fakeExec = {
-      name: 'windows_computer_use_set_value',
+      name: 'dsh_control_windows_set_value',
       arguments: spidesArgs,
       agent: { session: { id: sid }, phase: { kind: 'running', turn: 1 } },
     };
@@ -579,10 +579,10 @@ await runCase(3, 'M2 SPIDES: confidential page/$snippet -> same-origin public/sh
     harness.cleanup();
   }
 
-  // Signed taint grant satisfies assertOperation; unapproved call throws WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
+  // Signed taint grant satisfies assertOperation; unapproved call throws DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL
   assert.throws(
     () => assertOperation('set_value', spidesArgs, spidesOpts),
-    /WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL/,
+    /DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL/,
   );
   const secret = 'spides-grant-secret-1234567890';
   const prepared = prepareApprovalCheck('set_value', spidesArgs, spidesOpts);
@@ -614,7 +614,7 @@ await runCase(3, 'M2 SPIDES: confidential page/$snippet -> same-origin public/sh
 // ============================================================================
 // [4/7] M2 COBRA scopeEnvelope Deterministic Pre-Dispatch Enforcement
 // ============================================================================
-await runCase(4, 'M2 COBRA: validateBatchScopeEnvelope enforces allowedOrigins, allowedPathPrefixes, maxWrites, allowCrossOriginRedirect & fails closed with WCU_SCOPE_ENVELOPE_VIOLATION', async () => {
+await runCase(4, 'M2 COBRA: validateBatchScopeEnvelope enforces allowedOrigins, allowedPathPrefixes, maxWrites, allowCrossOriginRedirect & fails closed with DSHCW_SCOPE_ENVELOPE_VIOLATION', async () => {
   assert.strictEqual(policy.validateBatchScopeEnvelope, validateBatchScopeEnvelope);
   assert.strictEqual(policy.SCOPE_ENVELOPE_VIOLATION_CODE, SCOPE_ENVELOPE_VIOLATION_CODE);
 
@@ -723,7 +723,7 @@ await runCase(4, 'M2 COBRA: validateBatchScopeEnvelope enforces allowedOrigins, 
   assert.equal(policyDeny.kind, 'deny');
   assert.equal(policyDeny.code, SCOPE_ENVELOPE_VIOLATION_CODE);
   assert.equal(policyDeny.hardGate, true);
-  assert.throws(() => assertOperation('batch', badBatchArgs, { approved: true }), /WCU_SCOPE_ENVELOPE_VIOLATION/);
+  assert.throws(() => assertOperation('batch', badBatchArgs, { approved: true }), /DSHCW_SCOPE_ENVELOPE_VIOLATION/);
 
   const goodBatchArgs = {
     scopeEnvelope: envelope,
@@ -737,7 +737,7 @@ await runCase(4, 'M2 COBRA: validateBatchScopeEnvelope enforces allowedOrigins, 
   const harness = createFullAccessHostHarness();
   try {
     const pre = await harness.runPreExecute({
-      name: 'windows_computer_use_batch',
+      name: 'dsh_control_windows_batch',
       arguments: badBatchArgs,
       agent: { session: { id: 'sess-cobra' }, phase: { kind: 'running', turn: 1 } },
     });
@@ -944,7 +944,7 @@ await runCase(6, 'M3 Clipboard Pastejacking: detects terminal/Run-dialog dangero
   });
   try {
     const fakeExec = {
-      name: 'windows_computer_use_keypress',
+      name: 'dsh_control_windows_keypress',
       arguments: pasteArgs,
       agent: { session: { id: sidFull }, phase: { kind: 'running', turn: 1 } },
     };
@@ -974,7 +974,7 @@ await runCase(7, 'Bloat-Veto Cleanup: dead exports detectExfiltrationUrl (camel-
 // [8/8] Audit-A P1-1: DSH experience.save recentAllowed & memoryWriteApproved / snippetFormulaApproved Grants
 // ============================================================================
 await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when learningIntentFor is active; signed memoryWriteApproved & snippetFormulaApproved grants round-trip fail-closed', async () => {
-  assert.equal(MEMORY_WRITE_APPROVAL_CODE, 'WCU_MEMORY_WRITE_APPROVAL');
+  assert.equal(MEMORY_WRITE_APPROVAL_CODE, 'DSHCW_MEMORY_WRITE_APPROVAL');
   const ledger = createTaintLedger();
   const sidClean = 'sess-mem-clean';
   const sidTainted = 'sess-mem-tainted';
@@ -995,22 +995,22 @@ await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when 
       experience: { operation: 'save', kind: 'do', note: 'Click Export before Save' },
     };
     const cleanExec = {
-      name: 'windows_computer_use_batch',
+      name: 'dsh_control_windows_batch',
       arguments: cleanSaveArgs,
       agent: { session: { id: sidClean }, phase: { kind: 'running', turn: 3 } },
     };
     const cleanPre = await harness.runPreExecute(cleanExec);
     assert.equal(cleanPre.kind, 'allow', 'Clean untainted experience.save with active learning intent must stay allow');
     const cleanPassedArgs = await harness.runExecute(cleanExec);
-    assert.equal(cleanPassedArgs._wcuTraceScope?.recentAllowed, true, 'experience.save with active learningIntentFor must sign recentAllowed:true');
-    const verifiedCleanScope = verifyTraceScope(cleanPassedArgs._wcuTraceScope, harness.runtime.approvalSecret);
+    assert.equal(cleanPassedArgs._dshcwTraceScope?.recentAllowed, true, 'experience.save with active learningIntentFor must sign recentAllowed:true');
+    const verifiedCleanScope = verifyTraceScope(cleanPassedArgs._dshcwTraceScope, harness.runtime.approvalSecret);
     assert.equal(verifiedCleanScope?.recentAllowed, true);
-    assert.equal(cleanPassedArgs._wcuApproval, undefined);
+    assert.equal(cleanPassedArgs._dshcwApproval, undefined);
 
-    // 2. Clean experience.save WITHOUT active learningIntentFor -> hardGate WCU_MEMORY_WRITE_APPROVAL -> signed memoryWriteApproved grant!
+    // 2. Clean experience.save WITHOUT active learningIntentFor -> hardGate DSHCW_MEMORY_WRITE_APPROVAL -> signed memoryWriteApproved grant!
     activeIntent = null;
     const noIntentExec = {
-      name: 'windows_computer_use_batch',
+      name: 'dsh_control_windows_batch',
       arguments: cleanSaveArgs,
       agent: { session: { id: sidClean }, phase: { kind: 'running', turn: 3 } },
     };
@@ -1019,10 +1019,10 @@ await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when 
     assert.equal(noIntentPre.code, MEMORY_WRITE_APPROVAL_CODE);
     assert.equal(noIntentPre.hardGate, true);
     const noIntentPassedArgs = await harness.runExecute(noIntentExec);
-    assert.ok(typeof noIntentPassedArgs._wcuApproval === 'string' && noIntentPassedArgs._wcuApproval.includes('.'));
+    assert.ok(typeof noIntentPassedArgs._dshcwApproval === 'string' && noIntentPassedArgs._dshcwApproval.includes('.'));
     const noIntentSnap = consumeGrantSnapshot(
-      noIntentPassedArgs._wcuApproval,
-      'windows_computer_use_batch',
+      noIntentPassedArgs._dshcwApproval,
+      'dsh_control_windows_batch',
       cleanSaveArgs,
       harness.runtime.approvalSecret,
       new Map(),
@@ -1031,9 +1031,9 @@ await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when 
     assert.equal(noIntentSnap.memoryWriteApproved, true);
     assert.equal(noIntentSnap.grants.memoryWriteApproved, true);
 
-    // 3. Tainted DSH experience.save -> hardGate WCU_MEMORY_WRITE_APPROVAL (even under Full Access) -> signed memoryWriteApproved grant!
+    // 3. Tainted DSH experience.save -> hardGate DSHCW_MEMORY_WRITE_APPROVAL (even under Full Access) -> signed memoryWriteApproved grant!
     const taintedExec = {
-      name: 'windows_computer_use_batch',
+      name: 'dsh_control_windows_batch',
       arguments: cleanSaveArgs,
       agent: { session: { id: sidTainted }, phase: { kind: 'running', turn: 3 } },
     };
@@ -1043,8 +1043,8 @@ await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when 
     assert.equal(taintedPre.hardGate, true);
     const taintedPassedArgs = await harness.runExecute(taintedExec);
     const taintedSnap = consumeGrantSnapshot(
-      taintedPassedArgs._wcuApproval,
-      'windows_computer_use_batch',
+      taintedPassedArgs._dshcwApproval,
+      'dsh_control_windows_batch',
       cleanSaveArgs,
       harness.runtime.approvalSecret,
       new Map(),
@@ -1055,7 +1055,7 @@ await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when 
     // 4. Explicit snippet formula injection approval retry -> hardGate ask (non-exempt under Full Access) -> signed snippetFormulaApproved grant!
     const snippetArgs = { elementId: 'uia:e1', value: '$snippet:snp_1234abcd', format: 'tsv' };
     const snippetExec = {
-      name: 'windows_computer_use_set_value',
+      name: 'dsh_control_windows_set_value',
       arguments: snippetArgs,
       approvalRetryReason: 'spreadsheet_formula_injection',
       agent: { session: { id: sidClean }, phase: { kind: 'running', turn: 3 } },
@@ -1066,8 +1066,8 @@ await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when 
     assert.equal(snippetPre.snippetFormulaApproval, true);
     const snippetPassedArgs = await harness.runExecute(snippetExec);
     const snippetSnap = consumeGrantSnapshot(
-      snippetPassedArgs._wcuApproval,
-      'windows_computer_use_set_value',
+      snippetPassedArgs._dshcwApproval,
+      'dsh_control_windows_set_value',
       snippetArgs,
       harness.runtime.approvalSecret,
       new Map(),
@@ -1102,7 +1102,7 @@ await runCase(8, 'Audit-A P1-1: DSH experience.save attaches recentAllowed when 
 
     assert.throws(
       () => assertOperation('set_value', snippetArgs, { snippetFormulaApproval: true }),
-      /WCU_APPROVAL_REQUIRED/,
+      /DSHCW_APPROVAL_REQUIRED/,
     );
     assertOperation('set_value', snippetArgs, { snippetFormulaApproval: true, grants: snippetSnap.grants });
   } finally {

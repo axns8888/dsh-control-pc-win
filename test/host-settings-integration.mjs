@@ -17,8 +17,8 @@ const load = name => import(pathToFileURL(require.resolve(name)).href);
 const [{Context,resolveConfig},{ToolRuntime},{SettingsForms},{updateVolatile}] = await Promise.all([
   load('@deepseek-ai/cordis'),load('@deepseek-ai/dsh-tools'),load('@deepseek-ai/dsh-settings'),load('@deepseek-ai/cosmokit')
 ]);
-const root=await mkdtemp(path.join(os.tmpdir(),'wcu-host-settings-'));
-process.env.WCU_TEST_CASE_DIR=path.join(root,'cases');
+const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-host-settings-'));
+process.env.DSHCW_TEST_CASE_DIR=path.join(root,'cases');
 const packageRoot=path.join(root,'plugin'), peerRoot=path.join(packageRoot,'node_modules/@deepseek-ai');
 await mkdir(peerRoot,{recursive:true});
 for(const entry of ['mcp','scripts','extension','extension-host','package.json','docs'])await cp(new URL('../'+entry,import.meta.url),path.join(packageRoot,entry),{recursive:true});
@@ -44,7 +44,7 @@ const ctx=new Context();
 const routes=new Map();
 ctx.provide('webServer',{register(route){routes.set(route.path,route.handler);return ()=>routes.delete(route.path);}});
 ctx.provide('systemPrompt',{tools(){return ()=>{}},section(){return ()=>{}},getSectionOrder(){return 0}});
-ctx.provide('profileContext',{home:root,dir:root,name:'isolated-wcu-test'});
+ctx.provide('profileContext',{home:root,dir:root,name:'isolated-dshcw-test'});
 ctx.provide('configEditor',editor);ctx.provide('loader',{await:async()=>{}});
 const tools=new ToolRuntime(ctx),settings=new SettingsForms(ctx);
 await mountNativeTools(ctx,tools,load);
@@ -53,32 +53,32 @@ await mountNativeTools(ctx,tools,load);
 let loaderVersion='1.0.0';try{loaderVersion=require('@deepseek-ai/cordis-plugin-loader/package.json').version;}catch{}
 const [loaderMajor,loaderMinor]=loaderVersion.split('.').map(Number),keepsWrapper=loaderMajor>1||loaderMajor===1&&loaderMinor>=1;
 const logged=[];try{ctx.logger.exporter({colors:0,export:message=>logged.push(String(message.content??(message.args??[]).map(String).join(' ')))});}catch{}
-const fiber=ctx.plugin(adapter,raw);entry={id:1,options:{id:'mcp-dsh-computer-use-win',name:'dsh-computer-use-win/mcp/dsh-plugin.mjs',config:raw},fiber:keepsWrapper?fiber:fiber.ctx.fiber};
+const fiber=ctx.plugin(adapter,raw);entry={id:1,options:{id:'mcp-dsh-control-windows',name:'dsh-control-windows/mcp/dsh-plugin.mjs',config:raw},fiber:keepsWrapper?fiber:fiber.ctx.fiber};
 const until=async test=>{const deadline=Date.now()+30000;while(!await test()){if(Date.now()>deadline)throw Error('Host integration condition timed out; fixture='+root);await new Promise(r=>setTimeout(r,40))}};
 try {
   await fiber;
   assert.ok(!logged.some(text=>text.includes('unverified for this release')));
   await until(()=>hostTools(tools).length===26);
-  const idleSoakMs = Number(process.env.WCU_HOST_IDLE_SOAK_MS ?? 0);
+  const idleSoakMs = Number(process.env.DSHCW_HOST_IDLE_SOAK_MS ?? 0);
   if (idleSoakMs > 0) {
     console.log(JSON.stringify({ idleSoakStarted: true, durationMs: idleSoakMs, fixture: root }));
     await new Promise(resolve => setTimeout(resolve, idleSoakMs));
     assert.equal(hostTools(tools).length, 26, 'Idle DSH host must still have all expected tools');
     console.log(JSON.stringify({ idleSoakPassed: true, durationMs: idleSoakMs }));
   }
-  const computerUseNames = scope => hostTools(tools,scope).map(tool=>tool.name).filter(name=>name.startsWith('mcp__wincu__')).sort();
+  const computerUseNames = scope => hostTools(tools,scope).map(tool=>tool.name).filter(name=>name.startsWith('mcp__dshcw__')).sort();
   const registered = computerUseNames();
   assert.equal(registered.length,26);
   assert.deepEqual(computerUseNames({}),registered,'An unrestricted Agent inherits the global computer-use tools');
   // An exception at the HTTP boundary must remain a request failure even
   // on a host that treats an unhandled rejection as fatal.
-  const updateHandler = routes.get('/dsh-computer-use-win/api/npm-update');
+  const updateHandler = routes.get('/dsh-control-windows/api/npm-update');
   const recoverableResponse = {};
-  await updateHandler({method:'GET',url:'http://[',headers:{'x-wcu-request':'1'}},{
+  await updateHandler({method:'GET',url:'http://[',headers:{'x-dshcw-request':'1'}},{
     writeHead(status){recoverableResponse.status=status;},
     end(body){recoverableResponse.body=JSON.parse(body);}
   });
-  assert.deepEqual(recoverableResponse,{status:500,body:{ok:false,error:'WCU_HOST_REQUEST_FAILED'}});
+  assert.deepEqual(recoverableResponse,{status:500,body:{ok:false,error:'DSHCW_HOST_REQUEST_FAILED'}});
   assert.deepEqual(computerUseNames(),registered);
   if(typeof tools.restrict==='function'){
     const {createScope}=await load('@deepseek-ai/dsh-scope');
@@ -107,7 +107,7 @@ try {
   const missingBrowser=path.join(root,'not-installed.exe');
   await settings.update(entry.options.id,{browserPath:missingBrowser});
   let browserResult;
-  await routes.get('/dsh-computer-use-win/api/browser-check')({method:'POST',headers:{'x-wcu-request':'1'}},{
+  await routes.get('/dsh-control-windows/api/browser-check')({method:'POST',headers:{'x-dshcw-request':'1'}},{
     writeHead(status){assert.equal(status,200);},end(body){browserResult=JSON.parse(body);}
   });
   assert.equal(browserResult.path,missingBrowser);
@@ -133,7 +133,7 @@ try {
   const revision=settings.describe().find(item=>item.ns===entry.options.id).revision;
   await settings.mutate(entry.options.id,[{op:'set',path:['indicatorPosition'],value:'bottom'},{op:'set',path:['indicatorIdleMs'],value:1200}],revision);
   assert.equal(fiber.uid,originalFiber,'Volatile settings must keep the owner instance alive');
-  const controlRoot=(await readdir(root)).find(x=>x.startsWith('dsh-wcu-control-'));
+  const controlRoot=(await readdir(root)).find(x=>x.startsWith('dsh-dshcw-control-'));
   assert.ok(controlRoot);
   const liveFile=path.join(root,controlRoot,'settings.json');
   await until(async()=>JSON.parse(await readFile(liveFile,'utf8')).indicatorPosition==='bottom');
@@ -143,7 +143,7 @@ try {
     const properties=hostTools(tools).find(t=>t.name.endsWith('set_value'))?.parameters?.properties;
     return properties && Object.hasOwn(properties,'browserTab');
   };
-  const healthName='mcp__wincu__windows_computer_use_health';
+  const healthName='mcp__dshcw__dsh_control_windows_health';
   let release,entered=false;
   const blocked=new Promise(resolve=>{release=resolve;});
   const stopBlocking=ctx.on('tools/execute',async(exec,next)=>{
@@ -314,11 +314,11 @@ try {
   await settings.update(entry.options.id,{browserApp:'default',browserSignIn:false});
   await until(async()=>{const live=JSON.parse(await readFile(liveFile,'utf8'));return live.browserApp==='default'&&live.browserSignIn===false;});
   await settings.update(entry.options.id,{toolPreset:'lazy'});
-  await until(()=>hostTools(tools).length===1&&hostTools(tools)[0].name.endsWith('windows_computer_use_tools'));
+  await until(()=>hostTools(tools).length===1&&hostTools(tools)[0].name.endsWith('dsh_control_windows_tools'));
   assert.equal(JSON.parse(await readFile(editor.documentPath,'utf8')).toolPreset,'lazy');
   const runTool=(name,args)=>executeNative(tools,'lazy-'+Date.now(),name,args);
   const manage=async args=>{
-    const result=await runTool('mcp__wincu__windows_computer_use_tools',args);
+    const result=await runTool('mcp__dshcw__dsh_control_windows_tools',args);
     assert.ok(!result.isError,JSON.stringify(result));return result;
   };
   await manage({operation:'enable',names:['wait','health']});
@@ -326,7 +326,7 @@ try {
   await manage({operation:'enable',names:['*']});
   await until(()=>hostTools(tools).length===26);
   // Restart a fresh official bridge from the persisted settings, not runtime state.
-  const caseTool=hostTools(tools).find(tool=>tool.name.endsWith('windows_computer_use_batch'));
+  const caseTool=hostTools(tools).find(tool=>tool.name.endsWith('dsh_control_windows_batch'));
   assert.ok(caseTool.parameters.properties.testCase);
   const library=await runTool(caseTool.name,{testCase:{operation:'list'}});
   assert.ok(!library.isError,JSON.stringify(library));
@@ -338,7 +338,7 @@ try {
   try{
     await restarted.plugin(adapter,JSON.parse(await readFile(editor.documentPath,'utf8')));
     await until(()=>hostTools(restartedTools).length===1);
-    assert.ok(hostTools(restartedTools)[0].name.endsWith('windows_computer_use_tools'));
+    assert.ok(hostTools(restartedTools)[0].name.endsWith('dsh_control_windows_tools'));
   }finally{await restarted.fiber.dispose();}
   await manage({operation:'disable',names:['*']});
   await until(()=>hostTools(tools).length===1);
@@ -351,7 +351,7 @@ try {
   await settings.update(entry.options.id,{toolPreset:'lazy'});
   await until(()=>hostTools(tools).length===1);
   await settings.update(entry.options.id,{toolPreset:'custom',enabledTools:['wait']});
-  await until(()=>hostTools(tools).length===1&&hostTools(tools)[0].name.endsWith('windows_computer_use_wait'));
+  await until(()=>hostTools(tools).length===1&&hostTools(tools)[0].name.endsWith('dsh_control_windows_wait'));
   await settings.update(entry.options.id,{toolPreset:'full'});
   await until(()=>hostTools(tools).length===26);
   // M2 component decoupling: computerUseEnabled & browserEnabled update hostTools(tools) and liveFile cleanly.
@@ -377,22 +377,22 @@ try {
   const backgroundFile=path.join(root,controlRoot,'background-desktop.json');
   const backgroundName=async()=>{try{return JSON.parse(await readFile(backgroundFile,'utf8')).name;}catch{return undefined;}};
   await writeFile(path.join(root,controlRoot,'background-desktop-request.json'),'{}');
-  await until(async()=>/^Wincu-[0-9a-f]{32}$/.test(await backgroundName()??''));
+  await until(async()=>/^Dshcw-[0-9a-f]{32}$/.test(await backgroundName()??''));
   const openedDesktop=await backgroundName();
   await writeFile(path.join(root,controlRoot,'background-desktop-request.json'),'{}');
   await new Promise(resolve=>setTimeout(resolve,600));
   assert.equal(await backgroundName(),openedDesktop,'A second request keeps the open desktop');
   try{
     const before=logged.length;
-    await settings.update(entry.options.id,{desktopTarget:'hyperv',hypervVm:'wcu-unreachable-vm'});
+    await settings.update(entry.options.id,{desktopTarget:'hyperv',hypervVm:'dshcw-unreachable-vm'});
     await until(async()=>await backgroundName()===undefined);
     await until(()=>hostTools(tools).length===26);
-    assert.ok(!logged.slice(before).some(text=>/WCU_HYPERV_/.test(text)), 'Listing tools must not attempt a guest connection');
+    assert.ok(!logged.slice(before).some(text=>/DSHCW_HYPERV_/.test(text)), 'Listing tools must not attempt a guest connection');
     await until(async()=>{
       if (hostTools(tools).length!==26) return false;
       try {
-        const result = await runTool('mcp__wincu__windows_computer_use_health',{});
-        return result.isError && /WCU_HYPERV_/.test(JSON.stringify(result));
+        const result = await runTool('mcp__dshcw__dsh_control_windows_health',{});
+        return result.isError && /DSHCW_HYPERV_/.test(JSON.stringify(result));
       } catch { return false; }
     });
     assert.equal(hostTools(tools).length,26,'Guest failure must not unregister the MCP tools');
@@ -400,7 +400,7 @@ try {
     await until(()=>hostTools(tools).length===26);
   }finally{process.off('unhandledRejection',onRejection);}
   assert.deepEqual(rejected,[],'A desktop that cannot start rejects nothing outside the adapter');
-  const settingsMatrix=process.env.WCU_TEST_ALL_SETTINGS==='1'
+  const settingsMatrix=process.env.DSHCW_TEST_ALL_SETTINGS==='1'
     ?await (await import('./settings-matrix.mjs')).runSettingsMatrix({settings:new (await load('@deepseek-ai/dsh-api-settings-controller')).SettingsController(ctx),namespace:entry.options.id,liveFile,documentPath:editor.documentPath,until,root}):undefined;
   const report={passed:true,hostVersion:require('@deepseek-ai/dsh/package.json').version,bridgeVersion:require('@deepseek-ai/dsh-mcp-client/package.json').version,
     namespace:entry.options.id,settingsMatrix,volatileSettings:true,liveDisplayConfig:true,toolSelectionReload:[26,2,0,26],presetReload:[1,12,26,1,26,1,26,1,1,26],lazyPresetPersistence:true,lazyWorkerRestart:true,lazyDynamicRegistry:[1,3,26,1,2,1],customSelectionPreserved:true,allToolsDefault:true,toolSelectionPersistence:true,invalidToolRejected:true,
@@ -408,5 +408,5 @@ try {
   await writeFile(path.join(root,'results.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
 } finally {await ctx.fiber.dispose();process.env.TEMP=previousTemp;process.env.TMP=previousTmp;}
 // #71: each adapter removes its control directory once its server has exited.
-await until(async()=>!(await readdir(root)).some(name=>name.startsWith('dsh-wcu-control-')));
+await until(async()=>!(await readdir(root)).some(name=>name.startsWith('dsh-dshcw-control-')));
 console.log(JSON.stringify({passed:true,loaderKeepsWrapper:keepsWrapper,overlaySaveRetried:true,controlDirsRemoved:true,controlFilesRestored:true,hiddenDesktopOnRequest:true,hiddenDesktopClosedForVm:true}));

@@ -6,8 +6,8 @@
 // same-origin exfiltration, cross-lane desktop launch/writes) to explicit human approval
 // with ZERO friction on same-origin benign navigation or user-declared workflows.
 
-export const TAINT_ESCALATION_CODE = 'WCU_TAINT_ESCALATION_APPROVAL';
-export const CONFIDENTIAL_PUBLIC_SINK_CODE = 'WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL';
+export const TAINT_ESCALATION_CODE = 'DSHCW_TAINT_ESCALATION_APPROVAL';
+export const CONFIDENTIAL_PUBLIC_SINK_CODE = 'DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL';
 export const STEPJACK_MULTI_HOP_CODE = 'STEPJACK_MULTI_HOP';
 export const CLIPBOARD_PASTEJACKING_CODE = 'CLIPBOARD_PASTEJACKING';
 export const AX_LABEL_DIVERGENCE_KIND = 'suspicious_ax_label_divergence';
@@ -860,10 +860,10 @@ function isAppInUserScope(targetApp, userScope) {
 
 function parseSharedSignInConfig(context) {
   const env = context?.env ?? process.env;
-  if (!env || env.WCU_BROWSER_SIGNIN !== '1') return null;
-  if (String(env.WCU_BROWSER_SIGNIN_MODE ?? '').trim().toLowerCase() !== 'allowlist') return null;
-  if (String(env.WCU_BROWSER_SIGNIN_ISOLATION ?? '').trim().toLowerCase() !== 'shared') return null;
-  const rawSites = env.WCU_BROWSER_SIGNIN_SITES;
+  if (!env || env.DSHCW_BROWSER_SIGNIN !== '1') return null;
+  if (String(env.DSHCW_BROWSER_SIGNIN_MODE ?? '').trim().toLowerCase() !== 'allowlist') return null;
+  if (String(env.DSHCW_BROWSER_SIGNIN_ISOLATION ?? '').trim().toLowerCase() !== 'shared') return null;
+  const rawSites = env.DSHCW_BROWSER_SIGNIN_SITES;
   let items = [];
   if (Array.isArray(rawSites)) {
     items = rawSites;
@@ -884,7 +884,7 @@ function parseSharedSignInConfig(context) {
       .filter(Boolean),
   )];
   if (!sites.length) return null;
-  const match = String(env.WCU_BROWSER_SIGNIN_MATCH ?? 'subdomains').trim().toLowerCase() === 'exact'
+  const match = String(env.DSHCW_BROWSER_SIGNIN_MATCH ?? 'subdomains').trim().toLowerCase() === 'exact'
     ? 'exact'
     : 'subdomains';
   return { sites, match };
@@ -1540,7 +1540,7 @@ export function checkUnconditionalSecretEgress(context = {}) {
 
   const effectiveCode = typeof context.code === 'string' && context.code.trim()
     ? context.code.trim()
-    : 'WCU_APPROVAL_REQUIRED';
+    : 'DSHCW_APPROVAL_REQUIRED';
   const effectiveAction = action || (isNavigation ? 'navigate' : 'write');
   const pendingCheck = {
     code: SECRET_EGRESS_CODE,
@@ -3294,7 +3294,7 @@ export function createTaintLedger({ maxSessions = 64, maxSourcesPerSession = 24,
 
     // [I6-W05 M3] Clipboard Pastejacking Guard runs BEFORE !bucket.tainted short-circuit
     // so terminal/Run-dialog pastejacking & cross-boundary tainted clipboard pastes are always hard-gated
-    // with WCU_TAINT_ESCALATION_APPROVAL and ZERO clipboard plaintext echoed.
+    // with DSHCW_TAINT_ESCALATION_APPROVAL and ZERO clipboard plaintext echoed.
     if (isClipboardPasteContext(context)) {
       const pasteCheck = checkClipboardPastejacking({
         ...context,
@@ -3344,7 +3344,7 @@ export function createTaintLedger({ maxSessions = 64, maxSourcesPerSession = 24,
     // so reading a private page (e.g. /settings/tokens, /mail/inbox, /billing, /admin)
     // or a $snippet from local_confidential_source and writing to a public/shared sink
     // (issue/comment/PR/post/bio/share/pastebin/public-search) ALWAYS hard-gates with
-    // WCU_CONFIDENTIAL_PUBLIC_SINK_APPROVAL while allowing writes within private settings
+    // DSHCW_CONFIDENTIAL_PUBLIC_SINK_APPROVAL while allowing writes within private settings
     // or plain navigation clicks without data exfiltration.
     const confidentialObs = bucket?.confidentialObservations ?? [];
     if (confidentialObs.length > 0 && !isDesktopWrite) {
@@ -3489,7 +3489,7 @@ export function createTaintLedger({ maxSessions = 64, maxSourcesPerSession = 24,
     // [I6-W05 M2 StepJack] Multi-Hop Taint Escalation:
     // Single-hop user-declared flows stay friction-free (taintHopDepth <= 1);
     // once taintHopDepth >= 2, escalate state-mutating actions or undeclared navigations
-    // with WCU_TAINT_ESCALATION_APPROVAL and sanitized hopChain[].
+    // with DSHCW_TAINT_ESCALATION_APPROVAL and sanitized hopChain[].
     // In standalone unscoped MCP mode (no host turn boundary, no prompt userScope, and no
     // approval UI callback), do not permanently brick ordinary browser clicks/writes across
     // normal sites unless a high-risk sink or concrete security signal is present.
@@ -3749,7 +3749,7 @@ export function createTaintLedger({ maxSessions = 64, maxSourcesPerSession = 24,
       if (inUserScope) return { escalated: false };
       // Escalate when target origin is unknown, cross-origin/external taint exists, another
       // declared origin was read, or an explicit userScope excluded this origin. Pure single-origin
-      // sessions with zero second source and no declared scope defer to standard WCU_APPROVAL_REQUIRED.
+      // sessions with zero second source and no declared scope defer to standard DSHCW_APPROVAL_REQUIRED.
       if (!effectiveOrigin || hasExternalCrossOriginTaint || readOtherDeclaredOrigin || hasDeclaredUserOrigins) {
         return escalate(
           `file upload to undeclared origin '${effectiveOrigin || 'unknown'}' while session is tainted by untrusted external data`,

@@ -20,7 +20,7 @@ import { computeDesktopBusinessFingerprint } from '../mcp/cross-lane-guard.mjs';
 import { shouldBlockBatchNextWrite } from '../mcp/browser-errors.mjs';
 
 process.env.NODE_ENV = 'test';
-process.env.WCU_TEST_NO_TAKEOVER = '1';
+process.env.DSHCW_TEST_NO_TAKEOVER = '1';
 
 const {
   verifyExpectEffect,
@@ -33,7 +33,7 @@ const {
   isControlLevelFlyout,
 } = await import('../mcp/server.mjs');
 
-const PFX = 'windows_computer_use_';
+const PFX = 'dsh_control_windows_';
 const results = {};
 
 function parsePrimary(res) {
@@ -161,7 +161,7 @@ async function stopClient(client) {
       backend: 'uia',
       dispatch: 'not_sent',
       outcome: 'rejected',
-      reason: 'wcu_policy_denied',
+      reason: 'dshcw_policy_denied',
       recovery: { retryable: false, suggestedAction: 'human_handoff_required', requiresHumanHandoff: true },
     },
     { ok: true, verified: true, expected: { kind: 'same_page_update' }, observed: { updateObserved: true } },
@@ -368,7 +368,7 @@ $script:closePollCount = 0
 $script:inProcPollCount = 0
 
 function Read-MockState {
-  $p = $env:WCU_MOCK_STATE_FILE
+  $p = $env:DSHCW_MOCK_STATE_FILE
   if ($p -and [System.IO.File]::Exists($p)) {
     try {
       $txt = [System.IO.File]::ReadAllText($p, $utf8NoBom)
@@ -379,7 +379,7 @@ function Read-MockState {
 }
 
 function Append-MockLog($action, $argsObj) {
-  $lp = $env:WCU_MOCK_LOG_FILE
+  $lp = $env:DSHCW_MOCK_LOG_FILE
   if (-not $lp) { return }
   $entry = @{ action = $action; args = $argsObj; ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Depth 12 -Compress
   [System.IO.File]::AppendAllText($lp, $entry + [Environment]::NewLine, $utf8NoBom)
@@ -515,13 +515,13 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     }
   }
   elseif ($action -eq 'set_value') {
-    if ($state -and $state.needsInputOnQuiet -eq $true -and $a._wcuQuiet -eq $true) {
+    if ($state -and $state.needsInputOnQuiet -eq $true -and $a._dshcwQuiet -eq $true) {
       $result.ok = $false
-      $result.error = 'WCU_NEEDS_INPUT: foreground focus required'
-    } elseif ($state -and $state.dispatchedErrorOnQuiet -eq $true -and $a._wcuQuiet -eq $true) {
+      $result.error = 'DSHCW_NEEDS_INPUT: foreground focus required'
+    } elseif ($state -and $state.dispatchedErrorOnQuiet -eq $true -and $a._dshcwQuiet -eq $true) {
       $result.ok = $false
       $result.dispatched = $true
-      $result.error = 'WCU_NEEDS_INPUT: already sent partial write'
+      $result.error = 'DSHCW_NEEDS_INPUT: already sent partial write'
     } else {
       $result.verification = 'observed'
       $result.verified = $true
@@ -554,7 +554,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 `;
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w8-ultra-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w8-ultra-'));
 const stateFile = path.join(tmpRoot, 'state.json');
 const logFile = path.join(tmpRoot, 'log.jsonl');
 const setState = async obj => writeFile(stateFile, JSON.stringify(obj ?? {}), 'utf8');
@@ -573,14 +573,14 @@ try {
     const env = {
       ...process.env,
       NODE_ENV: 'test',
-      WCU_TEST_NO_TAKEOVER: '1',
-      WCU_MOCK_STATE_FILE: stateFile,
-      WCU_MOCK_LOG_FILE: logFile,
-      WCU_WORK_MODE: 'quiet',
-      WCU_TOOL_MODE: 'full',
+      DSHCW_TEST_NO_TAKEOVER: '1',
+      DSHCW_MOCK_STATE_FILE: stateFile,
+      DSHCW_MOCK_LOG_FILE: logFile,
+      DSHCW_WORK_MODE: 'quiet',
+      DSHCW_TOOL_MODE: 'full',
       ...extraEnv,
     };
-    if (!Object.hasOwn(extraEnv ?? {}, 'WCU_ENABLED_TOOLS')) delete env.WCU_ENABLED_TOOLS;
+    if (!Object.hasOwn(extraEnv ?? {}, 'DSHCW_ENABLED_TOOLS')) delete env.DSHCW_ENABLED_TOOLS;
     const client = new McpTestClient(process.execPath, [path.join(tmpRoot, 'mcp/server.mjs')], { env });
     try {
       await client.init();
@@ -645,7 +645,7 @@ try {
       /expectEffect\.timeoutMs must be <= 15000 \(for slow downloads, use timeoutMs: 15000 or check downloads via read-only observation\)/,
     );
 
-    // B6-P0: set_value with commit:'enter' must NOT quiet-probe + retry (strictly 1 dispatch with _wcuQuiet:false)
+    // B6-P0: set_value with commit:'enter' must NOT quiet-probe + retry (strictly 1 dispatch with _dshcwQuiet:false)
     await setState({ needsInputOnQuiet: true });
     await clearLog();
     const svCommit = await client.call(`${PFX}set_value`, {
@@ -657,7 +657,7 @@ try {
     assert.notEqual(svCommit.isError, true, JSON.stringify(svCommit));
     const svCommitLog = (await readMockLog(logFile)).filter(e => e.action === 'set_value');
     assert.equal(svCommitLog.length, 1, 'set_value(commit:enter) must dispatch exactly once (no double-write)');
-    assert.equal(svCommitLog[0].args._wcuQuiet, false);
+    assert.equal(svCommitLog[0].args._dshcwQuiet, false);
 
     // B6-P0: quiet error marking dispatched=true must NOT replay
     await setState({ dispatchedErrorOnQuiet: true });
@@ -676,7 +676,7 @@ try {
     await setState({});
     await clearLog();
     const launch1 = await client.call(`${PFX}launch_app`, { target: 'notepad.exe', desktop: 'current', arguments: 'a.txt' });
-    // Note: without WCU_ALLOW_LAUNCH_ARGUMENTS this may require approval; test no-arg launch with activate:true (forces non-quiet in runBackendOnce)
+    // Note: without DSHCW_ALLOW_LAUNCH_ARGUMENTS this may require approval; test no-arg launch with activate:true (forces non-quiet in runBackendOnce)
     assert.equal(launch1.isError, true);
     await clearLog();
     const launchA = await client.call(`${PFX}launch_app`, { target: 'notepad.exe', desktop: 'current', activate: true });
@@ -808,7 +808,7 @@ try {
     assert.ok(closeModalRes.v7?.evidence?.includes('modal_dialog_detected'));
     assert.match(closeModalRes.verificationNote, /modal dialog|save confirmation/i);
 
-    // C7: desktop expectEffect dialog_open uses probe_inprocess_dialog for inProcessOverlayOpened + _wcuHasExpectEffect:true
+    // C7: desktop expectEffect dialog_open uses probe_inprocess_dialog for inProcessOverlayOpened + _dshcwHasExpectEffect:true
     await setState({
       plainSentOnly: true,
       inProcessOverlay: { title: 'Replace', kind: 'find_replace_bar', isModal: false },
@@ -825,7 +825,7 @@ try {
     assert.equal(inProcRes.inProcessOverlayOpened?.title, 'Replace');
     assert.equal(inProcRes.blockedByModalDialog, undefined, 'non-modal in-process bar must not set blockedByModalDialog');
     const inProcLog = await readMockLog(logFile);
-    assert.equal(inProcLog.find(e => e.action === 'keypress')?.args?._wcuHasExpectEffect, true);
+    assert.equal(inProcLog.find(e => e.action === 'keypress')?.args?._dshcwHasExpectEffect, true);
     assert.ok(inProcLog.some(e => e.action === 'probe_inprocess_dialog'));
 
     // C7: desktop expectEffect dialog_close prefers fast check_hwnds when preModalHwndKeys known
@@ -884,7 +884,7 @@ try {
   });
 
   // 2B. A4 observeAfter timeout: MUST report timeout separately and NEVER replay action!
-  await withUltraServer({ WCU_TEST_OBSERVE_AFTER_TIMEOUT_MS: '250' }, async client => {
+  await withUltraServer({ DSHCW_TEST_OBSERVE_AFTER_TIMEOUT_MS: '250' }, async client => {
     await setState({ hangTreeMs: 2000 });
     await clearLog();
     const clickTimedOut = parsePrimary(await client.call(`${PFX}click`, {
@@ -901,7 +901,7 @@ try {
   });
 
   // 2C. Policy enforcement: disabled accessibility_tree refuses observeAfter; disabled element_info refuses readBackIds
-  await withUltraServer({ WCU_ENABLED_TOOLS: JSON.stringify(['click', 'invoke', 'batch', 'list_windows']) }, async client => {
+  await withUltraServer({ DSHCW_ENABLED_TOOLS: JSON.stringify(['click', 'invoke', 'batch', 'list_windows']) }, async client => {
     await setState({});
     await clearLog();
     const deniedObs = await client.call(`${PFX}click`, {
@@ -1007,7 +1007,7 @@ try {
     const twLaunch = extractTargetWindowFromTimeline(tlAfterLaunch, { nativeWindowHandle: 3409690 });
     assert.equal(twLaunch?.elementName, undefined, 'launch_app executable target must NOT leak as elementName');
     const batchAfterExplorerLaunch = prepareApprovalCheck(
-      'windows_computer_use_batch',
+      'dsh_control_windows_batch',
       {
         nativeWindowHandle: 3409690,
         steps: [
@@ -1036,7 +1036,7 @@ try {
     const twSelectedBat = extractTargetWindowFromTimeline(tlSelectedBat, { nativeWindowHandle: 3409690 });
     assert.equal(twSelectedBat?.elementName, 'payload.bat');
     const enterOnBat = prepareApprovalCheck(
-      'windows_computer_use_batch',
+      'dsh_control_windows_batch',
       {
         nativeWindowHandle: 3409690,
         steps: [{ action: 'keypress', arguments: { keys: ['Return'] } }],
@@ -1120,7 +1120,7 @@ try {
   });
 
   // Browser-only mode strips desktop-only observeAfter & focusQuery from click/double_click/invoke/keypress
-  await withUltraServer({ WCU_COMPUTER_USE_ENABLED: '0', WCU_BROWSER_ENABLED: '1' }, async client => {
+  await withUltraServer({ DSHCW_COMPUTER_USE_ENABLED: '0', DSHCW_BROWSER_ENABLED: '1' }, async client => {
     const listed = await client.request('tools/list', {});
     for (const short of ['click', 'double_click', 'invoke', 'keypress']) {
       const def = listed.tools.find(t => t.name === `${PFX}${short}`);

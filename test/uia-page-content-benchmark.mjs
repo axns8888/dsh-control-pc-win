@@ -10,11 +10,11 @@ import electron from 'electron';
 import { McpTestClient } from './mcp-test-client.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
-const artifacts = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'wcu-page-content-benchmark'));
-const baselineRoot = process.env.WCU_BASELINE_ROOT ? path.resolve(process.env.WCU_BASELINE_ROOT) : null;
-const rounds = Number(process.env.WCU_BENCH_ROUNDS || 4);
-if (!Number.isInteger(rounds) || rounds < 1) throw new Error(`WCU_BENCH_ROUNDS must be a whole number of at least 1, got ${process.env.WCU_BENCH_ROUNDS}`);
-const maxRatio = Number(process.env.WCU_AB_MAX_RATIO || 1.25);
+const artifacts = path.resolve(process.argv[2] || path.join(os.tmpdir(), 'dshcw-page-content-benchmark'));
+const baselineRoot = process.env.DSHCW_BASELINE_ROOT ? path.resolve(process.env.DSHCW_BASELINE_ROOT) : null;
+const rounds = Number(process.env.DSHCW_BENCH_ROUNDS || 4);
+if (!Number.isInteger(rounds) || rounds < 1) throw new Error(`DSHCW_BENCH_ROUNDS must be a whole number of at least 1, got ${process.env.DSHCW_BENCH_ROUNDS}`);
+const maxRatio = Number(process.env.DSHCW_AB_MAX_RATIO || 1.25);
 await mkdir(artifacts, { recursive: true });
 
 // Not forced accessibility: this is how Electron apps ship, and the state that
@@ -31,9 +31,9 @@ const expectations = {
 const SPARSE_HINT = /^UIA is sparse or incomplete\./;
 const sparseTree = row => row.truncated || row.nodeCount <= 20;
 
-const env = { ...process.env, WCU_INDICATOR: '0' };
+const env = { ...process.env, DSHCW_INDICATOR: '0' };
 delete env.ELECTRON_RUN_AS_NODE;
-delete env.WCU_BASELINE_ROOT;
+delete env.DSHCW_BASELINE_ROOT;
 
 const clients = [];
 async function clientFor(label, repoRoot) {
@@ -58,7 +58,7 @@ async function startFixture(page) {
   // once, or make it ignore this run's own quit (same id).
   await rm(path.join(dir, 'command.json'), { force: true });
   const child = spawn(electron, [path.join(root, 'test/uia-chromium-fixture.cjs'), path.join(dir, 'profile'), 'lazy', page], {
-    env: { ...env, WCU_TEST_WINDOW_X: '40' }, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
+    env: { ...env, DSHCW_TEST_WINDOW_X: '40' }, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
   });
   const fixture = { page, dir, child, stderr: '', ready: null };
   fixtures.push(fixture);
@@ -92,7 +92,7 @@ const results = [];
 async function call(client, label, fixture) {
   const args = { nativeWindowHandle: fixture.ready.hwnd, viewMode: 'raw', detailLevel: 'compact', maxDepth: 12, maxNodes: 300 };
   const start = performance.now();
-  const response = await client.call('windows_computer_use_accessibility_tree', args);
+  const response = await client.call('dsh_control_windows_accessibility_tree', args);
   const wallMs = Math.round(performance.now() - start);
   assert.ok(!response.isError, `${label}/${fixture.page}: ${JSON.stringify(response)}`);
   const text = response.content.find(c => c.type === 'text')?.text;

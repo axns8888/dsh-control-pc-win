@@ -1,6 +1,6 @@
 const messages = {
   en: {
-    companionTitle: 'Computer Use Win Browser Connector',
+    companionTitle: 'dsh-control-windows Browser Connector',
     title: 'Find pages and downloads', sources: 'Sources', bookmarks: 'Bookmarks', history: 'History', downloads: 'Downloads',
     sessions: 'Recently closed', topSites: 'Most visited', search: 'Search', show: 'Show',
     bookmarkLabel: 'Search bookmarks, or leave this blank for recent bookmarks.',
@@ -361,7 +361,7 @@ const messages = {
     cmdToastUnlocked: 'Connection unlocked; reconnecting.',
   },
   zh: {
-    companionTitle: 'Computer Use Win 浏览器连接扩展',
+    companionTitle: 'dsh-control-windows 浏览器连接扩展',
     title: '查找网页和下载', sources: '数据来源', bookmarks: '书签', history: '历史记录', downloads: '下载的文件',
     sessions: '最近关闭', topSites: '常用网站', search: '搜索', show: '查看',
     bookmarkLabel: '输入标题或网址搜索书签，留空可查看最近添加的书签。',

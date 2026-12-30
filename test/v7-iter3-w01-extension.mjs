@@ -587,7 +587,7 @@ async function bootSwHarness({ initialTabs } = {}) {
   assert.equal(scrollWarmCalls[0].params.executionContextId, readCtxId);
 
   // Same-process child iframe createIsolatedWorld MUST NOT clobber cached main readWorldContextId
-  await h.rpc('Page.createIsolatedWorld', { frameId: 'child-subframe-9', worldName: 'wcu-frame-read' }, sessionId, 'sess-cache');
+  await h.rpc('Page.createIsolatedWorld', { frameId: 'child-subframe-9', worldName: 'dshcw-frame-read' }, sessionId, 'sess-cache');
   const scrollAfterSubStart = h.debuggerCalls.length;
   await h.rpc('DSH.scrollPage', { x: 0, y: 10 }, sessionId, 'sess-cache');
   const scrollAfterSub = h.debuggerCalls.slice(scrollAfterSubStart);

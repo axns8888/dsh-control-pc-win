@@ -17,7 +17,7 @@ import { createActiveModalRelay } from '../mcp/os-dialog-relay.mjs';
 import { createCrossLaneLoopGuard, CROSS_LANE_LOOP_BREAKER_CODE } from '../mcp/cross-lane-guard.mjs';
 import { scaleTimeout } from './wave6/telemetry.mjs';
 
-const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-w5-browser-synergy-'));
+const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-w5-browser-synergy-'));
 const results = {};
 
 try {
@@ -56,7 +56,7 @@ try {
 
     const bridge = createArtifactBridge({ controlDir, allowedRoots: [dlDir] });
     const lane = new BrowserLane({
-      env: { ...process.env, WCU_BROWSER_LANE: 'off', WCU_BROWSER_DOWNLOADS: dlDir },
+      env: { ...process.env, DSHCW_BROWSER_LANE: 'off', DSHCW_BROWSER_DOWNLOADS: dlDir },
     });
 
     const verifiedCallbacks = [];
@@ -326,7 +326,7 @@ try {
   // 2. list_windows (annotateWindows) + probeTabWebMcp Speed & Cache Fix
   // ==========================================================================
   {
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'on' } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'on' } });
     // Avoid real external discovery during pure unit timing test.
     lane.discover = async () => [...lane.browsers.values()];
     lane.userCandidate = async () => null;
@@ -748,7 +748,7 @@ try {
   {
     const modalRelay = createActiveModalRelay();
     const lane = new BrowserLane({
-      env: { ...process.env, WCU_BROWSER_LANE: 'on', WCU_APPROVAL_SECRET: 'test-secret' },
+      env: { ...process.env, DSHCW_BROWSER_LANE: 'on', DSHCW_APPROVAL_SECRET: 'test-secret' },
     });
     lane.shouldSuppressBringToFront = opts => modalRelay.shouldSuppressBrowserBringToFront(opts);
 
@@ -920,7 +920,7 @@ try {
   // 5. onBrowserEffect Zero-Plaintext Telemetry + L2 CrossLaneLoopGuard Wiring
   // ==========================================================================
   {
-    const lane = new BrowserLane({ env: { ...process.env, WCU_BROWSER_LANE: 'off' } });
+    const lane = new BrowserLane({ env: { ...process.env, DSHCW_BROWSER_LANE: 'off' } });
     const crossGuard = createCrossLaneLoopGuard({ pingPongCycles: 2, warnThreshold: 2, breakThreshold: 3 });
     const effects = [];
     lane.onBrowserEffect = evt => {
@@ -1128,9 +1128,9 @@ try {
     const e2eLane = new BrowserLane({
       env: {
         ...process.env,
-        WCU_BROWSER_HEADLESS: '1',
-        WCU_BROWSER_PROFILE: e2eProfile,
-        WCU_BROWSER_DOWNLOADS: e2eDlDir,
+        DSHCW_BROWSER_HEADLESS: '1',
+        DSHCW_BROWSER_PROFILE: e2eProfile,
+        DSHCW_BROWSER_DOWNLOADS: e2eDlDir,
       },
     });
     const e2eBridge = createArtifactBridge({ controlDir: e2eControlDir, allowedRoots: [e2eDlDir] });

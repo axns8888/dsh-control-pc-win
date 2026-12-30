@@ -1347,7 +1347,7 @@ globalThis.dshDebugPolicy = (() => {
               mainFrameId = frameTree?.frame?.id || '';
               if (wc && mainFrameId) wc.setMainFrame(mainFrameId, frameTree?.frame?.url || '', attemptDocVersion);
             }
-            const created = await send('Page.createIsolatedWorld', { frameId: mainFrameId, worldName: 'wcu-frame-read' });
+            const created = await send('Page.createIsolatedWorld', { frameId: mainFrameId, worldName: 'dshcw-frame-read' });
             executionContextId = created?.executionContextId;
             wc?.setReadWorldContext(executionContextId, attemptDocVersion);
           }
@@ -1449,7 +1449,7 @@ globalThis.dshDebugPolicy = (() => {
               if (!mainFrameId || !permittedFrame(mainFrameUrl)) deny();
               wc?.setMainFrame(mainFrameId, mainFrameUrl, attemptDocVersion);
             }
-            const created = await send('Page.createIsolatedWorld', { frameId: mainFrameId, worldName: 'wcu-frame-read' });
+            const created = await send('Page.createIsolatedWorld', { frameId: mainFrameId, worldName: 'dshcw-frame-read' });
             executionContextId = created?.executionContextId;
             wc?.setReadWorldContext(executionContextId, attemptDocVersion);
           }
@@ -1476,7 +1476,7 @@ globalThis.dshDebugPolicy = (() => {
       const docVersionBefore = typeof getDocVersion === 'function' ? getDocVersion() : undefined;
       const { frameTree } = await send('Page.getFrameTree', {});
       if (!permittedFrame(frameTree?.frame?.url)) deny();
-      const { executionContextId } = await send('Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'wcu-frame-read' });
+      const { executionContextId } = await send('Page.createIsolatedWorld', { frameId: frameTree.frame.id, worldName: 'dshcw-frame-read' });
       const countRes = await send('Runtime.callFunctionOn', {
         executionContextId,
         functionDeclaration: scripts.workflowResolveCount,
@@ -1935,7 +1935,7 @@ globalThis.dshDebugPolicy = (() => {
         const node = described?.node;
         if (!node) return { ok: false, reason: 'target_missing', documentVersion: docNowOf() };
         if (node.frameId && node.frameId !== mainFrameId) return { ok: false, reason: 'frame_mismatch', documentVersion: docNowOf() };
-        const { executionContextId } = await send('Page.createIsolatedWorld', { frameId: mainFrameId, worldName: 'wcu-frame-read' });
+        const { executionContextId } = await send('Page.createIsolatedWorld', { frameId: mainFrameId, worldName: 'dshcw-frame-read' });
         const focusInsp = await send('Runtime.callFunctionOn', {
           executionContextId,
           functionDeclaration: scripts.workflowInspectFocused,
@@ -2161,7 +2161,7 @@ globalThis.dshDebugPolicy = (() => {
       if (p.clip) { exactKeys(p.clip, ['x', 'y', 'width', 'height', 'scale']); if (!Object.values(p.clip).every(Number.isFinite)) deny(); }
       p = { ...p, captureBeyondViewport: false };
     }
-    if (method === 'Page.createIsolatedWorld' && p.worldName !== 'wcu-frame-read') deny();
+    if (method === 'Page.createIsolatedWorld' && p.worldName !== 'dshcw-frame-read') deny();
     if (method === 'DOM.describeNode' && p.depth !== undefined && p.depth !== 0) deny();
     if (method === 'Network.enable') p = { maxPostDataSize: 0 };
     if (method === 'DOM.getNodeForLocation') {

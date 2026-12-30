@@ -49,22 +49,22 @@ try{
  for(let tick=0;tick<300;tick++){log(new Error('save failed'));if(tick===10)log(new Error('other failure'));clock+=250;}
  assert.deepEqual(lines,['error save failed','error other failure','error save failed','warn 239 60']);
  // #71: orphaned control directories are swept; live, recent and foreign ones stay.
- const tmp=await mkdtemp(path.join(os.tmpdir(),'wcu-control-sweep-'));
+ const tmp=await mkdtemp(path.join(os.tmpdir(),'dshcw-control-sweep-'));
  const make=async(name,ageDays=0)=>{const dir=path.join(tmp,name);await mkdir(dir);await writeFile(path.join(dir,'settings.json'),'{}');
    if(ageDays){const time=new Date(Date.now()-ageDays*864e5);await utimes(path.join(dir,'settings.json'),time,time);await utimes(dir,time,time);}return dir;};
- await make(`dsh-wcu-control-${process.pid}-Live01`);await make('dsh-wcu-control-999999-Dead01');await make('dsh-wcu-control-424242-Alive1',30);
- await make('dsh-wcu-control-Old123',8);await make('dsh-wcu-control-New123',1);await make('unrelated-dir',30);
- const keep=await make('dsh-wcu-control-1-Keep01');
- const held=await make(`dsh-wcu-control-${process.pid}-Held01`),release=await adapter.holdControlDir(held);
- const reused=await make(`dsh-wcu-control-${process.pid}-Reused`);await writeFile(path.join(reused,'.pipe-owner'),'1');
- assert.deepEqual((await adapter.sweepControlDirs({tmp,keep,alive:pid=>pid===424242})).sort(),[`dsh-wcu-control-${process.pid}-Reused`,'dsh-wcu-control-999999-Dead01','dsh-wcu-control-Old123'].sort());
- assert.deepEqual((await readdir(tmp)).sort(),['dsh-wcu-control-1-Keep01','dsh-wcu-control-424242-Alive1',`dsh-wcu-control-${process.pid}-Live01`,`dsh-wcu-control-${process.pid}-Held01`,'dsh-wcu-control-New123','unrelated-dir'].sort());
+ await make(`dsh-dshcw-control-${process.pid}-Live01`);await make('dsh-dshcw-control-999999-Dead01');await make('dsh-dshcw-control-424242-Alive1',30);
+ await make('dsh-dshcw-control-Old123',8);await make('dsh-dshcw-control-New123',1);await make('unrelated-dir',30);
+ const keep=await make('dsh-dshcw-control-1-Keep01');
+ const held=await make(`dsh-dshcw-control-${process.pid}-Held01`),release=await adapter.holdControlDir(held);
+ const reused=await make(`dsh-dshcw-control-${process.pid}-Reused`);await writeFile(path.join(reused,'.pipe-owner'),'1');
+ assert.deepEqual((await adapter.sweepControlDirs({tmp,keep,alive:pid=>pid===424242})).sort(),[`dsh-dshcw-control-${process.pid}-Reused`,'dsh-dshcw-control-999999-Dead01','dsh-dshcw-control-Old123'].sort());
+ assert.deepEqual((await readdir(tmp)).sort(),['dsh-dshcw-control-1-Keep01','dsh-dshcw-control-424242-Alive1',`dsh-dshcw-control-${process.pid}-Live01`,`dsh-dshcw-control-${process.pid}-Held01`,'dsh-dshcw-control-New123','unrelated-dir'].sort());
  release();
  assert.deepEqual(await adapter.sweepControlDirs({tmp,keep,alive:pid=>pid===424242}),[path.basename(held)],'A disposed adapter is stale even while its DSH PID is still alive');
  // A link with a control-directory name is never followed into its target.
- const target=await mkdtemp(path.join(os.tmpdir(),'wcu-control-target-'));await writeFile(path.join(target,'keep.txt'),'x');
- const links=await mkdtemp(path.join(os.tmpdir(),'wcu-control-links-'));await symlink(target,path.join(links,'dsh-wcu-control-Link01'),'junction');
- assert.equal(adapter.removeControlDir(path.join(links,'dsh-wcu-control-Link01')),false);
+ const target=await mkdtemp(path.join(os.tmpdir(),'dshcw-control-target-'));await writeFile(path.join(target,'keep.txt'),'x');
+ const links=await mkdtemp(path.join(os.tmpdir(),'dshcw-control-links-'));await symlink(target,path.join(links,'dsh-dshcw-control-Link01'),'junction');
+ assert.equal(adapter.removeControlDir(path.join(links,'dsh-dshcw-control-Link01')),false);
  assert.deepEqual(await adapter.sweepControlDirs({tmp:links,maxAgeMs:-1}),[]);
  assert.ok(existsSync(path.join(target,'keep.txt')),'The link target survives');
  assert.equal(adapter.removeControlDir(path.join(tmp,'missing')),true,'A missing directory counts as removed');

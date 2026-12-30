@@ -19,9 +19,9 @@ const script = fileURLToPath(import.meta.url);
 const checkout = fileURLToPath(new URL('../', import.meta.url));
 
 export async function makeProfile() {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'wcu-bundle-startup-'));
+  const root = await mkdtemp(path.join(os.tmpdir(), 'dshcw-bundle-startup-'));
   const profile = path.join(root, 'profile with spaces');
-  const installed = path.join(profile, 'node_modules', 'dsh-computer-use-win');
+  const installed = path.join(profile, 'node_modules', 'dsh-control-windows');
   await mkdir(installed, { recursive: true });
   await writeFile(path.join(profile, 'package.json'), '{"name":"startup-fixture","private":true}\n');
   for (const entry of ['package.json', 'cordis.patch.yml', 'mcp', 'scripts', 'docs', 'extension', 'extension-host']) {
@@ -44,19 +44,19 @@ async function evaluateBundle(profile, patchPath) {
     schema: yaml.DEFAULT_SCHEMA.extend([js])
   });
   const rows = patch.flatMap(layer => layer.insert || []);
-  const entries = rows.filter(row => row.id === 'mcp-dsh-computer-use-win');
-  assert.equal(entries.length, 1, 'Expected one wincu bundle entry');
-  assert.equal(entries[0].name, 'dsh-computer-use-win');
+  const entries = rows.filter(row => row.id === 'mcp-dsh-control-windows');
+  assert.equal(entries.length, 1, 'Expected one dshcw bundle entry');
+  assert.equal(entries[0].name, 'dsh-control-windows');
   const require = createRequire(new URL('package.json', baseUrl));
   const adapter = await import(pathToFileURL(require.resolve(entries[0].name)).href);
   assert.equal(adapter.bridgeConfig({}).toolCallTimeoutMs, 90000);
   assert.equal(adapter.bridgeConfig(adapter.Config({})).toolCallTimeoutMs, 90000);
   assert.equal(adapter.bridgeConfig({toolCallTimeoutMs:12345}).toolCallTimeoutMs, 12345, 'Preserve explicit host timeout');
   const bundleDefaults=entries[0].config;
-  assert.equal(adapter.bridgeConfig(adapter.Config({...bundleDefaults,toolPreset:'full'})).env.WCU_TOOL_MODE,'full');
+  assert.equal(adapter.bridgeConfig(adapter.Config({...bundleDefaults,toolPreset:'full'})).env.DSHCW_TOOL_MODE,'full');
   const custom=adapter.bridgeConfig(adapter.Config({...bundleDefaults,enabledTools:['wait']}));
-  assert.equal(custom.env.WCU_TOOL_MODE,'full');
-  assert.deepEqual(JSON.parse(custom.env.WCU_ENABLED_TOOLS),['wait']);
+  assert.equal(custom.env.DSHCW_TOOL_MODE,'full');
+  assert.deepEqual(JSON.parse(custom.env.DSHCW_ENABLED_TOOLS),['wait']);
   return {
     config: adapter.bridgeConfig(adapter.Config(entries[0].config)),
     runtime: { execPath: process.execPath, node: process.versions.node, electron: process.versions.electron || null }
@@ -93,12 +93,12 @@ export async function probe(config, extraEnv = {}) {
     WINDOWS_CU_POWERSHELL: process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe',
     // The SDK deliberately does not inherit these test-only variables. This
     // transport fixture must not install a real desktop stop hook on CI.
-    NODE_ENV: 'test', WCU_TEST_NO_TAKEOVER: '1', WCU_INDICATOR: '0'
+    NODE_ENV: 'test', DSHCW_TEST_NO_TAKEOVER: '1', DSHCW_INDICATOR: '0'
   }, config.env || {}, extraEnv);
   const transport = new StdioClientTransport({
     command: config.command, args: config.args, env, stderr: 'pipe'
   });
-  const client = new Client({ name: 'wcu-bundle-startup-test', version: '1.0.0' }, {
+  const client = new Client({ name: 'dshcw-bundle-startup-test', version: '1.0.0' }, {
     capabilities: {}, versionNegotiation: { mode: 'auto' }
   });
   let stderr = '';
@@ -114,14 +114,14 @@ export async function probe(config, extraEnv = {}) {
     result = { connected: true, serverInfo: client.getServerVersion() };
     const list = await timed('listTools', () => client.listTools());
     result.toolCount = list.tools.length;
-    const enabled = await timed('enable', () => client.callTool({ name: 'windows_computer_use_tools', arguments: { operation: 'enable', names: ['health', 'wait'] } }));
+    const enabled = await timed('enable', () => client.callTool({ name: 'dsh_control_windows_tools', arguments: { operation: 'enable', names: ['health', 'wait'] } }));
     assert.ok(!enabled.isError, JSON.stringify(enabled));
     result.enabledToolCount = (await client.listTools()).tools.length;
-    const reply = await timed('health', () => client.callTool({ name: 'windows_computer_use_health', arguments: {} }));
+    const reply = await timed('health', () => client.callTool({ name: 'dsh_control_windows_health', arguments: {} }));
     const healthText = reply.content.find(item => item.type === 'text').text;
     if (reply.isError) throw new Error(healthText);
     const health = JSON.parse(healthText);
-    const wait = await timed('wait', () => client.callTool({ name: 'windows_computer_use_wait', arguments: { milliseconds: 1 } }));
+    const wait = await timed('wait', () => client.callTool({ name: 'dsh_control_windows_wait', arguments: { milliseconds: 1 } }));
     const resources = await timed('listResources', () => client.listResources());
     result = {
       ...result,
@@ -166,7 +166,7 @@ Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell
     const hostEvaluationMs = Math.round(performance.now() - hostStarted);
     assert.equal(host.config.command, command);
     assert.equal(host.config.transport, 'stdio');
-    assert.equal(host.config.serverName, 'wincu');
+    assert.equal(host.config.serverName, 'dshcw');
     assert.equal(host.config.env?.ELECTRON_RUN_AS_NODE, '1', 'Bundle must explicitly set the child Node-mode flag');
     const temp = path.join(fixture.root, name + '-temp');
     await mkdir(temp);
@@ -176,10 +176,10 @@ Import-Module "$PSHOME/Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell
     await writeFile(path.join(fixture.root, 'results.json'), JSON.stringify(results, null, 2) + '\n');
     assert.equal(result.error, undefined, JSON.stringify(result));
     assert.equal(result.connected, true, result.error || result.stderr);
-    assert.equal(result.serverInfo.name, 'windows-computer-use');
+    assert.equal(result.serverInfo.name, 'dsh-control-windows');
     assert.equal(result.serverInfo.version, expectedVersion);
-    assert.equal(host.config.env.WCU_TOOL_MODE, 'full');
-    assert.equal(JSON.parse(host.config.env.WCU_ENABLED_TOOLS).length,TOOL_NAMES.length);
+    assert.equal(host.config.env.DSHCW_TOOL_MODE, 'full');
+    assert.equal(JSON.parse(host.config.env.DSHCW_ENABLED_TOOLS).length,TOOL_NAMES.length);
     assert.equal(result.toolCount, TOOL_NAMES.length);
     assert.equal(result.enabledToolCount, TOOL_NAMES.length);
     assert.equal(result.healthOk, true);

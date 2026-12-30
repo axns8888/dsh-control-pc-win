@@ -184,7 +184,7 @@ if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
     else if (args[i] === '--zip' && args[i + 1]) zipPath = path.resolve(args[++i]);
     else if (args[i] === '--check') checkOnly = true;
   }
-  const tempDir = outDir ? null : mkdtempSync(path.join(os.tmpdir(), 'cuwin-fx-ext-'));
+  const tempDir = outDir ? null : mkdtempSync(path.join(os.tmpdir(), 'dsh-control-windows-fx-ext-'));
   const targetDir = outDir || tempDir;
   try {
     const audit = assembleFirefoxExtension(targetDir);

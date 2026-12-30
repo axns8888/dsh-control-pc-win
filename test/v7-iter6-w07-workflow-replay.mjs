@@ -23,12 +23,12 @@ import {
 import * as workflowHealing from '../mcp/workflow-healing.mjs';
 import { createDraftObject, writeDraft } from '../mcp/workflow-recorder.mjs';
 
-const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'wcu-i6-w07-'));
+const tmpRoot = await mkdtemp(path.join(os.tmpdir(), 'dshcw-i6-w07-'));
 const casesDir = path.join(tmpRoot, 'cases');
 const env = {
   ...process.env,
-  WCU_TEST_CASE_DIR: casesDir,
-  WCU_EXPERIENCE_DIR: path.join(tmpRoot, 'exp')
+  DSHCW_TEST_CASE_DIR: casesDir,
+  DSHCW_EXPERIENCE_DIR: path.join(tmpRoot, 'exp')
 };
 
 function makeBrowserWorkflow(name, steps, { origin = 'https://spa.example.test', route = 'https://spa.example.test/app' } = {}) {
@@ -713,7 +713,7 @@ try {
     assert.deepEqual(await resolveSingleSelector(vmLane, vmTab, '###invalid['), { status: 'missing' });
 
     // (e) Temporary global match array is always cleaned up
-    assert.equal(Object.hasOwn(vmLane.sandbox, '__wcuWorkflowMatchedNodes'), false);
+    assert.equal(Object.hasOwn(vmLane.sandbox, '__dshcwWorkflowMatchedNodes'), false);
   }
 
   // =========================================================================
@@ -801,25 +801,25 @@ try {
       assert.ok(verdict.violations.some((v) => v.kind === 'imperative_steering' && v.field === st.field));
     }
 
-    // 3e. Tainted or frustration window without explicitUserIntent -> { allowed: false, requiresApproval: true, code: 'WCU_MEMORY_WRITE_APPROVAL' }
+    // 3e. Tainted or frustration window without explicitUserIntent -> { allowed: false, requiresApproval: true, code: 'DSHCW_MEMORY_WRITE_APPROVAL' }
     const cleanDef = { name: 'Check Order Status', description: 'Navigates to orders page and clicks refresh.' };
 
     const taintedVerdict = validateWorkflowSaveSafety(cleanDef, { tainted: true, explicitUserIntent: false });
     assert.equal(taintedVerdict.allowed, false);
     assert.equal(taintedVerdict.requiresApproval, true);
-    assert.equal(taintedVerdict.code, 'WCU_MEMORY_WRITE_APPROVAL');
+    assert.equal(taintedVerdict.code, 'DSHCW_MEMORY_WRITE_APPROVAL');
     assert.ok(taintedVerdict.triggers.includes('tainted'));
 
     const errFrustrationVerdict = validateWorkflowSaveSafety(cleanDef, { recentErrorCount: 2, explicitUserIntent: false });
     assert.equal(errFrustrationVerdict.allowed, false);
     assert.equal(errFrustrationVerdict.requiresApproval, true);
-    assert.equal(errFrustrationVerdict.code, 'WCU_MEMORY_WRITE_APPROVAL');
+    assert.equal(errFrustrationVerdict.code, 'DSHCW_MEMORY_WRITE_APPROVAL');
     assert.ok(errFrustrationVerdict.triggers.includes('recent_errors'));
 
     const loopFrustrationVerdict = validateWorkflowSaveSafety(cleanDef, { loopWarning: true, explicitUserIntent: false });
     assert.equal(loopFrustrationVerdict.allowed, false);
     assert.equal(loopFrustrationVerdict.requiresApproval, true);
-    assert.equal(loopFrustrationVerdict.code, 'WCU_MEMORY_WRITE_APPROVAL');
+    assert.equal(loopFrustrationVerdict.code, 'DSHCW_MEMORY_WRITE_APPROVAL');
     assert.ok(loopFrustrationVerdict.triggers.includes('loop_warning'));
 
     // Single transient error below frustration threshold stays allowed
@@ -848,7 +848,7 @@ try {
     const wfClean = makeBrowserWorkflow('Safe Save Flow', [{ type: 'wait_for', selector: '#ready' }]);
     await assert.rejects(
       () => saveCase(wfClean, true, env, { tainted: true, explicitUserIntent: false }),
-      /WCU_MEMORY_WRITE_APPROVAL/
+      /DSHCW_MEMORY_WRITE_APPROVAL/
     );
     const savedPath = await saveCase(wfClean, true, env, { tainted: true, explicitUserIntent: true });
     assert.ok(savedPath.endsWith('.md'));
@@ -887,7 +887,7 @@ try {
             safetyContext: { loopWarning: true, explicitUserIntent: false }
           }
         ),
-      /WCU_MEMORY_WRITE_APPROVAL/
+      /DSHCW_MEMORY_WRITE_APPROVAL/
     );
   }
 
@@ -959,10 +959,10 @@ try {
   const lane = new BrowserLane({
     env: {
       ...env,
-      WCU_BROWSER_PROFILE: path.join(tmpRoot, 'browser-profile'),
-      WCU_BROWSER_HEADLESS: '1',
-      WCU_BROWSER_SIGNIN: '0',
-      WCU_BROWSER_APP: 'chrome'
+      DSHCW_BROWSER_PROFILE: path.join(tmpRoot, 'browser-profile'),
+      DSHCW_BROWSER_HEADLESS: '1',
+      DSHCW_BROWSER_SIGNIN: '0',
+      DSHCW_BROWSER_APP: 'chrome'
     }
   });
 

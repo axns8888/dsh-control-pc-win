@@ -326,7 +326,7 @@ static class BrowserHost {
   // nonces, its own last, with its role in front.
   static string Mac(byte[] secret, string role, string theirNonce, string ownNonce) {
     using (var hmac = new HMACSHA256(secret)) {
-      byte[] hash = hmac.ComputeHash(Utf8.GetBytes("dsh-wincu-browser\n" + role + "\n" + theirNonce + "\n" + ownNonce));
+      byte[] hash = hmac.ComputeHash(Utf8.GetBytes("dsh-dshcw-browser\n" + role + "\n" + theirNonce + "\n" + ownNonce));
       return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
     }
   }

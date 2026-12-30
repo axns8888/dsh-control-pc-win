@@ -10,43 +10,43 @@ import { fileURLToPath } from 'node:url';
 import { EXTENSION_IDS, FIREFOX_EXTENSION_ID, REGISTRY_ROOTS, createBrowserExtensionHandler, createExtensionHostSetup, cscPath, detectRegisteredFirefox, extensionBrowserForPath, extensionBrowsersFor, extensionHostState, extensionIds, extensionInProfiles, extensionPipe, extensionSetupAllowed, installExtensionHost, installedBrowsers, invalidateInstalledBrowsersCache, invalidateRegisteredFirefoxCache, resolveInstalledBrowsersWithRegisteredFirefox, storeFor, uninstallExtensionHost, verifyRegisteredFirefoxExecutable } from '../mcp/browser-extension-install.mjs';
 
 const pluginRoot = fileURLToPath(new URL('..', import.meta.url));
-const localAppData = mkdtempSync(path.join(os.tmpdir(), 'wcu-extension-install-'));
-const hostName = `com.dsh.computer_use.test${randomBytes(4).toString('hex')}`;
+const localAppData = mkdtempSync(path.join(os.tmpdir(), 'dshcw-extension-install-'));
+const hostName = `com.dsh.control_windows.test${randomBytes(4).toString('hex')}`;
 const reg = (...args) => spawnSync('reg', args, { encoding: 'utf8', windowsHide: true });
 const value = browser => /REG_SZ\s+(.+)\s*$/m.exec(reg('query', `${REGISTRY_ROOTS[browser]}\\${hostName}`, '/ve').stdout ?? '')?.[1]?.trim();
 const all = Object.keys(REGISTRY_ROOTS);
 try {
-  assert.match(extensionPipe('DOMAIN\\Someone'), /^\\\\\.\\pipe\\dsh-wincu-browser-[0-9a-f]{12}$/);
+  assert.match(extensionPipe('DOMAIN\\Someone'), /^\\\\\.\\pipe\\dsh-dshcw-browser-[0-9a-f]{12}$/);
   assert.equal(extensionPipe('domain\\someone'), extensionPipe('DOMAIN\\Someone'));
 
   // Tests never write the real registrations: a plugin copied into the
   // temporary folder, a DSH home there, or a git checkout is not a real install.
-  const realInstall = 'C:\\wcu-not-a-real-folder\\.dsh\\plugins\\node_modules\\dsh-computer-use-win';
+  const realInstall = 'C:\\dshcw-not-a-real-folder\\.dsh\\plugins\\node_modules\\dsh-control-windows';
   const noSwitch = {};
-  assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, home: 'C:\\wcu-not-a-real-folder\\.dsh', env: noSwitch }), true);
-  assert.equal(extensionSetupAllowed({ pluginRoot: path.join(os.tmpdir(), 'wcu-x', 'plugin'), env: noSwitch }), false, 'A plugin under TEMP is a test copy');
-  assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, home: path.join(os.tmpdir(), 'wcu-home'), env: noSwitch }), false, 'A DSH home under TEMP is a test host');
+  assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, home: 'C:\\dshcw-not-a-real-folder\\.dsh', env: noSwitch }), true);
+  assert.equal(extensionSetupAllowed({ pluginRoot: path.join(os.tmpdir(), 'dshcw-x', 'plugin'), env: noSwitch }), false, 'A plugin under TEMP is a test copy');
+  assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, home: path.join(os.tmpdir(), 'dshcw-home'), env: noSwitch }), false, 'A DSH home under TEMP is a test host');
   assert.equal(extensionSetupAllowed({ pluginRoot, env: noSwitch }), false, 'A git checkout is not an install');
-  assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, env: { WCU_BROWSER_EXTENSION_SETUP: '0' } }), false);
-  assert.equal(extensionSetupAllowed({ pluginRoot, env: { WCU_BROWSER_EXTENSION_SETUP: '1' } }), true);
+  assert.equal(extensionSetupAllowed({ pluginRoot: realInstall, env: { DSHCW_BROWSER_EXTENSION_SETUP: '0' } }), false);
+  assert.equal(extensionSetupAllowed({ pluginRoot, env: { DSHCW_BROWSER_EXTENSION_SETUP: '1' } }), true);
   assert.equal(extensionSetupAllowed({ env: noSwitch }), false);
 
   // The adapter hands the pipe to the server only with the setting on (the
   // default), for the local browser lane, and where the setup is allowed.
   const { bridgeConfig } = await import('../mcp/dsh-plugin.mjs');
   const { toolSelectionKey } = await import('../mcp/settings.mjs');
-  const runtime = { browserExtension: { pipe: '\\\\.\\pipe\\wcu-test', secretFile: 'C:\\wcu-test\\secret' } };
-  const pipeOf = settings => bridgeConfig(settings, runtime).env.WCU_BROWSER_EXTENSION_PIPE;
+  const runtime = { browserExtension: { pipe: '\\\\.\\pipe\\dshcw-test', secretFile: 'C:\\dshcw-test\\secret' } };
+  const pipeOf = settings => bridgeConfig(settings, runtime).env.DSHCW_BROWSER_EXTENSION_PIPE;
   assert.equal(pipeOf({}), runtime.browserExtension.pipe, 'On by default');
-  assert.equal(bridgeConfig({}, runtime).env.WCU_BROWSER_EXTENSION_SECRET_FILE, runtime.browserExtension.secretFile);
+  assert.equal(bridgeConfig({}, runtime).env.DSHCW_BROWSER_EXTENSION_SECRET_FILE, runtime.browserExtension.secretFile);
   assert.equal(pipeOf({ browserApp: 'firefox' }), runtime.browserExtension.pipe, 'The separate Firefox browser does not turn off the personal connection');
-  assert.equal(bridgeConfig({ browserApp: 'firefox', browserAttachUser: true, browserAttachApp: 'edge' }, runtime).env.WCU_BROWSER_ATTACH_APP, 'edge');
+  assert.equal(bridgeConfig({ browserApp: 'firefox', browserAttachUser: true, browserAttachApp: 'edge' }, runtime).env.DSHCW_BROWSER_ATTACH_APP, 'edge');
   for (const off of [{ browserExtension: false }, { browserEnabled: false }, { desktopTarget: 'hyperv' }]) assert.equal(pipeOf(off), undefined, JSON.stringify(off));
-  assert.equal(bridgeConfig({}).env.WCU_BROWSER_EXTENSION_PIPE, undefined, 'No pipe where the setup is not allowed');
+  assert.equal(bridgeConfig({}).env.DSHCW_BROWSER_EXTENSION_PIPE, undefined, 'No pipe where the setup is not allowed');
   assert.notEqual(toolSelectionKey({}), toolSelectionKey({ browserExtension: false }), 'Switching it restarts the tool server, which opens or closes the pipe');
 
   // Only installed browsers get a registration.
-  const programs = mkdtempSync(path.join(os.tmpdir(), 'wcu-programs-'));
+  const programs = mkdtempSync(path.join(os.tmpdir(), 'dshcw-programs-'));
   mkdirSync(path.join(programs, 'Microsoft/Edge/Application'), { recursive: true });
   writeFileSync(path.join(programs, 'Microsoft/Edge/Application/msedge.exe'), '');
   assert.deepEqual(installedBrowsers({ ProgramFiles: programs }), ['edge']);
@@ -54,7 +54,7 @@ try {
 
   // Issue #159: a custom Chromium browser path registers its native-messaging host
   // without mutating installedBrowsers() or expanding openBrowserStore().
-  const customRoot = mkdtempSync(path.join(os.tmpdir(), 'wcu-custom-browsers-'));
+  const customRoot = mkdtempSync(path.join(os.tmpdir(), 'dshcw-custom-browsers-'));
   const customChromeDir = path.join(customRoot, 'CustomChrome');
   const customChrome = path.join(customChromeDir, 'chrome.exe');
   mkdirSync(path.join(customChromeDir, '134.0.6998.89'), { recursive: true });
@@ -117,7 +117,7 @@ try {
 
   // Verify real HKCU registration when only custom Chrome is resolved.
   const customOnlyHostName = `${hostName}.custom`;
-  const customLocalAppData = mkdtempSync(path.join(os.tmpdir(), 'wcu-extension-custom-'));
+  const customLocalAppData = mkdtempSync(path.join(os.tmpdir(), 'dshcw-extension-custom-'));
   try {
     const customInstalled = await installExtensionHost({
       pluginRoot, localAppData: customLocalAppData, hostName: customOnlyHostName,
@@ -137,7 +137,7 @@ try {
   // and coalesces concurrent add/query/delete calls when Chrome & Brave share that key.
   {
     assert.equal(REGISTRY_ROOTS.brave, 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts');
-    const braveData = mkdtempSync(path.join(os.tmpdir(), 'wcu-extension-brave-'));
+    const braveData = mkdtempSync(path.join(os.tmpdir(), 'dshcw-extension-brave-'));
     const store = new Map(), counts = { add: 0, delete: 0 };
     const mockReg = async (cmd, key, ...args) => {
       const k = key.toLowerCase();
@@ -249,7 +249,7 @@ try {
   const firefoxNativeManifest = JSON.parse(readFileSync(first.firefoxManifest, 'utf8'));
   assert.deepEqual(firefoxNativeManifest.allowed_extensions, [FIREFOX_EXTENSION_ID]);
   assert.equal(JSON.parse(readFileSync(path.join(first.firefoxExtension, 'manifest.json'), 'utf8')).browser_specific_settings.gecko.id, FIREFOX_EXTENSION_ID);
-  for (const [locale, expected] of [['zh_CN', 'Computer Use Win 浏览器连接扩展'], ['en', 'Computer Use Win Browser Connector']]) {
+  for (const [locale, expected] of [['zh_CN', 'dsh-control-windows 浏览器连接扩展'], ['en', 'dsh-control-windows Browser Connector']]) {
     const file = path.join(first.firefoxExtension, '_locales', locale, 'messages.json');
     assert.equal(JSON.parse(readFileSync(file, 'utf8')).name.message, expected);
   }
@@ -303,7 +303,7 @@ try {
   writeFileSync(customFirefox, '');
   writeFileSync(path.join(customFirefoxDir, 'application.ini'), '[App]\nID={ec8030f7-c20a-464f-9b0e-13a3a9e97384}\n');
   assert.equal(extensionBrowserForPath(customFirefox), 'firefox');
-  const fxAppData = mkdtempSync(path.join(os.tmpdir(), 'wcu-fx-appdata-'));
+  const fxAppData = mkdtempSync(path.join(os.tmpdir(), 'dshcw-fx-appdata-'));
   const fxProf = path.join(fxAppData, 'Mozilla', 'Firefox', 'Profiles', 'abc.default-release');
   mkdirSync(fxProf, { recursive: true });
   writeFileSync(path.join(fxProf, 'extensions.json'), JSON.stringify({ addons: [{ id: FIREFOX_EXTENSION_ID, active: true, userDisabled: false, appDisabled: false }] }));
@@ -343,12 +343,12 @@ try {
     await installExtensionHost({ pluginRoot, localAppData, hostName, executable: 'C:\\DSH\\DSH Desktop.exe', browsers: all });
     assert.equal(statSync(path.join(hostDir, first.program)).mtimeMs, built, 'An unchanged source is not compiled again');
   } else assert.equal(first.program, 'host.cmd');
-  const failed = await installExtensionHost({ pluginRoot, localAppData: mkdtempSync(path.join(os.tmpdir(), 'wcu-extension-nocsc-')), hostName, executable: 'C:\\DSH\\DSH Desktop.exe', browsers: [],
+  const failed = await installExtensionHost({ pluginRoot, localAppData: mkdtempSync(path.join(os.tmpdir(), 'dshcw-extension-nocsc-')), hostName, executable: 'C:\\DSH\\DSH Desktop.exe', browsers: [],
     compile: async () => { throw new Error('no compiler'); } });
   assert.equal(failed.program, 'host.cmd', 'Without a compiled host the Node one starts');
   assert.equal(JSON.parse(readFileSync(failed.manifest, 'utf8')).path, 'host.cmd');
   if (cscPath()) {
-    const isolatedExe = path.join(mkdtempSync(path.join(os.tmpdir(), 'wcu-probe-no-settings-')), first.program);
+    const isolatedExe = path.join(mkdtempSync(path.join(os.tmpdir(), 'dshcw-probe-no-settings-')), first.program);
     cpSync(path.join(hostDir, first.program), isolatedExe);
     const proof = spawnSync(isolatedExe, ['--probe'], { windowsHide: true });
     assert.equal(proof.status, 0, 'The launch probe needs no configuration or pipe');
@@ -366,7 +366,7 @@ try {
   assert.equal(readFileSync(first.manifest, 'utf8'), oldManifest, 'Keep the previously registered entry');
   assert.equal(readFileSync(path.join(hostDir, 'host.cmd'), 'utf8'), oldRunner);
   const freshDenied = await installExtensionHost({
-    pluginRoot, localAppData: mkdtempSync(path.join(os.tmpdir(), 'wcu-extension-probe-failed-')), hostName, browsers: all,
+    pluginRoot, localAppData: mkdtempSync(path.join(os.tmpdir(), 'dshcw-extension-probe-failed-')), hostName, browsers: all,
     compile: async (_, out) => writeFileSync(out, 'fixture'),
     probe: async () => { throw new Error('Failed to check'); },
     reg: () => { throw new Error('An unverified host must not be registered'); },
@@ -377,7 +377,7 @@ try {
 
   // A plugin update with a newer extension: the folder the browser loads
   // from stays, its files are replaced, dropped files go, the version moves.
-  const update = mkdtempSync(path.join(os.tmpdir(), 'wcu-plugin-update-'));
+  const update = mkdtempSync(path.join(os.tmpdir(), 'dshcw-plugin-update-'));
   cpSync(path.join(pluginRoot, 'extension'), path.join(update, 'extension'), { recursive: true });
   cpSync(path.join(pluginRoot, 'extension-host'), path.join(update, 'extension-host'), { recursive: true });
   const shipped = JSON.parse(readFileSync(path.join(update, 'extension/manifest.json'), 'utf8'));
@@ -391,7 +391,7 @@ try {
   assert.ok(existsSync(path.join(first.extension, 'added.js')) && existsSync(path.join(first.extension, 'icons', 'icon-16.png')));
   assert.ok(!existsSync(path.join(first.extension, 'popup.js')) && !existsSync(path.join(first.extension, 'stale.tmp')), 'Files the new version dropped are removed');
   // Changed files under the same version (a forgotten bump) still reach the copy.
-  const sameVersion = mkdtempSync(path.join(os.tmpdir(), 'wcu-plugin-same-version-'));
+  const sameVersion = mkdtempSync(path.join(os.tmpdir(), 'dshcw-plugin-same-version-'));
   cpSync(path.join(pluginRoot, 'extension'), path.join(sameVersion, 'extension'), { recursive: true });
   cpSync(path.join(pluginRoot, 'extension-host'), path.join(sameVersion, 'extension-host'), { recursive: true });
   const restored = await installExtensionHost({ pluginRoot, localAppData, hostName, executable: 'C:\\DSH\\DSH Desktop.exe', browsers: all });
@@ -419,13 +419,13 @@ try {
   let currentSetup;
   const handler = createBrowserExtensionHandler({ allowed: () => true, stateFile, localAppData, hostName, browsers: () => ['edge', 'chrome'], setup: async () => { setups++; return currentSetup; },
     getSetupResult: () => currentSetup, openStore: () => { throw new Error('Blocked host must not open install flow'); } });
-  const ask = async (method, headers = { host: '127.0.0.1:7000', 'x-wcu-request': '1' }, url) => {
+  const ask = async (method, headers = { host: '127.0.0.1:7000', 'x-dshcw-request': '1' }, url) => {
     const reply = {};
     await handler({ method, headers, url }, { writeHead: status => { reply.status = status; }, end: text => { reply.body = JSON.parse(text); } });
     return reply;
   };
   assert.equal((await ask('GET', { host: '127.0.0.1:7000' })).status, 403, 'Only the settings page asks');
-  assert.equal((await ask('GET', { host: 'evil.example', 'x-wcu-request': '1' })).status, 403);
+  assert.equal((await ask('GET', { host: 'evil.example', 'x-dshcw-request': '1' })).status, 403);
   const listed = await ask('GET');
   assert.equal(listed.status, 200); assert.equal(listed.body.available, true); assert.equal(listed.body.folder, first.extension);
   assert.equal(listed.body.browsers.some(item => item.updatePending), false);
@@ -443,14 +443,14 @@ try {
   assert.equal((await ask('POST')).status, 200); assert.equal(setups, 1, 'Install registers the host first');
   currentSetup = denied;
   assert.equal((await ask('GET')).body.nativeHostIssue, 'policy-blocked', 'Startup status reaches settings');
-  assert.deepEqual(await ask('POST', undefined, '/dsh-computer-use-win/api/browser-extension?openStore=chrome'),
+  assert.deepEqual(await ask('POST', undefined, '/dsh-control-windows/api/browser-extension?openStore=chrome'),
     { status: 503, body: { ok: false, nativeHostIssue: 'policy-blocked' } });
   currentSetup = first;
   assert.equal((await ask('POST')).body.nativeHostIssue, undefined, 'An explicit retry can clear the failure');
   // The page asks every few seconds while it waits: the registry once a minute, and after a setup.
   let regCalls = 0;
   const polled = createBrowserExtensionHandler({ allowed: () => true, stateFile, localAppData, hostName, browsers: () => ['edge'], reg: (...args) => { regCalls++; return reg(...args); } });
-  const poll = method => polled({ method, headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' } }, { writeHead: () => { }, end: () => { } });
+  const poll = method => polled({ method, headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' } }, { writeHead: () => { }, end: () => { } });
   const uniqueRegistryRoots = new Set(Object.values(REGISTRY_ROOTS)).size;
   await poll('GET'); await poll('GET'); await poll('GET');
   assert.equal(regCalls, uniqueRegistryRoots, 'Three reads ask each unique registry root once');
@@ -514,7 +514,7 @@ try {
   assert.deepEqual(JSON.parse(readFileSync(withStore.manifest, 'utf8')).allowed_origins, [`chrome-extension://${devId}/`, `chrome-extension://${storeId}/`]);
   const storeRoute = createBrowserExtensionHandler({ allowed: () => true, stateFile, localAppData, hostName, browsers: () => ['edge', 'chrome'], stores });
   const answer = {};
-  await storeRoute({ method: 'GET', headers: { 'x-wcu-request': '1' } }, { writeHead: status => { answer.status = status; }, end: text => { answer.body = JSON.parse(text); } });
+  await storeRoute({ method: 'GET', headers: { 'x-dshcw-request': '1' } }, { writeHead: status => { answer.status = status; }, end: text => { answer.body = JSON.parse(text); } });
   assert.deepEqual(answer.body.browsers.map(item => [item.id, item.store, item.inProfile]), [
     ['edge', edgeUrl, { installed: true, enabled: true }],
     ['chrome', null, { installed: false, enabled: false }],
@@ -526,7 +526,7 @@ try {
   const installInfo = async stores => {
     const route = createBrowserExtensionHandler({ allowed: () => true, stateFile, localAppData, hostName, browsers: () => ['edge', 'chrome'], stores });
     let entries;
-    await route({ method: 'GET', headers: { 'x-wcu-request': '1' } }, { writeHead() {}, end(body) { entries = JSON.parse(body).browsers; } });
+    await route({ method: 'GET', headers: { 'x-dshcw-request': '1' } }, { writeHead() {}, end(body) { entries = JSON.parse(body).browsers; } });
     return entries.map(({ id, store, otherStore }) => [id, store, Boolean(otherStore)]);
   };
   assert.deepEqual(await installInfo(draftStores), [['edge', null, false], ['chrome', null, false], ['firefox', null, false]]);
@@ -546,9 +546,9 @@ try {
     setup: async () => { storeActions.push('setup'); },
     openStore: async (browser, url) => { storeActions.push([browser, url]); },
   });
-  const requestOpen = async (method, query, headers = { 'x-wcu-request': '1' }) => {
+  const requestOpen = async (method, query, headers = { 'x-dshcw-request': '1' }) => {
     let result;
-    await openRoute({ method, url: '/dsh-computer-use-win/api/browser-extension?' + query, headers },
+    await openRoute({ method, url: '/dsh-control-windows/api/browser-extension?' + query, headers },
       { writeHead(status) { result = status; }, end() {} });
     return result;
   };
@@ -563,15 +563,15 @@ try {
   assert.deepEqual(await installInfo({ ...publicStores, edge: stores.edge }), [['edge', edgeUrl, false], ['chrome', chromeUrl, false], ['firefox', null, false]]);
   const bothStoresRoute = createBrowserExtensionHandler({ allowed: () => true, stateFile, localAppData, hostName, browsers: () => ['edge', 'chrome'], stores: { ...publicStores, edge: stores.edge } });
   let bothZh, bothEn;
-  await bothStoresRoute({ method: 'GET', url: '/dsh-computer-use-win/api/browser-extension?hl=zh-CN', headers: { 'x-wcu-request': '1' } }, { writeHead() {}, end(body) { bothZh = JSON.parse(body).browsers; } });
-  await bothStoresRoute({ method: 'GET', url: '/dsh-computer-use-win/api/browser-extension?hl=en', headers: { 'x-wcu-request': '1' } }, { writeHead() {}, end(body) { bothEn = JSON.parse(body).browsers; } });
+  await bothStoresRoute({ method: 'GET', url: '/dsh-control-windows/api/browser-extension?hl=zh-CN', headers: { 'x-dshcw-request': '1' } }, { writeHead() {}, end(body) { bothZh = JSON.parse(body).browsers; } });
+  await bothStoresRoute({ method: 'GET', url: '/dsh-control-windows/api/browser-extension?hl=en', headers: { 'x-dshcw-request': '1' } }, { writeHead() {}, end(body) { bothEn = JSON.parse(body).browsers; } });
   assert.deepEqual(bothZh.map(b => [b.id, b.store, b.altStore ?? null]), [['edge', edgeUrl + '?hl=zh-CN', chromeUrl + '?hl=zh-CN'], ['chrome', chromeUrl + '?hl=zh-CN', null], ['firefox', null, null]]);
   assert.deepEqual(bothEn.map(b => [b.id, b.store, b.altStore ?? null]), [['edge', edgeUrl + '?hl=en', chromeUrl + '?hl=en'], ['chrome', chromeUrl + '?hl=en', null], ['firefox', null, null]]);
   // Issue #159: settings card discovery follows extensionBrowsersFor(settings),
   // exposing official store link for custom-path Chrome while keeping openStore
   // strictly gated to standard install roots (launchableBrowsers).
   {
-    const customOnlyData = mkdtempSync(path.join(os.tmpdir(), 'wcu-extension-159-route-'));
+    const customOnlyData = mkdtempSync(path.join(os.tmpdir(), 'dshcw-extension-159-route-'));
     const customStateFile = path.join(customOnlyData, 'browser-extension.json');
     let currentSettings = { browserApp: 'custom', browserPath: customChrome };
     let currentEnv = {};
@@ -588,14 +588,14 @@ try {
       setup: async () => { customSetupCalls++; return { registrations: { chrome: 'added', edge: 'added' } }; },
       openStore: async (browser, url) => { customOpenCalls.push([browser, url]); },
     });
-    const ask159 = async (method, url = '/dsh-computer-use-win/api/browser-extension') => {
+    const ask159 = async (method, url = '/dsh-control-windows/api/browser-extension') => {
       const reply = {};
-      await customRoute({ method, url, headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' } },
+      await customRoute({ method, url, headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' } },
         { writeHead: status => { reply.status = status; }, end: text => { reply.body = JSON.parse(text); } });
       return reply;
     };
     try {
-      const firstOnly = await ask159('GET', '/dsh-computer-use-win/api/browser-extension?hl=zh-CN');
+      const firstOnly = await ask159('GET', '/dsh-control-windows/api/browser-extension?hl=zh-CN');
       assert.equal(firstOnly.status, 200);
       assert.deepEqual(
         firstOnly.body.browsers.map(b => [b.id, b.installed, b.canOpenStore, Boolean(b.customPath), b.store]),
@@ -606,7 +606,7 @@ try {
         ],
         'Custom-path-only Chrome with zero seen/live history still surfaces official store URL and customPath flag'
       );
-      const blockedOpen = await ask159('POST', '/dsh-computer-use-win/api/browser-extension?openStore=chrome&hl=zh-CN');
+      const blockedOpen = await ask159('POST', '/dsh-control-windows/api/browser-extension?openStore=chrome&hl=zh-CN');
       assert.equal(blockedOpen.status, 404, 'openStore must refuse custom-path-only Chrome and never spawn browserPath');
       assert.equal(customSetupCalls, 0);
       assert.deepEqual(customOpenCalls, []);
@@ -626,7 +626,7 @@ try {
       // Standard Edge + custom Chrome coexist: Edge can launch store, custom Chrome cannot.
       currentEnv = { ProgramFiles: programs };
       currentSettings = { browserApp: 'custom', browserPath: customChrome };
-      const mixed = await ask159('GET', '/dsh-computer-use-win/api/browser-extension?hl=en');
+      const mixed = await ask159('GET', '/dsh-control-windows/api/browser-extension?hl=en');
       assert.deepEqual(
         mixed.body.browsers.map(b => [b.id, b.installed, b.canOpenStore, Boolean(b.customPath), b.store]),
         [
@@ -635,9 +635,9 @@ try {
           ['firefox', false, false, false, null],
         ]
       );
-      assert.equal((await ask159('POST', '/dsh-computer-use-win/api/browser-extension?openStore=edge&hl=en')).status, 200);
+      assert.equal((await ask159('POST', '/dsh-control-windows/api/browser-extension?openStore=edge&hl=en')).status, 200);
       assert.deepEqual(customOpenCalls, [['edge', edgeUrl + '?hl=en']]);
-      assert.equal((await ask159('POST', '/dsh-computer-use-win/api/browser-extension?openStore=chrome&hl=en')).status, 404);
+      assert.equal((await ask159('POST', '/dsh-control-windows/api/browser-extension?openStore=chrome&hl=en')).status, 404);
       assert.equal(customOpenCalls.length, 1, 'Custom-path Chrome must still never trigger openStore');
 
       // After connecting from custom-path Chrome, GET reflects connected: true.
@@ -655,10 +655,10 @@ try {
   // (without scanning profiles for absent browsers); Brave and Chromium append
   // only when installed, previously seen, or currently connected.
   {
-    const pinnedData = mkdtempSync(path.join(os.tmpdir(), 'wcu-extension-pinned-'));
+    const pinnedData = mkdtempSync(path.join(os.tmpdir(), 'dshcw-extension-pinned-'));
     const pinnedStateFile = path.join(pinnedData, 'browser-extension.json');
-    const pinnedHostDir = path.join(pinnedData, 'dsh-computer-use-win', 'browser-host');
-    const pinnedFxExtDir = path.join(pinnedData, 'dsh-computer-use-win', 'browser-extension-firefox');
+    const pinnedHostDir = path.join(pinnedData, 'dsh-control-windows', 'browser-host');
+    const pinnedFxExtDir = path.join(pinnedData, 'dsh-control-windows', 'browser-extension-firefox');
     mkdirSync(pinnedHostDir, { recursive: true });
     mkdirSync(pinnedFxExtDir, { recursive: true });
     writeFileSync(path.join(pinnedFxExtDir, 'manifest.json'), JSON.stringify({ version: '0.2.0' }));
@@ -685,10 +685,10 @@ try {
         return { profiles: 1, installed: false, enabled: false };
       },
     });
-    const askPinned = async (url = '/dsh-computer-use-win/api/browser-extension?hl=zh-CN') => {
+    const askPinned = async (url = '/dsh-control-windows/api/browser-extension?hl=zh-CN') => {
       const reply = {};
       await pinnedRoute(
-        { method: 'GET', url, headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' } },
+        { method: 'GET', url, headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' } },
         { writeHead: status => { reply.status = status; }, end: text => { reply.body = JSON.parse(text); } },
       );
       return reply;
@@ -796,7 +796,7 @@ try {
       mockPinnedRegMap.set(`hkcu\\software\\google\\chrome\\nativemessaginghosts\\${pinnedHostName}`.toLowerCase(), manifestPath);
       const braveOnlyReply = {};
       await pinnedRoute(
-        { method: 'POST', url: '/dsh-computer-use-win/api/browser-extension', headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' } },
+        { method: 'POST', url: '/dsh-control-windows/api/browser-extension', headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' } },
         { writeHead: status => { braveOnlyReply.status = status; }, end: text => { braveOnlyReply.body = JSON.parse(text); } },
       );
       assert.deepEqual(
@@ -841,7 +841,7 @@ try {
   // or expanding openBrowserStore() / launchableBrowsers.
   {
     const realTmp = realpathSync.native(os.tmpdir());
-    const fx246Root = mkdtempSync(path.join(realTmp, 'wcu-fx246-'));
+    const fx246Root = mkdtempSync(path.join(realTmp, 'dshcw-fx246-'));
     const fxDrive = fx246Root[0].toUpperCase();
     const otherDrive = fxDrive === 'Z' ? 'Y' : 'Z';
     const makeFxInstall = (subDir, { iniSubdir = false, iniContent = '[App]\nVendor=Mozilla\nName=Firefox\nID={ec8030f7-c20a-464f-9b0e-13a3a9e97384}\n' } = {}) => {
@@ -899,23 +899,23 @@ try {
         // where Software\Mozilla\Mozilla Firefox throws UnauthorizedAccessException while Uninstall
         // holds a Chinese InstallLocation (zero real Windows registry reads or writes).
         const rawScript = Function(`return (${scriptMatch[1]});`)();
-        const stubbedScript = rawScript.replaceAll('[Microsoft.Win32.RegistryKey]', '[WcuTestFakeRegKey]');
+        const stubbedScript = rawScript.replaceAll('[Microsoft.Win32.RegistryKey]', '[DshcwTestFakeRegKey]');
         const psHarness = [
           'Add-Type -TypeDefinition @"',
           'using System;',
           'using Microsoft.Win32;',
-          'public class WcuTestFakeRegKey : IDisposable {',
+          'public class DshcwTestFakeRegKey : IDisposable {',
           '  private readonly string _path;',
           '  public static string UninstallDir = "";',
-          '  public WcuTestFakeRegKey(string p) { _path = p; }',
-          '  public static WcuTestFakeRegKey OpenBaseKey(RegistryHive h, RegistryView v) {',
-          '    return new WcuTestFakeRegKey(h.ToString() + ":" + v.ToString());',
+          '  public DshcwTestFakeRegKey(string p) { _path = p; }',
+          '  public static DshcwTestFakeRegKey OpenBaseKey(RegistryHive h, RegistryView v) {',
+          '    return new DshcwTestFakeRegKey(h.ToString() + ":" + v.ToString());',
           '  }',
-          '  public WcuTestFakeRegKey OpenSubKey(string name, bool writable) {',
+          '  public DshcwTestFakeRegKey OpenSubKey(string name, bool writable) {',
           '    if (name == @"Software\\Mozilla\\Mozilla Firefox") throw new UnauthorizedAccessException("blocked");',
-          '    if (name == @"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall") return new WcuTestFakeRegKey("UNINST");',
+          '    if (name == @"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall") return new DshcwTestFakeRegKey("UNINST");',
           '    if (_path == "UNINST" && name == "Mozilla Firefox Bad (x64)") throw new UnauthorizedAccessException("subkey blocked");',
-          '    if (_path == "UNINST" && name == "Mozilla Firefox 162.0.2 (x64 zh-CN)") return new WcuTestFakeRegKey("FX_OK");',
+          '    if (_path == "UNINST" && name == "Mozilla Firefox 162.0.2 (x64 zh-CN)") return new DshcwTestFakeRegKey("FX_OK");',
           '    return null;',
           '  }',
           '  public string[] GetSubKeyNames() {',
@@ -930,14 +930,14 @@ try {
           '  public void Dispose() {}',
           '}',
           '"@',
-          '[WcuTestFakeRegKey]::UninstallDir = $env:WCU_TEST_FX_ZH_DIR',
+          '[DshcwTestFakeRegKey]::UninstallDir = $env:DSHCW_TEST_FX_ZH_DIR',
           stubbedScript,
         ].join('\n');
         const psRun = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psHarness], {
           encoding: 'utf8',
           windowsHide: true,
           timeout: 15000,
-          env: { ...process.env, WCU_TEST_FX_ZH_DIR: fxZh.dir },
+          env: { ...process.env, DSHCW_TEST_FX_ZH_DIR: fxZh.dir },
         });
         assert.equal(psRun.status, 0, `Fault-injected query script must exit 0: ${psRun.stderr}`);
         const parsedStub = JSON.parse(psRun.stdout.replace(/^\uFEFF/, '').trim());
@@ -953,16 +953,16 @@ try {
           'Add-Type -TypeDefinition @"',
           'using System;',
           'using Microsoft.Win32;',
-          'public class WcuTestFakeRegKey : IDisposable {',
+          'public class DshcwTestFakeRegKey : IDisposable {',
           '  private readonly string _path;',
           '  public static string SingleExe = "";',
-          '  public WcuTestFakeRegKey(string p) { _path = p; }',
-          '  public static WcuTestFakeRegKey OpenBaseKey(RegistryHive h, RegistryView v) {',
-          '    return new WcuTestFakeRegKey(h.ToString() + ":" + v.ToString());',
+          '  public DshcwTestFakeRegKey(string p) { _path = p; }',
+          '  public static DshcwTestFakeRegKey OpenBaseKey(RegistryHive h, RegistryView v) {',
+          '    return new DshcwTestFakeRegKey(h.ToString() + ":" + v.ToString());',
           '  }',
-          '  public WcuTestFakeRegKey OpenSubKey(string name, bool writable) {',
-          '    if (name == @"Software\\Mozilla\\Mozilla Firefox") return new WcuTestFakeRegKey("MOZ");',
-          '    if (_path == "MOZ" && name == @"162.0.2 (x64 zh-CN)\\Main") return new WcuTestFakeRegKey("MAIN");',
+          '  public DshcwTestFakeRegKey OpenSubKey(string name, bool writable) {',
+          '    if (name == @"Software\\Mozilla\\Mozilla Firefox") return new DshcwTestFakeRegKey("MOZ");',
+          '    if (_path == "MOZ" && name == @"162.0.2 (x64 zh-CN)\\Main") return new DshcwTestFakeRegKey("MAIN");',
           '    return null;',
           '  }',
           '  public string[] GetSubKeyNames() {',
@@ -977,14 +977,14 @@ try {
           '  public void Dispose() {}',
           '}',
           '"@',
-          '[WcuTestFakeRegKey]::SingleExe = $env:WCU_TEST_FX_SINGLE_EXE',
+          '[DshcwTestFakeRegKey]::SingleExe = $env:DSHCW_TEST_FX_SINGLE_EXE',
           stubbedScript,
         ].join('\n');
         const singleRun = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', singleSubkeyHarness], {
           encoding: 'utf8',
           windowsHide: true,
           timeout: 15000,
-          env: { ...process.env, WCU_TEST_FX_SINGLE_EXE: fxMain.exe },
+          env: { ...process.env, DSHCW_TEST_FX_SINGLE_EXE: fxMain.exe },
         });
         assert.equal(singleRun.status, 0, `Single-subkey query script must exit 0: ${singleRun.stderr}`);
         const parsedSingle = JSON.parse(singleRun.stdout.replace(/^\uFEFF/, '').trim());
@@ -1044,7 +1044,7 @@ try {
 
       // 4) Zero-subprocess fast paths (standard Firefox present, WSL, non-win32),
       //    short TTL negative cache, concurrent coalescing, and fresh refresh superseding stale in-flight.
-      const stdFxPrograms = mkdtempSync(path.join(realTmp, 'wcu-fx246-std-'));
+      const stdFxPrograms = mkdtempSync(path.join(realTmp, 'dshcw-fx246-std-'));
       mkdirSync(path.join(stdFxPrograms, 'Mozilla Firefox'), { recursive: true });
       writeFileSync(path.join(stdFxPrograms, 'Mozilla Firefox', 'firefox.exe'), '');
       let queryCalls = 0;
@@ -1131,7 +1131,7 @@ try {
       //    b) Firefox-only non-default: installed=true, canOpenStore=false, POST ?openStore=firefox -> 404.
       //    c) Mixed registry Firefox + real custom Brave/Chrome: real custom browser gets customPath=true
       //       and registry Firefox does NOT steal customPath priority (client/src/main.js:6396).
-      const route246Data = mkdtempSync(path.join(realTmp, 'wcu-fx246-route-'));
+      const route246Data = mkdtempSync(path.join(realTmp, 'dshcw-fx246-route-'));
       const route246State = path.join(route246Data, 'browser-extension.json');
       const customBrave246Dir = path.join(fx246Root, 'CustomBrave');
       mkdirSync(path.join(customBrave246Dir, '134.0.0.1'), { recursive: true });
@@ -1165,9 +1165,9 @@ try {
         },
         openStore: async (browser, url) => { routeOpenCalls.push([browser, url]); },
       });
-      const ask246 = async (method, url = '/dsh-computer-use-win/api/browser-extension?hl=zh-CN') => {
+      const ask246 = async (method, url = '/dsh-control-windows/api/browser-extension?hl=zh-CN') => {
         const reply = {};
-        await route246({ method, url, headers: { host: '127.0.0.1:7000', 'x-wcu-request': '1' } },
+        await route246({ method, url, headers: { host: '127.0.0.1:7000', 'x-dshcw-request': '1' } },
           { writeHead: status => { reply.status = status; }, end: text => { reply.body = JSON.parse(text); } });
         return reply;
       };
@@ -1185,12 +1185,12 @@ try {
         assert.equal(Boolean(fxEntry.customPath), false, 'Registry-only Firefox must not set customPath');
         assert.equal(fxEntry.store, 'https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/');
 
-        const forgedFxOpen = await ask246('POST', '/dsh-computer-use-win/api/browser-extension?openStore=firefox&hl=zh-CN');
+        const forgedFxOpen = await ask246('POST', '/dsh-control-windows/api/browser-extension?openStore=firefox&hl=zh-CN');
         assert.equal(forgedFxOpen.status, 404, 'Forged openStore=firefox must return 404');
         assert.equal(routeSetupCalls, 0, 'Rejected openStore=firefox must not call setup');
         assert.deepEqual(routeOpenCalls, [], 'Rejected openStore=firefox must not spawn browser');
 
-        const edgeOpen = await ask246('POST', '/dsh-computer-use-win/api/browser-extension?openStore=edge&hl=zh-CN');
+        const edgeOpen = await ask246('POST', '/dsh-control-windows/api/browser-extension?openStore=edge&hl=zh-CN');
         assert.equal(edgeOpen.status, 200, 'Standard Edge openStore stays unaffected');
         assert.equal(routeSetupCalls, 1);
         assert.equal(routeOpenCalls.length, 1);
@@ -1208,7 +1208,7 @@ try {
             ['firefox', true, false, false],
           ],
         );
-        const blockedFxOnly = await ask246('POST', '/dsh-computer-use-win/api/browser-extension?openStore=firefox&hl=zh-CN');
+        const blockedFxOnly = await ask246('POST', '/dsh-control-windows/api/browser-extension?openStore=firefox&hl=zh-CN');
         assert.equal(blockedFxOnly.status, 404);
         assert.equal(routeSetupCalls, 1);
         assert.equal(routeOpenCalls.length, 1);
@@ -1248,8 +1248,8 @@ try {
     }
   }
   const off = createBrowserExtensionHandler({ allowed: () => false, localAppData });
-  const closed = {}; await off({ method: 'GET', headers: { 'x-wcu-request': '1' } }, { writeHead: status => { closed.status = status; }, end: text => { closed.body = JSON.parse(text); } });
-  assert.deepEqual(closed.body, { ok: true, available: false, profileFolder: process.env.WCU_BROWSER_PROFILE || path.join(localAppData, 'dsh-computer-use-win', 'agent-browser'), browsers: [] });
+  const closed = {}; await off({ method: 'GET', headers: { 'x-dshcw-request': '1' } }, { writeHead: status => { closed.status = status; }, end: text => { closed.body = JSON.parse(text); } });
+  assert.deepEqual(closed.body, { ok: true, available: false, profileFolder: process.env.DSHCW_BROWSER_PROFILE || path.join(localAppData, 'dsh-control-windows', 'agent-browser'), browsers: [] });
   const removed = await uninstallExtensionHost({ localAppData, hostName });
   assert.deepEqual(removed, { chrome: true, edge: true, brave: true, chromium: true, firefox: true });
   for (const browser of all) assert.equal(value(browser), undefined);
