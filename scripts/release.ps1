@@ -51,7 +51,8 @@ try {
         throw ("Cannot verify version availability: " + ($viewOut -join "`n"))
     }
 
-    Invoke-GitChecked -GitArgs @('fetch', 'github', 'gitee') -Failure 'git fetch failed.'
+    Invoke-GitChecked -GitArgs @('fetch', 'github') -Failure 'git fetch github failed.'
+    Invoke-GitChecked -GitArgs @('fetch', 'gitee') -Failure 'git fetch gitee failed.'
     foreach ($remote in @('github', 'gitee')) {
         $counts = ((& git rev-list --left-right --count "HEAD...$remote/$Branch") -join '').Trim() -split '\s+'
         if ($LASTEXITCODE -ne 0 -or $counts.Count -ne 2 -or $counts[0] -ne '0' -or $counts[1] -ne '0') {
