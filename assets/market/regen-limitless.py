@@ -14,7 +14,7 @@ def build_symbol():
         d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=255)
     # Two round holes r=8.0 at the same centers
     for cx in (30.5*k, 59.5*k):
-        cy, r = 37*k, 8.0*k
+        cy, r = 37*k, 15.2*k
         d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=0)
     return m
 
