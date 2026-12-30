@@ -10,10 +10,11 @@
   - `dsh-control-windows`：中文「Windows 电脑操控」／英文「Windows computer control」
 - 作者展示名统一为 Niko（npm 包作者字段保留账号标识 `axns6666`）。
 
-## Logo 统一规范
+## Logo 统一规范（LIMITLESS 产品线）
 
-- 母版：`assets/market/icon.svg`（90×90 视图，圆角矩形 `rx=20`）。
-- 底色：DSH 蓝渐变 `#5a8cf5 → #2b55c4`，与 DSH 桌面端一致。
-- 主体：白色显示器轮廓 + 白色指针（桌面/浏览器操控语义），描边 `#173f94`。
-- 产品线标记：底部深蓝胶囊 `#173f94` + 白色「DSH」字样，表明同属 DSH 插件系列；同产品线其他插件可沿用同一胶囊与底色，仅替换中央主体图形。
-- 衍生尺寸：`assets/market/icon-180.png`（插件市场/卡片）、`extension/icons/icon-{16,32,48,128}.png`（浏览器扩展），均由 `node assets/market/render-icon.mjs` 从母版渲染，禁止单独手改某一尺寸造成漂移。
+- 展示名沿用「领域 + 能力」结构（如「Windows 电脑操控 / Windows computer control」），与「Multica 智能体协作」并列；产品线视觉品牌为 **LIMITLESS**。
+- 母版：`assets/market/icon.svg`（完整版，90×90 视图，圆角矩形 `rx=20`）与 `assets/market/icon-small.svg`（16/32/48 小尺寸简化版）。
+- 底色：深炭灰渐变 `#3b3b42 → #151518` + 中心柔光，参考用户提供的 LIMITLESS 视觉稿。
+- 主体：白色无限编织双环（两条 28 股弧线交织，`#eef0f4`、透明度 `.72`），下方字母间距 `2.4` 的「LIMITLESS」字标。
+- 小尺寸规则：16/32/48 使用简化粗线双环，避免细密编织糊成一团；128 与 180 使用完整母版。
+- 衍生尺寸：`assets/market/icon-180.png`（插件市场/卡片）、`extension/icons/icon-{16,32,48,128}.png`（浏览器扩展），均由 `node assets/market/render-icon.mjs` 从母版渲染，母版由 `node assets/market/generate-icon.mjs` 生成，禁止单独手改某一尺寸造成漂移。

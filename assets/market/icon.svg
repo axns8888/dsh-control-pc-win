@@ -1,11 +1,69 @@
 <svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a8cf5"/><stop offset="1" stop-color="#2b55c4"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#3b3b42"/><stop offset="1" stop-color="#151518"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55"><stop offset="0" stop-color="#ffffff" stop-opacity=".10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="90" height="90" rx="20" fill="url(#bg)"/>
-  <rect x="17" y="18" width="56" height="42" rx="6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3.2"/>
-  <path d="M17 26h56" stroke="#fff" stroke-opacity=".55" stroke-width="3.2"/>
-  <path d="M39 30v36.4l9.2-8.8 6.4 14 6.4-2.8-6.2-13.6h13z" fill="#fff" stroke="#173f94" stroke-width="2.6" stroke-linejoin="round"/>
-  <rect x="22" y="68" width="46" height="14" rx="7" fill="#173f94" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>
-  <text x="45" y="78" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1.6" fill="#fff">DSH</text>
+  <rect width="90" height="90" rx="20" fill="url(#glow)"/>
+  <g>
+  <path d="M36.80 36.00 Q42.26 39.10 45.77 45.67" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M36.63 37.51 Q41.27 41.75 43.22 48.94" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M36.13 38.95 Q39.71 44.11 40.01 51.56" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M35.32 40.24 Q37.66 46.07 36.30 53.39" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M34.24 41.32 Q35.22 47.52 32.27 54.36" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M32.95 42.13 Q32.53 48.39 28.13 54.41" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M31.51 42.63 Q29.71 48.65 24.08 53.53" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M30.00 42.80 Q26.90 48.26 20.33 51.77" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M28.49 42.63 Q24.25 47.27 17.06 49.22" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M27.05 42.13 Q21.89 45.71 14.44 46.01" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M25.76 41.32 Q19.93 43.66 12.61 42.30" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M24.68 40.24 Q18.48 41.22 11.64 38.27" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M23.87 38.95 Q17.61 38.53 11.59 34.13" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M23.37 37.51 Q17.35 35.71 12.47 30.08" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M23.20 36.00 Q17.74 32.90 14.23 26.33" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M23.37 34.49 Q18.73 30.25 16.78 23.06" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M23.87 33.05 Q20.29 27.89 19.99 20.44" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M24.68 31.76 Q22.34 25.93 23.70 18.61" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M25.76 30.68 Q24.78 24.48 27.73 17.64" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M27.05 29.87 Q27.47 23.61 31.87 17.59" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M28.49 29.37 Q30.29 23.35 35.92 18.47" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M30.00 29.20 Q33.10 23.74 39.67 20.23" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M31.51 29.37 Q35.75 24.73 42.94 22.78" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M32.95 29.87 Q38.11 26.29 45.56 25.99" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M34.24 30.68 Q40.07 28.34 47.39 29.70" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M35.32 31.76 Q41.52 30.78 48.36 33.73" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M36.13 33.05 Q42.39 33.47 48.41 37.87" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M36.63 34.49 Q42.65 36.29 47.53 41.92" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <circle cx="30" cy="36" r="6.8" fill="#1b1b1f" stroke="#eef0f4" stroke-opacity=".45" stroke-width=".9"/>
+  <path d="M66.80 36.00 Q72.26 32.90 75.77 26.33" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M66.63 37.51 Q72.65 35.71 77.53 30.08" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M66.13 38.95 Q72.39 38.53 78.41 34.13" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M65.32 40.24 Q71.52 41.22 78.36 38.27" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M64.24 41.32 Q70.07 43.66 77.39 42.30" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M62.95 42.13 Q68.11 45.71 75.56 46.01" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M61.51 42.63 Q65.75 47.27 72.94 49.22" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M60.00 42.80 Q63.10 48.26 69.67 51.77" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M58.49 42.63 Q60.29 48.65 65.92 53.53" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M57.05 42.13 Q57.47 48.39 61.87 54.41" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M55.76 41.32 Q54.78 47.52 57.73 54.36" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M54.68 40.24 Q52.34 46.07 53.70 53.39" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M53.87 38.95 Q50.29 44.11 49.99 51.56" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M53.37 37.51 Q48.73 41.75 46.78 48.94" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M53.20 36.00 Q47.74 39.10 44.23 45.67" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M53.37 34.49 Q47.35 36.29 42.47 41.92" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M53.87 33.05 Q47.61 33.47 41.59 37.87" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M54.68 31.76 Q48.48 30.78 41.64 33.73" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M55.76 30.68 Q49.93 28.34 42.61 29.70" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M57.05 29.87 Q51.89 26.29 44.44 25.99" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M58.49 29.37 Q54.25 24.73 47.06 22.78" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M60.00 29.20 Q56.90 23.74 50.33 20.23" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M61.51 29.37 Q59.71 23.35 54.08 18.47" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M62.95 29.87 Q62.53 23.61 58.13 17.59" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M64.24 30.68 Q65.22 24.48 62.27 17.64" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M65.32 31.76 Q67.66 25.93 66.30 18.61" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M66.13 33.05 Q69.71 27.89 70.01 20.44" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <path d="M66.63 34.49 Q71.27 30.25 73.22 23.06" fill="none" stroke="#eef0f4" stroke-opacity=".72" stroke-width=".82"/>
+  <circle cx="60" cy="36" r="6.8" fill="#1b1b1f" stroke="#eef0f4" stroke-opacity=".45" stroke-width=".9"/>
+  </g>
+  <text x="45" y="73" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="7.2" font-weight="300" letter-spacing="2.4" fill="#e8e8ec">LIMITLESS</text>
 </svg>

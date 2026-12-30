@@ -30,7 +30,8 @@ function shot(page, size, output, scale = 1) {
 
 try {
   shot('icon.html', 90, path.join(here, 'icon-180.png'), 2);
-  for (const size of [16, 32, 48, 128]) shot('icon.svg', size, path.join(repo, 'extension', 'icons', `icon-${size}.png`));
+  for (const size of [16, 32, 48]) shot('icon-small.html', size, path.join(repo, 'extension', 'icons', `icon-${size}.png`));
+  shot('icon.html', 128, path.join(repo, 'extension', 'icons', 'icon-128.png'));
 } finally {
   rmSync(profile, { recursive: true, force: true });
 }
