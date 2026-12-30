@@ -12,12 +12,14 @@
 | 已完结 Timeline | `tree-8bd1d88c4e314e65`（双仓库与分支约定初始化） |
 | 当前开发主线 | `tc-1.0`（上游基线 `base-1.0` 跟踪 `github/main`；历史分支 `main` 跟踪 `gitee/main`） |
 | 基线提交与标签 | `a40e1f0`；本地无标签；上游最新标签 `v0.7.3` |
-| 当前二开提交 | `tc-1.0` 的 HEAD（首个二开提交，482 文件；工作区干净，未推送） |
+| 当前二开提交 | `tc-1.0` 的 HEAD（共 2 个提交：品牌重塑 + 自有扩展身份；工作区干净，未推送） |
 | 上游派生来源 | `Yu-tao-Li/dsh-computer-use-win` |
 | 最终仓库名与包名 | `dsh-control-windows`（本地目录仍为 `D:\Coding\Axns6666\dsh-control-pc-win`） |
 | 本地远端现状 | `github` → `https://github.com/axns8888/dsh-control-windows.git`；`gitee` → `https://gitee.com/axns6666/dsh-control-windows.git`（用户已改名，本地地址已同步并 fetch 验证通过） |
 
-**工作区状态**：干净。视口能力（`mcp/browser-viewport.mjs` 等）与本权威文档均已纳入 `tc-1.0` 的首个二开提交。
+**工作区状态**：干净；视口能力、品牌重塑与自有扩展身份均已提交在 `tc-1.0`。
+
+**扩展私钥位置**：`C:\Users\nikos\.dsh\dsh-control-windows-extension-private.pem`（仓库外保存，勿提交；用于在保持同一扩展标识的前提下后续更新）。
 
 ## 二、目标与范围
 
@@ -37,7 +39,8 @@
 | 界面显示名 `CUWin` / `cuwin` | `dsh-control-windows`（中文界面「电脑操控插件」） | 已裁决 |
 | 数据目录 `dsh-computer-use-win/experience`、`.../test-cases` | `dsh-control-windows/experience`、`dsh-control-windows/test-cases`（不留兼容） | 已裁决 |
 | HTTP 路由前缀 `/dsh-computer-use-win/api/` | `/dsh-control-windows/api/` | 已裁决 |
-| 原生消息宿主与 `com.dsh.computer_use` | `com.dsh.control_windows.dshcw` 与 `com.dsh.control_windows`（全部重建） | 已裁决，商店新扩展 ID 由用户上架后回填 |
+| 原生消息宿主与 `com.dsh.computer_use` | `com.dsh.control_windows.dshcw` 与 `com.dsh.control_windows`（全部重建，白名单按自有扩展标识生成） | 已完成 |
+| 浏览器扩展身份 | 自有 RSA 密钥生成的新标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）、`dsh-control-windows@local`（Firefox）；不沿用上游商店标识，不上架商店，仅开发者模式本地加载 | 已裁决 |
 | 上游历史 Issue/PR 链接与致谢、许可证声明 | **保留原链接与署名**，不改写历史事实 | 固定 |
 | 本地远端地址 | 已同步为 `dsh-control-windows` 两条地址 | 已完成 |
 | 工作区视口改动 | 纳入二开首个提交 | 已裁决 |
@@ -100,12 +103,12 @@
 - **已做**：双远端与 `base-1.0` / `tc-1.0` 分支初始化；规模盘点与多级工作分解结构建立；六项命名裁决与仓库名确认；映射表落地。
 - **已做（P0～P3）**：全仓改名最终定案为 `dsh-control-windows` / `dshcw`，完成四轮替换（446 + 48 + 54 + 460 个文件）、6 个物理文件重命名；包身份与版本为 `dsh-control-windows@0.1.0`、适配器 `mcp-dsh-control-windows`、工具前缀 `dsh_control_windows_*`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；客户端与原生组件已重建，工具上下文统计已刷新。
 - **验证结果**：`check:pack`、`selftest`、`mcp-test`、`profile-resolution` 与 12 项品牌相关契约测试全部通过（`ui-copy`、`diagnostics`、`browser-policy`、`browser-firefox-extension`、`catalog-contract`、`settings-schema`、`settings-matrix`、`data-dirs-contract`、`data-paths`、`source-encoding`、`protocol-validation`、`schema-compatibility`）；完整套件剩余失败均为环境问题（Electron 二进制下载中断、Node 26 权限模型变化、私有测试站不可用），非改名引起。
-- **已提交**：`tc-1.0` 首个二开提交（482 文件，含视口能力与本权威文档），工作区干净，尚未推送。
-- **未做（P4）**：隔离 DSH 配置实装验收；新商店扩展标识与官网地址待用户上架后回填；npm 可信发布配置、打标与推送尚未执行。
-- **要做**：实装验收 → 用户配置 npm 可信发布并授权 → 打标 `v0.1.0` 发布 → 同步 Gitee 并回填本文件状态。
+- **已提交（本次追加）**：扩展身份改为自有密钥与本地安装方案，标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），商店上架全部关闭，白名单、文档与测试已同步，打包与 10 项扩展/契约测试通过。
+- **未做（P4）**：隔离 DSH 配置实装验收；npm 可信发布配置、推送、打标与发布尚未执行；不上架浏览器商店，官网沿用上游历史链接仅作参考。
+- **要做**：推送 `tc-1.0` → 实装验收 → 用户配置 npm 可信发布并授权 → 打标 `v0.1.0` 发布 → 同步 Gitee 并回填本文件状态。
 - **禁区**：
   1. 裁决未确认前，不得执行全仓批量替换，不得推送或打标。
   2. 不得在 `base-1.0` 上做业务改写，不得向 `github` 强推，不得改写 `gitee` 历史。
-  3. 不得臆造浏览器商店扩展 ID（须由用户上架新条目后回填），不得抹除上游致谢与许可证声明。
+  3. 不得沿用上游商店扩展标识或私钥；不得抹除上游致谢与许可证声明；本地安装不依赖商店上架。
   4. npm 包名不得沿用 `dsh-computer-use-win`（上游占用）或已废弃的 `dsh-control-pc-win`。
   5. 用户未明确授权前不得执行 `npm publish` 或推送发版标签。

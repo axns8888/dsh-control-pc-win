@@ -71,11 +71,7 @@ const WORKFLOWS_ROUTE = '/dsh-control-windows/api/workflows';
 const RECIPES_ROUTE = '/dsh-control-windows/api/recipes';
 
 const HOST_NAME = 'com.dsh.control_windows';
-const DEFAULT_EXTENSION_IDS = Object.freeze([
-  'pjibdllmlcihclpkkdagglpoghdnhdoi',
-  'gkkafiaamdmjfffnegnineckhabkbmgp',
-  'jjoeekfcdjepbhjbkfaepdjoaihdnkga',
-]);
+const DEFAULT_EXTENSION_IDS = Object.freeze(['lmggmipojkcogaflkojmpciaacecdkfh']);
 const USER_HANDOFF_COMPLETED_RULE =
   'USER_HANDOFF_COMPLETED: The user completed the manual action. Do NOT replay the previous write action automatically. First run a read-only observation (snapshot / accessibility_tree / list_windows) to verify the current page/window state before deciding the next step.';
 const MANUAL_RESUME_PROMPT_ZH =

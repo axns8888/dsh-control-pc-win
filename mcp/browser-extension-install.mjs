@@ -19,18 +19,18 @@ import { IN_WSL } from './takeover.mjs';
 
 export const HOST_NAME = 'com.dsh.control_windows';
 // The unpacked development id (manifest key). Store listings add their ids.
-export const EXTENSION_IDS = ['pjibdllmlcihclpkkdagglpoghdnhdoi'];
+export const EXTENSION_IDS = ['lmggmipojkcogaflkojmpciaacecdkfh'];
 // AMO signed / temporary WebExtension ID for Firefox 0.2.0+.
-export const FIREFOX_EXTENSION_ID = 'computer-use-win@computeruse.win';
+export const FIREFOX_EXTENSION_ID = 'dsh-control-windows@local';
 export const FIREFOX_AMO_URLS = Object.freeze({
   'zh-CN': 'https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/',
   en: 'https://addons.mozilla.org/en-US/firefox/addon/computer-use-win/',
 });
 // A draft ID enables native messaging. Set listed only once the public page is live.
 export const EXTENSION_STORES = Object.freeze({
-  chrome: { id: 'gkkafiaamdmjfffnegnineckhabkbmgp', listed: true },
-  edge: { id: 'jjoeekfcdjepbhjbkfaepdjoaihdnkga', listed: true },
-  firefox: { id: FIREFOX_EXTENSION_ID, listed: true, url: FIREFOX_AMO_URLS.en, urls: FIREFOX_AMO_URLS },
+  chrome: { id: 'lmggmipojkcogaflkojmpciaacecdkfh', listed: false },
+  edge: { id: 'lmggmipojkcogaflkojmpciaacecdkfh', listed: false },
+  firefox: { id: FIREFOX_EXTENSION_ID, listed: false, url: FIREFOX_AMO_URLS.en, urls: FIREFOX_AMO_URLS },
 });
 const STORE_LOCALES = new Set(['zh-CN', 'en']);
 const AMO_LOCALES = Object.freeze({ 'zh-CN': 'zh-CN', en: 'en-US' });

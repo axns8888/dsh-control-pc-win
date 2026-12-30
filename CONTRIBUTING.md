@@ -39,7 +39,7 @@ node test/install-electron.mjs
 |---|---|
 | `mcp/` | Node 端核心：MCP 服务端（`server.mjs` / `dshcw-mcp`）、DeepSeek Harness 适配器（`dsh-plugin.mjs`）、工具目录（`catalog.mjs`）、安全策略（`policy.mjs`、`camel-taint.mjs`）、浏览器扩展 Broker（`extension-broker.mjs`）、Firefox 扩展通道（`browser-firefox-extension.mjs`）、连接体检（`doctor.mjs`）、本机 Web 设置页（`settings-web.mjs` / `dshcw-settings`）及引擎互斥（`session-tools.mjs`） |
 | `client/` | DeepSeek Harness 设置页与对话界面源码（`src/`）及严格对称的中英文词条（`strings/zh.json`、`strings/en.json`）；构建产物输出至 `mcp/client.js` |
-| `extension/`、`extension-firefox/`、`extension-host/` | Chrome / Edge（`extension/`）与 Firefox 142+（`extension-firefox/`，Gecko ID `computer-use-win@computeruse.win`）的 **dsh-control-windows 浏览器连接扩展**（MV3），以及 C# / Node 本机消息宿主 |
+| `extension/`、`extension-firefox/`、`extension-host/` | Chrome / Edge（`extension/`）与 Firefox 142+（`extension-firefox/`，Gecko ID `dsh-control-windows@local`）的 **dsh-control-windows 浏览器连接扩展**（MV3），以及 C# / Node 本机消息宿主 |
 | `bin/`、`harness/` | 按需执行的多客户端配置命令（`dshcw-install`）及 22 款 Windows AI 客户端接入定义 |
 | `scripts/` | Windows PowerShell UIA 桌面后端、原生 C# 辅助组件源码（`*.cs`）及预编译 DLL（`scripts/native/`）、提权命名管道最小权限脚本（`harden-named-pipe.ps1`）、虚拟机脚本与构建/打包校验脚本 |
 | `recipes/` | 内置纯声明式只读站点配方清单 |
@@ -160,7 +160,7 @@ npm test
   - 不得绕过 `Esc` / 停止信号、只读/禁用状态、隐私幕布、A/B 类门禁或命名管道最小用户权限约束；
   - 发送输入不代表业务动作成功，工具返回状态须依据实际观察与断言如实报告。
 - **命名、术语与双语一致**：
-  - 产品品牌统一写 **dsh-control-windows**（官网 `computeruse.win`），浏览器扩展全称写 **dsh-control-windows 浏览器连接扩展** / **dsh-control-windows Browser Connector**（Firefox Gecko ID 为 `computer-use-win@computeruse.win`）；
+  - 产品品牌统一写 **dsh-control-windows**（官网 `computeruse.win`），浏览器扩展全称写 **dsh-control-windows 浏览器连接扩展** / **dsh-control-windows Browser Connector**（Firefox Gecko ID 为 `dsh-control-windows@local`）；
   - 正文写全称 **DeepSeek Harness**，仅在引用 DeepSeek Harness 桌面端字面开关按钮时使用 **DshControlPcWin 插件** / **DshControlPcWin Plugin**，避免无必要缩写与旧混合大小写拼写；
   - 命令、协议与配置键（`/dshcw`、`mcp__dshcw__`、`desktopEngine: "dshcw"`、`DSHCW_*`）保持向后兼容；
   - 双语文档保持中文在前、英文在后（除 `README.en.md`），语言平实严谨，不堆砌宣传性套话。
@@ -227,7 +227,7 @@ node test/install-electron.mjs
 |---|---|
 | `mcp/` | Core Node implementation: MCP server (`server.mjs` / `dshcw-mcp`), DeepSeek Harness adapter (`dsh-plugin.mjs`), tool catalog (`catalog.mjs`), safety policy (`policy.mjs`, `camel-taint.mjs`), multi-client extension broker (`extension-broker.mjs`), Firefox WebExtension transport (`browser-firefox-extension.mjs`), Connection Doctor (`doctor.mjs`), local Web Settings UI (`settings-web.mjs` / `dshcw-settings`), and per-chat engine mutual exclusion (`session-tools.mjs`) |
 | `client/` | DeepSeek Harness Settings and conversation UI source (`src/`) plus symmetric Chinese/English locale files (`strings/zh.json`, `strings/en.json`); builds into `mcp/client.js` |
-| `extension/`, `extension-firefox/`, `extension-host/` | **dsh-control-windows Browser Connector** (Manifest V3) for Chrome / Edge (`extension/`) and Firefox 142+ (`extension-firefox/`, Gecko ID `computer-use-win@computeruse.win`), plus the C# and Node native messaging hosts |
+| `extension/`, `extension-firefox/`, `extension-host/` | **dsh-control-windows Browser Connector** (Manifest V3) for Chrome / Edge (`extension/`) and Firefox 142+ (`extension-firefox/`, Gecko ID `dsh-control-windows@local`), plus the C# and Node native messaging hosts |
 | `bin/`, `harness/` | Opt-in multi-client installer CLI (`dshcw-install`) and 22 Windows AI client presets |
 | `scripts/` | Windows PowerShell UIA desktop backend, native C# helper sources (`*.cs`) and precompiled DLLs (`scripts/native/`), elevated named-pipe minimal ACE script (`harden-named-pipe.ps1`), VM scripts, and build/package verification scripts |
 | `recipes/` | Built-in declarative read-only site recipe manifests |
@@ -348,7 +348,7 @@ See the [Wiki Reporting Issues guide](https://github.com/axns8888/dsh-control-wi
   - Never bypass `Esc` / stop signals, read-only or disabled states, Privacy Curtain, Class A/B risk gates, or least-privilege user-only named-pipe ACLs;
   - Sending input is not completion—tool results must reflect verified observations and assertions.
 - **Naming, terminology, and bilingual parity:**
-  - Use **dsh-control-windows** (`computeruse.win`) as the product brand and **dsh-control-windows Browser Connector** / **dsh-control-windows 浏览器连接扩展** for the browser extension (Firefox Gecko ID: `computer-use-win@computeruse.win`);
+  - Use **dsh-control-windows** (`computeruse.win`) as the product brand and **dsh-control-windows Browser Connector** / **dsh-control-windows 浏览器连接扩展** for the browser extension (Firefox Gecko ID: `dsh-control-windows@local`);
   - Write **DeepSeek Harness** in full in prose; reserve **DshControlPcWin Plugin** / **DshControlPcWin 插件** strictly for the literal DeepSeek Harness Desktop UI toggle, and avoid unnecessary abbreviations or legacy mixed-case spellings;
   - Keep CLI commands, protocol names, and config keys (`/dshcw`, `mcp__dshcw__`, `desktopEngine: "dshcw"`, `DSHCW_*`) backward-compatible;
   - Maintain bilingual documentation with Chinese first and English second (except `README.en.md`) in concise, factual engineering prose.

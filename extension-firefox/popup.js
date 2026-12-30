@@ -37,7 +37,7 @@ function ensureVisibleErrorEl() {
 }
 ensureVisibleErrorEl();
 // Edge can install extensions from either store. Only its own store ID needs 0.6.7.
-if (chrome.runtime.id === 'jjoeekfcdjepbhjbkfaepdjoaihdnkga') {
+if (chrome.runtime.id === 'lmggmipojkcogaflkojmpciaacecdkfh') {
   document.querySelector('[data-text="popup_companion_link"]').dataset.text = 'popup_companion_link_edge_store';
 }
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = text(node.dataset.text);
