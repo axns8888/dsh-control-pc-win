@@ -4,7 +4,7 @@
 
 > 状态说明：主线 Timeline 树 `tree-405c7ef453b1e898` 因会话中期工具不可用，节点状态停留在裁决阶段；**实际进度一律以本文档第五节为准**。
 
-> 操作偏好：文件与命令操作尽量使用 PowerShell 7（`C:\Program Files\PowerShell\7\pwsh.exe`）与绝对路径，并合并为尽量少的步骤；本项目文档的最新描述必须符合二开后的实际版本与口径，上游源项目内容可保留但须标明为历史，当前权威口径以本文档为准。仅 `scripts/build-native.ps1` 重建 .NET Framework 原生组件时例外，仍需系统 Windows PowerShell 5.1（预编译动态库已入库，常规发布无需重建）。
+> 操作偏好：文件与命令操作尽量使用 PowerShell 7（`pwsh.exe`）与绝对路径，并合并为尽量少的步骤；本项目文档的最新描述必须符合二开后的实际版本与口径，上游源项目内容可保留但须标明为历史，当前权威口径以本文档为准。仅 `scripts/build-native.ps1` 重建 .NET Framework 原生组件时例外，仍需系统 Windows PowerShell 5.1（预编译动态库已入库，常规发布无需重建）。
 
 ## 一、权威标识与当前状态
 

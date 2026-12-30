@@ -48,6 +48,7 @@ node scripts/deploy-viewport.cjs rollback --profile "$env:USERPROFILE\.dsh\profi
 
 - `node scripts/real-viewport-acceptance.cjs`：读取 Devflow 动态计划，驱动已安装 MCP 服务完成 3× 目标尺寸、动态改尺寸、不达标失败，并在 `dist/viewport/evidence/` 写入原始 PNG、JSONL 与 `summary.json`。
 - `node scripts/real-calibration-compat.cjs`：独立验收旧插件兼容校准流程（普通新建入口打开校准入口 → 点击按钮 → 子页回读实测），输出 `compat-calibration.json`。
+- `node scripts/real-devflow-handoff.cjs`：串联 Devflow `viewport.cjs plan` 的原生描述符、当前已安装插件的 `*_set_value` 与 `viewport.cjs verify` 的完整交接验收。
 - `node scripts/real-project-isolation.cjs`：两个项目不同配置 + `enabled=false` 的真实浏览器隔离验收。
 - `node scripts/real-window-reuse.cjs`：同尺寸窗口复用与不同尺寸独立窗口的真实浏览器验收。
 - 单元测试：`node --test test/browser-viewport.mjs`、`node --test tests/browser-viewport.test.cjs`、`git diff --check`。
