@@ -1,6 +1,6 @@
 {
   "name": "dsh-control-windows",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "接管 Windows 桌面与浏览器，提供界面树、截图、文字识别、网页操控与人工交接。",
   "type": "module",
   "bin": {
@@ -9,7 +9,9 @@
     "dshcw-install": "bin/dshcw-install.mjs"
   },
   "main": "mcp/dsh-plugin.mjs",
+  "icon": "./icon.png",
   "files": [
+    "icon.png",
     "bin/dshcw-install.mjs",
     "locale",
     "harness/install-harness.mjs",
@@ -263,6 +265,7 @@
     "./mcp/server.mjs": "./mcp/server.mjs",
     "./mcp/dsh-plugin.mjs": "./mcp/dsh-plugin.mjs",
     "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.png",
     "./package.json": "./package.json"
   },
   "scripts": {

@@ -7454,6 +7454,18 @@ window.__ModuleLoader__.load({
                     h('ul',null,...[1,2,3].map(n=>h('li',{key:n},t('signInRisk'+n)))))),
                 !signInNoticeOpen&&h('p',{className:'dshcw-signin-risk-brief','data-dshcw-signin-risk-brief':true},t('signInRiskBrief')));
             })()))),
+        // 3b. Device-level target CSS viewport capability and default open size.
+        h('section',{className:'dshcw-section','data-dshcw-viewport':true,'aria-labelledby':idPrefix+'-viewport-title'},
+          head(idPrefix+'-viewport-title','viewportTitle'),
+          groupCard(h('div',{className:'dshcw-field'},
+            field(title(t('browserViewportEnabled'),'browserViewportEnabledHint',{htmlFor:idPrefix+'-browserViewportEnabled'}),
+              toggle('browserViewportEnabled','browserViewportEnabled',browserDisabled)),
+            supportsSetting('browserViewportDefaultEnabled')&&field(title(t('browserViewportDefaultEnabled'),'browserViewportDefaultEnabledHint',{htmlFor:idPrefix+'-browserViewportDefaultEnabled'}),
+              toggle('browserViewportDefaultEnabled','browserViewportDefaultEnabled',browserDisabled||view.browserViewportEnabled===false)),
+            supportsSetting('browserViewportDefaultWidth')&&field(title(t('browserViewportDefaultWidth'),null,{htmlFor:idPrefix+'-browserViewportDefaultWidth'}),
+              h('div',{className:'dshcw-number'},h('input',{className:'dshcw-control',id:idPrefix+'-browserViewportDefaultWidth',type:'number',min:settingRules.browserViewportDefaultWidth.min,max:settingRules.browserViewportDefaultWidth.max,step:1,disabled:disabled||browserDisabled||view.browserViewportEnabled===false||view.browserViewportDefaultEnabled===false,...typedProps('browserViewportDefaultWidth',()=>applyInteger('browserViewportDefaultWidth'))}),h('span',{'aria-hidden':true},t('px')))),
+            supportsSetting('browserViewportDefaultHeight')&&field(title(t('browserViewportDefaultHeight'),null,{htmlFor:idPrefix+'-browserViewportDefaultHeight'}),
+              h('div',{className:'dshcw-number'},h('input',{className:'dshcw-control',id:idPrefix+'-browserViewportDefaultHeight',type:'number',min:settingRules.browserViewportDefaultHeight.min,max:settingRules.browserViewportDefaultHeight.max,step:1,disabled:disabled||browserDisabled||view.browserViewportEnabled===false||view.browserViewportDefaultEnabled===false,...typedProps('browserViewportDefaultHeight',()=>applyInteger('browserViewportDefaultHeight'))}),h('span',{'aria-hidden':true},t('px'))))))),
         // 4. What shows while DSH uses the mouse and keyboard, and how to stop it.
         h('section',{className:'dshcw-section','data-dshcw-takeover':true,'aria-labelledby':idPrefix+'-takeover-title'},
           head(idPrefix+'-takeover-title','takeoverTitle',null,

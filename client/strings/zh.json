@@ -1350,5 +1350,13 @@
   "otherClientsSearchClear": "清空搜索",
   "otherClientsSearchEmpty": "未找到匹配的客户端",
   "browserOnlyHint": "桌面操控已关闭。开启浏览器操控后，仅可操作网页。",
-  "otherClientsAutoDesc": "将提示词发给 DSH，按提示配置 {name}。此处不会扫描或修改其他软件。"
+  "otherClientsAutoDesc": "将提示词发给 DSH，按提示配置 {name}。此处不会扫描或修改其他软件。",
+  "viewportTitle": "目标视口能力（设备级）",
+  "browserViewportEnabled": "目标 CSS 视口能力",
+  "browserViewportEnabledHint": "设备级开关：允许新建独立窗口时按调用方传入的网页内容区域 CSS 宽高应用并回读校验。",
+  "browserViewportDefaultEnabled": "默认打开尺寸",
+  "browserViewportDefaultEnabledHint": "开启后，未传视口尺寸的新标签页按下方默认宽高打开并校验。",
+  "browserViewportDefaultWidth": "默认打开宽度",
+  "browserViewportDefaultHeight": "默认打开高度",
+  "px": "像素"
 }

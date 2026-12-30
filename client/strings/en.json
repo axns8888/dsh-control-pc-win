@@ -1350,5 +1350,13 @@
   "otherClientsSearchClear": "Clear search",
   "otherClientsSearchEmpty": "No matching clients",
   "browserOnlyHint": "Desktop control is off. Enable browser control to work with web pages only.",
-  "otherClientsAutoDesc": "Send the prompt to DSH and follow the steps to configure {name}. This page does not scan or modify other apps."
+  "otherClientsAutoDesc": "Send the prompt to DSH and follow the steps to configure {name}. This page does not scan or modify other apps.",
+  "viewportTitle": "Target CSS viewport (device)",
+  "browserViewportEnabled": "Target CSS viewport capability",
+  "browserViewportEnabledHint": "Device-level switch: allow new windows to apply and verify the caller-requested CSS viewport size.",
+  "browserViewportDefaultEnabled": "Default open size",
+  "browserViewportDefaultEnabledHint": "Open new tabs without an explicit viewport at the default width and height below.",
+  "browserViewportDefaultWidth": "Default open width",
+  "browserViewportDefaultHeight": "Default open height",
+  "px": "px"
 }

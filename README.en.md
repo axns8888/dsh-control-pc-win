@@ -1,6 +1,6 @@
 ### <a name="en-top"></a>[简体中文](#zh-top) · English
 
-> **Second-edition note (current state)**: This repository is the independent fork `dsh-control-windows@0.1.2`, adapter `mcp-dsh-control-windows`, command `/dshcw`, env prefix `DSHCW_*`, native host `com.dsh.control_windows*`. Browser extension IDs are `lmggmipojkcogaflkojmpciaacecdkfh` (Chrome / Edge) and `dsh-control-windows@local` (Firefox); **developer-mode local load only, no store listings**. npm trusted publishing: owner `axns8888`, repository `dsh-control-windows`, workflow `release.yml`; one-click helper `scripts/publish-npm.ps1`. References below to `dsh-computer-use-win`, `0.7.3`, store URLs or `computeruse.win` describe upstream baseline history only; current authority is 仓库根目录 AGENTS.md.
+> **Second-edition note (current state)**: This repository is the independent fork `dsh-control-windows@0.1.3`, adapter `mcp-dsh-control-windows`, command `/dshcw`, env prefix `DSHCW_*`, native host `com.dsh.control_windows*`. Browser extension IDs are `lmggmipojkcogaflkojmpciaacecdkfh` (Chrome / Edge) and `dsh-control-windows@local` (Firefox); **developer-mode local load only, no store listings**. npm trusted publishing: owner `axns8888`, repository `dsh-control-windows`, workflow `release.yml`; one-click helper `scripts/publish-npm.ps1`. References below to `dsh-computer-use-win`, `0.7.3`, store URLs or `computeruse.win` describe upstream baseline history only; current authority is 仓库根目录 AGENTS.md.
 
 
 <div align="center">
