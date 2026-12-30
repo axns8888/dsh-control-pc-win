@@ -13,7 +13,7 @@
 ## Logo 统一规范（LIMITLESS）
 
 - 视觉基调参考 `dsh-mobile-plugin/icon.png`：**透明底、单色黑、无圆角底板、无渐变色块**，与 AXNS / DSH 插件产品线一致，在浅色与深色插件面板上都能干净呈现。
-- 主符号：实心黑色无限符号「∞」（两条贝塞尔曲线闭合描边、圆头粗线，保留两个环孔；不使用网状编织），透明底、无圆角底板；母版 `icon-solid.svg` 由 Chrome 超采样渲染为 `solid-raw.png`，再由 `regen-limitless.py` 合成所有尺寸。
+- 主符号：实心黑色双环无限符号「∞」（沿用编织版几何比例：两圆中心 30.5/59.5、外半径 21.2、内孔 8.0；实心填充并挖出两个圆形镂空，不使用网状编织），透明底、无圆角底板；由 `regen-limitless.py` 2048 超采样统一生成所有尺寸。
 - 字标：下方字母间距拉开的「LIMITLESS」细体字样。
 - 母版与生成：`assets/market/regen-limitless.py`（2048 超采样）生成 `icon-512.png`、`icon-white-512.png`、`icon-180.png` 与 `extension/icons/icon-{16,32,48,128}.png`；16/32/48 对编织网格做加粗处理避免小尺寸糊化，128/180 保留完整编织。禁止单独手改某一尺寸造成漂移。
 - 浅色/深色场景分别选用 `icon-512.png`（黑）与 `icon-white-512.png`（白），均透明底。
