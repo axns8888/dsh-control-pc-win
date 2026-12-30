@@ -6,7 +6,7 @@
 
 ### 中文说明
 
-沿用同作者 `dsh-multica-cli` 的产品线约定：新增 `locale/zh.json` 与 `locale/en.json`，展示名统一为「Windows 电脑操控 / Windows computer control」，描述聚焦桌面与浏览器接管能力；新增 `assets/market/icon.svg` 母版与 `PRODUCT-LINE.md` 视觉规范，参考 `dsh-mobile-plugin/icon.png` 的透明底单色风格，从用户原图提取精细的 LIMITLESS 无限编织双环与字标，统一渲染插件市场与浏览器扩展图标（16/32/48 加粗防糊），并提供白色反白版供深色场景使用。
+沿用同作者 `dsh-multica-cli` 的产品线约定：新增 `locale/zh.json` 与 `locale/en.json`，展示名统一为「Windows 电脑操控 / Windows computer control」，描述聚焦桌面与浏览器接管能力；新增 `assets/market/icon.svg` 母版与 `PRODUCT-LINE.md` 视觉规范，参考 `dsh-mobile-plugin/icon.png` 的透明底单色风格，按用户参考图精确重建完整闭合的 LIMITLESS 无限编织双环与字标，统一渲染插件市场与浏览器扩展图标（16/32/48 加粗防糊），并提供白色反白版供深色场景使用。
 
 功能增强：配置界面新增「默认打开尺寸」（`browserViewportDefaultEnabled/Width/Height`，默认关闭，开启后新建标签页按默认宽高打开并回读校验）；浏览器扩展站点授权由仅 HTTPS 放宽为精确 HTTP(S) 源，支持 `http://localhost`、`127.0.0.1`、`192.168.*` 与内网域名，仍禁止通配符、凭据与路径。
 
