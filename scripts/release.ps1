@@ -46,7 +46,14 @@ try {
     }
 
     $viewOut = & $npm view "$ExpectedPackage@$version" version --registry $Registry 2>&1
-    if ($LASTEXITCODE -eq 0) { throw "$ExpectedPackage@$version already exists on registry; bump package.json version." }
+    if ($LASTEXITCODE -eq 0) {
+        $liveLatest = (& $npm view $ExpectedPackage dist-tags.latest --registry $Registry 2>$null).Trim()
+        if ($liveLatest -eq $version) {
+            Write-Host "ALREADY PUBLISHED OK: $ExpectedPackage@$version; latest=$liveLatest; nothing to republish."
+            exit 0
+        }
+        throw "$ExpectedPackage@$version exists but dist-tags.latest='$liveLatest'; inspect registry before any action."
+    }
     if (($viewOut -join "`n") -notmatch '(?i)(E404|404 Not Found|No match found for version)') {
         throw ("Cannot verify version availability: " + ($viewOut -join "`n"))
     }
