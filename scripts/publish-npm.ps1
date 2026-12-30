@@ -34,7 +34,10 @@ if ($Mode -eq 'Tag') {
 } elseif ($head -ne $gh) {
   Write-Output 'WARNING: github/tc-1.0 is behind HEAD; push tc-1.0 to github when network allows.'
 }
-Assert-Condition (-not (git tag -l $Tag)) "Tag $Tag already exists"
+if (git tag -l $Tag) {
+  $tagRev = (git rev-parse "$Tag^{commit}").Trim()
+  Assert-Condition ($tagRev -eq $head) "Local tag $Tag points to $tagRev, not HEAD $head; move or delete it first"
+}
 
 Write-Output "PREFLIGHT OK: $name@$version ($head) on $branch"
 npm run check:pack
