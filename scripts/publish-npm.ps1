@@ -39,6 +39,11 @@ if ($Mode -eq 'Tag' -and (git tag -l $Tag)) {
   Assert-Condition ($tagRev -eq $head) "Local tag $Tag points to $tagRev, not HEAD $head; move or delete it first"
 }
 
+$registry = 'https://registry.npmjs.org/'
+$currentRegistry = (npm config get registry).Trim()
+if ($currentRegistry -ne $registry) {
+  Write-Output "NOTE: current npm registry is $currentRegistry; publish steps will explicitly use $registry"
+}
 Write-Output "PREFLIGHT OK: $name@$version ($head) on $branch"
 npm run check:pack
 if ($LASTEXITCODE -ne 0) { throw 'check:pack failed; fix before publishing' }
@@ -61,19 +66,19 @@ if ($Mode -eq 'Tag') {
   Write-Output 'Browser verification:'
   Write-Output '  1) https://github.com/axns8888/dsh-control-windows/actions (verify + release jobs)'
   Write-Output "  2) https://www.npmjs.com/package/$name (confirm version $version is live)"
-  Write-Output "  3) Local check: npm view $name dist-tags.latest ; npm pack $name@$version --json"
+  Write-Output "  3) Local check: npm view $name dist-tags.latest --registry=$registry ; npm pack $name@$version --registry=$registry --json"
   return
 }
 
 if ($Mode -eq 'Direct') {
-  Write-Output 'Publishing with local npm auth; browser login and OTP may be required.'
-  npm whoami
+  Write-Output "Publishing to $registry with local npm auth; browser login and OTP may be required."
+  npm whoami --registry=$registry
   if ($LASTEXITCODE -ne 0) {
-    npm login
+    npm login --registry=$registry --auth-type=web
     if ($LASTEXITCODE -ne 0) { throw 'npm login failed' }
   }
-  npm publish --access public
+  npm publish --access public --registry=$registry
   if ($LASTEXITCODE -ne 0) { throw 'npm publish failed; verify in browser before retrying' }
   Write-Output "Browser verification: https://www.npmjs.com/package/$name"
-  Write-Output "Local check: npm view $name dist-tags.latest ; npm pack $name@$version --json"
+  Write-Output "Local check: npm view $name dist-tags.latest --registry=$registry ; npm pack $name@$version --registry=$registry --json"
 }
