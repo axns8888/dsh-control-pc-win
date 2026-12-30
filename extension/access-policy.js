@@ -1,4 +1,4 @@
-// Fail-closed 3-tier access policy, exact-HTTPS trusted origins,
+// Fail-closed 3-tier access policy, exact HTTP(S) trusted origins,
 // Class A/B high-risk action classification with safe read-only exemptions,
 // 6-factor single-use confirmation tickets, and consecutive-denial circuit breaker.
 globalThis.dshAccessPolicy = (() => {
@@ -85,7 +85,7 @@ globalThis.dshAccessPolicy = (() => {
 
   function normalizeTrustedOrigin(rawOrigin) {
     if (typeof rawOrigin !== 'string') {
-      const err = new Error('INVALID_TRUSTED_ORIGIN: Origin must be a non-empty HTTPS origin string.');
+      const err = new Error('INVALID_TRUSTED_ORIGIN: Origin must be a non-empty HTTP(S) origin string.');
       err.code = 'INVALID_TRUSTED_ORIGIN';
       throw err;
     }
@@ -103,8 +103,8 @@ globalThis.dshAccessPolicy = (() => {
       err.code = 'INVALID_TRUSTED_ORIGIN';
       throw err;
     }
-    if (parsed.protocol !== 'https:') {
-      const err = new Error('INVALID_TRUSTED_ORIGIN: Only exact HTTPS origins are allowed.');
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      const err = new Error('INVALID_TRUSTED_ORIGIN: Only exact HTTP(S) origins are allowed.');
       err.code = 'INVALID_TRUSTED_ORIGIN';
       throw err;
     }

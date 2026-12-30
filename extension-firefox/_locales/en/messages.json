@@ -305,10 +305,10 @@
     "message": "Restore access settings"
   },
   "settings_trusted_heading": {
-    "message": "Trusted Exact HTTPS Sites"
+    "message": "Trusted Exact HTTP(S) Sites"
   },
   "settings_trusted_note": {
-    "message": "Reduces low-risk read prompts only. Passwords, submits, deletes, and off-origin jumps still require confirmation. Exact https://host[:port] only, no wildcards."
+    "message": "Reduces low-risk read prompts only. Passwords, submits, deletes, and off-origin jumps still require confirmation. Exact http(s)://host[:port] only (including localhost and LAN addresses), no wildcards."
   },
   "settings_trusted_add": {
     "message": "Add site"

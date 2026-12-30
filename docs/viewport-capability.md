@@ -60,7 +60,8 @@ node scripts/deploy-viewport.cjs rollback --profile "$env:USERPROFILE\.dsh\profi
   - 已安装副本测试证据：`dist/viewport/evidence/dsh-control-windows-installed/summary.json`（通过 `deploy-viewport.cjs swap --tarball dist/viewport/dsh-control-windows-0.1.0.tgz` 安装到当前配置后复测一致）。
 - 建议并已在插件设置界面新增 3 个「设备级」参数（均需重启 MCP，不改变项目尺寸归属）：
   1. `browserViewportEnabled`（默认 `true`）：设备级启用/停用目标 CSS 视口能力；关闭后传入 `viewport` 会返回 `INVALID_VIEWPORT: target CSS viewport capability is disabled on this device`。
-  2. `browserViewportDefaultMode`（`isolated` / `reuse_matching`，默认 `isolated`）：调用方未指定 `mode` 时的设备默认策略；调用方显式指定优先。
+2. `browserViewportDefaultMode`（`isolated` / `reuse_matching`，默认 `isolated`）：调用方未指定 `mode` 时的设备默认策略；调用方显式指定优先。
+3. `browserViewportDefaultEnabled`（默认 `false`）与 `browserViewportDefaultWidth`（默认 `1920`）、`browserViewportDefaultHeight`（默认 `1080`）：在配置界面开启「默认打开尺寸」后，调用方未传 `viewport` 的新建标签页也按该宽高打开并回读校验；调用方显式传入 `viewport` 时优先。
   3. `browserViewportScaleGuard`（`observe_only` / `require_1x`，默认 `observe_only`）：默认仅记录设备像素比与网页缩放；`require_1x` 在两者不为 1 时明确失败，绝不自动改变缩放。
 - 这三个参数只描述设备能力边界，不保存目标宽高、不读取 Devflow 配置；项目尺寸仍由 Devflow 配置中心与 `.devflow/environment.json` 决定。
 - 安装到正式环境：使用 `dsh-control-windows-0.1.0.tgz` 执行 `deploy-viewport.cjs swap --tarball ... --disable-auto-update`，在 DSH 配置中心启用 `dsh-control-windows`，并重启 DSH 宿主加载 `cordis.patch.yml` 的 `mcp-dsh-control-windows` 插入项；回退仍用 `rollback`。

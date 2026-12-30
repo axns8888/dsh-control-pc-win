@@ -113,7 +113,7 @@ For questions about this notice, use the project's public issue tracker. Share n
   - `debugger`：仅在 DSH 执行任务时附着到你已授权或 DSH 新开的标签页，用于读取页面结构、可见区域截图与执行包内预置动作；空闲或停止后自动释放。
   - `nativeMessaging`：与同一台 Windows 电脑上的本地 `dsh-control-windows` 通信宿主交换消息（由其通过当前用户命名管道向本机 DSH Desktop 及独立 MCP 客户端提供多路复用桥接）。
   - `tabs`：发现符合条件的普通非无痕标签页（发往本机前自动去除查询参数、片段与内嵌凭据），并配合导航核验与任务级标签借还。
-  - `storage`：在浏览器本地保存控制开关、随机配置标识、三档权限设置、受信 HTTPS 站点列表及短周期会话租约。
+  - `storage`：在浏览器本地保存控制开关、随机配置标识、三档权限设置、受信精确站点（HTTPS / HTTP）列表及短周期会话租约。
   - `tabGroups`：将任务新开的标签页按客户端归入可视化标签组（如蓝色「DSH」标签组或其他客户端的专属彩色标签组），方便与个人标签页区分。
   - `sidePanel`：呈现 4 页签侧栏（**实时任务 / 示教录制 / 资料库 / 权限与诊断**）。
   - `alarms`：用于 MV3 Service Worker 唤醒后的轻量租约过期清理、巡检与重连定时。
@@ -139,7 +139,7 @@ For questions about this notice, use the project's public issue tracker. Share n
   - 右键选区预览先在本地暂存，经你核对点击发送后才以 `untrustedPageText` 标记进入 DSH。
   - **示教录制**（仅可在受信的「示教录制」页签内对单个已授权标签页受控启停）仅采集结构化控件定位与步骤类型，**严禁读取、记录或保存输入明文、密码、验证码或支付信息**；页面发生跨源跳转时自动停止录制，录制期间拦截所有 AI 自动输入。
 - **本地存储（`chrome.storage.local` 与 `chrome.storage.session`）**：
-  - `chrome.storage.local` 仅保存控制总开关、随机配置标识、三档权限设置、受信 HTTPS 站点、可选功能开关及软件更新重载记录。
+  - `chrome.storage.local` 仅保存控制总开关、随机配置标识、三档权限设置、受信精确站点（HTTPS / HTTP）、可选功能开关及软件更新重载记录。
   - `chrome.storage.session`（仅存浏览器内存，关闭浏览器即清空）仅保存短周期标签/任务租约、撤销代次、标签组锚点以及当前交接/隐私幕布状态，用于在 MV3 Service Worker 休眠重启后安全对账（无法证实文档未变的写租约自动降级待确认）。
 - **操作记录（Chrome 和 Edge，默认关闭）** 将步骤和截图保存在本机 IndexedDB。内容和行为脱敏默认开启，关闭后可能保存未遮挡截图、完整网址、页面标题和按键名。脱敏后的截图仍可能包含私人网页正文。人工接管、隐私幕布或示教期间，操作记录和实时预览均暂停。可在仪表盘单条删除或清空历史。达 1024 条、30 天或约 512 MB 时优先清理最早的记录。
 

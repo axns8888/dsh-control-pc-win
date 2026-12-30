@@ -23,6 +23,8 @@
 
 **扩展私钥位置**：`C:\Users\nikos\.dsh\dsh-control-windows-extension-private.pem`（仓库外保存，勿提交；用于在保持同一扩展标识的前提下后续更新）。
 
+**本轮功能与 ACL 状态**：`0.1.0` 已在官方 npm 发布（`latest=0.1.0`）。随后新增两项二开能力：配置界面「默认打开尺寸」（`browserViewportDefaultEnabled/Width/Height`，默认关闭）与浏览器扩展精确 HTTP(S) 站点授权（支持 `http`、`localhost`、`127.0.0.1`、`192.168.*` 与内网域名），相关测试与 `check:pack` 通过，待发 `0.1.1`。ACL 只读核对：`C:\Users\nikos\.dsh\dsh-control-windows` 所有者为当前用户，四条规则全部继承自父目录，其中 `CodexSandboxUsers:(I)(OI)(CI)(RX)` 触发 `[DSHCW-ACL]` 阻止注册 `com.dsh.control_windows`；**未修改任何 ACL**，等待用户确认后再按设置页「重设数据目录权限」或等价 icacls 仅收紧本插件目录。
+
 ## 二、目标与范围
 
 把上游插件彻底改写为**全新独立品牌插件**，原插件由用户卸载；只维护自己的二开仓库，通过自有 GitHub 仓库的动作流程发布到 npm，Gitee 作为国内镜像与改写版本托管。

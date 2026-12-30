@@ -17,12 +17,29 @@ export function viewportSettings(env = process.env) {
   const enabled = (env.DSHCW_BROWSER_VIEWPORT_ENABLED ?? env.WCU_BROWSER_VIEWPORT_ENABLED ?? '1') !== '0';
   const defaultMode = env.DSHCW_BROWSER_VIEWPORT_DEFAULT_MODE ?? env.WCU_BROWSER_VIEWPORT_DEFAULT_MODE ?? 'isolated';
   const scaleGuard = env.DSHCW_BROWSER_VIEWPORT_SCALE_GUARD ?? env.WCU_BROWSER_VIEWPORT_SCALE_GUARD ?? 'observe_only';
+  const defaultEnabled = env.DSHCW_BROWSER_VIEWPORT_DEFAULT_ENABLED === '1';
+  const rawWidth = Number(env.DSHCW_BROWSER_VIEWPORT_DEFAULT_WIDTH ?? 1920);
+  const rawHeight = Number(env.DSHCW_BROWSER_VIEWPORT_DEFAULT_HEIGHT ?? 1080);
+  const defaultWidth = Number.isInteger(rawWidth) && rawWidth >= VIEWPORT_LIMITS.minWidth && rawWidth <= VIEWPORT_LIMITS.maxWidth ? rawWidth : 1920;
+  const defaultHeight = Number.isInteger(rawHeight) && rawHeight >= VIEWPORT_LIMITS.minHeight && rawHeight <= VIEWPORT_LIMITS.maxHeight ? rawHeight : 1080;
   return { enabled, defaultMode: VIEWPORT_MODES.includes(defaultMode) ? defaultMode : 'isolated',
-    scaleGuard: VIEWPORT_SCALE_GUARDS.includes(scaleGuard) ? scaleGuard : 'observe_only' };
+    scaleGuard: VIEWPORT_SCALE_GUARDS.includes(scaleGuard) ? scaleGuard : 'observe_only',
+    defaultEnabled, defaultWidth, defaultHeight };
 }
 
 export function parseViewportRequest(raw, settings = {}) {
-  if (raw === undefined || raw === null) return null;
+  if (raw === undefined || raw === null) {
+    if (settings.enabled !== false && settings.defaultEnabled) {
+      const width = Number(settings.defaultWidth ?? 1920);
+      const height = Number(settings.defaultHeight ?? 1080);
+      const mode = settings.defaultMode ?? 'isolated';
+      if (Number.isInteger(width) && Number.isInteger(height) &&
+          width >= VIEWPORT_LIMITS.minWidth && width <= VIEWPORT_LIMITS.maxWidth &&
+          height >= VIEWPORT_LIMITS.minHeight && height <= VIEWPORT_LIMITS.maxHeight &&
+          VIEWPORT_MODES.includes(mode)) return { width, height, mode };
+    }
+    return null;
+  }
   if (settings.enabled === false)
     throw new Error('INVALID_VIEWPORT: target CSS viewport capability is disabled on this device');
   if (typeof raw !== 'object' || Array.isArray(raw))

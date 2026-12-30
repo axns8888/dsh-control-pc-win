@@ -278,7 +278,7 @@ function createMemoryStorageArea(initial = {}) {
       highRiskGuard: false,
       neverCloseUserTabs: false,
       trustedOrigins: {
-        'http://insecure.example.test': { origin: 'http://insecure.example.test', expiresAt: nowMs + 100000 },
+        'ftp://insecure.example.test': { origin: 'ftp://insecure.example.test', expiresAt: nowMs + 100000 },
         'https://*.wildcard.test': { origin: 'https://*.wildcard.test', expiresAt: nowMs + 100000 },
         'https://valid.example.test': { origin: 'https://valid.example.test', expiresAt: nowMs + 100000 },
       },
@@ -302,7 +302,7 @@ function createMemoryStorageArea(initial = {}) {
   assert.equal(loaded.mode, 'balanced');
   assert.equal(loaded.highRiskGuard, true);
   assert.equal(loaded.neverCloseUserTabs, true);
-  assert.equal(policy.isOriginTrusted('http://insecure.example.test'), false);
+  assert.equal(policy.isOriginTrusted('ftp://insecure.example.test'), false);
   assert.equal(policy.isOriginTrusted('https://*.wildcard.test'), false);
   assert.equal(policy.isOriginTrusted('https://valid.example.test'), true);
 
@@ -332,10 +332,8 @@ function createMemoryStorageArea(initial = {}) {
   await policy.setMode('trusted_sites', { source: 'trusted_ui' });
   assert.equal(policy.getPolicy().mode, 'trusted_sites');
 
-  // addTrustedOrigin strict HTTPS exact origin validation
+  // addTrustedOrigin strict HTTP(S) exact origin validation
   for (const badOrigin of [
-    'http://example.com',
-    'http://localhost:3000',
     'https://*.example.com',
     'https://example.com/subpath',
     'https://example.com/?q=1',
@@ -353,6 +351,20 @@ function createMemoryStorageArea(initial = {}) {
       /INVALID_TRUSTED_ORIGIN/,
       `Must reject "${badOrigin}"`,
     );
+  }
+
+  // HTTP exact origins (localhost, loopback, private LAN, intranet) are supported
+  for (const httpOrigin of ['http://localhost:3000', 'http://127.0.0.1:8080', 'http://192.168.1.10:8080', 'http://intranet.local']) {
+    const added = await policy.addTrustedOrigin(httpOrigin, { ttlMs: 60_000 });
+    assert.equal(added.origin, httpOrigin.toLowerCase());
+    assert.equal(policy.isOriginTrusted(httpOrigin), true);
+  }
+
+  // HTTP exact origins (localhost, loopback, private LAN, intranet) are supported
+  for (const httpOrigin of ['http://localhost:3000', 'http://127.0.0.1:8080', 'http://192.168.1.10:8080', 'http://intranet.local']) {
+    const added = await policy.addTrustedOrigin(httpOrigin, { ttlMs: 60_000 });
+    assert.equal(added.origin, httpOrigin.toLowerCase());
+    assert.equal(policy.isOriginTrusted(httpOrigin), true);
   }
 
   // Normalized host:port, no subdomain inheritance, TTL expiry & one-click revoke

@@ -305,10 +305,10 @@
     "message": "恢复原授权设置"
   },
   "settings_trusted_heading": {
-    "message": "受信 HTTPS 精确站点"
+    "message": "受信精确站点（HTTPS / HTTP）"
   },
   "settings_trusted_note": {
-    "message": "仅减免低风险读操作提示；密码、提交、删除及跨站跳转仍须强确认。仅接受精确 https://host[:port]，不支持通配符。"
+    "message": "仅减免低风险读操作提示；密码、提交、删除及跨站跳转仍须强确认。接受精确 http(s)://host[:port]（含 localhost 与内网地址），不支持通配符。"
   },
   "settings_trusted_add": {
     "message": "添加站点"

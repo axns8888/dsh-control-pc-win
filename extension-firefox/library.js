@@ -194,7 +194,7 @@ const messages = {
     circuitResetDone: 'Your access settings have been restored.',
 
     settingsTrustedHeading: 'Trusted Exact HTTPS Sites',
-    settingsTrustedNote: 'Reduces low-risk read prompts only. Passwords, submits, deletes, and off-origin navigations still require strong confirmation. Exact https://host[:port] only (no wildcards).',
+    settingsTrustedNote: 'Reduces low-risk read prompts only. Passwords, submits, deletes, and off-origin navigations still require strong confirmation. Exact http(s)://host[:port] only (including localhost and LAN), no wildcards.',
     trustedOriginLabel: 'Trusted exact HTTPS site URL',
     trustedOriginTtlLabel: 'Trust expiration duration',
     ttl24h: '24 hours', ttl7d: '7 days', ttl30d: '30 days',
@@ -554,8 +554,8 @@ const messages = {
     circuitResetBtn: '恢复原授权设置',
     circuitResetDone: '已恢复原授权设置。',
 
-    settingsTrustedHeading: '受信 HTTPS 精确站点管理',
-    settingsTrustedNote: '仅减免低风险读操作；密码、提交、删除及跨站跳转仍须强确认。仅支持精确 https://host[:port]，禁用通配符。',
+    settingsTrustedHeading: '受信精确站点（HTTPS / HTTP）管理',
+    settingsTrustedNote: '仅减免低风险读操作；密码、提交、删除及跨站跳转仍须强确认。支持精确 http(s)://host[:port]（含 localhost 与内网地址），禁用通配符。',
     trustedOriginLabel: '受信精确 HTTPS 站点地址',
     trustedOriginTtlLabel: '受信站点有效时长',
     ttl24h: '24 小时', ttl7d: '7 天', ttl30d: '30 天',

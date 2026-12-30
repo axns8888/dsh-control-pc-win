@@ -49,6 +49,9 @@ export const SETTINGS_SCHEMA = Object.freeze(Object.fromEntries(Object.entries({
   // Device-level capability controls for target CSS viewport; project sizes stay in Devflow config.
   browserViewportEnabled: toggle(true, '目标 CSS 视口能力 / Target CSS viewport capability'),
   browserViewportDefaultMode: choice(['isolated','reuse_matching'],'isolated','目标视口默认窗口模式 / Default viewport window mode'),
+  browserViewportDefaultEnabled: toggle(false, '默认打开尺寸 / Default open size'),
+  browserViewportDefaultWidth: integer(320,7680,1920,'默认打开宽度 / Default open width'),
+  browserViewportDefaultHeight: integer(240,4320,1080,'默认打开高度 / Default open height'),
   browserViewportScaleGuard: choice(['observe_only','require_1x'],'observe_only','目标视口缩放校验 / Viewport scale guard'),
   // 0.6.8: DSH's own window, made small in a corner, shows the progress; the
   // separate overlay is off unless chosen.

@@ -149,7 +149,7 @@ test('navigation that changes viewport is reported as mismatch', async () => {
 });
 
 test('device viewport settings control capability, default mode and scale guard', async () => {
-  assert.deepEqual(viewportSettings({}), { enabled: true, defaultMode: 'isolated', scaleGuard: 'observe_only' });
+assert.deepEqual(viewportSettings({}), { enabled: true, defaultMode: 'isolated', scaleGuard: 'observe_only', defaultEnabled: false, defaultWidth: 1920, defaultHeight: 1080 });
   assert.deepEqual(viewportSettings({ DSHCW_BROWSER_VIEWPORT_ENABLED: '0', DSHCW_BROWSER_VIEWPORT_DEFAULT_MODE: 'reuse_matching', DSHCW_BROWSER_VIEWPORT_SCALE_GUARD: 'require_1x' }),
     { enabled: false, defaultMode: 'reuse_matching', scaleGuard: 'require_1x' });
   assert.throws(() => parseWithSettings({ width: 1920, height: 1080 }, { enabled: false }), /capability is disabled/);
@@ -165,4 +165,20 @@ test('device viewport settings control capability, default mode and scale guard'
   assert.match(blocked.reason, /VIEWPORT_SCALE_GUARD/);
   const observed = await applyWithGuard(lane, tab, { width: 1920, height: 1080, mode: 'isolated' }, { scaleGuard: 'observe_only' });
   assert.equal(observed.status, 'applied_verified');
+});
+
+test('default open size from settings', () => {
+  const off = viewportSettings({});
+  assert.equal(off.defaultEnabled, false);
+  assert.equal(parseViewportRequest(undefined, off), null);
+
+  const on = viewportSettings({
+    DSHCW_BROWSER_VIEWPORT_DEFAULT_ENABLED: '1',
+    DSHCW_BROWSER_VIEWPORT_DEFAULT_WIDTH: '1366',
+    DSHCW_BROWSER_VIEWPORT_DEFAULT_HEIGHT: '768',
+    DSHCW_BROWSER_VIEWPORT_DEFAULT_MODE: 'reuse_matching',
+  });
+  assert.deepEqual(parseViewportRequest(undefined, on), { width: 1366, height: 768, mode: 'reuse_matching' });
+  assert.deepEqual(parseViewportRequest({ width: 800, height: 600 }, on), { width: 800, height: 600, mode: 'reuse_matching' });
+  assert.equal(parseViewportRequest(undefined, { ...on, enabled: false }), null);
 });
