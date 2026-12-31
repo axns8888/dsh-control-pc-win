@@ -105,6 +105,7 @@ const sessions = new Map();  // plugin session id -> { tabId, child, hostSession
 const children = new Map();  // `${tabId} ${child}` -> plugin session id of that frame
 const frames = new Map();    // frame target id -> { tabId, child, info }
 const targetIds = new Map(); // tabId -> DevTools target id
+const knownDiscoverTargets = new Set(); // target ids already announced in this SW run
 const revoked = new Map();
 const recordingByTab = new Map(); // tabId -> active or starting demonstration recording state
 const recordLifecycleByTab = new Map(); // tabId -> full start+rollback lifecycle promise
@@ -1824,6 +1825,25 @@ async function pageTargets() {
   return pages;
 }
 
+// Include visible tabs whose debugger is not attached yet. Otherwise an extension
+// reload leaves existing user tabs invisible to Target.getTargets, and DSH can
+// never attach to them (BROWSER_TAB_NOT_FOUND).
+async function discoverableTargets() {
+  const attached = await pageTargets();
+  const attachedIds = new Set(attached.map(target => target.tabId));
+  const allTabs = await chrome.tabs.query({});
+  const extra = [];
+  for (const tab of allTabs) {
+    if (tab.incognito || !dshDebugPolicy.urls(tab.pendingUrl || tab.url, true)) continue;
+    if (attachedIds.has(tab.id)) continue;
+    const id = `tab-${tab.id}`;
+    targetIds.set(tab.id, id);
+    extra.push({ id, tabId: tab.id, title: tab.title || '', url: tab.pendingUrl || tab.url || '' });
+  }
+  capMap(targetIds, MAX_TARGET_IDS);
+  return [...attached, ...extra];
+}
+
 function targetInfo(target, tab) {
   const opener = tab?.openerTabId !== undefined ? targetIds.get(tab.openerTabId) : undefined;
   return { targetId: target.id, type: 'page', title: tab?.title ?? target.title ?? '', url: discoveryUrl(tab?.url || tab?.pendingUrl || target.url),
@@ -1845,6 +1865,7 @@ const frameInfo = (targetId, frame) => ({ targetId, type: 'iframe', title: frame
 const visibleFrame = info => dshDebugPolicy.urls(info?.url, true) || info?.url === 'about:srcdoc';
 
 async function tabOf(targetId) {
+  if (/^tab-\d+$/.test(String(targetId))) return Number(String(targetId).slice(4));
   for (const [tabId, id] of targetIds) if (id === targetId) return tabId;
   const target = (await pageTargets()).find(item => item.id === targetId);
   if (!target) throw new Error('No target with given id found');
@@ -2621,10 +2642,22 @@ async function browserCommand(method, params = {}, hostSessionId = 'default') {
       const epoch = accessEpoch;
       return dshLibraryRequests.handle(params, () => Boolean(allowed && port && accessEpoch === epoch));
     }
-    case 'Target.setDiscoverTargets': discover = Boolean(params.discover); return {};
+    case 'Target.setDiscoverTargets': {
+      const next = Boolean(params.discover);
+      discover = next;
+      if (next) {
+        for (const target of await discoverableTargets()) {
+          if (knownDiscoverTargets.has(target.id)) continue;
+          knownDiscoverTargets.add(target.id);
+          const tab = await chrome.tabs.get(target.tabId).catch(() => null);
+          if (tab) emit('Target.targetCreated', { targetInfo: targetInfo(target, tab) });
+        }
+      }
+      return {};
+    }
     case 'Target.getTargets': {
       const open = new Map((await chrome.tabs.query({})).map(tab => [tab.id, tab]));
-      return { targetInfos: [...(await pageTargets()).map(target => {
+      return { targetInfos: [...(await discoverableTargets()).map(target => {
         const tab = open.get(target.tabId);
         const info = targetInfo(target, tab);
         if (tab) {

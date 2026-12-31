@@ -14397,12 +14397,28 @@ export class BrowserLane {
     this.sweepDeadBrowsers();
     let tab = this.tabs.get(key);
     if (!tab || (tab.closed && tab.browser?.source === 'extension')) {
+      const previous = tab;
       if (tab?.closed) {
         this.tabs.delete(key);
         this.deleteBrowserTarget(tab.browser, tab.targetId, tab);
       }
-      for (const browser of await this.discover(3000)) { try { await this.pages(browser); } catch (err) { this.reclassifyIfBrowserDead(browser, err, { throwOnAlive: false }); } }
+      const browsers = [...await this.discover(3000)];
+      if (previous?.browser?.source === 'extension') browsers.push(previous.browser);
+      for (const browser of [...new Set(browsers)]) { try { await this.pages(browser); } catch (err) { this.reclassifyIfBrowserDead(browser, err, { throwOnAlive: false }); } }
       tab = this.tabs.get(key);
+      // An extension reload can change the devtools target id for the same browser
+      // tab. Keep the previously issued handle usable by aliasing it to the revived tab.
+      if (!tab && previous?.browser?.source === 'extension') {
+        const revived = [...this.tabs.values()].find(candidate =>
+          !candidate.closed &&
+          candidate.browser === previous.browser &&
+          ((Number.isInteger(previous.extensionTabId) && candidate.extensionTabId === previous.extensionTabId) ||
+            (previous.url && candidate.url === previous.url)));
+        if (revived) {
+          this.tabs.set(key, revived);
+          tab = revived;
+        }
+      }
     }
     if (!tab || tab.closed) {
       const bidiHit = await this.resolveBidiTab(key);
