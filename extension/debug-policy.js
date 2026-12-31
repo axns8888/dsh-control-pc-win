@@ -2124,13 +2124,9 @@ globalThis.dshDebugPolicy = (() => {
   async function command(method, p, send, onIndicator, getDocVersion, guardContext = {}) {
     if (method.startsWith('DSH.')) return pageCommand(method, p, send, onIndicator, getDocVersion, guardContext);
     if (method === 'DOM.setFileInputFiles') {
-      const fullTrustPolicy = Object.hasOwn(guardContext ?? {}, 'accessPolicy') ? guardContext.accessPolicy : getAccessPolicy();
-      if (typeof fullTrustPolicy?.getEffectiveMode !== 'function' ||
-          fullTrustPolicy.getEffectiveMode(guardContext?.hostSessionId ?? 'default') !== 'full_trust') {
-        throw makePolicyError('HIGH_RISK_CLASS_A', 'Choose the file yourself in the browser file picker.', {
-          dispatch: 'not_sent', outcome: 'rejected', riskClass: 'A', forceHumanTakeover: true, reason: 'HIGH_RISK_FILE_UPLOAD'
-        });
-      }
+      throw makePolicyError('HIGH_RISK_CLASS_A', 'Choose the file yourself in the browser file picker.', {
+        dispatch: 'not_sent', outcome: 'rejected', riskClass: 'A', forceHumanTakeover: true, reason: 'HIGH_RISK_FILE_UPLOAD'
+      });
     }
     if (!Object.hasOwn(methods, method)) deny();
     exactKeys(p, methods[method]);
