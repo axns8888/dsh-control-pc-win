@@ -1,6 +1,6 @@
 {
   "name": "dsh-control-windows",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "接管 Windows 桌面与浏览器，提供界面树、截图、文字识别、网页操控与人工交接。",
   "type": "module",
   "bin": {
