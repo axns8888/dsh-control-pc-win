@@ -24,7 +24,7 @@ const profile = mkdtempSync(path.join(os.tmpdir(), 'dshcw-fulltrust-'));
 const child = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
   '--remote-debugging-port=0', '--remote-allow-origins=*', '--user-data-dir=' + profile,
-  '--load-extension=' + extDir,
+  '--load-extension=' + extDir, '--window-size=366,672',
   'http://127.0.0.1:' + port + '/'
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 let chromeErr = '';
@@ -72,7 +72,7 @@ try {
   assert.equal(swInfo.version, '0.2.3');
   assert.ok(swInfo.modes.includes('full_trust'));
   const states = await cdpEval(swTarget.webSocketDebuggerUrl,
-    '(async () => { const p = globalThis.dshAccessPolicy; await p.setMode("full_trust", { source: "trusted_ui" }); const entry = await p.addTrustedOrigin("http://127.0.0.1:' + port + '", { permanent: true, source: "trusted_ui" }); return { mode: p.getEffectiveMode(), entry, trusted: p.isOriginTrusted("http://127.0.0.1:' + port + '") }; })()');
+    '(async () => { const p = globalThis.dshAccessPolicy; await p.setMode("full_trust", { source: "trusted_ui" }); await new Promise(r => setTimeout(r, 150)); const entry = await p.addTrustedOrigin("http://127.0.0.1:' + port + '", { permanent: true, source: "trusted_ui" }); return { mode: p.getEffectiveMode(), entry, trusted: p.isOriginTrusted("http://127.0.0.1:' + port + '") }; })()');
   console.log('STATES', JSON.stringify(states));
   assert.equal(states.mode, 'full_trust');
   assert.equal(states.entry.permanent, true);
@@ -100,6 +100,19 @@ try {
   assert.ok(ui.ttlOptions.includes('permanent'));
   assert.match(ui.fullTrustTitle || '', /完全信任/);
   assert.match(ui.permanentLabel || '', /永久授信/);
+  // Side-panel narrow width (~366px): heading and status must both be fully visible.
+  const ws2 = new WebSocket(uiTarget.webSocketDebuggerUrl);
+  await Promise.race([new Promise((res, rej) => { ws2.addEventListener('open', res, {once:true}); ws2.addEventListener('error', rej, {once:true}); }), sleep(6000).then(() => { throw new Error('ui ws timeout'); })]);
+  await Promise.race([new Promise((res, rej) => {
+    ws2.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id === 1) { m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result); } });
+    ws2.send(JSON.stringify({ id: 1, method: 'Emulation.setDeviceMetricsOverride', params: { width: 366, height: 672, screenWidth: 366, screenHeight: 672, deviceScaleFactor: 1, mobile: true, fitWindow: false } }));
+  }), sleep(6000).then(() => { throw new Error('emulation timeout'); })]);
+  ws2.close();
+  const narrow = await cdpEval(uiTarget.webSocketDebuggerUrl,
+    '(async () => { document.getElementById("live-status-text").textContent = "已连接 · DeepSeek Harness"; await new Promise(r => setTimeout(r, 200)); const h = document.getElementById("heading"), s = document.getElementById("live-status-text"), hdr = document.querySelector(".app-header"); const hr = h.getBoundingClientRect(), sr = s.getBoundingClientRect(); return { innerWidth: window.innerWidth, brandBasis: getComputedStyle(document.querySelector(".brand")).flexBasis, heading: h.textContent, headingClipped: h.scrollWidth > h.clientWidth + 1, headingWidth: hr.width, status: s.textContent, statusVisible: sr.width > 0 && sr.height > 0, headerHeight: hdr.getBoundingClientRect().height }; })()');
+  console.log('NARROW', JSON.stringify(narrow));
+  assert.equal(narrow.headingClipped, false, 'Side-panel heading must not be ellipsized');
+  assert.equal(narrow.statusVisible, true);
   ok = true;
 } finally {
   child.kill('SIGKILL');
