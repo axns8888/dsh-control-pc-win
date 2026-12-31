@@ -199,6 +199,7 @@ const messages = {
     trustedOriginTtlLabel: 'Trust expiration duration',
     ttl24h: '24 hours', ttl7d: '7 days', ttl30d: '30 days',
     trustedAddBtn: 'Add site',
+    trustedAddCurrent: 'Add current page',
     trustedRevokeBtn: 'Revoke',
     trustedRevokeAllBtn: 'Clear list',
     trustedEmpty: 'No trusted HTTPS sites added.',
@@ -209,7 +210,7 @@ const messages = {
     trustedErrEmpty: 'Enter an exact HTTPS site such as https://example.com.',
     trustedErrWildcard: 'Wildcards, spaces, and control characters are not allowed.',
     trustedErrMalformed: 'Invalid URL. Use an exact origin like https://docs.example.com.',
-    trustedErrHttpsOnly: 'Only exact https:// origins are allowed (http:// is rejected).',
+    trustedErrHttpsOnly: 'Only exact http:// or https:// origins are allowed.',
     trustedErrCredentials: 'Credentials in URL are forbidden.',
     trustedErrPath: 'Enter only the origin without path, query, or hash.',
     trustedErrForbiddenHost: 'Browser extension store domains cannot be trusted.',
@@ -560,6 +561,7 @@ const messages = {
     trustedOriginTtlLabel: '受信站点有效时长',
     ttl24h: '24 小时', ttl7d: '7 天', ttl30d: '30 天',
     trustedAddBtn: '添加站点',
+    trustedAddCurrent: '添加当前页面',
     trustedRevokeBtn: '撤销',
     trustedRevokeAllBtn: '清空名单',
     trustedEmpty: '尚未添加受信 HTTPS 站点。',
@@ -570,7 +572,7 @@ const messages = {
     trustedErrEmpty: '请输入精确的 HTTPS 站点，例如 https://example.com。',
     trustedErrWildcard: '禁止使用通配符 *、空格或控制字符。',
     trustedErrMalformed: '网址格式无效，请输入如 https://docs.example.com 的精确站点。',
-    trustedErrHttpsOnly: '仅允许 https:// 加密站点，不支持 http://。',
+    trustedErrHttpsOnly: '仅允许精确的 http:// 或 https:// 站点来源。',
     trustedErrCredentials: '禁止在站点中包含用户名或密码。',
     trustedErrPath: '请只填写协议与域名端口，不要附带路径、查询参数或 # 锚点。',
     trustedErrForbiddenHost: '浏览器扩展商店域名禁止加入受信站点。',
@@ -881,7 +883,7 @@ export function forReview(source, items, query) {
   }).map(item => source === 'downloads' ? { filename: item.title, state: item.state } : { title: item.title, url: item.url });
 }
 
-// Strict exact-HTTPS origin validator matching access-policy.js rules.
+// Strict exact HTTP(S) origin validator matching access-policy.js rules.
 export function validateTrustedHttpsOrigin(rawOrigin) {
   if (typeof rawOrigin !== 'string' || !rawOrigin.trim()) {
     return { ok: false, errorKey: 'trustedErrEmpty' };
@@ -894,7 +896,7 @@ export function validateTrustedHttpsOrigin(rawOrigin) {
   try { parsed = new URL(trimmed); } catch {
     return { ok: false, errorKey: 'trustedErrMalformed' };
   }
-  if (parsed.protocol !== 'https:') {
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     return { ok: false, errorKey: 'trustedErrHttpsOnly' };
   }
   if (parsed.username || parsed.password) {
@@ -1596,6 +1598,8 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
     byId('ttl-opt-7d').textContent = copy.ttl7d;
     byId('ttl-opt-30d').textContent = copy.ttl30d;
     byId('trusted-origin-add').textContent = copy.trustedAddBtn;
+    const addCurrentBtn = byId('trusted-origin-current');
+    if (addCurrentBtn) addCurrentBtn.textContent = copy.trustedAddCurrent;
     byId('trusted-revoke-all').textContent = copy.trustedRevokeAllBtn;
     byId('trusted-origin-empty').textContent = copy.trustedEmpty;
     byId('settings-perms-heading').textContent = copy.settingsPermsHeading;
@@ -4161,6 +4165,33 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
         feedback.textContent = copy[check.errorKey] || copy.trustedErrMalformed;
         return;
       }
+      const ttlMs = Number(ttlSelect?.value) || 86400000;
+      const res = await send({ type: 'policy-add-trusted-origin', origin: check.origin, ttlMs }).catch(() => null);
+      if (res?.ok) {
+        input.value = '';
+        feedback.textContent = copy.trustedAdded(res.entry?.origin || check.origin);
+      } else {
+        feedback.textContent = formatUiError(res?.error);
+      }
+      await refresh();
+    });
+
+    byId('trusted-origin-current')?.addEventListener('click', async event => {
+      event?.preventDefault?.();
+      if (event && event.isTrusted === false) return;
+      const input = byId('trusted-origin-input');
+      const ttlSelect = byId('trusted-origin-ttl');
+      const feedback = byId('trusted-origin-feedback');
+      const tabsApi = globalThis.chrome?.tabs || globalThis.browser?.tabs;
+      const [tab] = tabsApi?.query ? await tabsApi.query({ active: true, currentWindow: true }).catch(() => []) : [];
+      let originText = '';
+      try { originText = tab?.url ? new URL(tab.url).origin : ''; } catch { originText = ''; }
+      const check = validateTrustedHttpsOrigin(originText);
+      if (!check.ok) {
+        feedback.textContent = copy[check.errorKey] || copy.trustedErrMalformed;
+        return;
+      }
+      input.value = check.origin;
       const ttlMs = Number(ttlSelect?.value) || 86400000;
       const res = await send({ type: 'policy-add-trusted-origin', origin: check.origin, ttlMs }).catch(() => null);
       if (res?.ok) {

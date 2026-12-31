@@ -530,9 +530,10 @@ const [libraryHtml, libraryJs, libraryCss, popupHtml, popupJs, zhRaw, enRaw] = a
   // 5a. Exact HTTPS validator unit checks
   assert.deepEqual(validateTrustedHttpsOrigin('https://docs.example.com'), { ok: true, origin: 'https://docs.example.com' });
   assert.deepEqual(validateTrustedHttpsOrigin('https://docs.example.com:8443/'), { ok: true, origin: 'https://docs.example.com:8443' });
+  assert.deepEqual(validateTrustedHttpsOrigin('http://localhost:3000'), { ok: true, origin: 'http://localhost:3000' });
   for (const [bad, expectedKey] of [
     ['', 'trustedErrEmpty'],
-    ['http://example.com', 'trustedErrHttpsOnly'],
+    ['ftp://example.com', 'trustedErrHttpsOnly'],
     ['https://*.example.com', 'trustedErrWildcard'],
     ['https://example.com/path', 'trustedErrPath'],
     ['https://example.com?a=1', 'trustedErrPath'],
