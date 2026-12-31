@@ -1026,10 +1026,11 @@ const [libraryHtml, libraryJs, libraryCss, popupHtml, popupJs, zhRaw, enRaw] = a
   input.value = '> policy tier';
   await input.dispatch('input');
   assert.equal(doc.getElementById('cmd-mode-prefix').textContent, '>');
-  assert.equal(list.children.length, 3, 'Should filter to all 3 access policy tier commands');
+  assert.equal(list.children.length, 4, 'Should filter to all 4 access policy tier commands');
   assert.equal(list.children[0].dataset.cmdId, 'cmd-policy-strict');
   assert.equal(list.children[1].dataset.cmdId, 'cmd-policy-balanced');
   assert.equal(list.children[2].dataset.cmdId, 'cmd-policy-trusted');
+  assert.equal(list.children[3].dataset.cmdId, 'cmd-policy-full-trust');
   assert.equal(input.getAttribute('aria-activedescendant'), 'cmd-opt-0');
 
   // ArrowDown -> balanced, ArrowDown -> trusted_sites, ArrowUp -> balanced, ArrowDown -> trusted_sites

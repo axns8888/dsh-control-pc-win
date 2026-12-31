@@ -1389,7 +1389,7 @@
         return { ok: true, policy: policy?.getPolicy?.() };
       case 'policy-add-trusted-origin': {
         const entry = policy?.addTrustedOrigin
-          ? await policy.addTrustedOrigin(message.origin, { ttlMs: message.ttlMs })
+          ? await policy.addTrustedOrigin(message.origin, message.permanent === true ? { permanent: true } : { ttlMs: message.ttlMs })
           : null;
         broadcastUiChange();
         return { ok: true, entry, policy: policy?.getPolicy?.() };

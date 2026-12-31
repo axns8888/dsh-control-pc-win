@@ -135,6 +135,9 @@
   "popup_policy_trusted_sites": {
     "message": "Trusted sites"
   },
+  "popup_policy_full_trust": {
+    "message": "Full trust"
+  },
   "popup_cancel_lock_title": {
     "message": "Connection locked"
   },

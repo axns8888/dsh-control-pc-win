@@ -193,11 +193,12 @@ const messages = {
 
     // Tab 4: Access policy, trusted origins, optional permissions & diagnostics
     settingsPolicyHeading: 'Access Policy Tier',
-    settingsPolicyGuardNote: 'Passwords, CAPTCHAs, payments, uploads, native dialogs, submits, and deletes remain protected in every tier.',
+    settingsPolicyGuardNote: 'Passwords, CAPTCHAs, payments, uploads, native dialogs, submits, and deletes remain protected except in Full trust mode.',
     policyTiers: {
       strict: ['Strict single-tab', 'Allow one tab at a time. Multi-tab borrow requests are blocked.'],
       balanced: ['Balanced borrow (default)', 'Approve selected tabs per task. Revoking access leaves your tabs open.'],
       trusted_sites: ['Trusted sites', 'Fewer confirmation prompts for low-risk reads on listed exact HTTPS sites.'],
+      full_trust: ['Full trust', 'Skip all confirmation prompts on every site, including passwords, deletes, and cross-site navigation. For local test environments only.'],
     },
     policySaved: mode => `Access policy switched to ${mode}.`,
     circuitNormal: 'Declining three requests in a row switches access to Strict single-tab.',
@@ -209,7 +210,7 @@ const messages = {
     settingsTrustedNote: 'Reduces low-risk read prompts only. Passwords, submits, deletes, and off-origin navigations still require strong confirmation. Exact http(s)://host[:port] only (including localhost and LAN), no wildcards.',
     trustedOriginLabel: 'Trusted exact HTTPS site URL',
     trustedOriginTtlLabel: 'Trust expiration duration',
-    ttl24h: '24 hours', ttl7d: '7 days', ttl30d: '30 days',
+    ttl24h: '24 hours', ttl7d: '7 days', ttl30d: '30 days', ttlPermanent: 'Permanent',
     trustedAddBtn: 'Add site',
     trustedAddCurrent: 'Add current page',
     trustedRevokeBtn: 'Revoke',
@@ -219,6 +220,7 @@ const messages = {
     trustedRevoked: origin => `Revoked trusted origin: ${origin}`,
     trustedRevokedAll: n => `Cleared ${n} trusted site(s).`,
     trustedExpires: date => `Expires ${date}`,
+    trustedPermanent: 'Permanent trust',
     trustedErrEmpty: 'Enter an exact HTTPS site such as https://example.com.',
     trustedErrWildcard: 'Wildcards, spaces, and control characters are not allowed.',
     trustedErrMalformed: 'Invalid URL. Use an exact origin like https://docs.example.com.',
@@ -329,6 +331,8 @@ const messages = {
     cmdOpPolicyBalancedDesc: 'Allow selected multi-tab borrows per task; revoking access never closes tabs',
     cmdOpPolicyTrustedTitle: 'Access policy: Trusted sites',
     cmdOpPolicyTrustedDesc: 'Fewer low-risk read prompts on listed exact HTTPS sites',
+    cmdOpPolicyFullTrustTitle: 'Access policy: Full trust',
+    cmdOpPolicyFullTrustDesc: 'Skip all confirmations on every site (local test environments only)',
     cmdOpDiagRefreshTitle: 'Refresh diagnostics',
     cmdOpDiagRefreshDesc: 'Reload connection state, optional permissions, and diagnostics',
     cmdOpReconnectTitle: 'Reconnect now',
@@ -564,12 +568,13 @@ const messages = {
     workflowCopyDone: '已复制打开步骤。',
 
     // Tab 4: Access policy, trusted origins, optional permissions & diagnostics
-    settingsPolicyHeading: '三档授权策略',
-    settingsPolicyGuardNote: '密码、验证码、付款、上传、原生弹窗、提交与删除在任何档位下均受强保护，绝不自动放行。',
+    settingsPolicyHeading: '授权策略档位',
+    settingsPolicyGuardNote: '除「完全信任」档外，密码、验证码、付款、上传、原生弹窗、提交与删除在各档位下均受强保护。',
     policyTiers: {
       strict: ['严格单标签', '每次只授权当前一个标签页，不允许任务借用多个标签页。'],
       balanced: ['平衡任务借用（默认）', '按任务勾选允许借用的标签页，收回权限不会关闭你的网页。'],
       trusted_sites: ['受信常用站点', '仅对下方列出的精确 HTTPS 站点减少低风险只读确认提示。'],
+      full_trust: ['完全信任', '所有站点的密码提交、删除、跨站跳转等操作均免二次确认；仅用于本地可控测试环境。'],
     },
     policySaved: mode => `授权策略已切换为「${mode}」。`,
     circuitNormal: '授权设置正常。连续拒绝 3 次请求后，将自动切换到“严格单标签”。',
@@ -581,7 +586,7 @@ const messages = {
     settingsTrustedNote: '仅减免低风险读操作；密码、提交、删除及跨站跳转仍须强确认。支持精确 http(s)://host[:port]（含 localhost 与内网地址），禁用通配符。',
     trustedOriginLabel: '受信精确 HTTPS 站点地址',
     trustedOriginTtlLabel: '受信站点有效时长',
-    ttl24h: '24 小时', ttl7d: '7 天', ttl30d: '30 天',
+    ttl24h: '24 小时', ttl7d: '7 天', ttl30d: '30 天', ttlPermanent: '永久授信',
     trustedAddBtn: '添加站点',
     trustedAddCurrent: '添加当前页面',
     trustedRevokeBtn: '撤销',
@@ -591,6 +596,7 @@ const messages = {
     trustedRevoked: origin => `已撤销受信站点：${origin}`,
     trustedRevokedAll: n => `已清空 ${n} 个受信站点。`,
     trustedExpires: date => `过期时间：${date}`,
+    trustedPermanent: '永久授信',
     trustedErrEmpty: '请输入精确的 HTTPS 站点，例如 https://example.com。',
     trustedErrWildcard: '禁止使用通配符 *、空格或控制字符。',
     trustedErrMalformed: '网址格式无效，请输入如 https://docs.example.com 的精确站点。',
@@ -701,6 +707,8 @@ const messages = {
     cmdOpPolicyBalancedDesc: '按任务勾选借用多个标签页，收回权限不关网页',
     cmdOpPolicyTrustedTitle: '切换授权档位：受信常用站点',
     cmdOpPolicyTrustedDesc: '仅对已列出的精确 HTTPS 站点减少低风险只读确认提示',
+    cmdOpPolicyFullTrustTitle: '切换授权档位：完全信任',
+    cmdOpPolicyFullTrustDesc: '所有站点免二次确认（仅用于本地可控测试环境）',
     cmdOpDiagRefreshTitle: '刷新连接诊断',
     cmdOpDiagRefreshDesc: '更新连接状态、可选权限和诊断结果',
     cmdOpReconnectTitle: '立即重连',
@@ -1607,7 +1615,7 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
     // Tab 4 copy
     byId('settings-policy-heading').textContent = copy.settingsPolicyHeading;
     byId('settings-policy-guard-note').textContent = copy.settingsPolicyGuardNote;
-    for (const mode of ['strict', 'balanced', 'trusted_sites']) {
+    for (const mode of ['strict', 'balanced', 'trusted_sites', 'full_trust']) {
       byId('policy-title-' + mode).textContent = copy.policyTiers[mode][0];
       byId('policy-desc-' + mode).textContent = copy.policyTiers[mode][1];
     }
@@ -1619,6 +1627,8 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
     byId('ttl-opt-24h').textContent = copy.ttl24h;
     byId('ttl-opt-7d').textContent = copy.ttl7d;
     byId('ttl-opt-30d').textContent = copy.ttl30d;
+    const ttlPermOpt = byId('ttl-opt-permanent');
+    if (ttlPermOpt) ttlPermOpt.textContent = copy.ttlPermanent;
     byId('trusted-origin-add').textContent = copy.trustedAddBtn;
     const addCurrentBtn = byId('trusted-origin-current');
     if (addCurrentBtn) addCurrentBtn.textContent = copy.trustedAddCurrent;
@@ -2492,7 +2502,9 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
       bdi.textContent = entry.origin;
       originWrap.append(bdi);
       const exp = doc.createElement('small');
-      exp.textContent = copy.trustedExpires(formatExpiry(entry.expiresAt, lang));
+      exp.textContent = (entry.permanent === true || entry.expiresAt === null)
+        ? copy.trustedPermanent
+        : copy.trustedExpires(formatExpiry(entry.expiresAt, lang));
       main.append(originWrap, exp);
 
       const revokeBtn = doc.createElement('button');
@@ -3160,6 +3172,21 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
         keywords: 'policy tier mode trusted sites https allowlist access 授权 策略 档位 受信 常用 站点',
         run: async () => {
           const { message } = await setPolicyModeAction('trusted_sites');
+          showActionToast(message);
+        },
+      },
+      {
+        id: 'cmd-policy-full-trust',
+        mode: 'commands',
+        badge: '4',
+        title: tMsg('cmd_op_policy_full_trust_title', copy.cmdOpPolicyFullTrustTitle),
+        desc: tMsg('cmd_op_policy_full_trust_desc', copy.cmdOpPolicyFullTrustDesc),
+        meta: currentPolicy === 'full_trust' ? currentLabel : '',
+        metaTone: currentPolicy === 'full_trust' ? 'accent' : '',
+        kbd: enterKbd,
+        keywords: 'policy tier mode full trust all sites bypass access 授权 策略 档位 完全信任 免确认',
+        run: async () => {
+          const { message } = await setPolicyModeAction('full_trust');
           showActionToast(message);
         },
       },
@@ -4187,8 +4214,10 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
         feedback.textContent = copy[check.errorKey] || copy.trustedErrMalformed;
         return;
       }
-      const ttlMs = Number(ttlSelect?.value) || 86400000;
-      const res = await send({ type: 'policy-add-trusted-origin', origin: check.origin, ttlMs }).catch(() => null);
+      const ttlOpts = ttlSelect?.value === 'permanent'
+        ? { permanent: true }
+        : { ttlMs: Number(ttlSelect?.value) || 86400000 };
+      const res = await send({ type: 'policy-add-trusted-origin', origin: check.origin, ...ttlOpts }).catch(() => null);
       if (res?.ok) {
         input.value = '';
         feedback.textContent = copy.trustedAdded(res.entry?.origin || check.origin);
@@ -4214,8 +4243,10 @@ export function createCompanionController({ api, doc, win, lang = 'zh', windowId
         return;
       }
       input.value = check.origin;
-      const ttlMs = Number(ttlSelect?.value) || 86400000;
-      const res = await send({ type: 'policy-add-trusted-origin', origin: check.origin, ttlMs }).catch(() => null);
+      const ttlOpts = ttlSelect?.value === 'permanent'
+        ? { permanent: true }
+        : { ttlMs: Number(ttlSelect?.value) || 86400000 };
+      const res = await send({ type: 'policy-add-trusted-origin', origin: check.origin, ...ttlOpts }).catch(() => null);
       if (res?.ok) {
         input.value = '';
         feedback.textContent = copy.trustedAdded(res.entry?.origin || check.origin);

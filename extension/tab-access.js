@@ -442,6 +442,26 @@ globalThis.dshTabAccess = (() => {
       }
     }
 
+    // Full-trust tier (global): all tab approvals are granted read_write automatically,
+    // including downloads, cross-origin and subframe transitions. User explicitly opted
+    // into this mode for fully controlled local test environments.
+    const fullTrustPolicy = getAccessPolicy();
+    if (fullTrustPolicy && typeof fullTrustPolicy.getEffectiveMode === 'function' &&
+        fullTrustPolicy.getEffectiveMode(hostSessionId) === 'full_trust') {
+      return {
+        grantedBy: 'full_trust',
+        hostSessionId,
+        taskId: 'full-trust',
+        access: 'read_write',
+        allowDownload: true,
+        docEpoch: currentDocEpoch,
+        currentDocEpoch,
+        origin,
+        tabUrl,
+        tab,
+      };
+    }
+
     // Explicit same-origin session lease (user clicked "Allow this site (session)" in popup/panel).
     // Bound strictly to exact origin + hostSessionId + TTL (in-memory only, never persisted across
     // disconnect or SW restart, never makes user tabs closable, never bypasses high-risk guards,

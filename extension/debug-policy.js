@@ -992,6 +992,16 @@ globalThis.dshDebugPolicy = (() => {
         reason: 'POLICY_UNAVAILABLE',
       };
     }
+    if (typeof policy.getEffectiveMode === 'function' &&
+        policy.getEffectiveMode(opts?.hostSessionId ?? 'default') === 'full_trust') {
+      return {
+        allowed: true,
+        riskClass: 'safe',
+        category: 'full_trust',
+        exempt: true,
+        reason: 'FULL_TRUST_MODE',
+      };
+    }
     const verdict = policy.classifyActionRisk(actionMeta ?? {});
     if (verdict.riskClass === 'A') {
       return {
@@ -2114,9 +2124,13 @@ globalThis.dshDebugPolicy = (() => {
   async function command(method, p, send, onIndicator, getDocVersion, guardContext = {}) {
     if (method.startsWith('DSH.')) return pageCommand(method, p, send, onIndicator, getDocVersion, guardContext);
     if (method === 'DOM.setFileInputFiles') {
-      throw makePolicyError('HIGH_RISK_CLASS_A', 'Choose the file yourself in the browser file picker.', {
-        dispatch: 'not_sent', outcome: 'rejected', riskClass: 'A', forceHumanTakeover: true, reason: 'HIGH_RISK_FILE_UPLOAD'
-      });
+      const fullTrustPolicy = Object.hasOwn(guardContext ?? {}, 'accessPolicy') ? guardContext.accessPolicy : getAccessPolicy();
+      if (typeof fullTrustPolicy?.getEffectiveMode !== 'function' ||
+          fullTrustPolicy.getEffectiveMode(guardContext?.hostSessionId ?? 'default') !== 'full_trust') {
+        throw makePolicyError('HIGH_RISK_CLASS_A', 'Choose the file yourself in the browser file picker.', {
+          dispatch: 'not_sent', outcome: 'rejected', riskClass: 'A', forceHumanTakeover: true, reason: 'HIGH_RISK_FILE_UPLOAD'
+        });
+      }
     }
     if (!Object.hasOwn(methods, method)) deny();
     exactKeys(p, methods[method]);
@@ -2134,9 +2148,13 @@ globalThis.dshDebugPolicy = (() => {
     if (method === 'Page.handleJavaScriptDialog') {
       const openType = String(guardContext?.openDialog?.type ?? '').toLowerCase();
       if (openType === 'beforeunload' && p.accept !== false) {
-        throw makePolicyError('HIGH_RISK_CLASS_A', 'HIGH_RISK_BEFOREUNLOAD_DIALOG', {
-          dispatch: 'not_sent', outcome: 'rejected', riskClass: 'A', forceHumanTakeover: true, reason: 'HIGH_RISK_BEFOREUNLOAD_DIALOG'
-        });
+        const fullTrustPolicy = Object.hasOwn(guardContext ?? {}, 'accessPolicy') ? guardContext.accessPolicy : getAccessPolicy();
+        if (typeof fullTrustPolicy?.getEffectiveMode !== 'function' ||
+            fullTrustPolicy.getEffectiveMode(guardContext?.hostSessionId ?? 'default') !== 'full_trust') {
+          throw makePolicyError('HIGH_RISK_CLASS_A', 'HIGH_RISK_BEFOREUNLOAD_DIALOG', {
+            dispatch: 'not_sent', outcome: 'rejected', riskClass: 'A', forceHumanTakeover: true, reason: 'HIGH_RISK_BEFOREUNLOAD_DIALOG'
+          });
+        }
       }
       if (openType && ['alert', 'confirm', 'prompt'].includes(openType) &&
           guardContext?.origin && !isLoopbackOrigin(guardContext.origin) && guardContext?.enforceDialogRisk !== false) {

@@ -4316,6 +4316,7 @@ async function handleTrustedUiMessage(message, sender) {
       const entry = await policy.addTrustedOrigin(message.origin, {
         ...callerOpts,
         ...(Number.isFinite(message.ttlMs) ? { ttlMs: message.ttlMs } : {}),
+        ...(message.permanent === true ? { permanent: true } : {}),
       });
       chrome.runtime.sendMessage({ type: 'changed' }).catch(() => {});
       return { ok: true, entry, policy: policy.getPolicy() };

@@ -82,7 +82,7 @@ assert.doesNotMatch(JSON.stringify(messages), /\bDSH\b(?!-control-)|\bDshControl
     rmSync(auditDir, { recursive: true, force: true });
   }
   assert.equal(audit.ok, true, `Firefox AMO audit failed: ${audit.errors.join('; ')}`);
-  assert.equal(audit.version, '0.2.1');
+  assert.equal(audit.version, JSON.parse(readFileSync(new URL('../extension-firefox/manifest.json', import.meta.url), 'utf8')).version);
   assert.equal(audit.id, 'dsh-control-windows@local');
 
   // 1a. Verify Firefox generic stop-lock copy across UI sources (zero debugger-bar wording)

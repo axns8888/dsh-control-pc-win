@@ -269,6 +269,13 @@
               <small id="policy-desc-trusted_sites"></small>
             </span>
           </label>
+          <label class="policy-option" data-policy-option="full_trust">
+            <input type="radio" name="policy-mode" value="full_trust">
+            <span>
+              <strong id="policy-title-full_trust"></strong>
+              <small id="policy-desc-full_trust"></small>
+            </span>
+          </label>
         </div>
         <div id="settings-circuit-box" class="sub-box">
           <p id="settings-circuit-text" class="small-note"></p>
@@ -290,6 +297,7 @@
             <option value="86400000" id="ttl-opt-24h"></option>
             <option value="604800000" id="ttl-opt-7d"></option>
             <option value="2592000000" id="ttl-opt-30d"></option>
+            <option value="permanent" id="ttl-opt-permanent"></option>
           </select>
           <button id="trusted-origin-add" type="submit" class="btn-primary"></button>
           <button id="trusted-origin-current" type="button" class="btn-subtle"></button>

@@ -135,6 +135,9 @@
   "popup_policy_trusted_sites": {
     "message": "受信常用站点"
   },
+  "popup_policy_full_trust": {
+    "message": "完全信任"
+  },
   "popup_cancel_lock_title": {
     "message": "连接已锁定"
   },

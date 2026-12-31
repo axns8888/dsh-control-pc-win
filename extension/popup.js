@@ -66,7 +66,7 @@ const stopTitleInit = chrome.i18n.getMessage?.('cmd_op_stop_title');
 if (stopBtnInit && stopTitleInit) stopBtnInit.setAttribute?.('title', stopTitleInit);
 
 const DOTS = { recording: '--rec', working: '--work', connected: '--ok', waiting: '--wait', off: '--warn', paused: '--wait' };
-const POLICY_KEYS = { strict: 'popup_policy_strict', balanced: 'popup_policy_balanced', trusted_sites: 'popup_policy_trusted_sites' };
+const POLICY_KEYS = { strict: 'popup_policy_strict', balanced: 'popup_policy_balanced', trusted_sites: 'popup_policy_trusted_sites', full_trust: 'popup_policy_full_trust' };
 const CLASS_B_REASON_RE = /HIGH_RISK_(?:FORM_SUBMIT|DESTRUCTIVE_ACTION|EXTERNAL_SEND|CROSS_ORIGIN_EXPORT|DIRTY_FORM_LEAVE|EXECUTABLE_HANDOFF|UNKNOWN_JS_ACTION)|class_b|confirm/i;
 const POPUP_REASON_COPY = {
   zh: {

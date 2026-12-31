@@ -1,10 +1,10 @@
-// Fail-closed 3-tier access policy, exact HTTP(S) trusted origins,
+// Fail-closed 4-tier access policy (including explicit full-trust mode), exact HTTP(S) trusted origins,
 // Class A/B high-risk action classification with safe read-only exemptions,
 // 6-factor single-use confirmation tickets, and consecutive-denial circuit breaker.
 globalThis.dshAccessPolicy = (() => {
   const POLICY_STORAGE_KEY = 'dsh.local.accessPolicy';
   const SCHEMA_VERSION = 2;
-  const MODES = Object.freeze(['strict', 'balanced', 'trusted_sites']);
+  const MODES = Object.freeze(['strict', 'balanced', 'trusted_sites', 'full_trust']);
   const DEFAULT_MODE = 'balanced';
   const DEFAULT_TRUSTED_TTL_MS = 24 * 60 * 60 * 1000;
   const MAX_TRUSTED_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -171,12 +171,14 @@ globalThis.dshAccessPolicy = (() => {
     const addEntry = (candidateOrigin, entry) => {
       const cleanOrigin = tryNormalizeTrustedOrigin(candidateOrigin);
       if (!cleanOrigin) return;
-      const expiresAt = Number.isFinite(entry?.expiresAt) ? entry.expiresAt : (nowMs + DEFAULT_TRUSTED_TTL_MS);
-      if (expiresAt <= nowMs) return;
+      const permanent = entry?.permanent === true || entry?.expiresAt === null;
+      const expiresAt = permanent ? null : (Number.isFinite(entry?.expiresAt) ? entry.expiresAt : (nowMs + DEFAULT_TRUSTED_TTL_MS));
+      if (!permanent && expiresAt <= nowMs) return;
       trustedOrigins[cleanOrigin] = {
         origin: cleanOrigin,
         addedAt: Number.isFinite(entry?.addedAt) ? entry.addedAt : nowMs,
         expiresAt,
+        ...(permanent ? { permanent: true } : {}),
       };
     };
 
@@ -604,7 +606,7 @@ globalThis.dshAccessPolicy = (() => {
     function clonePolicyState(src) {
       const trusted = {};
       for (const [origin, entry] of Object.entries(src.trustedOrigins)) {
-        trusted[origin] = { origin: entry.origin, addedAt: entry.addedAt, expiresAt: entry.expiresAt };
+        trusted[origin] = { origin: entry.origin, addedAt: entry.addedAt, expiresAt: entry.expiresAt, ...(entry.permanent ? { permanent: true } : {}) };
       }
       return {
         schemaVersion: src.schemaVersion,
@@ -643,7 +645,7 @@ globalThis.dshAccessPolicy = (() => {
       const nowMs = now();
       const activeTrusted = {};
       for (const [origin, entry] of Object.entries(policy.trustedOrigins)) {
-        if (entry.expiresAt > nowMs) activeTrusted[origin] = { ...entry };
+        if (entry.permanent === true || entry.expiresAt === null || entry.expiresAt > nowMs) activeTrusted[origin] = { ...entry };
       }
       return {
         schemaVersion: SCHEMA_VERSION,
@@ -676,18 +678,19 @@ globalThis.dshAccessPolicy = (() => {
     async function addTrustedOrigin(rawOrigin, opts = {}) {
       assertTrustedCaller(opts);
       const origin = normalizeTrustedOrigin(rawOrigin);
+      const permanent = opts.permanent === true || opts.ttlMs === null;
       const ttlMs = opts.ttlMs === undefined ? DEFAULT_TRUSTED_TTL_MS : opts.ttlMs;
-      if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
+      if (!permanent && (!Number.isFinite(ttlMs) || ttlMs <= 0)) {
         const err = new Error('INVALID_TTL: ttlMs must be a positive finite number.');
         err.code = 'INVALID_TTL';
         throw err;
       }
-      const clampedTtl = Math.min(Math.floor(ttlMs), MAX_TRUSTED_TTL_MS);
       const nowMs = now();
       const entry = {
         origin,
         addedAt: nowMs,
-        expiresAt: nowMs + clampedTtl,
+        expiresAt: permanent ? null : nowMs + Math.min(Math.floor(ttlMs), MAX_TRUSTED_TTL_MS),
+        ...(permanent ? { permanent: true } : {}),
       };
       policy.trustedOrigins[origin] = entry;
       policy.updatedAt = nowMs;
@@ -721,7 +724,7 @@ globalThis.dshAccessPolicy = (() => {
       if (!normalized) return false;
       const entry = policy.trustedOrigins[normalized];
       if (!entry) return false;
-      if (entry.expiresAt <= now()) {
+      if (entry.permanent !== true && entry.expiresAt !== null && entry.expiresAt <= now()) {
         delete policy.trustedOrigins[normalized];
         return false;
       }
