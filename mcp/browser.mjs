@@ -14193,6 +14193,16 @@ export class BrowserLane {
       this.tabs.set(tab.key, tab); this.setBrowserTarget(browser, info.targetId, tab);
       created = true;
     }
+    // A browser extension reload can destroy the old debugger target while the
+    // underlying page tab stays open. If the same target id is reported live
+    // again, revive the cached tab instead of leaving it permanently closed.
+    if (tab.closed) {
+      tab.closed = false;
+      tab.closedError = undefined;
+      this.closedError = undefined;
+      tab.sessionId = null;
+      tab.sessionReady = null;
+    }
     const prevUrl = tab.url;
     tab.title = info.title; tab.url = info.url;
     if (Number.isInteger(info?.tabId) && info.tabId > 0) tab.extensionTabId = info.tabId;
@@ -14386,7 +14396,11 @@ export class BrowserLane {
     this.lastUsed = Date.now();
     this.sweepDeadBrowsers();
     let tab = this.tabs.get(key);
-    if (!tab) {
+    if (!tab || (tab.closed && tab.browser?.source === 'extension')) {
+      if (tab?.closed) {
+        this.tabs.delete(key);
+        this.deleteBrowserTarget(tab.browser, tab.targetId, tab);
+      }
       for (const browser of await this.discover(3000)) { try { await this.pages(browser); } catch (err) { this.reclassifyIfBrowserDead(browser, err, { throwOnAlive: false }); } }
       tab = this.tabs.get(key);
     }
