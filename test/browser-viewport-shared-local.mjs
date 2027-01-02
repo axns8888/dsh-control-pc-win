@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makePrivateTemp } from './private-temp.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = process.env.DSHCW_PACKAGE_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const executable = ['Microsoft/Edge/Application/msedge.exe', 'Google/Chrome/Application/chrome.exe']
   .flatMap(rel => [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).map(base => path.join(base, rel)))
   .find(existsSync);
