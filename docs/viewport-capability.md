@@ -36,7 +36,7 @@
 - 显式传入 `viewport` 仍要求隔离窗口：共享窗口下返回 `status: "failed"`、`applied: false`、`windowType: "shared"` 及 `VIEWPORT_WINDOW_NOT_ISOLATED`，不静默降级。
 - 双会话交叉验证：真实 Edge 保留管理员登录态走普通 `new-tab`，DSH 虚拟浏览器独立窗口走 `dsh:new-tab` 跑测试员工会话；两边访问同一开发站，隔离的是登录态与原生窗口，不是业务数据。
 - 不关闭、不移动、不调整用户既有窗口与原有管理员标签；不复制或混用登录态。
-- 调用方适配（`dsh-browser-execution/viewport.cjs` 与两份技能说明）不在 npm 包内；其他主机可在技能同步后运行 `pwsh.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\sync-shared-window-skills.ps1'` 幂等补齐（自动备份，仅匹配已知原文时修改）。
+- 调用方适配（`dsh-browser-execution/viewport.cjs` 与两份技能说明）不在 npm 包内；`scripts/sync-shared-window-skills.ps1` 是单文件自包含补丁，可单独拷到任意主机、不依赖本仓库运行，自动备份且幂等补齐（仅匹配已知原文时修改）。根治方式是将这三处适配合入 DevFlow 技能源仓库，随技能同步下发。
 
 ## 统一部署流程（每台独立设备）
 
