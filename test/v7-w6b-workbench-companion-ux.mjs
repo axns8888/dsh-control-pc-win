@@ -74,7 +74,7 @@ const PLACEHOLDER_RE = /\b(?:TODO|TBD|TBA|FIXME|XXX|placeholder|dummy|mock)\b|\?
   assert.ok(settingsCardStart > 0 && settingsCardEnd > settingsCardStart, 'SettingsCard boundaries found');
   const settingsCardBody = mainSource.slice(settingsCardStart, settingsCardEnd);
   const sectionCount = (settingsCardBody.match(/h\('section',\{className:'dshcw-section'/g) || []).length;
-  assert.equal(sectionCount, 6, 'SettingsCard must preserve exact 6 <section class="dshcw-section"> cards');
+  assert.equal(sectionCount, 7, 'SettingsCard must preserve exact 7 <section class="dshcw-section"> cards');
   assert.equal(mainSource.includes('__DSHCW_BUILD_PRESETS_MODULE__'), false, 'client/src/main.js must not reference __DSHCW_BUILD_PRESETS_MODULE__');
   assert.equal(mainSource.includes('data-dshcw-presets'), false, 'client/src/main.js must not render data-dshcw-presets');
   assert.equal(mainSource.includes('data-dshcw-density'), false, 'client/src/main.js must not render data-dshcw-density');

@@ -543,7 +543,7 @@ try {
       { label: 'missing', patch: {} },
       { label: 'empty', patch: { hostSourceHash: '' } },
       { label: 'short', patch: { hostSourceHash: 'abc123' } },
-      { label: 'uppercase', patch: { hostSourceHash: hostSourceHash.toUpperCase() } },
+      { label: 'uppercase', patch: { hostSourceHash: 'ABCDEF012345' } },
       { label: 'non-hex', patch: { hostSourceHash: 'zzzzzzzzzzzz' } },
       { label: 'non-string', patch: { hostSourceHash: 123456789012 } },
       { label: 'mismatched', patch: { hostSourceHash: hostSourceHash === '000000000000' ? '111111111111' : '000000000000' } },

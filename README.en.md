@@ -345,6 +345,9 @@ MIT License. Derived from [cgissing/dsh-control-windows](https://github.com/cgis
 
 ### <a name="zh-top"></a>简体中文 · [English](#en-top)
 
+> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.9` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+
+
 <div align="center">
   <img src="assets/market/icon-180.png" alt="dsh-control-windows logo" width="84" height="84">
 
@@ -376,7 +379,7 @@ MIT License. Derived from [cgissing/dsh-control-windows](https://github.com/cgis
   </p>
 
   <p>
-    <a href="https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=zh-CN"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/store-edge-zh-dark.png"><source media="(prefers-color-scheme: light)" srcset="assets/diagrams/store-edge-zh-light.png"><img alt="Edge 扩展商店 — 安装 dsh-control-windows 浏览器连接扩展" src="assets/diagrams/store-edge-zh-light.png" width="170" height="44"></picture></a>&nbsp;&nbsp;<a href="https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=zh-CN"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/store-chrome-zh-dark.png"><source media="(prefers-color-scheme: light)" srcset="assets/diagrams/store-chrome-zh-light.png"><img alt="Chrome 扩展商店 — 安装 dsh-control-windows 浏览器连接扩展" src="assets/diagrams/store-chrome-zh-light.png" width="188" height="44"></picture></a>&nbsp;&nbsp;<a href="https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/store-firefox-zh-dark.png"><source media="(prefers-color-scheme: light)" srcset="assets/diagrams/store-firefox-zh-light.png"><img alt="Firefox 扩展商店 — 安装 dsh-control-windows 浏览器连接扩展" src="assets/diagrams/store-firefox-zh-light.png" width="181" height="44"></picture></a>
+    本地开发者模式加载 `extension/` 目录（Chrome / Edge），扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`；Firefox 本地临时载入 `extension-firefox/manifest.json`，无需商店。
   </p>
 
   <table>
@@ -682,14 +685,6 @@ dshcw-settings check-update
 MIT 许可，基于 [cgissing/dsh-control-windows](https://github.com/cgissing/windows-computer-use) 衍生；开源项目、社区插件与学术研究致谢见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 
 [官网 computeruse.win](https://computeruse.win) · [插件市场](https://awesome-dsh-plugin.com) · [发布记录](https://github.com/axns8888/dsh-control-windows/releases) · [反馈问题](https://github.com/axns8888/dsh-control-windows/issues) · [返回中文顶部 ↑](#zh-top)
-
----
-
-## Star 趋势 / Star History
-
-<a href="https://www.star-history.com/#axns8888/dsh-control-windows&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date&theme=dark" />
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date" />
     <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date" />
   </picture>

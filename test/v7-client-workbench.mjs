@@ -503,7 +503,7 @@ function electronRunner() {
     // =========================================================================
     // Suite 1: Settings slim contract + 6 sections invariant + preventSleepDuringTasks
     // =========================================================================
-    await waitFor("document.querySelectorAll('[data-dshcw-settings]>section').length === 6");
+    await waitFor("document.querySelectorAll('[data-dshcw-settings]>section').length === 7");
     const layoutCheck = await evalJs(`(() => {
       const root = document.querySelector('[data-dshcw-settings]');
       const community = document.querySelector('[data-dshcw-community]');

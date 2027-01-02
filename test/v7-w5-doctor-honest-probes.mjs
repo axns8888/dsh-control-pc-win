@@ -1201,9 +1201,9 @@ try {
       assert.equal(l2.askDshPromptKey, 'doctorAskDshAcl');
       assert.equal(l2.facts.storageAcl?.ruleHint?.principal, 'local group: CodexSandboxUsers');
       assert.match(l2.summary, locale === 'zh' ? /桥接注册/ : /bridge registration/i);
-      assert.match(l2.summary, /com\.dsh\.computer_use/);
+      assert.match(l2.summary, /com\.dsh\.control_windows/);
       assert.match(l2.detail, /CodexSandboxUsers/);
-      assert.doesNotMatch(l2.detail, /com\.dsh\.computer_use/, 'Layer 2 detail must not repeat com.dsh.control_windows already shown in summary');
+      assert.doesNotMatch(l2.detail, /com\.dsh\.control_windows/, 'Layer 2 detail must not repeat com.dsh.control_windows already shown in summary');
       assert.match(l2.detail, /AppData/);
       assert.match(l2.detail, /\[DSHCW-ACL\]/);
       assert.equal(JSON.stringify(l2).includes('S-1-5-21-101010'), false, 'Layer 2 output must never leak raw SID');

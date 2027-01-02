@@ -345,6 +345,9 @@ MIT 许可，基于 [cgissing/dsh-control-windows](https://github.com/cgissing/w
 
 ### <a name="en-top"></a>[简体中文](#zh-top) · English
 
+> **Second-edition note (current state)**: This repository is the independent fork `dsh-control-windows@0.1.9`, adapter `mcp-dsh-control-windows`, command `/dshcw`, env prefix `DSHCW_*`, native host `com.dsh.control_windows*`. Browser extension IDs are `lmggmipojkcogaflkojmpciaacecdkfh` (Chrome / Edge) and `dsh-control-windows@local` (Firefox); **developer-mode local load only, no store listings**. npm trusted publishing: owner `axns8888`, repository `dsh-control-windows`, workflow `release.yml`; one-click helper `scripts/publish-npm.ps1`. References below to `dsh-computer-use-win`, `0.7.3`, store URLs or `computeruse.win` describe upstream baseline history only; current authority is 仓库根目录 AGENTS.md.
+
+
 <div align="center">
   <img src="assets/market/icon-180.png" alt="dsh-control-windows logo" width="84" height="84">
 
@@ -376,7 +379,7 @@ MIT 许可，基于 [cgissing/dsh-control-windows](https://github.com/cgissing/w
   </p>
 
   <p>
-    <a href="https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=en"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/store-edge-en-dark.png"><source media="(prefers-color-scheme: light)" srcset="assets/diagrams/store-edge-en-light.png"><img alt="Microsoft Edge Add-ons — dsh-control-windows Browser Connector" src="assets/diagrams/store-edge-en-light.png" width="168" height="44"></picture></a>&nbsp;&nbsp;<a href="https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=en"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/store-chrome-en-dark.png"><source media="(prefers-color-scheme: light)" srcset="assets/diagrams/store-chrome-en-light.png"><img alt="Chrome Web Store — dsh-control-windows Browser Connector" src="assets/diagrams/store-chrome-en-light.png" width="197" height="44"></picture></a>&nbsp;&nbsp;<a href="https://addons.mozilla.org/en-US/firefox/addon/computer-use-win/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/store-firefox-en-dark.png"><source media="(prefers-color-scheme: light)" srcset="assets/diagrams/store-firefox-en-light.png"><img alt="Firefox Add-ons — dsh-control-windows Browser Connector" src="assets/diagrams/store-firefox-en-light.png" width="179" height="44"></picture></a>
+    Load `extension/ unpacked in Chrome / Edge developer mode (extension ID lmggmipojkcogaflkojmpciaacecdkfh); Firefox loads `extension-firefox/manifest.json locally. No store listing required.
   </p>
 
   <table>
@@ -682,14 +685,6 @@ Pass `browserTab` to use the same tools on web pages. **Routing order:** your co
 MIT License. Derived from [cgissing/dsh-control-windows](https://github.com/cgissing/windows-computer-use). Acknowledgments for open-source projects, community plugins, and academic research live in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 [Website (computeruse.win)](https://computeruse.win/) · [Plugin Market](https://awesome-dsh-plugin.com) · [Releases](https://github.com/axns8888/dsh-control-windows/releases) · [Issues](https://github.com/axns8888/dsh-control-windows/issues) · [Back to top ↑](#en-top)
-
----
-
-## Star 趋势 / Star History
-
-<a href="https://www.star-history.com/#axns8888/dsh-control-windows&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date&theme=dark" />
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date" />
     <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=axns8888/dsh-control-windows&type=Date" />
   </picture>

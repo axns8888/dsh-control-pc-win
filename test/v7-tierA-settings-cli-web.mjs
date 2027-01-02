@@ -1086,7 +1086,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     const zhExtMissing = cardAt(3);
     assert.equal(zhExtMissing.badge.dataset.status, 'warn');
     assert.match(zhExtMissing.detail.textContent, /未找到扩展连接文件（可选）/);
-    assert.doesNotMatch(zhExtMissing.detail.textContent, /复用|Edge|Chrome|DSH|DeepSeek/i, 'Missing extension hint must not overclaim reusing Edge/Chrome or DSH');
+    assert.doesNotMatch(zhExtMissing.detail.textContent, /复用|保留登录|无需安装|直接使用/i, 'Missing extension hint must not overclaim reusing an existing browser or sign-in');
 
     // Also verify ZH placeholders & aria-labels before switching language
     assert.equal(els.get('pair-input').placeholder, '粘贴一次性配对码');
@@ -1128,7 +1128,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     const enExtMissing = cardAt(3);
     assert.equal(enExtMissing.badge.dataset.status, 'warn');
     assert.match(enExtMissing.detail.textContent, /Extension connection files not found \(optional\)/);
-    assert.doesNotMatch(enExtMissing.detail.textContent, /reuse|reusing|Edge|Chrome|DSH|DeepSeek/i, 'EN missing extension hint must not overclaim reusing Edge/Chrome or DSH');
+    assert.doesNotMatch(enExtMissing.detail.textContent, /reuse|reusing|keep sign-ins|no install needed|install-free/i, 'EN missing extension hint must not overclaim reusing an existing browser or sign-in');
 
     // Present extension host (ok:true) ALSO has zero overclaim about reusing Edge/Chrome or DSH,
     // and healthy summary uses checks.length dynamically (not hardcoded 4).
@@ -1239,13 +1239,13 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     const enAclCard = cardAt(3);
     assert.equal(enAclCard.badge.dataset.status, 'error');
     assert.match(enAclCard.detail.textContent, /CodexSandboxUsers/);
-    assert.match(enAclCard.detail.textContent, /com\.dsh\.computer_use/);
+    assert.match(enAclCard.detail.textContent, /com\.dsh\.control_windows/);
     assert.match(enAclCard.detail.textContent, /AppData/);
     // Switch to ZH and verify localized diagnosis + collapse toggle hides doctor-raw-wrap & updates aria-expanded
     els.get('btn-lang').click();
     const zhAclCard = cardAt(3);
     assert.match(zhAclCard.detail.textContent, /本地组 CodexSandboxUsers/);
-    assert.match(zhAclCard.detail.textContent, /com\.dsh\.computer_use/);
+    assert.match(zhAclCard.detail.textContent, /com\.dsh\.control_windows/);
     assert.match(zhAclCard.detail.textContent, /AppData/);
     const rawWrap = els.get('doctor-raw-wrap');
     const toggleBtn = els.get('btn-toggle-doctor');
@@ -1720,7 +1720,7 @@ function rawHttpRequest({ port, method = 'GET', reqPath = '/', headers = {}, bod
     assert.equal(uiResetCalls.length, 1, 'Server must invoke injected resetStorageAcl once');
     assert.equal(findEl(doctorList, el => el.dataset.dshcwAclReset === 'true'), null, 'Refreshed healthy doctor list must remove reset button');
     assert.equal(findEl(doctorList, el => el.dataset.dshcwAclConfirmBox === 'true'), null, 'Refreshed healthy doctor list must close confirm box');
-    assert.equal(els.get('status-bar').textContent, '已收紧 DshControlWindows 数据目录权限并重新检查。');
+    assert.equal(els.get('status-bar').textContent, '已收紧 dsh-control-windows 数据目录权限并重新检查。');
   } finally {
     srvAclUi.server.closeAllConnections?.();
     await srvAclUi.close();

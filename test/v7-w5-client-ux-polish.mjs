@@ -290,7 +290,7 @@ function electronRunner() {
     // =========================================================================
     // Suite 3 & 1a: Pure Windows + healthy Doctor -> auto-collapsed; slim CSS active; removed presets/density/logo + no WSL2 card
     // =========================================================================
-    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/doctor') && document.querySelectorAll('[data-dshcw-settings] > section').length === 6");
+    await waitFor("window.__apiCalls.some(c => c.url === '/dsh-control-windows/api/doctor') && document.querySelectorAll('[data-dshcw-settings] > section').length === 7");
     const slimState = await evalJs(`(() => {
       const root = document.querySelector('[data-dshcw-settings]');
       const doc = document.querySelector('[data-dshcw-doctor]');

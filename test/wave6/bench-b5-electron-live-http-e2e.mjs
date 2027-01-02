@@ -605,7 +605,7 @@ async function main() {
 
   // Initial mount of Settings + Composer + wait for live SSE stream connection
   await evaluate(\`window.renderSettings('zh'); window.renderComposer('zh'); void 0;\`);
-  await until(\`document.querySelectorAll('[data-dshcw-settings] > section').length === 6\`, 'initial-settings-mount');
+  await until(\`document.querySelectorAll('[data-dshcw-settings] > section').length === 7\`, 'initial-settings-mount');
   await until(\`Boolean(document.querySelector('[data-dshcw-composer-toggle]'))\`, 'initial-composer-mount');
   await until(\`Boolean(document.querySelector('[data-dshcw-doctor]'))\`, 'initial-doctor-mount');
 

@@ -1,0 +1,11 @@
+const fs=require('node:fs');
+const z=fs.readFileSync('README.md','utf8').replace(/\r\n?/g,'\n').split('\n');
+const e=fs.readFileSync('README.en.md','utf8').replace(/\r\n?/g,'\n').split('\n');
+const sz=z.indexOf('---',300), se=e.indexOf('---',300);
+if(sz!==se || z.length!==e.length) throw new Error('README structure drift');
+const zh=z.slice(0,sz-1), en=e.slice(0,se-1);
+const tailZh=z.slice(z.length-13), tailEn=e.slice(e.length-13);
+const sep=['', '---', ''];
+fs.writeFileSync('README.md',[...zh,...sep,...en,...tailZh].join('\n'));
+fs.writeFileSync('README.en.md',[...en,...sep,...zh,...tailEn].join('\n'));
+console.log('README mirrors synced:',zh.length,'+',en.length,'+ tail');
