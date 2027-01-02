@@ -119,7 +119,7 @@ assert.equal(wakeups, 1);
 // Exercise legacy 0.1.1 -> 0.2.0 and 0.1.2 -> 0.2.0 staged worker upgrades.
 const updateSource = await readFile(new URL('../extension/popup-update.js', import.meta.url), 'utf8');
 const staged = JSON.parse(await readFile(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
-assert.equal(staged.version, '0.2.1');
+assert.equal(staged.version, '0.2.4');
 assert.ok(staged.optional_permissions.includes('notifications'), '0.2.0 manifest includes optional notifications permission');
 const staged011 = { ...staged, version: '0.1.1', optional_permissions: staged.optional_permissions.filter(p => p !== 'notifications') };
 const staged012 = { ...staged, version: '0.1.2', optional_permissions: staged.optional_permissions.filter(p => p !== 'notifications') };
@@ -168,10 +168,10 @@ for (const loaded of [old, staged011, staged012, staged]) {
   await f.button.click({ isTrusted: true }); assert.equal(f.reloads, 1);
   await f.button.click({ isTrusted: true }); assert.equal(f.reloads, 1);
 }
-// Cached workers, including 0.2.0, can reload 0.2.1 after explicit consent.
+// Cached workers, including 0.2.0, can reload 0.2.4 after explicit consent.
 for (const [loaded, workerVersion] of [[staged011, '0.1.1'], [staged012, '0.1.2'], [{ ...staged, version:'0.2.0' }, '0.2.0']]) {
   const f = await updateFixture({ loaded, workerVersion, capability: { pending: false }, staged });
-  assert.equal(f.section.hidden, false, `Cached ${workerVersion} worker with 0.2.1 on disk must offer update`);
+  assert.equal(f.section.hidden, false, `Cached ${workerVersion} worker with 0.2.4 on disk must offer update`);
   await f.button.click({ isTrusted: true }); assert.equal(f.reloads, 1);
 }
 for (const unsupported of [{ loaded: staged, workerVersion: staged.version, capability: { pending: false } }, { loaded: staged011, staged: staged011, capability: { pending: true } },

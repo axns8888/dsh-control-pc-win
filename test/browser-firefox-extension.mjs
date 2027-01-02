@@ -1400,12 +1400,12 @@ async function runLiveFirefoxTest(firefoxExe) {
     // Wait for real native handshake -> BrowserLane.firefoxExtBrowsers populated!
     const fxBrowser = await poll(() => lane.liveFirefoxExtBrowsers()[0] || null, 'Firefox 0.2.0 extension handshake', 150, 100);
     assert.equal(fxBrowser.app, 'firefox');
-    assert.equal(fxBrowser.extensionVersion, '0.2.1');
+    assert.equal(fxBrowser.extensionVersion, '0.2.4');
     assert.equal(fxBrowser.transport, 'webext');
 
     // Verify browser-extension.json & seen.json reflect Firefox 0.2.0!
     const stateJson = JSON.parse(readFileSync(stateFile, 'utf8'));
-    assert.ok(stateJson.browsers.some(b => b.app === 'firefox' && b.extensionVersion === '0.2.1'), 'extension-state.json must list connected Firefox 0.2.1');
+    assert.ok(stateJson.browsers.some(b => b.app === 'firefox' && b.extensionVersion === '0.2.4'), 'extension-state.json must list connected Firefox 0.2.4');
 
     // Verify annotateWindows exposes Firefox (extension) and its existing tab.
     const listed = await lane.annotateWindows({ windows: [] });

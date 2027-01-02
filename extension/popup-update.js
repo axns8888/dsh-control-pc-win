@@ -5,7 +5,7 @@ globalThis.dshPopupUpdate = (() => {
   const required = [...original, 'alarms', 'sidePanel', 'tabGroups'];
   const optionalLegacy = ['bookmarks', 'contextMenus', 'downloads', 'history', 'sessions', 'topSites'];
   const optional = [...optionalLegacy, 'notifications'];
-  const supportedVersions = ['0.1.1', '0.1.2', '0.2.0', '0.2.1'];
+  const supportedVersions = ['0.1.1', '0.1.2', '0.2.0', '0.2.1', '0.2.2', '0.2.3', '0.2.4'];
   const sameSet = (list = [], wanted) => Array.isArray(list) && list.length === wanted.length && wanted.every(name => list.includes(name));
   function oldManifest(manifest) {
     return manifest?.version === '0.1.1' && manifest.manifest_version === 3 && sameSet(manifest.permissions, original) &&
@@ -16,7 +16,7 @@ globalThis.dshPopupUpdate = (() => {
     return before >= 0 && supportedVersions.indexOf(afterVersion) >= before;
   }
   function compatibleOptionalPermissions(version, list) {
-    if (version === '0.2.0' || version === '0.2.1') return sameSet(list, optional);
+    if (supportedVersions.includes(version) && version !== '0.1.1' && version !== '0.1.2') return sameSet(list, optional);
     return sameSet(list, optionalLegacy) || sameSet(list, optional);
   }
   function stagedManifest(before, after) {

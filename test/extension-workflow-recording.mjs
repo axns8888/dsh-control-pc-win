@@ -39,7 +39,7 @@ const report = {};
 // ---------------------------------------------------------------------------
 {
   const manifest = JSON.parse(await readExt('manifest.json'));
-  assert.equal(manifest.version, '0.2.1');
+  assert.equal(manifest.version, '0.2.4');
   assert.deepEqual(
     [...manifest.permissions].sort(),
     ['alarms', 'debugger', 'nativeMessaging', 'sidePanel', 'storage', 'tabGroups', 'tabs'],

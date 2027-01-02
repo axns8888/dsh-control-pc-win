@@ -3655,7 +3655,7 @@ app.whenReady().then(async()=>{
     })()`);
     assert.equal(aclDom.status,'error');
     assert.match(aclDom.detail,/CodexSandboxUsers/);
-    assert.match(aclDom.detail,/com\.dsh\.computer_use/);
+    assert.match(aclDom.detail,/com\.dsh\.control_windows/);
     assert.equal(aclDom.hasFix,true);
     assert.deepEqual(aclDom.fixOrder,['reset_storage_acl','repair_native_host'],'STORAGE_ACL_DENIED must render reset_storage_acl before repair_native_host');
     assert.equal(aclDom.hasAsk,true);

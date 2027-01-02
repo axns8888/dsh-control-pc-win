@@ -1332,11 +1332,11 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   ]);
   assert.ok(lastActionTitle.includes('Antigravity'), 'Extension toolbar tooltip should include connected harness');
   assert.match(swCtx.dshSessionIdentity.resolve('ag-primary-1').sessionTag, /^Antigravity · #[0-9a-f]{4}$/);
-  assert.match(swCtx.dshSessionIdentity.resolve('unknown-overflow-sid').sessionTag, /^DshControlWindows · #[0-9a-f]{4}$/, 'Unknown sid on non-DSH connection must not fall back to DSH');
+  assert.match(swCtx.dshSessionIdentity.resolve('unknown-overflow-sid').sessionTag, /^dsh-control-windows · #[0-9a-f]{4}$/, 'Unknown sid on non-DSH connection must not fall back to DSH');
   const agStyle = swCtx.dshSessionIdentity.resolveTabGroupStyle('ag-primary-1');
   assert.equal(agStyle.title, 'Antigravity');
   assert.notEqual(agStyle.color, 'blue');
-  assert.equal(swCtx.dshSessionIdentity.resolveTabGroupStyle('default').title, 'DshControlWindows', 'Default sid on non-DSH-only host resolves neutral DshControlWindows');
+  assert.equal(swCtx.dshSessionIdentity.resolveTabGroupStyle('default').title, 'dsh-control-windows', 'Default sid on non-DSH-only host resolves neutral dsh-control-windows');
 
   // P1-3 defense-in-depth in sw.js: Primary activates privacyCurtain, Secondary CANNOT clear it!
   for (const fn of portListeners.message) {
@@ -1387,9 +1387,9 @@ async function waitUntil(pred, timeoutMs = 4000, stepMs = 20) {
   assert.equal(swCtx.dshSessionIdentity.resolveTabGroupStyle('dsh-prim-1').color, 'blue');
   const overflowIdent = swCtx.dshSessionIdentity.resolve('ag-overflow-9');
   assert.equal(overflowIdent.isDsh, false, 'Unlisted non-default sid under DSH Primary must NOT be attributed to DSH');
-  assert.match(overflowIdent.sessionTag, /^DshControlWindows · #[0-9a-f]{4}$/);
+  assert.match(overflowIdent.sessionTag, /^dsh-control-windows · #[0-9a-f]{4}$/);
   const overflowGrp = swCtx.dshSessionIdentity.resolveTabGroupStyle('ag-overflow-9');
-  assert.equal(overflowGrp.title, 'DshControlWindows');
+  assert.equal(overflowGrp.title, 'dsh-control-windows');
   assert.equal(overflowGrp.groupKey, 'sid:ag-overflow-9');
   assert.notEqual(overflowGrp.color, 'blue');
 

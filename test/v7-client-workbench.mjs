@@ -921,7 +921,7 @@ function electronRunner() {
     })`);
     assert.equal(composerPre.firstBtnIsToggle, true, 'ComposerToggle keeps toggle button first');
     assert.equal(composerPre.labelText, 'DshControlWindows', 'Use a short label for the default pair');
-    assert.equal(await evalJs("document.querySelector('[data-dshcw-composer-toggle]').getAttribute('aria-label')"), 'DshControlWindows · 桌面与浏览器 · 等待接管');
+    assert.equal(await evalJs("document.querySelector('[data-dshcw-composer-toggle]').getAttribute('aria-label')"), 'dsh-control-windows · 桌面与浏览器 · 等待接管');
 
     await evalJs("document.querySelector('[data-dshcw-composer-toggle]').click()");
     await waitFor("document.querySelectorAll('[data-dshcw-composer-action]').length === 2");
@@ -980,7 +980,7 @@ function electronRunner() {
     `);
     await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === '操控已关闭'");
     await evalJs("document.querySelector('[data-dshcw-composer-toggle]').click()");
-    await waitFor("document.querySelector('.dshcw-composer-off-note')?.textContent?.includes('DshControlWindows · 仅浏览器')");
+    await waitFor("document.querySelector('.dshcw-composer-off-note')?.textContent?.includes('dsh-control-windows · 仅浏览器')");
     await evalJs(`
       (() => {
         const emptyProj = () => ({
@@ -993,7 +993,7 @@ function electronRunner() {
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-rem-browser', useProjection: emptyProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'DshControlWindows · 仅浏览器'");
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'dsh-control-windows · 仅浏览器'");
     await evalJs(`
       (() => {
         const emptyProj = () => ({
@@ -1033,8 +1033,8 @@ function electronRunner() {
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-rem-off', useProjection: enabledBySlashProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'DshControlWindows · 仅浏览器'");
-    // R9 P1-4: Under chatDefault='off', an older chat with partial override { computerUse: null, browser: false } still fetches defaultComputerUse=true and displays DshControlWindows · 仅桌面!
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'dsh-control-windows · 仅浏览器'");
+    // R9 P1-4: Under chatDefault='off', an older chat with partial override { computerUse: null, browser: false } still fetches defaultComputerUse=true and displays dsh-control-windows · 仅桌面!
     await evalJs(`
       (() => {
         window.__sessionToolsMock['sess-old-partial'] = {
@@ -1056,7 +1056,7 @@ function electronRunner() {
         window.extraRoot.render(window.__React.createElement(ChatControls, { sessionId: 'sess-old-partial', useProjection: partialOldProj, t: window.tZh }));
       })();
     `);
-    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'DshControlWindows · 仅桌面'");
+    await waitFor("document.querySelector('.dshcw-composer-label')?.textContent === 'dsh-control-windows · 仅桌面'");
     // Restore chatDefault='on' for subsequent suites
     await evalJs(`
       (() => {
