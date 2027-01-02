@@ -650,7 +650,7 @@ async function main() {
         hasDensityAttr: Boolean(document.querySelector('[data-dshcw-settings]')?.hasAttribute('data-density')),
       })\`);
       assert.equal(zhCheck.title, '电脑操控', 'zh Settings title must render');
-      assert.equal(zhCheck.sections.length, 6, 'Settings must keep exact 6 top-level <section> cards in zh');
+      assert.equal(zhCheck.sections.length, 7, 'Settings must keep exact 7 top-level <section> cards in zh');
       assert.equal(zhCheck.presetsBars, 0, 'Removed scene presets container must not render in zh');
       assert.equal(zhCheck.presetCount, 0, 'Removed scene preset buttons must not render in zh');
       assert.equal(zhCheck.densityCount, 0, 'Removed density controls must not render in zh');
@@ -671,7 +671,7 @@ async function main() {
         hasDensityAttr: Boolean(document.querySelector('[data-dshcw-settings]')?.hasAttribute('data-density')),
       })\`);
       assert.equal(enCheck.title, enCheck.expectedTitle, 'en Settings title must match en.json');
-      assert.equal(enCheck.sections.length, 6, 'Settings must keep exact 6 top-level <section> cards in en');
+      assert.equal(enCheck.sections.length, 7, 'Settings must keep exact 7 top-level <section> cards in en');
       assert.equal(enCheck.presetsBars, 0, 'Removed scene presets container must not render in en');
       assert.equal(enCheck.presetCount, 0, 'Removed scene preset buttons must not render in en');
       assert.equal(enCheck.densityCount, 0, 'Removed density controls must not render in en');
@@ -803,7 +803,7 @@ async function main() {
 
       roundReport.flow1 = {
         passed: true,
-        sectionsCount: 6,
+        sectionsCount: 7,
         zhTitle: zhCheck.title,
         enTitle: enCheck.title,
         outOfOrderObserved,

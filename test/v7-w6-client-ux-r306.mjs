@@ -562,7 +562,7 @@ function contrastRatio(hex1, hex2) {
   assert.equal(mainSource.includes('[data-dshcw-native] .dshcw-title-row{order:-1}'), false, '.dshcw-title-row{order:-1} must be removed');
   const settingsCardBody = mainSource.slice(mainSource.indexOf('function SettingsCard('), mainSource.indexOf('const actionKeys='));
   const sectionMatches = settingsCardBody.match(/h\('section',\{className:'dshcw-section'/g) || [];
-  assert.equal(sectionMatches.length, 6, 'SettingsCard keeps exact 6 <section> cards');
+  assert.equal(sectionMatches.length, 7, 'SettingsCard keeps exact 7 <section> cards');
 }
 
 console.log(JSON.stringify({

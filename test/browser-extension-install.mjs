@@ -257,18 +257,13 @@ try {
   assert.equal(firefoxNativeManifest.path, manifest.path, 'Firefox and Chromium share the same native host binary');
   assert.ok(first.firefoxExtension && existsSync(path.join(first.firefoxExtension, 'manifest.json')) && existsSync(path.join(first.firefoxExtension, 'content-agent.js')));
   const defaultFxStore = storeFor('firefox');
-  assert.deepEqual(defaultFxStore, {
-    name: 'firefox',
-    url: 'https://addons.mozilla.org/en-US/firefox/addon/computer-use-win/',
-  }, 'Default Firefox store resolves to the official en-US AMO listing');
+  assert.equal(defaultFxStore, null, 'This fork loads the Firefox extension locally with no store listing');
   assert.equal(
-    storeFor('firefox', undefined, 'zh-CN')?.url,
-    'https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/',
-    'zh-CN locale resolves to the zh-CN AMO path without ?hl=',
+    storeFor('firefox', undefined, 'zh-CN'),
+    null,
+    'zh-CN locale also has no store listing',
   );
-  const enFxUrl = storeFor('firefox', undefined, 'en')?.url;
-  assert.equal(enFxUrl, 'https://addons.mozilla.org/en-US/firefox/addon/computer-use-win/');
-  assert.ok(!enFxUrl.includes('hl='), 'AMO URL must localize via path segment, never ?hl=');
+  assert.equal(storeFor('firefox', undefined, 'en'), null, 'en locale also has no store listing in this fork');
   assert.equal(
     storeFor('firefox', { firefox: { id: FIREFOX_EXTENSION_ID, listed: true, url: 'https://addons.mozilla.org/firefox/addon/computer-use-win/' } })?.url,
     'https://addons.mozilla.org/firefox/addon/computer-use-win/',
@@ -314,7 +309,7 @@ try {
   rmSync(fxAppData, { recursive: true, force: true });
   assert.deepEqual(manifest.allowed_origins, extensionIds().map(id => 'chrome-extension://' + id + '/'));
   for (const storeId of ['gkkafiaamdmjfffnegnineckhabkbmgp', 'jjoeekfcdjepbhjbkfaepdjoaihdnkga']) {
-    assert.ok(manifest.allowed_origins.includes(`chrome-extension://${storeId}/`), 'The native host must accept both store identities');
+    assert.equal(manifest.allowed_origins.includes(`chrome-extension://${storeId}/`), false, 'This fork must not accept upstream store identities');
   }
   assert.equal(manifest.name, hostName);
   assert.ok(first.extensionUpdated && existsSync(path.join(first.extension, 'sw.js')));
@@ -444,7 +439,7 @@ try {
   currentSetup = denied;
   assert.equal((await ask('GET')).body.nativeHostIssue, 'policy-blocked', 'Startup status reaches settings');
   assert.deepEqual(await ask('POST', undefined, '/dsh-control-windows/api/browser-extension?openStore=chrome'),
-    { status: 503, body: { ok: false, nativeHostIssue: 'policy-blocked' } });
+    { status: 404, body: { ok: false } }, 'This fork has no store listings, so openStore is not a supported route');
   currentSetup = first;
   assert.equal((await ask('POST')).body.nativeHostIssue, undefined, 'An explicit retry can clear the failure');
   // The page asks every few seconds while it waits: the registry once a minute, and after a setup.
@@ -533,13 +528,13 @@ try {
   const publicStores = { chrome: { ...chromeDraft, listed: true }, edge: null };
   const chromeUrl = 'https://chromewebstore.google.com/detail/' + storeId;
   assert.deepEqual(await installInfo(publicStores), [['edge', chromeUrl, true], ['chrome', chromeUrl, false], ['firefox', null, false]]);
-  assert.equal(storeFor('chrome')?.url,'https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp');
-  assert.equal(storeFor('edge')?.url,'https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga');
-  assert.equal(storeFor('chrome',undefined,'zh-CN')?.url,'https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=zh-CN');
-  assert.equal(storeFor('chrome',undefined,'en')?.url,'https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp?hl=en');
-  assert.equal(storeFor('edge',undefined,'zh-CN')?.url,'https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=zh-CN');
-  assert.equal(storeFor('edge',undefined,'en')?.url,'https://microsoftedge.microsoft.com/addons/detail/jjoeekfcdjepbhjbkfaepdjoaihdnkga?hl=en');
-  assert.equal(storeFor('chrome',undefined,'fr-FR')?.url,'https://chromewebstore.google.com/detail/gkkafiaamdmjfffnegnineckhabkbmgp','Unsupported hl parameter is ignored');
+  assert.equal(storeFor('chrome'), null, 'This fork has no Chrome Web Store listing');
+  assert.equal(storeFor('edge'), null, 'This fork has no Edge Add-ons listing');
+  assert.equal(storeFor('chrome', undefined, 'zh-CN'), null);
+  assert.equal(storeFor('chrome', undefined, 'en'), null);
+  assert.equal(storeFor('edge', undefined, 'zh-CN'), null);
+  assert.equal(storeFor('edge', undefined, 'en'), null);
+  assert.equal(storeFor('chrome', undefined, 'fr-FR'), null);
   const storeActions = [];
   const openRoute = createBrowserExtensionHandler({
     allowed: () => true, stores: publicStores, browsers: () => ['edge', 'chrome'],
@@ -733,8 +728,8 @@ try {
             seenAt: null,
             inProfile: null,
             page: 'edge://extensions',
-            store: storeFor('edge', undefined, 'zh-CN').url,
-            altStore: storeFor('chrome', undefined, 'zh-CN').url,
+            store: storeFor('edge', undefined, 'zh-CN')?.url ?? null,
+            altStore: storeFor('chrome', undefined, 'zh-CN')?.url ?? null,
             folder: null,
           },
           {
@@ -747,7 +742,7 @@ try {
             seenAt: null,
             inProfile: null,
             page: 'chrome://extensions',
-            store: storeFor('chrome', undefined, 'zh-CN').url,
+            store: storeFor('chrome', undefined, 'zh-CN')?.url ?? null,
             altStore: null,
             folder: null,
           },
@@ -761,7 +756,7 @@ try {
             seenAt: null,
             inProfile: null,
             page: 'about:addons',
-            store: storeFor('firefox', undefined, 'zh-CN').url,
+            store: storeFor('firefox', undefined, 'zh-CN')?.url ?? null,
             altStore: null,
             folder: pinnedFxExtDir,
           },
@@ -1178,12 +1173,12 @@ try {
         const edgeEntry = getEdgeFx.body.browsers.find(b => b.id === 'edge');
         const fxEntry = getEdgeFx.body.browsers.find(b => b.id === 'firefox');
         assert.equal(edgeEntry.installed, true);
-        assert.equal(edgeEntry.canOpenStore, true);
+        assert.equal(edgeEntry.canOpenStore, false, 'This fork has no store listing');
         assert.equal(Boolean(edgeEntry.customPath), false);
         assert.equal(fxEntry.installed, true);
         assert.equal(fxEntry.canOpenStore, false, 'Registry-only Firefox must never gain openStore launch permission');
         assert.equal(Boolean(fxEntry.customPath), false, 'Registry-only Firefox must not set customPath');
-        assert.equal(fxEntry.store, 'https://addons.mozilla.org/zh-CN/firefox/addon/computer-use-win/');
+        assert.equal(fxEntry.store, null, 'This fork has no Firefox store listing');
 
         const forgedFxOpen = await ask246('POST', '/dsh-control-windows/api/browser-extension?openStore=firefox&hl=zh-CN');
         assert.equal(forgedFxOpen.status, 404, 'Forged openStore=firefox must return 404');
@@ -1191,10 +1186,9 @@ try {
         assert.deepEqual(routeOpenCalls, [], 'Rejected openStore=firefox must not spawn browser');
 
         const edgeOpen = await ask246('POST', '/dsh-control-windows/api/browser-extension?openStore=edge&hl=zh-CN');
-        assert.equal(edgeOpen.status, 200, 'Standard Edge openStore stays unaffected');
-        assert.equal(routeSetupCalls, 1);
-        assert.equal(routeOpenCalls.length, 1);
-        assert.equal(routeOpenCalls[0][0], 'edge');
+        assert.equal(edgeOpen.status, 404, 'This fork has no store listing for openStore=edge');
+        assert.equal(routeSetupCalls, 0);
+        assert.deepEqual(routeOpenCalls, []);
 
         // Firefox-only non-default
         routeEnv = {};
@@ -1210,8 +1204,8 @@ try {
         );
         const blockedFxOnly = await ask246('POST', '/dsh-control-windows/api/browser-extension?openStore=firefox&hl=zh-CN');
         assert.equal(blockedFxOnly.status, 404);
-        assert.equal(routeSetupCalls, 1);
-        assert.equal(routeOpenCalls.length, 1);
+        assert.equal(routeSetupCalls, 0);
+        assert.equal(routeOpenCalls.length, 0);
 
         // Mixed: registry-detected Firefox (pinned earlier) + real custom Brave (appended later)
         routeEnv = {};
@@ -1237,7 +1231,7 @@ try {
         registryHasFx = true;
         const postRefreshed = await ask246('POST');
         assert.equal(postRefreshed.status, 200);
-        assert.equal(routeSetupCalls, 2);
+        assert.equal(routeSetupCalls, 1);
         assert.equal(postRefreshed.body.browsers.find(b => b.id === 'firefox').installed, true);
       } finally {
         rmSync(route246Data, { recursive: true, force: true });

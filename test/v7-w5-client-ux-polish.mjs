@@ -330,7 +330,7 @@ function electronRunner() {
         nativeCommunityBorder,
       };
     })()`);
-    assert.equal(slimState.sections, 6, '6-section settings contract preserved');
+    assert.equal(slimState.sections, 7, '7-section settings contract preserved');
     assert.equal(slimState.hasDoctorCard, false, 'Healthy DoctorPanel details stay hidden by default');
     assert.equal(slimState.hasWsl2Card, false, 'Pure Windows hides WSL2 diagnostics card');
     assert.equal(slimState.laneNoteDisplay, 'none', 'Slim layout hides secondary lane notes');

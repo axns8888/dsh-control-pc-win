@@ -536,7 +536,7 @@ function electronRunner() {
         nativeCommunityBorder,
       };
     })()`);
-    assert.equal(layoutCheck.sections, 6, 'Settings page keeps exact 6 original <section> cards');
+    assert.equal(layoutCheck.sections, 7, 'Settings page keeps exact 7 <section> cards');
     assert.deepEqual(layoutCheck.grids, [4, 2, 2, 2, 6, 2, 4], 'Settings .dshcw-grid child counts stay strictly invariant');
     assert.equal(layoutCheck.takeoverFields, 11, 'Takeover .dshcw-fields keeps exact 11 fields');
     assert.equal(layoutCheck.presetsBars, 0, 'Removed scene presets container must not render');

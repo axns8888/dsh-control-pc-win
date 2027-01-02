@@ -2901,7 +2901,7 @@ app.whenReady().then(async()=>{
   await evaluate(`window.composerState={computerUse:false,browser:true,enabled:true,savedDshcwDesktop:false,savedDshcwBrowser:true,priorDshControlWindowsUsage:true,globalComputerUse:true,globalBrowser:true,overrideComputerUse:false,overrideBrowser:true,desktopEngine:'dshcw',effectiveDesktopEngine:'none',overrideDesktopEngine:null,officialCuaAvailable:true,dshcwDesktop:false,officialDesktop:false};window.renderComposer();void 0`);
   await until("document.querySelector('[data-dshcw-composer-context]')?.dataset.dshcwComposerContext==='prior'&&!document.querySelector('[data-dshcw-composer-engine=official]').disabled");
   assert.equal(await evaluate("document.querySelector('[data-dshcw-composer-context]')?.textContent.includes('延续您此前使用的操控方式')"),true);
-  assert.equal(await evaluate("document.querySelector('#composer .dshcw-composer-label')?.textContent"),'DshControlWindows · 仅浏览器');
+  assert.equal(await evaluate("document.querySelector('#composer .dshcw-composer-label')?.textContent"),'dsh-control-windows · 仅浏览器');
   await evaluate("document.querySelector('[data-dshcw-composer-engine=official]').click()");
   await until("window.cmdCalls.length===3");
   assert.deepEqual(await evaluate("window.cmdCalls[2]"),{sid:'sess-ui-1',cmd:'/dshcw {"desktopEngine":"official","controlEnabled":true}',attachments:[]});
