@@ -1010,11 +1010,12 @@ export const TARGET_CSS_VIEWPORT_PROP = Object.freeze({
     height: { type: 'integer', minimum: 240, maximum: 4320, description: 'Target CSS viewport height in px (page content area, not window frame).' },
     mode: { type: 'string', enum: ['isolated', 'reuse_matching'], default: 'isolated', description: 'isolated creates an independent native window; reuse_matching reuses only a same-session window whose measured viewport already equals the target.' },
   },
-  description: 'Only for set_value new-tab / dsh:new-tab. Applies and verifies the target CSS viewport on a dedicated window; returns viewport.status (unspecified|applied_verified|mismatch|failed) with target and measured values. No effect on existing tabs.',
+  description: 'Only for set_value new-tab / dsh:new-tab. Applies and verifies the target CSS viewport on a dedicated window; returns viewport.status (unspecified|applied_verified|shared_window_preserved|mismatch|failed), viewport.applied and viewport.windowType with target and measured values. An explicit target requires an isolated window; a device default size on a shared user window returns shared_window_preserved with applied:false and keeps the existing window untouched. No effect on existing tabs.',
 });
 export const ELEMENT_ID = /^(?:web:)?(t[0-9a-z]+):(\d+|address)$/;
-// new-tab opens in the user's connected browser first; dsh:new-tab (or neutral
-// alias agent:new-tab) always opens the dedicated browser; <browser id>:new-tab
+// new-tab opens in the user's connected browser first, preserving its existing
+// window; dsh:new-tab (or neutral alias agent:new-tab) always opens the dedicated
+// isolated browser for an independent viewport or sign-in session; <browser id>:new-tab
 // opens in that browser. Arbitrary <harnessId>:new-tab is intentionally forbidden
 // so browser ids (b...) never collide with harness names.
 export const NEW_TAB = /^(?:(b[0-9a-z]+|dsh|agent):)?new-tab$/;

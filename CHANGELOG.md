@@ -1,6 +1,16 @@
 # Changelog
 
-> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.8` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.9` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+
+## 0.1.9 — 2027-01-02
+
+### 中文说明
+
+区分用户浏览器共享窗口与独立虚拟窗口的默认打开尺寸处理：普通 `new-tab` 在真实 Edge 扩展已连接时保留既有原生窗口尺寸与其他标签，不再尝试调整共享窗口并返回 `VIEWPORT_WINDOW_NOT_ISOLATED`，改为返回 `status: "shared_window_preserved"`、`applied: false`、`windowType: "shared"`、实测视口与有效 `opened.id`，可直接继续只读导航与结构读取；`dsh:new-tab` / `agent:new-tab` 仍在独立虚拟窗口按默认尺寸打开并回读验证，维持 `status: "applied_verified"` 与严格视口契约。显式传入 `viewport` 仍要求隔离窗口，共享窗口下明确失败而不静默降级。补充共享窗口与独立窗口的单元测试、路由回归与真实浏览器本地回归用例，已在真实 Edge 扩展通道完成双路径实机验收。
+
+### English
+
+Separates default open-size handling for shared user browser windows and dedicated virtual windows: plain `new-tab` on a connected Edge/Chrome extension now preserves the existing native window and its tabs without attempting `VIEWPORT_WINDOW_NOT_ISOLATED`, returning `status: "shared_window_preserved"`, `applied: false`, `windowType: "shared"`, measured viewport, and a valid `opened.id` for read-only navigation; `dsh:new-tab` / `agent:new-tab` still opens a dedicated virtual window with the strict `status: "applied_verified"` contract. Explicit `viewport` targets continue to require an isolated window and fail clearly on shared windows. Adds unit, routing, and real-browser regression coverage, verified on the real Edge extension channel.
 
 ## 0.1.8 — 2026-12-31
 

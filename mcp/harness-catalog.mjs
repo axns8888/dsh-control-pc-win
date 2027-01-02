@@ -3,7 +3,7 @@
 // so DSH plugin startup, MCP startup, and Settings UI never import the bundled installer module.
 export const HARNESS_CATALOG = Object.freeze({
   packageName: 'dsh-control-windows',
-  version: '0.1.8',
+  version: '0.1.9',
   runtimeApiVersion: 1,
   releaseUrl: 'https://github.com/axns8888/dsh-control-windows/releases/tag/v0.7.3',
   docsUrl: 'https://github.com/axns8888/dsh-control-windows/blob/v0.7.3/docs/multi-harness.md',

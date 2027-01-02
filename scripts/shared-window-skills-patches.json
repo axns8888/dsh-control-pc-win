@@ -1,0 +1,17 @@
+[
+  {
+    "file": "dsh-browser-execution/viewport.cjs",
+    "find": "  const vp = data.viewport;\n  if (!vp || vp.status !== 'applied_verified') return fail(`VIEWPORT_VERIFY_FAILED: 插件未应用并验证目标 CSS 视口（status=${vp?.status || 'absent'}）`);",
+    "replace": "  const vp = data.viewport;\n  if (!vp) return fail('VIEWPORT_VERIFY_FAILED: 插件未返回视口结果');\n  // A shared user window is deliberately left at its original size. This is a\n  // valid read-only handoff, not a failed viewport; isolated windows must still\n  // satisfy the strict applied_verified contract below.\n  if (vp.status === 'shared_window_preserved' && vp.applied === false && vp.windowType === 'shared') {\n    return { verified: true, sharedWindowPreserved: true, opened: openedId, observed: vp };\n  }\n  if (vp.status !== 'applied_verified') return fail(`VIEWPORT_VERIFY_FAILED: 插件未应用并验证目标 CSS 视口（status=${vp.status || 'absent'}）`);"
+  },
+  {
+    "file": "dsh-browser-execution/SKILL.md",
+    "find": "2. 把该次返回交给 `node \"<dsh-browser-execution目录>/viewport.cjs\" verify --result '<MCP 结果 JSON>'`（长结果可用 `--result-file`）核验；必须得到 `status: \"applied_verified\"`、目标值与实际值一致且 `opened.id` 存在才能继续。状态为 `mismatch`、`failed`、返回 `status:\"unspecified\"` 或脚本退出码非零时明确失败，不导航业务站、不静默采用默认尺寸、不额外另开普通标签。若插件未提供默认尺寸能力，明确报告并停止，不启动校准入口。禁止主会话与子智能体重复开窗。",
+    "replace": "2. 把该次返回交给 `node \"<dsh-browser-execution目录>/viewport.cjs\" verify --result '<MCP 结果 JSON>'`（长结果可用 `--result-file`）核验；独立窗口必须得到 `status: \"applied_verified\"`、目标值与实际值一致且 `opened.id` 存在才能继续。普通 `new-tab` 进入用户真实浏览器共享窗口时，插件保留原窗口尺寸并返回 `status: \"shared_window_preserved\"`、`applied: false`、`windowType: \"shared\"` 与有效 `opened.id`；此时核验返回 `sharedWindowPreserved: true`，可继续只读导航与结构读取，不视为失败，也不得声称已套用默认尺寸；需要独立视口或隔离登录态时改用 `dsh:new-tab`。状态为 `mismatch`、`failed`、返回 `status:\"unspecified\"` 或脚本退出码非零时明确失败，不导航业务站、不静默采用默认尺寸、不额外另开普通标签。若插件未提供默认尺寸能力，明确报告并停止，不启动校准入口。禁止主会话与子智能体重复开窗。"
+  },
+  {
+    "file": "axns-devflow-ext-browser-control/SKILL.md",
+    "find": "2. 把该次返回交给 `node \"<dsh-browser-execution目录>/viewport.cjs\" verify --result '<MCP结果JSON>'`（可用 `--result-file`）核验 `status:\"applied_verified\"`、目标与实测一致及 `opened.id`。不达标、返回 `unspecified` 或创建/测量失败时明确失败，不继续业务导航、不另开普通标签、不静默降级；不启动校准入口。",
+    "replace": "2. 把该次返回交给 `node \"<dsh-browser-execution目录>/viewport.cjs\" verify --result '<MCP结果JSON>'`（可用 `--result-file`）核验：独立窗口（`dsh:new-tab`）须 `status:\"applied_verified\"`、目标与实测一致及 `opened.id`；普通 `new-tab` 落在用户浏览器共享窗口时为 `status:\"shared_window_preserved\"`、`applied:false`、`windowType:\"shared\"` 与有效 `opened.id`，核验返回 `sharedWindowPreserved:true`，可继续只读导航与结构读取，需要独立视口或隔离登录态改用 `dsh:new-tab`。不达标、返回 `unspecified` 或创建/测量失败时明确失败，不继续业务导航、不另开普通标签、不静默降级；不启动校准入口。"
+  }
+]

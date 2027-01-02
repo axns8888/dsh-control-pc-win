@@ -69,6 +69,7 @@ test('target CSS viewport validation and unspecified status', () => {
   assert.deepEqual(parseViewportRequest({ width: 1920, height: 1080 }), { width: 1920, height: 1080, mode: 'isolated' });
   assert.equal(viewportUnspecifiedResult().status, 'unspecified');
   assert.ok(VIEWPORT_STATUSES.includes('applied_verified'));
+  assert.ok(VIEWPORT_STATUSES.includes('shared_window_preserved'));
   for (const bad of [{ width: 100, height: 800 }, { width: 1920, height: 100 }, { width: 1920.5, height: 1080 }, { width: 1920, height: 1080, mode: 'steal' }, '1920x1080', []])
     assert.throws(() => parseViewportRequest(bad), /INVALID_VIEWPORT/);
 });
@@ -77,6 +78,8 @@ test('isolated window applies and measures target CSS viewport', async () => {
   const tab = fakeTab(); const lane = fakeLane(tab); resetFakeCdp([tab]);
   const result = await applyViewportToTab(lane, tab, { width: 1920, height: 1080, mode: 'isolated' });
   assert.equal(result.status, 'applied_verified');
+  assert.equal(result.applied, true);
+  assert.equal(result.windowType, 'isolated');
   assert.equal(result.actual.width, 1920); assert.equal(result.actual.height, 1080);
   assert.equal(result.created.width, 1636);
   assert.equal(result.actual.chromeWidth, 16); assert.equal(result.actual.chromeHeight, 75);
@@ -106,8 +109,45 @@ test('shared native window is never resized', async () => {
   assert.equal(await windowHasOtherTabs(lane, a.browser, a), true);
   const result = await applyViewportToTab(lane, a, parseViewportRequest({ width: 1920, height: 1080 }));
   assert.equal(result.status, 'failed');
+  assert.equal(result.applied, false);
+  assert.equal(result.windowType, 'shared');
   assert.match(result.reason, /VIEWPORT_WINDOW_NOT_ISOLATED/);
   assert.equal(a._calls.some(c => c.method === 'Browser.setWindowBounds'), false);
+});
+
+test('device default size preserves a shared user window without resizing', async () => {
+  const browser = { source: 'extension', cdp: { send: async () => ({}) } };
+  const admin = fakeTab('t1', { width: 1440, height: 900, outerWidth: 1456, outerHeight: 975, windowId: 77, browser });
+  const opened = fakeTab('t2', { width: 1440, height: 900, outerWidth: 1456, outerHeight: 975, windowId: 77, browser });
+  const lane = fakeLane(admin, opened); resetFakeCdp([admin, opened]);
+  const target = parseViewportRequest({ width: 1920, height: 1080 });
+  const result = await applyViewportToTab(lane, opened, target, { sharedBySource: true, preserveSharedWindow: true });
+  assert.equal(result.status, 'shared_window_preserved');
+  assert.equal(result.applied, false);
+  assert.equal(result.windowType, 'shared');
+  assert.deepEqual(result.requested, { width: 1920, height: 1080 });
+  assert.equal(result.actual.width, 1440); assert.equal(result.actual.height, 900);
+  assert.equal(result.created.width, 1440);
+  assert.equal(result.attempts, 0);
+  assert.equal(result.reason.includes('VIEWPORT_WINDOW_NOT_ISOLATED'), false);
+  assert.equal(opened._calls.some(c => c.method === 'Browser.setWindowBounds'), false);
+  assert.equal(admin._state.width, 1440); assert.equal(admin._state.height, 900);
+  const final = await finalizeViewportAfterNavigation(lane, opened, target, result);
+  assert.equal(final.status, 'shared_window_preserved');
+  assert.equal(final.applied, false);
+  assert.equal(final.final.width, 1440); assert.equal(final.final.height, 900);
+});
+
+test('sharedBySource alone preserves an extension window even without CDP window commands', async () => {
+  const browser = { source: 'extension', cdp: { send: async () => { throw new Error('unknown command'); } } };
+  const opened = fakeTab('t2', { width: 1280, height: 720, outerWidth: 1296, outerHeight: 795, browser });
+  const lane = fakeLane(opened);
+  const result = await applyViewportToTab(lane, opened, parseViewportRequest({ width: 1920, height: 1080 }), { sharedBySource: true, preserveSharedWindow: true });
+  assert.equal(result.status, 'shared_window_preserved');
+  assert.equal(result.applied, false);
+  assert.equal(result.windowType, 'shared');
+  assert.equal(result.actual.width, 1280); assert.equal(result.actual.height, 720);
+  assert.equal(opened._calls.some(c => c.method === 'Browser.setWindowBounds'), false);
 });
 
 test('unreachable target fails explicitly without infinite retries', async () => {

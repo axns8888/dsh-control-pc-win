@@ -4,7 +4,7 @@
 // config. A target applies to an independent new window by default, and is
 // measured through CDP Browser window bounds + Runtime.innerWidth/innerHeight.
 
-export const VIEWPORT_STATUSES = Object.freeze(['unspecified', 'applied_verified', 'mismatch', 'failed']);
+export const VIEWPORT_STATUSES = Object.freeze(['unspecified', 'applied_verified', 'shared_window_preserved', 'mismatch', 'failed']);
 export const VIEWPORT_MODES = Object.freeze(['isolated', 'reuse_matching']);
 export const VIEWPORT_LIMITS = Object.freeze({ minWidth: 320, maxWidth: 7680, minHeight: 240, maxHeight: 4320 });
 const MAX_ADJUST_ATTEMPTS = 2;
@@ -55,7 +55,7 @@ export function parseViewportRequest(raw, settings = {}) {
 }
 
 export function viewportUnspecifiedResult() {
-  return { status: 'unspecified', requested: null, actual: null, verification: 'not_requested' };
+  return { status: 'unspecified', requested: null, actual: null, applied: false, windowType: null, verification: 'not_requested' };
 }
 
 const finiteOrNull = value => Number.isFinite(Number(value)) ? Number(value) : null;
@@ -142,6 +142,8 @@ export async function applyViewportToTab(lane, tab, target, options = {}) {
     final: null,
     attempts: 0,
     reused: Boolean(options.reused),
+    applied: false,
+    windowType: null,
     verification: 'measured',
     reason: null,
   };
@@ -154,10 +156,23 @@ export async function applyViewportToTab(lane, tab, target, options = {}) {
         result.actual = await measureViewport(lane, tab);
         return result;
       }
-    } else if (await windowHasOtherTabs(lane, tab.browser, tab)) {
-      result.reason = 'VIEWPORT_WINDOW_NOT_ISOLATED: the new tab shares a native window with another tab; no shared window was resized.';
-      result.actual = await measureViewport(lane, tab);
-      return result;
+      result.windowType = 'isolated';
+    } else {
+      // A user's connected browser (extension/CDP) and any agent window that
+      // already hosts another tab are shared: never resize their native window.
+      const sharedWindow = options.sharedBySource === true || await windowHasOtherTabs(lane, tab.browser, tab);
+      result.windowType = sharedWindow ? 'shared' : 'isolated';
+      if (sharedWindow) {
+        result.actual = await measureViewport(lane, tab);
+        result.created = result.actual;
+        if (options.preserveSharedWindow) {
+          result.status = 'shared_window_preserved';
+          result.reason = 'SHARED_WINDOW_PRESERVED: the new tab opened in an existing browser window; its native size and other tabs were left unchanged. Use dsh:new-tab for a dedicated size.';
+          return result;
+        }
+        result.reason = 'VIEWPORT_WINDOW_NOT_ISOLATED: the new tab shares a native window with another tab; no shared window was resized.';
+        return result;
+      }
     }
     current = await measureViewport(lane, tab);
     result.created = current;
@@ -173,6 +188,7 @@ export async function applyViewportToTab(lane, tab, target, options = {}) {
         return result;
       }
       result.status = 'applied_verified';
+      result.applied = true;
       return result;
     }
     if (!current.windowId || !current.windowBounds || current.windowBounds.width === null || current.windowBounds.height === null) {
@@ -204,6 +220,7 @@ export async function applyViewportToTab(lane, tab, target, options = {}) {
           return result;
         }
         result.status = 'applied_verified';
+        result.applied = true;
         result.reason = null;
         return result;
       }
@@ -223,8 +240,11 @@ export async function finalizeViewportAfterNavigation(lane, tab, target, result)
   if (!result || !target) return result;
   const actual = await measureViewport(lane, tab);
   result.final = actual;
-  if (result.status === 'applied_verified' && !matchesTarget(actual, target)) {
+  if (result.status === 'shared_window_preserved') {
+    result.actual = result.actual ?? actual;
+  } else if (result.status === 'applied_verified' && !matchesTarget(actual, target)) {
     result.status = 'mismatch';
+    result.applied = false;
     result.reason = `VIEWPORT_MISMATCH_AFTER_NAVIGATION: target ${target.width}×${target.height}, measured ${actual ? actual.width + '×' + actual.height : 'unknown'} after navigation.`;
   } else if (result.status !== 'applied_verified') {
     result.actual = result.actual ?? actual;

@@ -21,8 +21,22 @@
 - `width` 320–7680、`height` 240–4320；`mode` 默认 `isolated`（新建独立原生窗口），`reuse_matching` 仅复用同会话实测完全一致的窗口。
 - 返回值 `viewport` 含 `status`（`unspecified` / `applied_verified` / `mismatch` / `failed`）、`requested`、`created`、`actual`、`final`、`attempts`、`reason`、`devicePixelRatio`、`visualViewportScale`、`windowBounds`。
 - 未达标或测量失败时 `ok:false`（MCP `isError:true`），关闭本次新建标签，不继续业务导航，不静默降级。
-- 未提供 `viewport` 时行为与旧版一致，仅返回 `status:"unspecified"`。
-- 不调整已有业务窗口、登录标签或用户个人浏览器；扩展通道与 Firefox BiDi 非本次验证范围。
+- 未提供 `viewport` 时：若设备「默认打开尺寸」关闭，行为与旧版一致，仅返回 `status:"unspecified"`；若已开启，按默认尺寸处理并区分两种入口（见下节）。
+- 不调整已有业务窗口、登录标签或用户个人浏览器。
+
+## 自动开标签的两种入口（共享窗口与独立窗口）
+
+设备级「默认打开尺寸」只描述独立窗口的期望尺寸，不授权调整用户既有窗口。
+
+| 入口 | 目标窗口 | 默认尺寸处理 | 返回状态 |
+| --- | --- | --- | --- |
+| `new-tab`（用户真实 Edge/Chrome 扩展已连接） | 用户浏览器既有原生窗口，与管理员标签共享 | 不请求新窗口、不调用 `Browser.setWindowBounds`，保留原窗口尺寸与其他标签 | `viewport.status: "shared_window_preserved"`、`applied: false`、`windowType: "shared"`，含实测 `actual`/`final`、`requested` 与有效 `opened.id`，`ok: true`，可继续只读导航与结构读取 |
+| `dsh:new-tab` / `agent:new-tab` | 独立 DSH 虚拟浏览器窗口（`mode: isolated`） | 按默认尺寸创建独立窗口并回读 CSS 视口 | `viewport.status: "applied_verified"`、`applied: true`、`windowType: "isolated"`，`requested`/`actual`/`final` 与目标一致，`viewport.cjs verify` 通过 |
+
+- 显式传入 `viewport` 仍要求隔离窗口：共享窗口下返回 `status: "failed"`、`applied: false`、`windowType: "shared"` 及 `VIEWPORT_WINDOW_NOT_ISOLATED`，不静默降级。
+- 双会话交叉验证：真实 Edge 保留管理员登录态走普通 `new-tab`，DSH 虚拟浏览器独立窗口走 `dsh:new-tab` 跑测试员工会话；两边访问同一开发站，隔离的是登录态与原生窗口，不是业务数据。
+- 不关闭、不移动、不调整用户既有窗口与原有管理员标签；不复制或混用登录态。
+- 调用方适配（`dsh-browser-execution/viewport.cjs` 与两份技能说明）不在 npm 包内；其他主机可在技能同步后运行 `pwsh.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Coding\Axns6666\dsh-control-pc-win\scripts\sync-shared-window-skills.ps1'` 幂等补齐（自动备份，仅匹配已知原文时修改）。
 
 ## 统一部署流程（每台独立设备）
 

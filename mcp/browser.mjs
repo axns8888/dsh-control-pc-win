@@ -18368,7 +18368,9 @@ export class BrowserLane {
       const reusable = viewportTarget?.mode === 'reuse_matching'
         ? await selectMatchingReuseTab(this, browser, viewportTarget, extractSessionAndTurn(request).sessionId, null)
         : null;
-      const dedicatedViewportWindow = Boolean(viewportTarget && !reusable);
+      // Only the isolated DSH browser may open a dedicated window. A user's
+      // connected browser keeps its existing window and tabs as they are.
+      const dedicatedViewportWindow = Boolean(viewportTarget && !reusable && browser.source === 'agent');
       let createdTab = null;
       try {
         const firstVisibleWindow = browser.source === 'agent' && !browser.headless && ![...this.tabs.values()].some(item => item.browser === browser && !item.closed);
@@ -18379,9 +18381,18 @@ export class BrowserLane {
         createdTab.opened = true;
         await this.session(createdTab);
         if (viewportTarget) {
-          const vpResult = await applyViewportToTab(this, createdTab, viewportTarget, { reused: Boolean(reusable), reuseWindowId: reusable?.windowId, scaleGuard: viewportSettings(this.env).scaleGuard });
+          // A device default size is a preference for dedicated windows, never
+          // a license to resize an existing user window. An explicit viewport
+          // request still requires an isolated window and fails otherwise.
+          const vpResult = await applyViewportToTab(this, createdTab, viewportTarget, {
+            reused: Boolean(reusable),
+            reuseWindowId: reusable?.windowId,
+            scaleGuard: viewportSettings(this.env).scaleGuard,
+            sharedBySource: browser.source !== 'agent',
+            preserveSharedWindow: !options.viewportExplicit,
+          });
           createdTab._viewportResult = vpResult;
-          if (vpResult.status !== 'applied_verified') throw new ViewportApplyError(vpResult);
+          if (vpResult.status !== 'applied_verified' && vpResult.status !== 'shared_window_preserved') throw new ViewportApplyError(vpResult);
         }
         tab = createdTab;
         break;
@@ -19187,12 +19198,13 @@ export class BrowserLane {
     if (opener) {
       if (action !== 'set_value') fail('INVALID_ARGUMENTS', `${args.elementId} opens a tab only through set_value with a web address`);
       const viewportTarget = parseViewportRequest(args.viewport, viewportSettings(this.env));
+      const viewportExplicit = args.viewport !== undefined && args.viewport !== null;
       const frozenTrace = extractSessionAndTurn(request);
       const frozenEffectSid = extractEffectSessionId(request);
       const requestedBrowser = opener[1] === 'agent' ? DSH_BROWSER : opener[1];
       let tab;
       try {
-        tab = await this.openTab(requestedBrowser, args.value, request, call, { navActionId: args.navActionId, viewport: viewportTarget });
+        tab = await this.openTab(requestedBrowser, args.value, request, call, { navActionId: args.navActionId, viewport: viewportTarget, viewportExplicit });
       } catch (error) {
         if (error instanceof ViewportApplyError) {
           return { meta: { ok: false, action, channel: 'browser', viewport: error.viewportResult, verification: 'failed', verificationNote: error.viewportResult.reason } };
@@ -19327,7 +19339,7 @@ export class BrowserLane {
       attachSecurityV7(v7, outline.sanitizedInvisibleCount, outline.sanitizedInvisibleCategories);
       if (viewportTarget) {
         viewportResult = await finalizeViewportAfterNavigation(this, tab, viewportTarget, viewportResult);
-        if (viewportResult.status !== 'applied_verified') {
+        if (viewportResult.status !== 'applied_verified' && viewportResult.status !== 'shared_window_preserved') {
           return { meta: { ok: false, action, channel: 'browser', opened: { id: tab.key, browser: tab.browser.key }, viewport: viewportResult, verification: 'failed', verificationNote: viewportResult.reason, v7 } };
         }
       }
