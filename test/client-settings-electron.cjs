@@ -87,7 +87,7 @@ app.whenReady().then(async()=>{
   await until("window.fetchCalls.some(c=>c.url==='/dsh-control-windows/api/npm-update')&&window.__dshcwUpdateTest.state().phase==='latest'");
   assert.equal(await evaluate("(b=>b&&b.textContent+'|'+b.title)(document.querySelector('[data-dshcw-update-check]'))"),'检查更新|当前版本 v'+await evaluate('window.V'),'Without an update the one button checks for one; its tooltip names this version');
   assert.equal(await evaluate("!!document.querySelector('[data-dshcw-update-now]')"),false);
-  assert.equal(await evaluate("document.querySelector('.dshcw-title-row h2').textContent"),'电脑操控','The title is the name alone');
+  assert.equal(await evaluate("document.querySelector('.dshcw-title-row h2').textContent"),'Windows 电脑操控','The title is the name alone');
   assert.equal(await evaluate("document.querySelector('.dshcw-title-row h2 img')"),null,'Title must not render dshcwLogo');
   assert.deepEqual(await evaluate("(()=>{const h2=document.querySelector('.dshcw-title-row h2'),v=document.querySelector('.dshcw-title-row [data-dshcw-version]');return {h2:getComputedStyle(h2).alignSelf,ver:getComputedStyle(v).alignSelf}})()"),{h2:'baseline',ver:'baseline'},'Version label aligns to title baseline when h2 is present');
   // Saved workflows (#114): a tile beside local icon recognition in Advanced. Its
