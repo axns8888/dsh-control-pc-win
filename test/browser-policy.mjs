@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';import http from 'node:http';import os f
 import {mkdtemp,writeFile} from 'node:fs/promises';import {pathToFileURL} from 'node:url';
 import {McpTestClient} from './mcp-test-client.mjs';import {mintGrant} from '../mcp/policy.mjs';
 const root=await mkdtemp(path.join(os.tmpdir(),'dshcw-bp-'));
-const local=path.join(root,'file.html'),upload=path.join(root,'fixture.txt');await writeFile(local,'<h1>approved local fixture</h1>');await writeFile(upload,'upload fixture');
+// Use short deterministic fixture names: taint escalation legitimately blocks
+// high-entropy random temp path segments in file:// navigation URLs on CI.
+const local=path.join(os.tmpdir(),'dshcw-bp-file.html'),upload=path.join(os.tmpdir(),'dshcw-bp-upload.txt');await writeFile(local,'<h1>approved local fixture</h1>');await writeFile(upload,'upload fixture');
 const protectedServer=http.createServer((_req,res)=>res.end('<h1>PROTECTED_HOST_CONTENT</h1>'));
 await new Promise(r=>protectedServer.listen(0,'127.0.0.1',r));const protectedPort=protectedServer.address().port;
 const secrets=['PASSWORD_SECRET_42','12345678','4111111111111111','987'];
@@ -74,4 +76,4 @@ try{
  await call('wait',{...waitArgs,_dshcwApproval:mintGrant('wait',waitArgs,key)},/APPROVAL_STATE_UNAVAILABLE/);
  await writeFile(path.join(root,'results.json'),JSON.stringify({passed:true,checks,realChromium:true,structuredReadPathsRedacted:true,redirectDenied:true,approvedUpload:true,approvedLocalFile:true,replayAfterMcpRestartDenied:true,missingLedgerFailsClosed:true,root},null,2));
  console.log(JSON.stringify({passed:true,checks,root,physicalInputSent:false}));
-}finally{client.close();await new Promise(r=>server.close(r));await new Promise(r=>protectedServer.close(r));}
+}finally{client.close();await new Promise(r=>server.close(r));await new Promise(r=>protectedServer.close(r));await Promise.all([import('node:fs/promises').then(fs=>fs.rm(local,{force:true})),import('node:fs/promises').then(fs=>fs.rm(upload,{force:true}))]);}
