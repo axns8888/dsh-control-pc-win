@@ -15,9 +15,12 @@ export async function installElectron({
 } = {}) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     log(`Electron installation attempt ${attempt}/3\n`);
+    const mirror = attempt === 3 && !process.env.ELECTRON_MIRROR ? 'https://registry.npmmirror.com/-/binary/electron/' : process.env.ELECTRON_MIRROR;
+    if (mirror && attempt === 3 && !process.env.ELECTRON_MIRROR) log('Falling back to npmmirror Electron binary mirror\n');
     const result = run(process.execPath, [installer], {
       encoding: 'utf8', windowsHide: true, timeout: 90000,
-      maxBuffer: 4 * 1024 * 1024
+      maxBuffer: 4 * 1024 * 1024,
+      ...(mirror ? { env: { ...process.env, ELECTRON_MIRROR: mirror } } : {}),
     });
     if (result.stdout) log(result.stdout);
     if (result.stderr) log(result.stderr);

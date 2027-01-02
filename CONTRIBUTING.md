@@ -30,7 +30,7 @@ cd dsh-control-windows
 npm ci
 ```
 
-本包运行时保持**零第三方 npm 依赖**。`npm ci` 仅安装开发与测试所需依赖（如 `@modelcontextprotocol/client`、Electron 测试运行时与宿主契约解析依赖）。如需在本地运行 Electron 客户端设置页测试，可再执行一次：
+本包运行时保持**零第三方 npm 依赖**。`npm ci` 仅安装开发与测试所需依赖（如 `@modelcontextprotocol/client`、Electron 测试运行时与宿主契约解析依赖）。如需在本地运行 Electron 客户端设置页测试，可再执行一次（默认从 GitHub Releases 下载约 157 MB；若本机链路超时，`test/install-electron.mjs` 会在第 3 次尝试自动回退 npmmirror，也可显式设置 `ELECTRON_MIRROR=https://registry.npmmirror.com/-/binary/electron/`）：
 
 ```powershell
 node test/install-electron.mjs
