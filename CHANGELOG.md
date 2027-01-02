@@ -1,6 +1,16 @@
 # Changelog
 
-> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.9` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.10` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+
+## 0.1.10 — 2027-01-02
+
+### 中文说明
+
+对齐二开版最终线上口径：主插件 `0.1.10` 配套浏览器扩展 `0.2.4`，修复安装器最低运行时版本仍沿用上游 `>=0.7.0` 导致 `0.1.x` 被判过旧的问题（改为 `>=0.1.0`），补齐扩展更新弹窗对 `0.2.2–0.2.4` 的兼容识别，并清完 CI 中因二开改名、7 分区设置页、6 项设备级视口设置、无商店上架与工具前缀预算产生的既有断言偏差；根目录说明同步标明当前插件与扩展版本，README 双语镜像保持一致。CI 全矩阵 20/20 作业通过。
+
+### English
+
+Aligns the final 0.1.x release metadata: main plugin `0.1.10` with bundled Browser Connector `0.2.4`. Fixes installer minimum runtime version inherited from upstream `>=0.7.0` (now `>=0.1.0`), adds `0.2.2–0.2.4` support to the extension update disclosure, and clears pre-existing CI assertion drift caused by fork rebranding, the 7-section settings card, six device-level viewport settings, unlisted extension stores, and the measured tool prefix budget. Root documentation states the current plugin and extension versions with synchronized bilingual README mirrors. Full CI matrix passes 20/20 jobs.
 
 ## 0.1.9 — 2027-01-02
 

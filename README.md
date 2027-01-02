@@ -1,6 +1,6 @@
 ### <a name="zh-top"></a>简体中文 · [English](#en-top)
 
-> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.9` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.10` 独立二开版本，配套浏览器扩展 `0.2.4`（Chrome / Edge 与 Firefox，标识 `lmggmipojkcogaflkojmpciaacecdkfh` / `dsh-control-windows@local`，**仅开发者模式本地加载，不上架商店**，私钥保存在 `~/.dsh/dsh-control-windows-extension-private.pem`）；适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`。普通 `new-tab` 在用户浏览器共享窗口保留原尺寸并返回 `shared_window_preserved`，`dsh:new-tab` 在独立虚拟窗口返回 `applied_verified`。npm 发布走所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml` 与 `scripts/release.ps1`。下文涉及 `dsh-computer-use-win`、`0.7.3`、扩展 `0.2.1`、商店链接或 `computeruse.win` 均为上游基线历史资料，不代表当前状态；当前权威口径见根目录 AGENTS.md。
 
 
 <div align="center">
@@ -345,7 +345,7 @@ MIT 许可，基于 [cgissing/dsh-control-windows](https://github.com/cgissing/w
 
 ### <a name="en-top"></a>[简体中文](#zh-top) · English
 
-> **Second-edition note (current state)**: This repository is the independent fork `dsh-control-windows@0.1.9`, adapter `mcp-dsh-control-windows`, command `/dshcw`, env prefix `DSHCW_*`, native host `com.dsh.control_windows*`. Browser extension IDs are `lmggmipojkcogaflkojmpciaacecdkfh` (Chrome / Edge) and `dsh-control-windows@local` (Firefox); **developer-mode local load only, no store listings**. npm trusted publishing: owner `axns8888`, repository `dsh-control-windows`, workflow `release.yml`; one-click helper `scripts/publish-npm.ps1`. References below to `dsh-computer-use-win`, `0.7.3`, store URLs or `computeruse.win` describe upstream baseline history only; current authority is 仓库根目录 AGENTS.md.
+> **Second-edition note (current state)**: This repository is the independent fork `dsh-control-windows@0.1.10`, bundled Browser Connector `0.2.4` (Chrome / Edge and Firefox; IDs `lmggmipojkcogaflkojmpciaacecdkfh` / `dsh-control-windows@local`; **developer-mode local load only, no store listings**; private key at `~/.dsh/dsh-control-windows-extension-private.pem`), adapter `mcp-dsh-control-windows`, command `/dshcw`, env prefix `DSHCW_*`, native host `com.dsh.control_windows*`. A plain `new-tab` preserves a shared user window with `shared_window_preserved`, while `dsh:new-tab` uses a dedicated virtual window with `applied_verified`. npm release uses owner `axns8888`, repository `dsh-control-windows`, workflow `release.yml`, and `scripts/release.ps1`. References below to `dsh-computer-use-win`, `0.7.3`, connector `0.2.1`, store URLs or `computeruse.win` describe upstream baseline history only; current authority is AGENTS.md at the repository root.
 
 
 <div align="center">

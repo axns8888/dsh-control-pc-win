@@ -1,6 +1,6 @@
 # Devflow 浏览器目标 CSS 视口能力（部署与验收）
 
-> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.0` 独立二开版本，适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`；浏览器扩展标识 `lmggmipojkcogaflkojmpciaacecdkfh`（Chrome / Edge）与 `dsh-control-windows@local`（Firefox），**仅开发者模式本地加载，不上架商店**（扩展私钥保存在仓库外用户目录 `~/.dsh/dsh-control-windows-extension-private.pem`）。npm 可信发布为所有者 `axns8888`、仓库 `dsh-control-windows`、工作流 `release.yml`，一键脚本 `scripts/publish-npm.ps1`。下文若出现 `dsh-computer-use-win`、`0.7.3`、商店链接或 `computeruse.win`，均属上游基线历史资料，不代表二开版当前状态；当前权威口径见 仓库根目录 AGENTS.md。
+> **二开版说明（最新口径）**：本仓库为 `dsh-control-windows@0.1.10` 独立二开版本，配套浏览器扩展 `0.2.4`（Chrome / Edge 标识 `lmggmipojkcogaflkojmpciaacecdkfh`、Firefox `dsh-control-windows@local`，仅本地开发者模式加载、不上架商店）；适配器 `mcp-dsh-control-windows`、斜杠命令 `/dshcw`、环境变量 `DSHCW_*`、原生宿主 `com.dsh.control_windows*`。普通 `new-tab` 在用户浏览器共享窗口保留原尺寸（`shared_window_preserved`），`dsh:new-tab` 在独立虚拟窗口按默认尺寸验证（`applied_verified`）。下文 `0.1.0`、`0.7.3`、商店链接或 `computeruse.win` 属历史部署记录与上游基线资料，不代表当前状态；当前权威口径见根目录 AGENTS.md。
 
 
 ## 版本与兼容关系
