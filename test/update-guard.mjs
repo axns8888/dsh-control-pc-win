@@ -93,7 +93,7 @@ if (process.platform === 'win32') {
   const installed = path.join(temp, 'live-profile', 'node_modules', 'dsh-control-windows');
   for (const file of JSON.parse(readFileSync(path.join(checkout, 'package.json'), 'utf8')).files.concat('package.json')) {
     mkdirSync(path.dirname(path.join(installed, file)), { recursive: true });
-    cpSync(path.join(checkout, file), path.join(installed, file));
+    cpSync(path.join(checkout, file), path.join(installed, file), { recursive: true });
   }
   const powershell = process.env.WINDOWS_CU_POWERSHELL || 'powershell.exe';
   const client = new McpTestClient(process.execPath, [path.join(installed, 'mcp', 'server.mjs')], {

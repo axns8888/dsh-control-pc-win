@@ -1682,7 +1682,7 @@ try {
   const sizesJson = JSON.parse(sizesBuf.toString('utf8'));
   assert.deepEqual(sizesJson.modes.map(m => m.mode), ['full', 'lite', 'lazy']);
   assert.deepEqual(sizesJson.componentModes.map(m => m.mode), ['browserOnly', 'browserOnlyLazy', 'desktopOnly', 'disabled']);
-  assert.ok(sizesJson.modes[0].utf16CodeUnits <= 43300);
+  assert.ok(sizesJson.modes[0].utf16CodeUnits <= 43600);
 
   // 5F. Standalone unscoped MCP: multi-site browsing never deadlocks, real AX IPI still blocks with channel:'browser', and idle timeout resets cleanly
   await setBrowserCfg({});

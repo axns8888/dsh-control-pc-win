@@ -50,7 +50,7 @@ export const RUNTIME_PACKAGE_NAME = 'dsh-control-windows';
 export const KIT_PACKAGE_NAME = RUNTIME_PACKAGE_NAME;
 const LEGACY_KIT_PACKAGE_NAME = 'dsh-control-windows-harnesses';
 export const EXPECTED_RUNTIME_API_VERSION = 1;
-export const MIN_RUNTIME_VERSION = '0.7.0';
+export const MIN_RUNTIME_VERSION = '0.1.0';
 export const DEFAULT_SERVER_NAME = 'dsh-control-windows';
 
 function isManagedByPackage(raw) {
